@@ -136,11 +136,17 @@ function notifyOtherTabs() {
 export function watchSession() {
   const controller = new AbortController();
   let refreshing = false;
+  let revalidationQueued = false;
+  let watcherChannel: BroadcastChannel | undefined;
   const refresh = () => {
-    if (refreshing) return;
+    if (controller.signal.aborted || refreshing) return;
+    revalidationQueued = false;
     refreshing = true;
     void refreshSession(controller.signal).finally(() => {
       refreshing = false;
+      // Notifications invalidate the current observation. Coalesce them into
+      // one trailing lookup, even in a hidden tab with no readiness wakeup.
+      if (revalidationQueued) refresh();
     });
   };
   const visible = () => {
@@ -150,12 +156,15 @@ export function watchSession() {
   window.addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', visible);
   if (typeof BroadcastChannel !== 'undefined') {
-    channel = new BroadcastChannel('docintel-session');
-    channel.onmessage = () => {
+    watcherChannel = new BroadcastChannel('docintel-session');
+    channel = watcherChannel;
+    watcherChannel.onmessage = () => {
+      if (controller.signal.aborted) return;
       invalidateSessionRequests();
       if (draftIdentity) clearReviewDrafts(draftIdentity);
       draftIdentity = null;
       publish(null);
+      revalidationQueued = true;
       refresh();
     };
   }
@@ -164,8 +173,8 @@ export function watchSession() {
     window.removeEventListener('focus', refresh);
     window.removeEventListener('pageshow', refresh);
     document.removeEventListener('visibilitychange', visible);
-    channel?.close();
-    channel = undefined;
+    watcherChannel?.close();
+    if (channel === watcherChannel) channel = undefined;
   };
 }
 

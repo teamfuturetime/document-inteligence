@@ -561,6 +561,66 @@ test('two accounts: native review/export, foreign identifiers, independent cooki
   }
 });
 
+test('hidden tab rechecks logout after an older watcher response settles', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL });
+  let release = () => {};
+  try {
+    const first = await context.newPage();
+    await workspace(first);
+    await login(first, 'gamma');
+    await upload(first);
+    const second = await context.newPage();
+    await workspace(second);
+    await expect(second.getByRole('region', { name: 'Tài khoản hiện tại' })).toContainText('gamma');
+    let observed!: () => void;
+    const pending = new Promise<void>((resolve) => (observed = resolve));
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let settled!: () => void;
+    const delivered = new Promise<void>((resolve) => (settled = resolve));
+    await first.route(
+      '**/api/v1/auth/session',
+      async (route) => {
+        const response = await route.fetch();
+        expect(response.status()).toBe(200);
+        expect((await response.json()).user.username).toBe('gamma');
+        observed();
+        await held;
+        await route.fulfill({ response });
+        settled();
+      },
+      { times: 1 },
+    );
+    await first.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await pending;
+    // Deterministic visibility seam: suppress readiness wakeups, while retaining
+    // real BroadcastChannel, shared cookies, HTTP session/logout and SQLite.
+    await first.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const loggedOut = second.waitForResponse(
+      (response) => response.url().endsWith('/auth/logout') && response.status() === 204,
+    );
+    await second.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+    await loggedOut;
+    // This proves the notification reached the watcher and cleanup was immediate,
+    // before the old successful session response can be delivered.
+    await expect(first.locator('#field-seller_name')).toHaveCount(0);
+    await expect(first.getByRole('region', { name: 'Phiên đăng nhập' })).toContainText(
+      'Đang kiểm tra phiên',
+    );
+    release();
+    await delivered;
+    await expect(first.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
+    await expect(first.locator('#field-seller_name')).toHaveCount(0);
+    expect((await (await first.request.get('/api/v1/auth/session')).json()).user).toBeNull();
+  } finally {
+    release();
+    await context.close();
+  }
+});
+
 test('shared cookie changes clear another tab, and revoked sessions remove the workspace', async ({
   browser,
 }) => {
