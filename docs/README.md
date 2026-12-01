@@ -10,6 +10,7 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Trao đổi và chốt quyết định trên Discussions | [Hướng dẫn thành viên/agent và prompt dùng ngay](team/github-discussions.md) |
 | Kiến trúc sản phẩm | [product/architecture](product/architecture.md), [contracts](../contracts/README.md) |
 | OCR/evidence/metrics | [source lineage](ml/source-lineage.md), [protocol](ml/evaluation-protocol.md), [dataset](../data/product/README.md) |
+| Bàn giao candidate cho extraction #82 | [Packet và dependencies](ml/extraction-evidence-handoff.md), [template JSON](ml/extraction-candidate-packet.json) |
 | Triage dependency frontend | [Tooling advisory và audit snapshot](operations/frontend-tooling-security.md) |
 | Demo/backup | [runbook](product/runbook.md) |
 | Session, tài khoản, ownership và migration | [Auth operations](operations/auth-ownership.md), [ADR0011](decisions/0011-authentication-ownership.md) |
