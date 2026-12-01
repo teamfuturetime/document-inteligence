@@ -49,9 +49,282 @@ beforeEach(async () => {
   mockAPI();
   await refreshSession();
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('Session boundary and account isolation', () => {
+  it.each(['anonymous', 'new owner', 'revoked'])(
+    'revalidates a hidden tab after pending session body invalidation: %s',
+    async (outcome) => {
+      let notify!: () => void;
+      vi.stubGlobal(
+        'BroadcastChannel',
+        class {
+          set onmessage(value: () => void) {
+            notify = value;
+          }
+          close() {}
+        },
+      );
+      state = authenticated();
+      renderBoundary();
+      await screen.findByText('alpha');
+      const key = `field-review:user:${alpha.id}:doc:run:editor`;
+      localStorage.setItem(key, 'private draft');
+      let finishBody!: (value: unknown) => void;
+      vi.mocked(fetch).mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => new Promise((resolve) => (finishBody = resolve)),
+      } as Response);
+      await act(async () => window.dispatchEvent(new Event('focus')));
+      expect(finishBody).toBeTypeOf('function');
+      const started = vi.mocked(fetch).mock.calls.length;
+      const epoch = getSessionSnapshot().requestEpoch;
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+      state = outcome === 'new owner' ? authenticated(beta) : anonymous;
+      if (outcome === 'revoked') vi.mocked(fetch).mockResolvedValueOnce(response(null, 401));
+      act(() => {
+        notify();
+        notify();
+        notify();
+      });
+      expect(localStorage.getItem(key)).toBeNull();
+      expect(getSessionSnapshot().session).toBeNull();
+      expect(getSessionSnapshot().requestEpoch).toBeGreaterThanOrEqual(epoch);
+      expect(screen.queryByText('Tài liệu bí mật của phiên')).not.toBeInTheDocument();
+      expect(vi.mocked(fetch).mock.calls).toHaveLength(started);
+      await act(async () => finishBody(authenticated()));
+      if (outcome === 'new owner') expect(await screen.findByText('beta')).toBeVisible();
+      else expect(await screen.findByRole('button', { name: 'Đăng nhập' })).toBeVisible();
+      expect(getSessionSnapshot().session?.user?.id).not.toBe(alpha.id);
+      expect(vi.mocked(fetch).mock.calls).toHaveLength(started + 1);
+      if (outcome === 'revoked')
+        expect(screen.getByRole('alert')).toHaveTextContent('Phiên đã hết hạn');
+    },
+  );
+
+  it('cancels queued revalidation on unmount and ignores a queued channel callback', async () => {
+    let notify!: () => void;
+    const close = vi.fn();
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class {
+        set onmessage(value: () => void) {
+          notify = value;
+        }
+        close = close;
+      },
+    );
+    state = authenticated();
+    const view = renderBoundary();
+    await screen.findByText('alpha');
+    let finish!: (value: Response) => void;
+    let signal!: AbortSignal;
+    vi.mocked(fetch).mockImplementationOnce((_path, options) => {
+      signal = options!.signal as AbortSignal;
+      return new Promise((resolve) => (finish = resolve));
+    });
+    act(() => window.dispatchEvent(new Event('focus')));
+    act(() => notify());
+    const started = vi.mocked(fetch).mock.calls.length;
+    view.unmount();
+    expect(signal.aborted).toBe(true);
+    expect(close).toHaveBeenCalledOnce();
+    const before = getSessionSnapshot();
+    await act(async () => {
+      notify();
+      finish(response(authenticated()));
+    });
+    expect(getSessionSnapshot()).toBe(before);
+    expect(vi.mocked(fetch).mock.calls).toHaveLength(started);
+  });
+
+  it('coalesces notifications during each flight and rechecks a newly invalidated trailing flight', async () => {
+    let notify!: () => void;
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class {
+        set onmessage(value: () => void) {
+          notify = value;
+        }
+        close() {}
+      },
+    );
+    state = authenticated();
+    renderBoundary();
+    await screen.findByText('alpha');
+    const finishes: Array<(value: Response) => void> = [];
+    vi.mocked(fetch).mockImplementation(() => new Promise((resolve) => finishes.push(resolve)));
+    act(() => window.dispatchEvent(new Event('focus')));
+    act(() => {
+      notify();
+      notify();
+    });
+    expect(finishes).toHaveLength(1);
+    await act(async () => finishes[0](response(authenticated())));
+    expect(finishes).toHaveLength(2);
+    act(() => {
+      notify();
+      notify();
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(finishes).toHaveLength(2);
+    await act(async () => finishes[1](response(authenticated(beta))));
+    expect(getSessionSnapshot().session).toBeNull();
+    expect(finishes).toHaveLength(3);
+    await act(async () => finishes[2](response(anonymous)));
+    expect(await screen.findByRole('button', { name: 'Đăng nhập' })).toBeVisible();
+    expect(finishes).toHaveLength(3);
+  });
+
+  it('ignores a canceled late session 401 and preserves the owner draft until verified', async () => {
+    state = authenticated();
+    await refreshSession();
+    const key = `field-review:user:${alpha.id}:doc:run:editor`;
+    localStorage.setItem(key, 'pending draft');
+    let finish!: (value: Response) => void;
+    vi.mocked(fetch).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const controller = new AbortController();
+    const pending = refreshSession(controller.signal);
+    controller.abort();
+    finish(response({ error: { code: 'AUTH_REQUIRED' } }, 401));
+    await pending;
+    expect(getSessionSnapshot().session?.user?.id).toBe(alpha.id);
+    expect(localStorage.getItem(key)).toBe('pending draft');
+    expect(getSessionSnapshot().uncertain).toBe(true);
+    await refreshSession();
+    expect(getSessionSnapshot().uncertain).toBe(false);
+    localStorage.removeItem(key);
+  });
+  it('keeps identity/draft uncertain after a session timeout and rejects its late body', async () => {
+    state = authenticated();
+    await refreshSession();
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+    let finish!: (value: unknown) => void;
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    } as Response);
+    const pending = refreshSession();
+    await act(async () => {});
+    setTimeout(() => controller.abort(), 8000);
+    await vi.advanceTimersByTimeAsync(8000);
+    finish(authenticated(beta));
+    await pending;
+    expect(getSessionSnapshot().session?.user?.id).toBe(alpha.id);
+    expect(getSessionSnapshot().uncertain).toBe(true);
+    await expect(sessionFetch('/api/v1/documents')).rejects.toMatchObject({ name: 'AbortError' });
+    timeout.mockRestore();
+    vi.useRealTimers();
+  });
+  it('honors a verified protected 401 even after a concurrent session lookup failed', async () => {
+    state = authenticated();
+    await refreshSession();
+    const key = `field-review:user:${alpha.id}:doc:run:editor`;
+    localStorage.setItem(key, 'private draft');
+    let finish!: (value: Response) => void;
+    vi.mocked(fetch).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const pending = sessionFetch('/api/v1/documents').catch((error) => error);
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('offline'));
+    await refreshSession();
+    expect(getSessionSnapshot().uncertain).toBe(true);
+    finish(response({ error: { code: 'AUTH_REQUIRED' } }, 401));
+    await pending;
+    expect(getSessionSnapshot().session?.user).toBeNull();
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+  it('blocks protected requests while an identity recheck is still pending', async () => {
+    state = authenticated();
+    await refreshSession();
+    let finish!: (value: Response) => void;
+    vi.mocked(fetch).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const pending = refreshSession();
+    const before = vi.mocked(fetch).mock.calls.length;
+    const protectedCall = sessionFetch('/api/v1/documents').catch((error) => error);
+    expect(await protectedCall).toMatchObject({ name: 'AbortError' });
+    expect(fetch).toHaveBeenCalledTimes(before);
+    finish(response(authenticated(beta)));
+    await pending;
+    expect(getSessionSnapshot().session?.user?.id).toBe(beta.id);
+  });
+  it.each([200, 500])(
+    'does not accept a protected %s body from before a same-owner revalidation',
+    async (status) => {
+      state = authenticated();
+      await refreshSession();
+      let finish!: (value: unknown) => void;
+      vi.mocked(fetch).mockResolvedValueOnce({
+        ok: status === 200,
+        status,
+        json: () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      } as Response);
+      const old = request('/documents').catch((error) => error);
+      await waitFor(() => expect(finish).toBeDefined());
+      await refreshSession();
+      finish({ stale: 'private response' });
+      expect(await old).toMatchObject({ name: 'AbortError' });
+    },
+  );
+  it('keeps a known editor mounted while offline, blocks requests until verification, then resets on verified 401', async () => {
+    state = authenticated();
+    renderBoundary(true);
+    await screen.findByText('Tài liệu bí mật của phiên');
+    const original = screen.getByText('Tài liệu bí mật của phiên');
+    const revision = getSessionSnapshot().revision;
+    localStorage.setItem(`field-review:user:${alpha.id}:doc:run:editor`, 'private draft');
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('offline'));
+    await act(async () => {
+      await refreshSession();
+    });
+    expect(screen.getByText('Tài liệu bí mật của phiên')).toBe(original);
+    expect(getSessionSnapshot().revision).toBe(revision);
+    expect(getSessionSnapshot().uncertain).toBe(true);
+    expect(screen.getByRole('status', { name: 'Xác minh phiên' })).toHaveTextContent(
+      'Bản nháp vẫn được giữ',
+    );
+    const before = vi.mocked(fetch).mock.calls.length;
+    await expect(sessionFetch('/api/v1/documents')).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetch).toHaveBeenCalledTimes(before);
+    await act(async () => {
+      await refreshSession();
+    });
+    expect(getSessionSnapshot().uncertain).toBe(false);
+    expect(screen.getByText('Tài liệu bí mật của phiên')).toBe(original);
+    vi.mocked(fetch).mockResolvedValueOnce(response({ error: { code: 'AUTH_REQUIRED' } }, 401));
+    await act(async () => {
+      await refreshSession();
+    });
+    expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeVisible();
+    expect(localStorage.getItem(`field-review:user:${alpha.id}:doc:run:editor`)).toBeNull();
+  });
   it('does not restore an authenticated observation completed after logout', async () => {
     state = authenticated();
     renderBoundary();
