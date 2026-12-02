@@ -10,6 +10,7 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Trao đổi và chốt quyết định trên Discussions | [Hướng dẫn thành viên/agent và prompt dùng ngay](team/github-discussions.md) |
 | Kiến trúc sản phẩm | [product/architecture](product/architecture.md), [contracts](../contracts/README.md) |
 | OCR/evidence/metrics | [source lineage](ml/source-lineage.md), [protocol](ml/evaluation-protocol.md), [dataset](../data/product/README.md) |
+| Baseline local #78, đo ngày 02/12/2026 | [Native development/validation, provenance và bàn giao #79](reports/ocr-baseline-2026-12-02/README.md) — phép đo, không candidate/quality approval |
 | Triage dependency frontend | [Tooling advisory và audit snapshot](operations/frontend-tooling-security.md) |
 | Demo/backup | [runbook](product/runbook.md) |
 | Session, tài khoản, ownership và migration | [Auth operations](operations/auth-ownership.md), [ADR0011](decisions/0011-authentication-ownership.md) |
