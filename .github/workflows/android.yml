@@ -32,11 +32,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "21.0.10"
+      - name: Isolate SDK from runner-preinstalled platforms
+        run: |
+          mkdir -p "$RUNNER_TEMP/docintel-sdk"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$RUNNER_TEMP/docintel-sdk" "$RUNNER_TEMP/docintel-sdk" >> "$GITHUB_ENV"
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
           cmdline-tools-version: "12266719"
           packages: "platform-tools platforms;android-36 build-tools;35.0.0"
           log-accepted-android-sdk-licenses: false
+      - name: Verify only the declared SDK platform is installed
+        run: |
+          sdkmanager --list_installed
+          test "$(find "$ANDROID_HOME/platforms" -mindepth 1 -maxdepth 1 -type d -printf '%f\n')" = android-36
       - name: Validate wrapper and configure bounded Gradle cache
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:

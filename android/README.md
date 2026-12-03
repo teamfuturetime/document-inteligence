@@ -165,6 +165,7 @@ backup opt-in/cleartext. Không có backend/real-device/OCR E2E run trong #95.
 [Android CI](../.github/workflows/android.yml)
 độc lập với Product CI; PR/main chỉ kích hoạt khi thay Android/workflow, có manual dispatch.
 Job pin immutable Action SHAs, JDK/SDK, validate wrapper trước build, PR cache read-only,
+SDK riêng trong runner temp chỉ cài platform36 (không kế thừa platform mới từ runner image),
 assembleDebug/lintDebug/testDebugUnitTest/assembleDebugAndroidTest và reports giữ7ngày.
 Job không chạy emulator: compile UI tests không phải instrumented PASS trên CI.
 Kết quả CI exact-head xem tại PR #95; local PASS không thay cho GitHub run đã được kiểm.
