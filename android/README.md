@@ -4,10 +4,11 @@ Khu vực Android trong monorepo theo yêu cầu owner04/12/2026. Web ở `front
 backend/domain ở `backend/`, OCR ở `pipeline/`; API chuẩn ở [contracts](../contracts/README.md).
 Android là client gọi backend, không mang Tesseract/models hoặc gold vào APK.
 
-**Trạng thái:** mới có nền tổ chức và hướng dẫn; chưa có Gradle project/APK/build đã chạy.
-Issue [#95](https://github.com/teamfuturetime/document-inteligence/issues/95) do Tuấn phụ trách
-sẽ tạo app Kotlin/Jetpack Compose, pin toolchain và wrapper/checksum, build/lint/tests CI.
-Không chạy lệnh Gradle trên thư mục này trước khi bootstrap được tích hợp.
+**Trạng thái #95:** có shell Kotlin/Compose, wrapper đã kiểm checksum và workflow Android riêng.
+Shell chưa kết nối backend, không có OCR/login/picker/upload. Chạy build/lint/tests trên nhánh
+implementation trước khi xin merge; checkout lịch sử chưa có Gradle project thì chưa chạy được.
+Issue [#95](https://github.com/teamfuturetime/document-inteligence/issues/95) vẫn cần review và
+nghiệm thu sau tích hợp; build không thay acceptance OCR hoặc toàn luồng Android.
 
 ## Làm việc song song
 
@@ -48,7 +49,7 @@ Không coi app build hoặc fixture pass là OCR benchmark.
 
 ## Repo và công cụ
 
-Bootstrap #95 sẽ tạo `android/app/`, Gradle wrapper và cấu hình pin; không tách thêm repo.
+Bootstrap #95 dùng `android/app/`, Gradle wrapper và version catalog; không tách thêm repo.
 Lớp UI/state, data/API/session và domain/client models có ranh giới trong một app module
 trước; chưa tạo nhiều Gradle modules khi chưa cần. Trí/Tuấn thống nhất interface selected
 input và state/error trước ghép, dùng generated contract hoặc mapping có drift checks.
@@ -61,3 +62,116 @@ hiện hành; mọi trạng thái chưa chạy ghi Pending/Blocked.
 Nguồn: [Emulator networking](https://developer.android.com/studio/run/emulator-networking-address),
 [Network security](https://developer.android.com/privacy-and-security/security-config),
 [Photo Picker](https://developer.android.com/training/data-storage/shared/photo-picker).
+
+## Toolchain đã kiểm chứng
+
+| Thành phần | Pin |
+|---|---|
+| JDK chạy Gradle | 21.0.10 (local JBR, CI Temurin) |
+| Java/Kotlin bytecode | 17 |
+| Gradle / AGP | 8.13 / 8.13.2 |
+| Kotlin / Compose compiler plugin | 2.3.10 / 2.3.10 |
+| Compose BOM | 2025.12.01 |
+| Activity / Core | 1.12.1 / 1.17.0 |
+| compileSdk / targetSdk / minSdk | 36 / 36 / 24 |
+| SDK Build Tools | 35.0.0 |
+
+Pins tập trung tại `gradle/libs.versions.toml` và `app/build.gradle.kts`; không dùng `+`.
+minSdk24 là phạm vi Android7+ cho bootstrap, không hứa đã kiểm mọi thiết bị/OS hỗ trợ.
+JDK25 mặc định của máy không phù hợp Gradle8.13; đặt JDK21 riêng cho terminal/IDE project.
+Không commit đường dẫn JDK/SDK cá nhân. Không cần cài global Gradle hoặc NDK.
+
+Nguồn kiểm 04/12/2026: [AGP compatibility](https://developer.android.com/build/releases/agp-8-13-0-release-notes),
+[Kotlin Gradle compatibility](https://kotlinlang.org/docs/gradle-configure-project.html),
+[Compose compiler](https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler),
+[Compose BOM](https://developer.android.com/develop/ui/compose/bom),
+[Gradle Java compatibility](https://docs.gradle.org/current/userguide/compatibility.html).
+
+## Wrapper provenance
+
+Wrapper tạo bằng distribution Gradle8.13 đã đối chiếu checksum HTTPS chính thức,
+không copy JAR từ nguồn không rõ. `gradlew` có executable bit; scripts/JAR/properties được track.
+
+| File | SHA256 chính thức |
+|---|---|
+| gradle-8.13-bin.zip | `20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78` |
+| gradle-wrapper.jar | `81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f` |
+
+`gradle-wrapper.properties` đặt `distributionSha256Sum`, kiểm URL và network timeout.
+Nguồn: [Gradle checksums](https://gradle.org/release-checksums/),
+[wrapper verification](https://docs.gradle.org/current/userguide/gradle_wrapper.html).
+
+## Setup và kiểm tra từ checkout sạch
+
+Cần JDK21, Android SDK platform36/build-tools35.0.0/platform-tools. Android Studio là lựa chọn
+tiện lợi, không bắt buộc cho command line. Dùng SDK Manager hiện có để cài đúng packages;
+SDK license phải được chấp nhận hợp lệ trước build. Không cài lại SDK đã hoạt động.
+Chạy tại repository root, thay placeholders bằng đường dẫn cài thật:
+
+```powershell
+$env:JAVA_HOME = '<JDK21>'
+$env:ANDROID_HOME = '<Android-SDK>'
+$env:GRADLE_USER_HOME = '<task-cache-on-a-drive-with-space>'
+cd android
+.\gradlew.bat --version
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:lintDebug
+.\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:assembleDebugAndroidTest
+```
+
+macOS/Linux dùng `./gradlew` với cùng task names. Build tools/dependencies được lấy từ repositories
+Google/MavenCentral/Gradle Plugin Portal; cần mạng cho lần resolve đầu. SDK/JDK/cache/build outputs
+có thể đặt trên ổ nhiều dung lượng (ví dụ E: trên Windows); profile/adb metadata vẫn có thể dùng C:.
+Không sửa JAVA_HOME/PATH toàn hệ thống. Có thể dùng `local.properties` để chỉ SDK, nhưng file này
+phải nằm ngoài Git. APK debug: `app/build/outputs/apk/debug/app-debug.apk`.
+
+Lint giữ `warningsAsErrors` và `abortOnError`. Chỉ ba nhóm nhắc upgrade
+`AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable` là informational,
+vẫn có trong report vì pins tương thích đã được chọn có chủ đích. Không dùng baseline/suppress
+để che code/security issues. Reports: `app/build/reports/lint-results-debug.html` và
+`app/build/reports/tests/testDebugUnitTest/index.html`.
+
+## Emulator và UI tests
+
+Tạo AVD riêng bằng Device Manager/avdmanager với image AOSP API36 x86_64 trên Windows x64,
+bật hardware virtualization/WHPX. Kiểm dung lượng và checksum nguồn SDK trước tải image;
+không xóa AVD/cache hoặc di chuyển SDK của người khác. Trên host kiến trúc khác chọn image phù hợp;
+không coi x86_64 image là chạy được trên mọi host.
+
+Khởi động AVD, đợi boot hoàn tất. Chỉ định emulator dành cho task bằng `ANDROID_SERIAL`
+nếu có nhiều thiết bị; không đưa identifiers của thiết bị người dùng vào Git/log công khai:
+
+```powershell
+adb devices
+$env:ANDROID_SERIAL = '<task-emulator-serial>'
+cd android
+.\gradlew.bat :app:installDebug
+.\gradlew.bat :app:connectedDebugAndroidTest
+```
+
+Mở Document Intelligence từ launcher: title, thông báo chưa kết nối backend, nút Thông tin
+ứng dụng; dialog hiển thị build version và sống qua activity recreation. UI dùng heading semantics,
+scroll/safe drawing insets và Material controls; không claim WCAG hoặc screen-reader conformance toàn app.
+
+Evidence local của #95: Windows11/JBR21.0.10, SDK36/BuildTools35, AOSP API36x86_64 image revision2,
+Emulator36.5.11/WHPX; debug build/lint PASS, 3 JVM tests và 4 instrumented tests PASS.
+App được cài/mở native, screenshot/hierarchy giữ ngoài Git trong task runtime.
+Instrumented tests kiểm heading/disconnected state, dialog open/close, recreation và no-INTERNET/
+backup opt-in/cleartext. Không có backend/real-device/OCR E2E run trong #95.
+
+## CI và handoff
+
+[Android CI](../.github/workflows/android.yml)
+độc lập với Product CI; PR/main chỉ kích hoạt khi thay Android/workflow, có manual dispatch.
+Job pin immutable Action SHAs, JDK/SDK, validate wrapper trước build, PR cache read-only,
+assembleDebug/lintDebug/testDebugUnitTest/assembleDebugAndroidTest và reports giữ7ngày.
+Job không chạy emulator: compile UI tests không phải instrumented PASS trên CI.
+Kết quả CI exact-head xem tại PR #95; local PASS không thay cho GitHub run đã được kiểm.
+Không đổi required checks/branch protection, signing release hoặc Play deployment.
+
+#96 tiếp tục session/transport proof, không có HTTP client/baseURL/INTERNET permission từ bootstrap.
+#97 tiếp tục picker/selected-input interface; shell chưa có giả upload hoặc prediction state.
+MainActivity chỉ host Compose; `ui/` chứa shell/theme, `AppVersion` là metadata trình bày thuần Kotlin.
+Không tạo ViewModel/loading state khi chưa có async operation. State duy nhất hiện tại là dialog About
+qua `rememberSaveable`. Các feature tiếp theo cần tests và scope riêng, không kế thừa mock như native evidence.
