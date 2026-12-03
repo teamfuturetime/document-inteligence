@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   bootstrap:
-    name: Android debug build
+    name: Android bootstrap checks
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -46,3 +46,20 @@ jobs:
         run: ./gradlew --version
       - name: Assemble debug application
         run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Android lint
+        run: ./gradlew --no-daemon :app:lintDebug
+      - name: JVM unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+      - name: Compile instrumented tests (no emulator execution in this job)
+        run: ./gradlew --no-daemon :app:assembleDebugAndroidTest
+      - name: Publish lint and JVM reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-bootstrap-reports
+          path: |
+            android/app/build/reports/lint-results-debug.*
+            android/app/build/reports/tests/testDebugUnitTest/**
+            android/app/build/test-results/testDebugUnitTest/**
+          if-no-files-found: warn
+          retention-days: 7
