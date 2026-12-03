@@ -28,6 +28,9 @@ android {
     lint {
         warningsAsErrors = true
         abortOnError = true
+        // Upgrade suggestions remain in reports; reviewed pins are intentional.
+        // All other warnings/errors still fail the build.
+        informational += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
 }
 
