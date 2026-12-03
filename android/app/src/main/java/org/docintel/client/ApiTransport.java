@@ -49,6 +49,11 @@ public interface ApiTransport {
             return copy;
         }
 
+        public synchronized void discard() {
+            consumed = true;
+            Arrays.fill(body, (byte) 0);
+        }
+
         @Override public String toString() { return "ApiRequest[" + method + ", body/headers redacted]"; }
     }
 

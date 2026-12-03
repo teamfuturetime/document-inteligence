@@ -63,6 +63,10 @@ public final class HttpUrlConnectionTransportTest {
         try { new ApiTransport.Request("POST", "/api/v1/auth/login", Collections.singletonMap("Origin", "x\r\nCookie: bad"), new byte[0]); throw new AssertionError("Header injection"); }
         catch (IllegalArgumentException expected) { /* rejects CRLF */ }
         assert !request().toString().contains("application/json");
+        ApiTransport.Request discarded = request();
+        discarded.discard();
+        try { transport.execute(discarded, new CallCancellation()); throw new AssertionError("Discarded write replayed"); }
+        catch (IllegalStateException expected) { assert ok.calls == 1; }
         System.out.println("HttpUrlConnectionTransportTest PASS: one-shot/redirect/bounds/cancel/error doubles");
     }
 }

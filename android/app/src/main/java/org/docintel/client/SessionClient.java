@@ -58,14 +58,18 @@ public final class SessionClient {
     }
 
     private ApiTransport.Response exchange(ApiTransport.Request request, long ticket, CallCancellation cancellation) throws IOException {
-        synchronized (this) { current(ticket); }
-        cancellation.check();
-        ApiTransport.Response response = transport.execute(request, cancellation);
-        synchronized (this) {
-            current(ticket);
-            if (response.status == 401) clear();
+        try {
+            synchronized (this) { current(ticket); }
+            cancellation.check();
+            ApiTransport.Response response = transport.execute(request, cancellation);
+            synchronized (this) {
+                current(ticket);
+                if (response.status == 401) clear();
+            }
+            return response;
+        } finally {
+            request.discard();
         }
-        return response;
     }
 
     private synchronized SessionCodec.State accept(ApiTransport.Response response, long ticket, boolean requireUser) throws IOException {
