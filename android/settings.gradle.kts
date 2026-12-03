@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "DocumentIntelligence"
+include(":app")
