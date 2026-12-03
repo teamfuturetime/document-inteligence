@@ -9,6 +9,9 @@ Backend app 0.6.0, [OpenAPI](../../contracts/generated/openapi.json),
 ## Phần triển khai độc lập
 
 #95 của Tuấn giữ Gradle/Kotlin/Compose/app shell/pins/CI; #96 giữ API/session.
+Đã thấy [PR #103](https://github.com/teamfuturetime/document-inteligence/pull/103)
+ở `51ddd988`, namespace `vn.edu.docintel.android`, minSdk 24, JVM target 17;
+đây là source đang review, chưa coi đã tích hợp/nghiệm thu.
 Mã transport/session thuần Java được chuẩn bị dưới package `org.docintel.client`
 trong cùng `android/app` để Kotlin có thể gọi, không tạo app/Gradle module thứ hai.
 Đây là proposal interface để Tuấn góp ý, chưa là interface hai người đã thống nhất.
@@ -65,6 +68,8 @@ nên không thể báo TCP/emulator/native OCR pass. Tests dùng connection doub
 ghi doubles; TestClient dùng ASGI trong process phải ghi ASGI, không gọi HTTP socket.
 Discussions #102 chưa đọc/đăng được: connector không hỗ trợ endpoint; CLI không ra mạng.
 Nội dung phối hợp chuẩn bị ngoài Git, không coi Tuấn đã đồng ý hoặc đã nhận review.
+[Báo cáo preparation](../../docs/reports/android-session-preparation-2026-12-04.md)
+ghi checks thực chạy, failures do môi trường và gates còn thiếu.
 
 Nguồn chính thức: [HttpURLConnection](https://developer.android.com/reference/java/net/HttpURLConnection),
 [CookieManager](https://developer.android.com/reference/java/net/CookieManager),
