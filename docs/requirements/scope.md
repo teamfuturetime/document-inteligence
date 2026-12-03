@@ -1,3 +1,5 @@
+> 04/12/2026: owner cho phép Android client song song theo [ADR0012](../decisions/0012-parallel-android-client.md); Tuấn/Trí phụ trách. Nghiệm thu chất lượng/phát hành vẫn có gate riêng.
+
 > Phạm vi consolidation 12/11/2026: OCR hóa đơn local một người dùng; auth/mở rộng giai đoạn sau. Đơn đề nghị có sẵn được giữ. [ADR0008](../decisions/0008-primary-invoice-platform.md) là quyết định nền hiện hành; phần FOUNDATION lịch sử dưới đây không phủ nhận product code đã có.
 
 Đề xuất issue #11 ngày 18/11/2026 bổ sung session **opt-in** trên SQLite/FastAPI hiện có,

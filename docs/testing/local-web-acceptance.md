@@ -78,7 +78,7 @@ và quyền dữ liệu được duyệt riêng. Không tự tạo dataset mới
 | Stability #84 | Integrated candidate SHA, native local/session/restore/worker/error paths, kết quả từng ca | Không nhận CI/fixture là accuracy hoặc nhận source các nhánh rời là main |
 | Web local #85 | #84 + readiness/reconnect tích hợp, browser review/null/CAS/owner/export/evidence | Không chuyển phase chỉ vì local tests hoặc PR đã mở |
 | Common contract/adapters và OCR API | Owner chốt scope, web local acceptance, quyết định quality còn mở, contract/adapter acceptance riêng | Chưa chọn vendor/gọi API/trả phí/deploy |
-| Android | Backend/API và web đầy đủ đã nghiệm thu, scope riêng được giao | Chỉ client dùng backend; không OCR on-device |
+| Android song song | Theo [ADR0012](../decisions/0012-parallel-android-client.md): cho phép scaffold/UI/emulator integration trước candidate cuối | Nghiệm thu Android/native và quality/release theo gate riêng; không OCR on-device |
 
 **Quality target số: OPEN, chưa được owner xác nhận.** Không tự đặt phần trăm/ETA hoặc
 mượn rubric chưa có. Baseline, triage và bounded experiments có thể tiến hành theo policy
