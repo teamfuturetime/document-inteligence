@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import vn.edu.docintel.android.R
+import vn.edu.docintel.android.AppVersion
+import vn.edu.docintel.android.BuildConfig
 
 @Composable
 fun AppShell() {
@@ -54,7 +56,12 @@ fun AppShell() {
         AlertDialog(
             onDismissRequest = { showAbout = false },
             title = { Text(stringResource(R.string.about_title)) },
-            text = { Text(stringResource(R.string.about_description)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.about_description))
+                    Text(stringResource(R.string.version_format, AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE).display))
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { showAbout = false }) { Text(stringResource(R.string.close_action)) }
             },
