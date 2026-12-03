@@ -1,0 +1,156 @@
+package org.docintel.client;
+
+import java.io.IOException;
+import java.net.URI;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Blocking session operations. Bind to background execution and an Android JSON codec in #95/#96. */
+public final class SessionClient {
+    public static final class StatusException extends IOException {
+        private static final long serialVersionUID = 1L;
+        public final int status;
+        StatusException(int status) { super("Session API status " + status); this.status = status; }
+    }
+    public static final class StaleSessionException extends IOException {
+        private static final long serialVersionUID = 1L;
+        StaleSessionException() { super("Discarded response from a previous session"); }
+    }
+
+    private final BackendEndpoint endpoint;
+    private final ApiTransport transport;
+    private final SessionCodec codec;
+    private final SessionScope scope = new SessionScope();
+    private final SessionCookies cookies;
+
+    public SessionClient(BackendEndpoint endpoint, ApiTransport transport, SessionCodec codec) {
+        if (endpoint == null || transport == null || codec == null) throw new IllegalArgumentException("Missing session port");
+        this.endpoint = endpoint;
+        this.transport = transport;
+        this.codec = codec;
+        cookies = new SessionCookies(endpoint);
+    }
+
+    private synchronized long clear() {
+        cookies.clear();
+        return scope.beginTransition();
+    }
+
+    private void current(long ticket) throws StaleSessionException {
+        if (!scope.isCurrent(ticket)) throw new StaleSessionException();
+    }
+
+    private Map<String, String> headers(String path, boolean write) throws IOException {
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Accept", "application/json");
+        if (write) {
+            headers.put("Content-Type", "application/json");
+            headers.put("Origin", endpoint.loginOrigin());
+            headers.put("X-Requested-With", "docintel");
+            if (scope.csrfToken() != null) headers.put("X-CSRF-Token", scope.csrfToken());
+        }
+        for (Map.Entry<String, List<String>> entry : cookies.headers(endpoint.api(path)).entrySet()) {
+            if (!entry.getValue().isEmpty()) headers.put(entry.getKey(), String.join("; ", entry.getValue()));
+        }
+        return headers;
+    }
+
+    private ApiTransport.Response exchange(ApiTransport.Request request, long ticket, CallCancellation cancellation) throws IOException {
+        synchronized (this) { current(ticket); }
+        cancellation.check();
+        ApiTransport.Response response = transport.execute(request, cancellation);
+        synchronized (this) {
+            current(ticket);
+            if (response.status == 401) clear();
+        }
+        return response;
+    }
+
+    private synchronized SessionCodec.State accept(ApiTransport.Response response, long ticket, boolean requireUser) throws IOException {
+        current(ticket);
+        if (response.status != 200) throw new StatusException(response.status);
+        SessionCodec.State state;
+        try { state = codec.decodeSession(response.body()); }
+        catch (IllegalArgumentException invalid) { throw new IOException("Invalid session response contract"); }
+        if (state == null || !state.mode.equals("session")) throw new IOException("Session profile required; no local fallback");
+        if (state.userId == null) {
+            clear();
+            if (requireUser) throw new IOException("Login did not establish a session");
+            return state;
+        }
+        URI uri = endpoint.api("/api/v1/auth/session");
+        cookies.receive(uri, response.headers);
+        boolean present = false;
+        for (List<String> values : cookies.headers(uri).values()) {
+            for (String value : values) if (value.contains("docintel_session=")) present = true;
+        }
+        if (!present) throw new IOException("No usable session cookie; check transport/Secure profile");
+        scope.install(ticket, state.userId, state.csrfToken);
+        return state;
+    }
+
+    public SessionCodec.State login(String username, char[] password, CallCancellation cancellation) throws IOException {
+        if (username == null || !username.matches("[a-z][a-z0-9_-]{2,31}") || password == null
+                || Character.codePointCount(password, 0, password.length) < 12
+                || Character.codePointCount(password, 0, password.length) > 128) {
+            throw new IllegalArgumentException("Invalid credentials contract");
+        }
+        long ticket;
+        synchronized (this) { ticket = clear(); }
+        char[] copy = password.clone();
+        byte[] body = null;
+        try {
+            body = codec.encodeLogin(username, copy);
+            ApiTransport.Request request;
+            synchronized (this) {
+                current(ticket);
+                request = new ApiTransport.Request("POST", "/api/v1/auth/login", headers("/api/v1/auth/login", true), body);
+            }
+            ApiTransport.Response response = exchange(request, ticket, cancellation);
+            if (response.status == 401) throw new StatusException(401);
+            return accept(response, ticket, true);
+        } catch (IOException | RuntimeException failure) {
+            synchronized (this) { if (scope.isCurrent(ticket)) clear(); }
+            throw failure;
+        } finally {
+            Arrays.fill(copy, '\0');
+            if (body != null) Arrays.fill(body, (byte) 0);
+        }
+    }
+
+    public SessionCodec.State refresh(CallCancellation cancellation) throws IOException {
+        long ticket;
+        ApiTransport.Request request;
+        synchronized (this) {
+            ticket = scope.generation();
+            request = new ApiTransport.Request("GET", "/api/v1/auth/session", headers("/api/v1/auth/session", false), new byte[0]);
+        }
+        ApiTransport.Response response = exchange(request, ticket, cancellation);
+        synchronized (this) {
+            if (response.status == 401) throw new StatusException(401);
+            try { return accept(response, ticket, false); }
+            catch (IOException | RuntimeException failure) {
+                // Invalid/anonymous session state must not leave an old account active.
+                if (scope.isCurrent(ticket) && response.status == 200) clear();
+                throw failure;
+            }
+        }
+    }
+
+    public void logout(CallCancellation cancellation) throws IOException {
+        long ticket;
+        ApiTransport.Request request;
+        synchronized (this) {
+            Map<String, String> oldHeaders = headers("/api/v1/auth/logout", true);
+            ticket = clear(); // UI/credentials clear even when delivery or ACK fails.
+            request = new ApiTransport.Request("POST", "/api/v1/auth/logout", oldHeaders, new byte[0]);
+        }
+        ApiTransport.Response response = exchange(request, ticket, cancellation);
+        if (response.status != 204) throw new StatusException(response.status);
+    }
+
+    public synchronized String ownerId() { return scope.ownerId(); }
+    @Override public String toString() { return "SessionClient[credentials redacted]"; }
+}
