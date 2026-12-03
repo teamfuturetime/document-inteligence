@@ -52,7 +52,15 @@ public final class SessionClient {
             if (scope.csrfToken() != null) headers.put("X-CSRF-Token", scope.csrfToken());
         }
         for (Map.Entry<String, List<String>> entry : cookies.headers(endpoint.api(path)).entrySet()) {
-            if (!entry.getValue().isEmpty()) headers.put(entry.getKey(), String.join("; ", entry.getValue()));
+            if (!entry.getValue().isEmpty()) {
+                // String.join requires API 26; bootstrap #95 currently targets minSdk 24.
+                StringBuilder value = new StringBuilder();
+                for (String part : entry.getValue()) {
+                    if (value.length() > 0) value.append("; ");
+                    value.append(part);
+                }
+                headers.put(entry.getKey(), value.toString());
+            }
         }
         return headers;
     }
