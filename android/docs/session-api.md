@@ -1,7 +1,8 @@
 # Session/API Android — chuẩn bị #96
 
 Owner `congtri2103`, reviewer dự kiến `tuanqtb123-creator`; Codex hỗ trợ.
-Base main `da04ccf916628137f2f3360ec0cba3cc50a5ef83` (PR #101 đã merge).
+Base ban đầu `da04ccf916628137f2f3360ec0cba3cc50a5ef83` (PR #101 đã merge).
+Ngày 05/12 đã merge main `f2a9201` với bootstrap #103 vào nhánh hiện có, giữ lịch sử.
 Backend app 0.6.0, [OpenAPI](../../contracts/generated/openapi.json),
 [domain auth](../../backend/src/docintel/domain/auth.py) và
 [session endpoints](../../backend/src/docintel/api/auth.py) là nguồn chuẩn.
@@ -61,6 +62,28 @@ khi có quyền mạng/ghi. Mỗi mốc có code và regression liên quan, ki�
 Số commit đi theo các mốc thật, không quota, commit rỗng hoặc chia từng dòng/file.
 
 ## Evidence và blocker lúc bắt đầu
+
+## Kế hoạch hoàn thiện sau bootstrap (05/12)
+
+Đầu ra vẫn là #96 → `feat/96-android-session-proof` → một PR cho session proof;
+#98 upload và #100 whole-flow không gộp vào đây. Mười commits core đã có được giữ nguyên.
+Các mốc tiếp theo có regression/check tương ứng và commit khi hoàn chỉnh:
+
+1. Đồng bộ bootstrap và cập nhật kế hoạch/ranh giới → kiểm diff/source của #103.
+2. JSON codec theo backend Credentials/SessionState → native valid/invalid/Unicode tests.
+3. Debug/release URL và network security → native policy checks, release HTTP denied.
+4. Health/readiness/capabilities → strict JSON mapping và bounded transport tests.
+5. Adapter session/background cancellation → coroutine tests và host core regressions.
+6. ViewModel cấu hình, epoch và lifecycle → late-response/cancel/recreation tests.
+7. UI kết nối, credentials và logout → Compose tests; không lưu password vào SavedState.
+8. Resume validation/offline recovery → native expired/revoked và owner switching.
+9. Gradle chạy cả host core tests → JUnit bridge, không để tests chỉ có main bị bỏ qua.
+10. TCP backend/emulator proof → health/readiness/session/cookies/CSRF/two-owner evidence.
+11. Runbook/evidence/handoff → build/lint/tests/contracts/repository, phần chưa chạy ghi rõ.
+
+Mỗi mốc có thể gồm vài thay đổi hoàn chỉnh theo lỗi/hành vi thật; không tạo commit rỗng,
+chia từng dòng hoặc nhận số commit là bằng chứng chất lượng. Main backend/contracts giữ nguyên.
+SDK/cache/AVD/backend runtime dùng thư mục tạm, không đưa vào Git.
 
 Máy quan sát: JDK/Javac 21.0.1; chưa có Android SDK, Gradle, Kotlin, adb/emulator hoặc
 Tesseract trên PATH. Sandbox hiện chặn cả bind socket loopback (`PermissionError`),
