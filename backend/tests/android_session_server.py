@@ -15,17 +15,22 @@ SYNTHETIC_PASSWORD = "synthetic-passphrase-96"
 DOCUMENTS = {"alpha": "a" * 32, "beta": "b" * 32}
 
 
-def proof_app(runtime: Path):
+def proof_app(runtime: Path, *, tesseract: Path | None = None, tessdata: Path | None = None):
+    if (tesseract is None) != (tessdata is None):
+        raise ValueError("Provide both the real Tesseract executable and verified tessdata")
+    native = tesseract is not None
+    tools = {"tesseract_executable": str(tesseract), "tessdata_dir": tessdata} if native else {}
     config = Settings(
         _env_file=None,
         runtime_dir=runtime,
-        provider_mode="unconfigured",
+        provider_mode="tesseract" if native else "unconfigured",
         auth_mode="session",
         session_cookie_secure=False,
         cors_origins=["http://localhost:5173"],
         max_login_attempts=100,
+        **tools,
     )
-    app = create_app(config, start_worker=False)
+    app = create_app(config, start_worker=native)
     original = app.router.lifespan_context
     users = {}
 
@@ -36,6 +41,8 @@ def proof_app(runtime: Path):
             encoded = hash_password(SYNTHETIC_PASSWORD)
             for index, (name, document_id) in enumerate(DOCUMENTS.items()):
                 users[name] = identities.create_user(name, encoded)
+                if native:
+                    continue  # Native workflow starts empty; documents must come from real uploads.
                 run_id = str(index + 1) * 32
                 with identities.repository.transaction(write=True) as connection:
                     connection.execute(
@@ -84,12 +91,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", required=True, type=Path)
     parser.add_argument("--port", type=int, default=18096)
+    parser.add_argument("--tesseract", type=Path)
+    parser.add_argument("--tessdata", type=Path)
     args = parser.parse_args()
     if args.runtime.exists():
         raise FileExistsError("Use a new disposable runtime; never reuse user data")
     if not 1024 <= args.port <= 65535:
         raise ValueError("Use a nonprivileged test port")
-    uvicorn.run(proof_app(args.runtime), host="127.0.0.1", port=args.port, access_log=False)
+    app = proof_app(args.runtime, tesseract=args.tesseract, tessdata=args.tessdata)
+    uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
 
 
 if __name__ == "__main__":
