@@ -19,6 +19,7 @@ interface SessionGateway {
     suspend fun login(username: String, password: CharArray): SessionCodec.State
     suspend fun logout()
     fun forget()
+    fun productClient(): SessionClient? = null
 }
 
 /** One client/jar per endpoint. Blocking platform IO runs off main with disconnect on cancel. */
@@ -45,4 +46,5 @@ class PlatformSessionGateway(
     } finally { Arrays.fill(password, '\u0000') }
     override suspend fun logout() = call(client::logout)
     override fun forget() = client.forget()
+    override fun productClient(): SessionClient = client
 }

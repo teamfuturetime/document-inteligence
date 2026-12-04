@@ -110,4 +110,15 @@ class SessionViewModelTest {
         release.complete(Unit); advanceUntilIdle()
         assertEquals("a".repeat(32), model.state.ownerId); assertFalse(fake.forgotten)
     }
+
+    @Test fun readOnlyRevalidationKeepsOwnerBindingButLogoutInvalidatesIt() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val fake = Fake().apply { owner = "a".repeat(32) }
+        val model = SessionViewModel({ fake }, true)
+        model.configure(ConnectionSettings.defaults(true)); advanceUntilIdle()
+        val revision = model.ownerRevision
+        model.background(); model.refresh(); advanceUntilIdle()
+        assertEquals(revision, model.ownerRevision)
+        model.logout(); assertTrue(model.ownerRevision > revision); advanceUntilIdle()
+    }
 }
