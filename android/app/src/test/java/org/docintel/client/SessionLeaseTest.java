@@ -1,0 +1,35 @@
+package org.docintel.client;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+
+public final class SessionLeaseTest {
+    public static void main(String[] args) throws Exception {
+        SessionCodec codec = new SessionCodec() {
+            public byte[] encodeLogin(String name, char[] password) { return name.getBytes(StandardCharsets.UTF_8); }
+            public State decodeSession(byte[] bytes) {
+                String owner = new String(bytes, StandardCharsets.UTF_8).equals("beta") ? "b" : "a";
+                StringBuilder id = new StringBuilder();
+                for (int i = 0; i < 32; i++) id.append(owner);
+                return new State("session", id.toString(), "ccccccccccccccccccccccccccccccccccccccccccc");
+            }
+        };
+        SessionClient client = new SessionClient(new BackendEndpoint("http://10.0.2.2:8000", "http://localhost:5173", true),
+                (r, c) -> new ApiTransport.Response(200,
+                        Collections.singletonMap("Set-Cookie", Collections.singletonList("docintel_session=synthetic; Path=/api/v1")), r.consumeBody()), codec);
+        try { client.lease(); throw new AssertionError("Anonymous lease accepted"); }
+        catch (SessionClient.StatusException expected) { assert expected.status == 401; }
+        client.login("alpha", "synthetic-password".toCharArray(), new CallCancellation());
+        SessionClient.Lease old = client.lease();
+        assert old.headers().containsKey("Cookie") && old.headers().containsKey("X-CSRF-Token");
+        assert !old.toString().contains("synthetic");
+        client.verify(old, 200);
+        client.login("beta", "synthetic-password".toCharArray(), new CallCancellation());
+        SessionClient.Lease newer = client.lease();
+        try { client.verify(old, 401); throw new AssertionError("Old owner lease accepted"); }
+        catch (SessionClient.StaleSessionException expected) { assert newer.ownerId.equals(client.ownerId()); }
+        try { client.verify(newer, 401); throw new AssertionError("Current unauthorized response ignored"); }
+        catch (SessionClient.StatusException expected) { assert client.ownerId() == null; }
+        System.out.println("SessionLeaseTest PASS: owner-bound authorization and stale401 isolation");
+    }
+}

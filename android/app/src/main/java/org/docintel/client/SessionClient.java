@@ -9,6 +9,19 @@ import java.util.Map;
 
 /** Blocking session operations. Bind to background execution and an Android JSON codec in #95/#96. */
 public final class SessionClient {
+    /** Immutable authorization for one account generation; diagnostic strings redact headers. */
+    public static final class Lease {
+        private final long ticket;
+        public final String ownerId;
+        private final Map<String, String> headers;
+        private Lease(long ticket, String ownerId, Map<String, String> headers) {
+            this.ticket = ticket;
+            this.ownerId = ownerId;
+            this.headers = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(headers));
+        }
+        public Map<String, String> headers() { return headers; }
+        @Override public String toString() { return "SessionLease[credentials redacted]"; }
+    }
     public static final class StatusException extends IOException {
         private static final long serialVersionUID = 1L;
         public final int status;
@@ -170,6 +183,17 @@ public final class SessionClient {
     }
 
     public synchronized String ownerId() { return scope.ownerId(); }
+    public synchronized Lease lease() throws IOException {
+        if (!scope.isAuthenticated()) throw new StatusException(401);
+        return new Lease(scope.generation(), scope.ownerId(), headers("/api/v1/documents", true));
+    }
+    /** Check before sending bytes and after responses; an old 401 cannot clear a new owner. */
+    public synchronized void verify(Lease lease, int responseStatus) throws IOException {
+        if (lease == null) throw new IllegalArgumentException("Missing session lease");
+        current(lease.ticket);
+        if (!lease.ownerId.equals(scope.ownerId())) throw new StaleSessionException();
+        if (responseStatus == 401) { clear(); throw new StatusException(401); }
+    }
     /** Local invalidation only; never implies the server received a logout request. */
     public synchronized void forget() { clear(); }
     @Override public String toString() { return "SessionClient[credentials redacted]"; }
