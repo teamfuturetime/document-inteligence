@@ -28,10 +28,17 @@ import androidx.compose.ui.unit.dp
 import vn.edu.docintel.android.R
 import vn.edu.docintel.android.AppVersion
 import vn.edu.docintel.android.BuildConfig
+import androidx.lifecycle.viewmodel.compose.viewModel
+import vn.edu.docintel.android.session.SessionViewModel
+import vn.edu.docintel.android.selection.SelectionViewModel
+import vn.edu.docintel.android.upload.UploadViewModel
 
 @Composable
 fun AppShell() {
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    val session: SessionViewModel = viewModel()
+    val selection: SelectionViewModel = viewModel()
+    val upload: UploadViewModel = viewModel()
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -43,8 +50,8 @@ fun AppShell() {
                 modifier = Modifier.semantics { heading() },
             )
             Text(stringResource(R.string.shell_intro), style = MaterialTheme.typography.bodyLarge)
-            SessionPanel()
-            ImageSelectionPanel()
+            SessionPanel(session)
+            UploadWorkspace(session, selection, upload)
             Button(onClick = { showAbout = true }) { Text(stringResource(R.string.about_action)) }
         }
     }
