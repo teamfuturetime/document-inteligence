@@ -44,6 +44,7 @@ fun AppShell() {
             )
             Text(stringResource(R.string.shell_intro), style = MaterialTheme.typography.bodyLarge)
             SessionPanel()
+            ImageSelectionPanel()
             Button(onClick = { showAbout = true }) { Text(stringResource(R.string.about_action)) }
         }
     }
