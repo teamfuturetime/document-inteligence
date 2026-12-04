@@ -1,4 +1,4 @@
-"""Loopback-only synthetic Android session fixture; no OCR, real data or production entry point."""
+"""Loopback-only synthetic Android fixture; optional real Tesseract, never production."""
 
 import argparse
 from contextlib import asynccontextmanager
