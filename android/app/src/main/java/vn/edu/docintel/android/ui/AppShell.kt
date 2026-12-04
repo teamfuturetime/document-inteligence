@@ -43,12 +43,7 @@ fun AppShell() {
                 modifier = Modifier.semantics { heading() },
             )
             Text(stringResource(R.string.shell_intro), style = MaterialTheme.typography.bodyLarge)
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.connection_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.connection_not_configured))
-                }
-            }
+            SessionPanel()
             Button(onClick = { showAbout = true }) { Text(stringResource(R.string.about_action)) }
         }
     }
