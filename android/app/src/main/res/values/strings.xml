@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Document Intelligence</string>
+    <string name="shell_intro">Ứng dụng Android cho tài liệu tiếng Việt</string>
+    <string name="connection_title">Chưa kết nối backend</string>
+    <string name="connection_not_configured">Đây là khung ứng dụng. Đăng nhập, chọn ảnh và xử lý tài liệu chưa được tích hợp.</string>
+    <string name="about_action">Thông tin ứng dụng</string>
+    <string name="about_title">Về Document Intelligence</string>
+    <string name="about_description">Android là client của backend Document Intelligence. Phiên bản này chưa gửi hoặc xử lý tài liệu.</string>
+    <string name="close_action">Đóng</string>
+    <string name="version_format">Phiên bản %1$s</string>
+</resources>
