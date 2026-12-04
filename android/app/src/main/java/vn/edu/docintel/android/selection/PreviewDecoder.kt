@@ -17,6 +17,7 @@ object PreviewDecoder {
             )
         }
         if (!complete) throw ImageSelectionException(ImageIssue.INVALID_IMAGE)
+        if (mime == "image/png") PngIntegrity.requireComplete(bytes)
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
         if (options.outMimeType != mime) throw ImageSelectionException(ImageIssue.INVALID_IMAGE)
