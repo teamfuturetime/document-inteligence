@@ -1,5 +1,8 @@
 # Session/API Android — chuẩn bị #96
 
+Preparation dưới đây là lịch sử. Xem [triển khai native hiện tại](session-native.md) và
+[kết quả kiểm chứng 05/12](../../docs/reports/android-session-native-2026-12-05.md).
+
 Owner `congtri2103`, reviewer dự kiến `tuanqtb123-creator`; Codex hỗ trợ.
 Base ban đầu `da04ccf916628137f2f3360ec0cba3cc50a5ef83` (PR #101 đã merge).
 Ngày 05/12 đã merge main `f2a9201` với bootstrap #103 vào nhánh hiện có, giữ lịch sử.
