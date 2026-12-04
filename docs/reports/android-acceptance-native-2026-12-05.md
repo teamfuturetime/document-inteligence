@@ -4,6 +4,13 @@ congtri2103, Codex hỗ trợ. Source `f5a627e` sạch; kế thừa #96/PR#106, 
 [Runbook/matrix](../../android/docs/native-acceptance.md), [receipt/source hashes](../evidence/android-acceptance-native-2026-12-05.json).
 Reviewer: **Tuấn — tuanqtb123-creator**. Không tự merge hoặc đóng issue.
 
+[Runtime provenance](../evidence/android-native-runtime-provenance-2026-12-05.json) ghi hashes thật của
+backend/pipeline production trees, lock/config source, vie/eng traineddata, Tesseract executable,
+debug/unsigned-release APK, Emulator37.3.10 và system image API36 ARM64 revision2. Production trees
+match main f2a9201; không thay model/config. Binary inspection xác minh release cleartext=false,
+không broad-storage permissions và không test image/provider/control routes/fixture credentials
+trong main APK. Không commit model weights, SDK, APK, keystore hoặc backend runtime.
+
 ## Kết quả
 
 Từ Git source sạch và app build output được clean, lệnh clean/debug build/lint/JVM/connected

@@ -1,7 +1,12 @@
 # Android client
 
-Nhánh #96 bổ sung kết nối/session thật: [runbook session và native proof](docs/session-native.md).
-Review chính của PR #96: Tuấn (`tuanqtb123-creator`). Trạng thái main/merge vẫn theo GitHub.
+Nhánh tích hợp đang chờ review/main: session [#106](https://github.com/teamfuturetime/document-inteligence/pull/106),
+upload/status [#107](https://github.com/teamfuturetime/document-inteligence/pull/107), native acceptance
+[#108](https://github.com/teamfuturetime/document-inteligence/pull/108). Reviewer: **Tuấn (`tuanqtb123-creator`)**.
+App có session/picker/raw upload/poll/machine result; UI review/export #99 chưa tích hợp, #100 còn Draft.
+Runbooks: [session](docs/session-native.md), [upload/status](docs/upload-status.md),
+[native acceptance và phần pending](docs/native-acceptance.md). Các mốc bootstrap/picker bên dưới
+ghi phạm vi và evidence từng lát cắt; trạng thái merge thực tế vẫn theo GitHub.
 
 Khu vực Android trong monorepo theo yêu cầu owner04/12/2026. Web ở `frontend/`,
 backend/domain ở `backend/`, OCR ở `pipeline/`; API chuẩn ở [contracts](../contracts/README.md).
