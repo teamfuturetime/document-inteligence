@@ -6,7 +6,14 @@ import java.io.IOException
 import org.docintel.client.ApiTransport
 import org.docintel.client.CallCancellation
 
-data class BackendStatus(val ready: Boolean, val ocrReady: Boolean, val authMode: String)
+data class BackendStatus(
+    val ready: Boolean,
+    val ocrReady: Boolean,
+    val authMode: String,
+    val maxUploadBytes: Long = 5_242_880,
+    val uploadMediaTypes: Set<String> = setOf("image/png", "image/jpeg", "application/pdf"),
+    val providerMode: String = "unconfigured",
+)
 
 /** Public, bounded reads only; readiness 503 is a reported state, never a fixture fallback. */
 class BackendProbe(private val transport: ApiTransport) {
@@ -39,13 +46,16 @@ class BackendProbe(private val transport: ApiTransport) {
         }
         expect(ready == (response.status == 200))
         var ocrReady = false
+        var maxBytes = 0L
+        val mediaTypes = mutableSetOf<String>()
+        var providerMode = ""
         JsonContract.read(get("capabilities", setOf(200), cancellation).body()) {
             fields(setOf("provider_mode", "ocr_ready", "max_upload_bytes", "upload_media_types", "model_benchmark_status", "supported_schemas", "features")) {
                 when (it) {
-                    "provider_mode" -> expect(text() in setOf("unconfigured", "fixture", "tesseract"))
+                    "provider_mode" -> { providerMode = text(); expect(providerMode in setOf("unconfigured", "fixture", "tesseract")) }
                     "ocr_ready" -> { expect(peek() == JsonToken.BOOLEAN); ocrReady = nextBoolean() }
-                    "max_upload_bytes" -> { expect(peek() == JsonToken.NUMBER); expect(nextLong() > 0) }
-                    "upload_media_types" -> strings { expect(it in setOf("image/png", "image/jpeg", "application/pdf")) }
+                    "max_upload_bytes" -> { expect(peek() == JsonToken.NUMBER); maxBytes = nextLong(); expect(maxBytes > 0) }
+                    "upload_media_types" -> strings { expect(it in setOf("image/png", "image/jpeg", "application/pdf")); mediaTypes.add(it) }
                     "model_benchmark_status" -> expect(text() == "not_measured")
                     "supported_schemas" -> strings { }
                     "features" -> {
@@ -60,7 +70,7 @@ class BackendProbe(private val transport: ApiTransport) {
                 }
             }
         }
-        return BackendStatus(ready, ocrReady, auth)
+        return BackendStatus(ready, ocrReady, auth, maxBytes, mediaTypes.toSet(), providerMode)
     }
 
     private fun get(name: String, statuses: Set<Int>, cancellation: CallCancellation): ApiTransport.Response {
