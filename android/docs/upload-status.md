@@ -40,3 +40,47 @@ Raw PNG/JPEG theo OpenAPI với `document_type`, `data_origin`, optional filenam
 UI chọn synthetic/sample tường minh, trạng thái và kết quả máy; review/null/CAS/export UI thuộc #99.
 Native #100 sau các lát cắt tích hợp; không camera/PDF/background upload/public deployment.
 Không nhận controlled-provider/mock kết quả là native OCR evidence.
+
+## Chạy và nghiệm thu
+
+Trong app: cấu hình/session login → chọn PNG/JPEG → chọn loại tài liệu và nguồn synthetic/sample
+→ **Gửi ảnh để xử lý** → accepted/polling → **Kết quả máy**. Kết quả máy chưa phải bản review.
+Sau ACK chưa rõ, chỉ **Thử lại cùng thao tác** giữ key; nếu đã biết document thì retry chỉ GET poll.
+Không có POST retry tự động. Đổi account/input/config xóa operation cũ; config recreation giữ key,
+document/run và các lựa chọn loại/nguồn. Background hủy theo dõi, không hứa dừng worker server.
+Process restart không khôi phục input/key và không tự gửi lại. Nút gửi mới khóa khi đang giữ
+operation chưa rõ kết quả; chọn input/loại/nguồn khác là một hành động mới tường minh.
+
+Fixture session và native Tesseract phải dùng runtime mới, cùng helper của #96:
+
+```sh
+uv run --project backend --locked python backend/tests/android_session_server.py \
+  --runtime runtime/android-session-new --port 18096
+uv run --project backend --locked python backend/tests/android_session_server.py \
+  --runtime runtime/android-upload-new --port 18098 \
+  --tesseract '<verified-tesseract-executable>' --tessdata '<verified-tessdata-directory>'
+```
+
+Native profile bắt đầu không document; ảnh phải qua raw upload thật. Không monkeypatch OCR,
+không fixture fallback; model/config verification của backend giữ nguyên. `synthetic-invoice.png`
+trong test APK là bản không đổi của development `hoa_don_007`; manifest/hash guard nằm trong
+`backend/tests/test_android_upload_asset.py`. Xem asset README cho correction history lượt đầu.
+
+```sh
+cd android
+./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+ANDROID_SERIAL='<task-emulator>' ./gradlew :app:connectedDebugAndroidTest
+./gradlew :app:assembleRelease :app:lintRelease
+```
+
+Full suite cần cả hai fixture đang chạy. Core/session tests, controlled provider/ports,
+native TCP/Tesseract và native UI chain được ghi riêng trong report. CI compile instrumented
+tests, không chạy emulator/OCR trên Android. Không nhận kết quả workflow là accuracy benchmark.
+
+## Handoff #99/#100
+
+`ProductDocument` giữ document/run/type/origin/hash/status, machineFields và persisted review/payload
+riêng; `DocumentValue.Missing`, Text và Integer giữ null/0 khác nhau. `SessionClient.Lease` gắn
+issuer client + backend + owner + generation; #99 phải verify trước/sau mọi request, không tự replay
+review/confirm khi mất ACK hoặc đổi owner. Review explicit-null/CAS/export UI do Tuấn tiếp tục.
+Reviewer PR #98: **tuanqtb123-creator**. Independent review/Leader integration còn pending.
