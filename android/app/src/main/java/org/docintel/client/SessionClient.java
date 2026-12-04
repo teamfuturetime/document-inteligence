@@ -170,5 +170,7 @@ public final class SessionClient {
     }
 
     public synchronized String ownerId() { return scope.ownerId(); }
+    /** Local invalidation only; never implies the server received a logout request. */
+    public synchronized void forget() { clear(); }
     @Override public String toString() { return "SessionClient[credentials redacted]"; }
 }

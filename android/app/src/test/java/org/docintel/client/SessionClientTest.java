@@ -88,6 +88,11 @@ public final class SessionClientTest {
         try { failedLogout.logout(new CallCancellation()); throw new AssertionError("Lost ACK hidden"); }
         catch (IOException expected) { assert failedLogout.ownerId() == null; }
         assert !client.toString().contains(CSRF);
+        marker[0] = "alpha";
+        client.login("alpha", PASSWORD, new CallCancellation());
+        int callsBeforeForget = calls[0];
+        client.forget();
+        assert client.ownerId() == null && calls[0] == callsBeforeForget;
         System.out.println("SessionClientTest PASS: handshake headers/cookie/CSRF/401/403/logout doubles");
     }
 }
