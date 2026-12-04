@@ -45,6 +45,9 @@ public final class SessionClientTest {
         assert client.ownerId().equals(ALPHA);
         assert last[0].headers.get("Origin").equals("http://localhost:5173");
         assert last[0].headers.get("X-Requested-With").equals("docintel");
+        client.login("beta", PASSWORD, new CallCancellation());
+        assert last[0].headers.get("Cookie").contains("docintel_session=opaque")
+                : "Same-origin account switch must allow backend to revoke the old session";
         client.refresh(new CallCancellation());
         assert last[0].headers.get("Cookie").contains("docintel_session=opaque");
         status[0] = 403;

@@ -110,7 +110,13 @@ public final class SessionClient {
             throw new IllegalArgumentException("Invalid credentials contract");
         }
         long ticket;
-        synchronized (this) { ticket = clear(); }
+        Map<String, String> loginHeaders;
+        synchronized (this) {
+            // The backend revokes the previous session when switching accounts.
+            // Capture its cookie for this same-origin login, then clear local ownership.
+            loginHeaders = headers("/api/v1/auth/login", true);
+            ticket = clear();
+        }
         char[] copy = password.clone();
         byte[] body = null;
         try {
@@ -118,7 +124,7 @@ public final class SessionClient {
             ApiTransport.Request request;
             synchronized (this) {
                 current(ticket);
-                request = new ApiTransport.Request("POST", "/api/v1/auth/login", headers("/api/v1/auth/login", true), body);
+                request = new ApiTransport.Request("POST", "/api/v1/auth/login", loginHeaders, body);
             }
             ApiTransport.Response response = exchange(request, ticket, cancellation);
             if (response.status == 401) throw new StatusException(401);
