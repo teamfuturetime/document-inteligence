@@ -82,7 +82,8 @@ class SessionViewModel(
             try { current.logout(); SessionUiState(configured = true, verified = true, backend = backend) }
             catch (failure: CancellationException) { throw failure }
             catch (_: IOException) { SessionUiState(configured = true, backend = backend, issue = SessionIssue.LOGOUT_UNCONFIRMED) }
-            finally { current.forget() }
+            // SessionClient clears before sending logout. A late coroutine finally must
+            // not clear a newer login that uses this same client.
         }
     }
 
@@ -97,6 +98,13 @@ class SessionViewModel(
         cancel()
         gateway = null
         state = SessionUiState()
+    }
+
+    /** Backgrounding hides verified ownership until resume validates with the server. */
+    fun background() {
+        epoch++
+        operation?.cancel()
+        state = state.copy(busy = false, ownerId = null, verified = false)
     }
 
     private fun ready(backend: BackendStatus?, session: SessionCodec.State) = SessionUiState(

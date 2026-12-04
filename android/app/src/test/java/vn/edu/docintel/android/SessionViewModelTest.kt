@@ -84,4 +84,30 @@ class SessionViewModelTest {
         model.refresh(); assertNull(model.state.ownerId); advanceUntilIdle()
         assertEquals(SessionIssue.CONNECTION, model.state.issue); assertEquals(2, reads)
     }
+
+    @Test fun backgroundHidesOwnerAndResumeRevalidatesWithoutAWrite() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val fake = Fake().apply { owner = "a".repeat(32) }
+        val model = SessionViewModel({ fake }, true)
+        model.configure(ConnectionSettings.defaults(true)); advanceUntilIdle()
+        // configure deliberately forgets only a previously installed gateway.
+        assertNotNull(model.state.ownerId)
+        model.background(); assertNull(model.state.ownerId); assertFalse(model.state.verified)
+        assertFalse(fake.forgotten)
+        model.refresh(); advanceUntilIdle(); assertNotNull(model.state.ownerId)
+    }
+
+    @Test fun oldLogoutCompletionCannotForgetNewLogin() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val release = CompletableDeferred<Unit>()
+        val fake = object : Fake() {
+            override suspend fun logout() { withContext(NonCancellable) { release.await() } }
+        }
+        val model = SessionViewModel({ fake }, true)
+        model.configure(ConnectionSettings.defaults(true)); advanceUntilIdle()
+        model.logout(); runCurrent()
+        model.login("alpha", "synthetic-passphrase".toCharArray()); runCurrent()
+        release.complete(Unit); advanceUntilIdle()
+        assertEquals("a".repeat(32), model.state.ownerId); assertFalse(fake.forgotten)
+    }
 }
