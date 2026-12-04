@@ -1,5 +1,7 @@
 package vn.edu.docintel.android.ui
 
+import android.text.format.Formatter
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -17,6 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.Lifecycle
@@ -32,7 +39,7 @@ fun ImageSelectionPanel(model: SelectionViewModel = viewModel()) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.revalidate() }
     val state = model.state
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.image_title))
+        Text(stringResource(R.string.image_title), modifier = Modifier.semantics { heading() })
         Button(onClick = { launcher.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }) {
             Text(stringResource(if (state is SelectionState.Ready) R.string.image_replace else R.string.image_pick))
         }
@@ -40,9 +47,9 @@ fun ImageSelectionPanel(model: SelectionViewModel = viewModel()) {
             SelectionState.Empty -> Text(stringResource(R.string.image_empty))
             SelectionState.Reading -> {
                 CircularProgressIndicator()
-                Text(stringResource(R.string.image_reading))
+                Text(stringResource(R.string.image_reading), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            is SelectionState.Failed -> Text(stringResource(issueText(state.issue)))
+            is SelectionState.Failed -> Text(stringResource(issueText(state.issue)), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             is SelectionState.Ready -> {
                 Image(
                     bitmap = state.value.bitmap.asImageBitmap(),
@@ -50,7 +57,7 @@ fun ImageSelectionPanel(model: SelectionViewModel = viewModel()) {
                     modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
                     contentScale = ContentScale.Fit,
                 )
-                Text(stringResource(R.string.image_metadata, state.value.image.mimeType, state.value.image.sizeBytes))
+                Text(stringResource(R.string.image_metadata, state.value.image.mimeType, Formatter.formatShortFileSize(LocalContext.current, state.value.image.sizeBytes)))
             }
         }
         if (state != SelectionState.Empty) {

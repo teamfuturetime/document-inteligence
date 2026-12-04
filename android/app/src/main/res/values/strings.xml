@@ -15,7 +15,7 @@
     <string name="image_empty">Chưa chọn ảnh. Ảnh không tự động được gửi đi.</string>
     <string name="image_reading">Đang kiểm tra ảnh…</string>
     <string name="image_preview_description">Xem trước ảnh tài liệu đã chọn</string>
-    <string name="image_metadata">%1$s · %2$d bytes · chưa gửi</string>
+    <string name="image_metadata">%1$s · %2$s · chưa gửi</string>
     <string name="image_unsupported">Chỉ hỗ trợ PNG/JPEG có loại nội dung khớp với dữ liệu. Hãy chọn lại.</string>
     <string name="image_invalid">Ảnh không hợp lệ hoặc không đầy đủ. Hãy chọn lại.</string>
     <string name="image_empty_content">Ảnh không có nội dung. Hãy chọn lại.</string>
