@@ -1,6 +1,7 @@
 package vn.edu.docintel.android.selection
 
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -14,12 +15,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
+import org.junit.rules.RuleChain
 import vn.edu.docintel.android.MainActivity
 import vn.edu.docintel.android.R
 
 /** Controlled-provider UI tests. Real system picker interactions are recorded separately. */
 class SelectionUiTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule val boundedUi: RuleChain = RuleChain.outerRule(Timeout.seconds(45)).around(compose)
     private fun text(id: Int) = compose.activity.getString(id)
     private fun select(kind: String) {
         compose.runOnUiThread {
@@ -60,9 +64,15 @@ class SelectionUiTest {
     }
     @Test fun previewSurvivesLandscapeRotation() {
         select("png"); ready()
-        compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
-        ready()
-        compose.onNodeWithText(text(R.string.image_clear)).performScrollTo().assertIsDisplayed()
+        try {
+            compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            // Do not scroll/query the old semantics root while rotation is replacing the Activity.
+            compose.waitUntil(10000) { compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE }
+            ready()
+            compose.onNodeWithText(text(R.string.image_clear)).performScrollTo().assertIsDisplayed()
+        } finally {
+            compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+        }
     }
     @Test fun activityRecreationRetainsAnInFlightContentRead() {
         val resolver = compose.activity.contentResolver
