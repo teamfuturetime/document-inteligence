@@ -42,3 +42,5 @@ android/**/*.keystore
 android/**/keystore.properties
 android/**/*.apk
 android/**/*.aab
+android/**/.idea/
+android/**/.kotlin/
