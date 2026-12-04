@@ -44,4 +44,10 @@ class SelectionViewModel @JvmOverloads constructor(
         machine.clear()
         state = machine.state
     }
+
+    /** Reopen a granted URI; never silently trust a preview after returning to the app. */
+    fun revalidate() {
+        val selected = state as? SelectionState.Ready ?: return
+        select(selected.value.image.uri)
+    }
 }

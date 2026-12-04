@@ -19,6 +19,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import vn.edu.docintel.android.R
 import vn.edu.docintel.android.selection.ImageIssue
 import vn.edu.docintel.android.selection.SelectionState
@@ -27,6 +29,7 @@ import vn.edu.docintel.android.selection.SelectionViewModel
 @Composable
 fun ImageSelectionPanel(model: SelectionViewModel = viewModel()) {
     val launcher = rememberLauncherForActivityResult(PickVisualMedia(), model::select)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.revalidate() }
     val state = model.state
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.image_title))
