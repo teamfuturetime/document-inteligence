@@ -4,11 +4,10 @@ Khu vực Android trong monorepo theo yêu cầu owner04/12/2026. Web ở `front
 backend/domain ở `backend/`, OCR ở `pipeline/`; API chuẩn ở [contracts](../contracts/README.md).
 Android là client gọi backend, không mang Tesseract/models hoặc gold vào APK.
 
-**Trạng thái #95:** có shell Kotlin/Compose, wrapper đã kiểm checksum và workflow Android riêng.
-Shell chưa kết nối backend, không có OCR/login/picker/upload. Chạy build/lint/tests trên nhánh
-implementation trước khi xin merge; checkout lịch sử chưa có Gradle project thì chưa chạy được.
-Issue [#95](https://github.com/teamfuturetime/document-inteligence/issues/95) vẫn cần review và
-nghiệm thu sau tích hợp; build không thay acceptance OCR hoặc toàn luồng Android.
+**Trạng thái:** bootstrap #95 đã tích hợp qua [#103](https://github.com/teamfuturetime/document-inteligence/pull/103).
+Lát cắt #97 thêm Photo Picker/preview PNG/JPEG, chưa kết nối backend/OCR/login/upload.
+[Photo Picker và proposed handoff #98](PHOTO-PICKER.md) ghi rõ URI/stream ownership, limits và lifecycle.
+Build không thay acceptance OCR hoặc toàn luồng Android; PR #97 vẫn cần review độc lập.
 
 ## Làm việc song song
 
@@ -172,7 +171,41 @@ Kết quả CI exact-head xem tại PR #95; local PASS không thay cho GitHub ru
 Không đổi required checks/branch protection, signing release hoặc Play deployment.
 
 #96 tiếp tục session/transport proof, không có HTTP client/baseURL/INTERNET permission từ bootstrap.
-#97 tiếp tục picker/selected-input interface; shell chưa có giả upload hoặc prediction state.
-MainActivity chỉ host Compose; `ui/` chứa shell/theme, `AppVersion` là metadata trình bày thuần Kotlin.
-Không tạo ViewModel/loading state khi chưa có async operation. State duy nhất hiện tại là dialog About
-qua `rememberSaveable`. Các feature tiếp theo cần tests và scope riêng, không kế thừa mock như native evidence.
+#98 tiếp tục raw upload/status sau session proof #96, phối hợp proposed selected-input contract của #97.
+MainActivity chỉ host Compose; `ui/` chứa shell/theme/picker, `selection/` chứa rules/reader/ViewModel.
+`AppVersion` là metadata thuần Kotlin; dialog About dùng `rememberSaveable`, selected image dùng ViewModel
+vì có async IO. Không kế thừa controlled-provider tests như native upload/OCR evidence.
+
+## Photo Picker #97 — chạy và kiểm thử
+
+Từ shell nhấn **Chọn ảnh PNG/JPEG**. Picker hệ thống cho chọn một ảnh; PNG/JPEG được kiểm qua
+ContentResolver, signature/MIME, actual5MiB và16Mpixel. Preview có sampling/EXIF; nút **Đổi ảnh**
+và **Bỏ lựa chọn** không gửi dữ liệu. Cancel picker giữ selection. Rotation/recreation giữ ViewModel;
+process restart trở về chưa chọn. Resume revalidate URI; quyền mất hiển thị lỗi và cho chọn lại.
+Không cần READ_EXTERNAL_STORAGE/READ_MEDIA_IMAGES hoặc INTERNET. Không lưu Bitmap/URI vào Bundle,
+không persist URI permission. Xem [chi tiết lifecycle và giới hạn](PHOTO-PICKER.md).
+
+Dependency bổ sung pin Lifecycle2.10.0, coroutines1.10.2, ExifInterface1.4.2; Activity/toolchain giữ nguyên.
+Lệnh dưới chạy từ `android/` với môi trường JDK/SDK đã nêu ở trên:
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+.\gradlew.bat :app:compileDebugAndroidTestKotlin
+$env:ANDROID_SERIAL = '<task-emulator-serial>'
+.\gradlew.bat :app:connectedDebugAndroidTest
+```
+
+Evidence local #97 trên Windows11/JBR21.0.10/AOSP API36x86_64/Emulator36.5.11/WHPX:
+20JVM tests và24instrumented tests PASS, không skip; lint PASS. Instrumented gồm12reader cases,
+3ViewModel race/revocation cases,5Compose picker-state/recreation/rotation/recovery cases và4shell regressions.
+Providers nằm trong test APK, chỉ xuất ảnh synthetic; dùng Java platform-only vì process provider không
+có Kotlin runtime của target APK. Security injection đặt ở query/read: getType có thể nuốt exception.
+Private provider kiểm denial giữa UID thật; controlled source/provider không phải system picker proof.
+
+Kiểm native picker riêng trên cùng API36: mở/cancel khi Empty, PNG preview, cancel giữ PNG,
+replace bằng JPEG, landscape/portrait giữ selection, clear và force-stop/relaunch trở về Empty.
+Ảnh synthetic seed qua MediaStore; screenshots/hierarchies/logs giữ ngoài Git tại runtime task #97.
+UI capture phải đợi root ổn định và kiểm dump thành công, không đọc XML cũ khi UiAutomator báo lỗi.
+CI Android vẫn build/lint/JVM và compile instrumented tests; không chạy emulator trên CI.
+Exact-head run/URLs và reviewer request ở [PR #105](https://github.com/teamfuturetime/document-inteligence/pull/105).
+Không claim API24 fallback/real device/screen-reader hoặc backend/OCR E2E đã nghiệm thu.
