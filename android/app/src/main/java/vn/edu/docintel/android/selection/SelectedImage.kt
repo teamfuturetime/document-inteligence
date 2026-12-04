@@ -3,6 +3,7 @@ package vn.edu.docintel.android.selection
 import android.net.Uri
 
 /** PROPOSED #98 handoff: a validated snapshot, not a durable URI grant or upload. */
+@ConsistentCopyVisibility
 data class SelectedImage internal constructor(
     val uri: Uri,
     val mimeType: String,
