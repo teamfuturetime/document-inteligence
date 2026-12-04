@@ -1,5 +1,8 @@
 # Android client
 
+Nhánh #96 bổ sung kết nối/session thật: [runbook session và native proof](docs/session-native.md).
+Review chính của PR #96: Tuấn (`tuanqtb123-creator`). Trạng thái main/merge vẫn theo GitHub.
+
 Khu vực Android trong monorepo theo yêu cầu owner04/12/2026. Web ở `frontend/`,
 backend/domain ở `backend/`, OCR ở `pipeline/`; API chuẩn ở [contracts](../contracts/README.md).
 Android là client gọi backend, không mang Tesseract/models hoặc gold vào APK.
