@@ -42,7 +42,7 @@ class ProductHttp(
         lease: SessionClient.Lease, method: String, uri: URI, bytes: ByteArray,
         extraHeaders: Map<String, String>, cancellation: CallCancellation, expected: Int,
     ): ProductDocument {
-        session.verify(lease, 0)
+        session.verifyDestination(lease, uri)
         cancellation.check()
         val connection = open(uri)
         val deadline = System.nanoTime() + timeoutMillis * 1_000_000L

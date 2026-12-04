@@ -14,9 +14,10 @@ public final class SessionLeaseTest {
                 return new State("session", id.toString(), "ccccccccccccccccccccccccccccccccccccccccccc");
             }
         };
-        SessionClient client = new SessionClient(new BackendEndpoint("http://10.0.2.2:8000", "http://localhost:5173", true),
-                (r, c) -> new ApiTransport.Response(200,
-                        Collections.singletonMap("Set-Cookie", Collections.singletonList("docintel_session=synthetic; Path=/api/v1")), r.consumeBody()), codec);
+        BackendEndpoint endpoint = new BackendEndpoint("http://10.0.2.2:8000", "http://localhost:5173", true);
+        ApiTransport fake = (r, c) -> new ApiTransport.Response(200,
+                Collections.singletonMap("Set-Cookie", Collections.singletonList("docintel_session=synthetic; Path=/api/v1")), r.consumeBody());
+        SessionClient client = new SessionClient(endpoint, fake, codec);
         try { client.lease(); throw new AssertionError("Anonymous lease accepted"); }
         catch (SessionClient.StatusException expected) { assert expected.status == 401; }
         client.login("alpha", "synthetic-password".toCharArray(), new CallCancellation());
@@ -30,6 +31,15 @@ public final class SessionLeaseTest {
         catch (SessionClient.StaleSessionException expected) { assert newer.ownerId.equals(client.ownerId()); }
         try { client.verify(newer, 401); throw new AssertionError("Current unauthorized response ignored"); }
         catch (SessionClient.StatusException expected) { assert client.ownerId() == null; }
+        SessionClient first = new SessionClient(endpoint, fake, codec);
+        SessionClient second = new SessionClient(endpoint, fake, codec);
+        first.login("alpha", "synthetic-password".toCharArray(), new CallCancellation());
+        second.login("alpha", "synthetic-password".toCharArray(), new CallCancellation());
+        try { second.verify(first.lease(), 401); throw new AssertionError("Foreign client lease accepted"); }
+        catch (SessionClient.StaleSessionException expected) { assert second.ownerId() != null; }
+        first.verifyDestination(first.lease(), endpoint.api("/api/v1/documents"));
+        try { first.verifyDestination(first.lease(), java.net.URI.create("http://127.0.0.1:9000/api/v1/documents")); throw new AssertionError("Foreign backend accepted"); }
+        catch (java.io.IOException expected) { assert first.ownerId() != null; }
         System.out.println("SessionLeaseTest PASS: owner-bound authorization and stale401 isolation");
     }
 }
