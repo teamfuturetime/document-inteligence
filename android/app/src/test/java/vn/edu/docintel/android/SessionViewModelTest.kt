@@ -28,7 +28,15 @@ class SessionViewModelTest {
         override suspend fun login(username: String, password: CharArray): SessionCodec.State {
             owner = "a".repeat(32); password.fill('\u0000'); return refresh()
         }
-        override suspend fun logout() { owner = null }
+        var logoutSends = 0
+        var logoutCloses = 0
+        override fun prepareLogout(): LogoutDelivery {
+            owner = null
+            return object : LogoutDelivery {
+                override suspend fun send() { logoutSends++ }
+                override fun close() { logoutCloses++ }
+            }
+        }
         override fun forget() { forgotten = true; owner = null }
     }
 
@@ -97,11 +105,32 @@ class SessionViewModelTest {
         model.refresh(); advanceUntilIdle(); assertNotNull(model.state.ownerId)
     }
 
+    @Test fun logoutClearsBeforeMainLaunchAndCanceledLaunchDropsRequest() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val fake = Fake().apply { owner = "a".repeat(32) }
+        val model = SessionViewModel({ fake }, true)
+        model.configure(ConnectionSettings.defaults(true)); advanceUntilIdle()
+        model.logout()
+        assertNull("Local owner cleared synchronously, before main launch", fake.owner)
+        model.background(); advanceUntilIdle()
+        assertEquals(0, fake.logoutSends)
+        assertTrue("Canceled-before-start delivery must release its snapshot", fake.logoutCloses > 0)
+        model.refresh(); advanceUntilIdle()
+        assertTrue(model.state.verified); assertNull(model.state.ownerId)
+        assertEquals("Resume must not replay logout", 0, fake.logoutSends)
+    }
+
     @Test fun oldLogoutCompletionCannotForgetNewLogin() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val release = CompletableDeferred<Unit>()
         val fake = object : Fake() {
-            override suspend fun logout() { withContext(NonCancellable) { release.await() } }
+            override fun prepareLogout(): LogoutDelivery {
+                owner = null
+                return object : LogoutDelivery {
+                    override suspend fun send() { withContext(NonCancellable) { release.await() } }
+                    override fun close() { }
+                }
+            }
         }
         val model = SessionViewModel({ fake }, true)
         model.configure(ConnectionSettings.defaults(true)); advanceUntilIdle()

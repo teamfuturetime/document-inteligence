@@ -3,6 +3,7 @@ package vn.edu.docintel.android.session
 import java.util.Arrays
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -17,20 +18,27 @@ interface SessionGateway {
     suspend fun probe(): BackendStatus
     suspend fun refresh(): SessionCodec.State
     suspend fun login(username: String, password: CharArray): SessionCodec.State
-    suspend fun logout()
+    /** Clears the local session immediately; only delivery may suspend or be canceled. */
+    fun prepareLogout(): LogoutDelivery
     fun forget()
     fun productClient(): SessionClient? = null
+}
+
+interface LogoutDelivery : AutoCloseable {
+    suspend fun send()
+    override fun close()
 }
 
 /** One client/jar per endpoint. Blocking platform IO runs off main with disconnect on cancel. */
 class PlatformSessionGateway(
     endpoint: BackendEndpoint,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     transport: ApiTransport = HttpUrlConnectionTransport(endpoint),
 ) : SessionGateway {
     private val client = SessionClient(endpoint, transport, SessionJson())
     private val probe = BackendProbe(transport)
 
-    private suspend fun <T> call(action: (CallCancellation) -> T): T = withContext(Dispatchers.IO) {
+    private suspend fun <T> call(action: (CallCancellation) -> T): T = withContext(ioDispatcher) {
         suspendCancellableCoroutine { continuation ->
             val cancellation = CallCancellation()
             continuation.invokeOnCancellation { cancellation.cancel() }
@@ -44,7 +52,13 @@ class PlatformSessionGateway(
     override suspend fun login(username: String, password: CharArray): SessionCodec.State = try {
         call { client.login(username, password, it) }
     } finally { Arrays.fill(password, '\u0000') }
-    override suspend fun logout() = call(client::logout)
+    override fun prepareLogout(): LogoutDelivery {
+        val pending = client.prepareLogout()
+        return object : LogoutDelivery {
+            override suspend fun send() = call(pending::send)
+            override fun close() = pending.close()
+        }
+    }
     override fun forget() = client.forget()
     override fun productClient(): SessionClient = client
 }
