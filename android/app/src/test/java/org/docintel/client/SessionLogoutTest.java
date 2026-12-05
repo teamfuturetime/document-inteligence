@@ -6,8 +6,6 @@ import java.util.Collections;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-import org.junit.Test;
-import static org.junit.Assert.*;
 
 /** Portable generation/snapshot invariants; native scheduling/TCP has separate coverage. */
 public final class SessionLogoutTest {
@@ -46,56 +44,56 @@ public final class SessionLogoutTest {
         }
     }
 
-    @Test public void prepareClearsImmediatelyAndSendsOnlyCapturedCredentialsOnce() throws Exception {
+    public static void prepareClearsImmediatelyAndSendsOnlyCapturedCredentialsOnce() throws Exception {
         Recording transport = new Recording(); SessionClient client = client(transport);
         login(client, "alpha");
         try (SessionClient.Logout pending = client.prepareLogout()) {
-            assertNull(client.ownerId()); assertEquals(0, transport.logouts);
-            assertFalse(pending.toString().contains(CSRF));
+            assert client.ownerId() == null; assert transport.logouts == 0;
+            assert !pending.toString().contains(CSRF);
             pending.send(new CallCancellation());
-            assertEquals(CSRF, transport.last.headers.get("X-CSRF-Token"));
-            assertTrue(transport.last.headers.get("Cookie").contains("docintel_session=alpha"));
-            assertEquals("http://localhost:5173", transport.last.headers.get("Origin"));
-            assertEquals("docintel", transport.last.headers.get("X-Requested-With"));
-            try { pending.send(new CallCancellation()); fail("Logout replayed"); } catch (IOException expected) { }
-            assertEquals(1, transport.logouts);
+            assert CSRF.equals(transport.last.headers.get("X-CSRF-Token"));
+            assert transport.last.headers.get("Cookie").contains("docintel_session=alpha");
+            assert "http://localhost:5173".equals(transport.last.headers.get("Origin"));
+            assert "docintel".equals(transport.last.headers.get("X-Requested-With"));
+            try { pending.send(new CallCancellation()); throw new AssertionError("Logout replayed"); } catch (IOException expected) { }
+            assert transport.logouts == 1;
         }
-        assertNull(client.refresh(new CallCancellation()).userId);
-        assertNull(transport.last.headers.get("Cookie"));
+        assert client.refresh(new CallCancellation()).userId == null;
+        assert transport.last.headers.get("Cookie") == null;
     }
 
-    @Test public void closeBeforeSendDoesNotDispatchOrForgetNewLogin() throws Exception {
+    public static void closeBeforeSendDoesNotDispatchOrForgetNewLogin() throws Exception {
         Recording transport = new Recording(); SessionClient client = client(transport);
         login(client, "alpha"); SessionClient.Logout pending = client.prepareLogout();
         login(client, "beta"); pending.close(); pending.close();
-        try { pending.send(new CallCancellation()); fail("Closed logout dispatched"); } catch (IOException expected) { }
-        assertEquals(0, transport.logouts); assertEquals(BETA, client.ownerId());
+        try { pending.send(new CallCancellation()); throw new AssertionError("Closed logout dispatched"); } catch (IOException expected) { }
+        assert transport.logouts == 0; assert BETA.equals(client.ownerId());
     }
 
-    @Test public void canceledDeliveryCannotRestoreCredentialsOrBeRetried() throws Exception {
+    public static void canceledDeliveryCannotRestoreCredentialsOrBeRetried() throws Exception {
         Recording transport = new Recording(); SessionClient client = client(transport);
         login(client, "alpha");
         try (SessionClient.Logout pending = client.prepareLogout()) {
             CallCancellation cancellation = new CallCancellation(); cancellation.cancel();
-            try { pending.send(cancellation); fail("Canceled logout sent"); } catch (IOException expected) { }
-            try { pending.send(new CallCancellation()); fail("Canceled logout replayed"); } catch (IOException expected) { }
+            try { pending.send(cancellation); throw new AssertionError("Canceled logout sent"); } catch (IOException expected) { }
+            try { pending.send(new CallCancellation()); throw new AssertionError("Canceled logout replayed"); } catch (IOException expected) { }
         }
-        assertNull(client.ownerId()); assertEquals(0, transport.logouts);
-        assertNull(client.refresh(new CallCancellation()).userId);
+        assert client.ownerId() == null; assert transport.logouts == 0;
+        assert client.refresh(new CallCancellation()).userId == null;
     }
 
-    @Test public void newLoginInvalidatesQueuedOldLogoutBeforeTransport() throws Exception {
+    public static void newLoginInvalidatesQueuedOldLogoutBeforeTransport() throws Exception {
         Recording transport = new Recording(); SessionClient client = client(transport);
         login(client, "alpha");
         try (SessionClient.Logout pending = client.prepareLogout()) {
             login(client, "beta");
-            try { pending.send(new CallCancellation()); fail("Stale logout dispatched"); }
+            try { pending.send(new CallCancellation()); throw new AssertionError("Stale logout dispatched"); }
             catch (SessionClient.StaleSessionException expected) { }
         }
-        assertEquals(0, transport.logouts); assertEquals(BETA, client.ownerId());
+        assert transport.logouts == 0; assert BETA.equals(client.ownerId());
     }
 
-    private void lateResponse(int status) throws Exception {
+    private static void lateResponse(int status) throws Exception {
         CountDownLatch started = new CountDownLatch(1), release = new CountDownLatch(1);
         Recording recording = new Recording();
         SessionClient client = client((request, cancellation) -> {
@@ -113,14 +111,24 @@ public final class SessionLogoutTest {
             finally { pending.close(); }
         });
         old.start();
-        try { assertTrue(started.await(5, TimeUnit.SECONDS)); login(client, "beta"); }
+        try { assert started.await(5, TimeUnit.SECONDS); login(client, "beta"); }
         finally { release.countDown(); old.join(5000); pending.close(); }
-        assertFalse(old.isAlive()); assertTrue(failure.get() instanceof SessionClient.StaleSessionException);
-        assertEquals(BETA, client.ownerId());
+        assert !old.isAlive(); assert failure.get() instanceof SessionClient.StaleSessionException;
+        assert BETA.equals(client.ownerId());
         client.refresh(new CallCancellation());
-        assertTrue(recording.last.headers.get("Cookie").contains("docintel_session=beta"));
-        assertFalse(recording.last.headers.get("Cookie").contains("OLD"));
+        assert recording.last.headers.get("Cookie").contains("docintel_session=beta");
+        assert !recording.last.headers.get("Cookie").contains("OLD");
     }
-    @Test public void lateLogoutAckCannotForgetNewLogin() throws Exception { lateResponse(204); }
-    @Test public void lateLogoutUnauthorizedCannotForgetNewLogin() throws Exception { lateResponse(401); }
+    public static void lateLogoutAckCannotForgetNewLogin() throws Exception { lateResponse(204); }
+    public static void lateLogoutUnauthorizedCannotForgetNewLogin() throws Exception { lateResponse(401); }
+
+    public static void main(String[] args) throws Exception {
+        prepareClearsImmediatelyAndSendsOnlyCapturedCredentialsOnce();
+        closeBeforeSendDoesNotDispatchOrForgetNewLogin();
+        canceledDeliveryCannotRestoreCredentialsOrBeRetried();
+        newLoginInvalidatesQueuedOldLogoutBeforeTransport();
+        lateLogoutAckCannotForgetNewLogin();
+        lateLogoutUnauthorizedCannotForgetNewLogin();
+        System.out.println("SessionLogoutTest PASS: synchronous invalidation, snapshot/cancel/no-replay and late ACK/401 isolation");
+    }
 }
