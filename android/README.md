@@ -1,5 +1,8 @@
 # Android client
 
+Nhánh #96 bổ sung kết nối/session thật: [runbook session và native proof](docs/session-native.md).
+Review chính của PR #96: Tuấn (`tuanqtb123-creator`). Trạng thái main/merge vẫn theo GitHub.
+
 Khu vực Android trong monorepo theo yêu cầu owner04/12/2026. Web ở `frontend/`,
 backend/domain ở `backend/`, OCR ở `pipeline/`; API chuẩn ở [contracts](../contracts/README.md).
 Android là client gọi backend, không mang Tesseract/models hoặc gold vào APK.
@@ -7,7 +10,8 @@ Android là client gọi backend, không mang Tesseract/models hoặc gold vào 
 **Trạng thái:** bootstrap #95 đã tích hợp qua [#103](https://github.com/teamfuturetime/document-inteligence/pull/103).
 Lát cắt #97 thêm Photo Picker/preview PNG/JPEG, chưa kết nối backend/OCR/login/upload.
 [Photo Picker và proposed handoff #98](PHOTO-PICKER.md) ghi rõ URI/stream ownership, limits và lifecycle.
-Build không thay acceptance OCR hoặc toàn luồng Android; PR #97 vẫn cần review độc lập.
+PR #105 đã được Trí approve và Tuấn merge vào main e48b1ce. Nhánh106 đồng bộ main,
+giữ session thật và local Photo Picker; upload/review vẫn thuộc107/110. Build không thay acceptance100.
 
 ## Làm việc song song
 
