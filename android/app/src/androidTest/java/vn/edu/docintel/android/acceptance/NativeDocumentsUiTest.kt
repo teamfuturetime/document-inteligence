@@ -119,7 +119,17 @@ class NativeDocumentsUiTest {
                 if (!saved) SystemClock.sleep(100)
             }
             assertTrue("DocumentsUI Save action missing", saved)
-            compose.waitUntil(20_000) { state().exported != null && !state().busy }
+            try {
+                compose.waitUntil(20_000) { state().exported != null && !state().busy }
+            } catch (failure: Throwable) {
+                var details = ""
+                models { session, review, _ ->
+                    details = "verified=${session.state.verified},owner=${session.state.ownerId != null},sessionBusy=${session.state.busy}," +
+                        "reviewActivity=${review.state.activity},access=${review.state.accessVerified},issue=${review.state.issue}," +
+                        "comparison=${review.state.needsComparison},lifecycle=${compose.activity.lifecycle.currentState}"
+                }
+                throw AssertionError("After Save: $details; active=${automation.rootInActiveWindow?.packageName}", failure)
+            }
             val receipt = state().exported!!
             val bytes = shell("cat /sdcard/Download/$filename")
             assertEquals(receipt.sizeBytes, bytes.size)
