@@ -33,6 +33,11 @@ Lỗi mạng không được hiển thị như phiên đã xác minh. Process re
 không khôi phục cookies/tokens. **Ngắt kết nối trên thiết bị** chỉ xóa state/jar local;
 **Đăng xuất** gọi server, lỗi ACK được báo là chưa xác nhận logout trên backend.
 
+Correction R106-01: logout xóa cookie/owner/generation ngay khi nhận intent, trước launch/IO.
+Request cũ được chụp riêng và chỉ gửi một lần; cancel/close/late ACK không xóa login mới.
+Nếu hủy trước gửi thì chỉ xác nhận xóa local, không khẳng định server đã revoke và không
+tự replay logout khi resume. [Regression và evidence](../../docs/reports/android-logout-cancellation-2026-12-05.md).
+
 ## Kiểm tra từ checkout sạch
 
 Dùng pins và SDK/JDK theo [Android README](../README.md); cùng toolchain #95/#97.
