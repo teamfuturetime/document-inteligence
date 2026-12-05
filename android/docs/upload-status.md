@@ -84,3 +84,13 @@ riêng; `DocumentValue.Missing`, Text và Integer giữ null/0 khác nhau. `Sess
 issuer client + backend + owner + generation; #99 phải verify trước/sau mọi request, không tự replay
 review/confirm khi mất ACK hoặc đổi owner. Review explicit-null/CAS/export UI do Tuấn tiếp tục.
 Reviewer PR #98: **tuanqtb123-creator**. Independent review/Leader integration còn pending.
+
+## Correction R106-01
+
+PR106 logout correction đã được merge vào nhánh98; prepareLogout xóa session/generation
+ngay khi nhận intent. Lease đã cấp cũng stale trước IO; không cấp lease mới khi anonymous.
+Regression riêng kiểm old lease/old401 không ảnh hưởng beta login sau đó.
+Clean build/lint debug-release,43JVM/62native PASS; [receipt](../../docs/evidence/android-upload-logout-correction-2026-12-05.json)
+ghi hashes/nguồn và phân biệt worktree lúc chạy với commit sau đó.
+[Report correction](../../docs/reports/android-logout-cancellation-2026-12-05.md) của96 giữ evidence riêng.
+Independent review của Tuấn và CI actual head vẫn theo PR107; không tự merge hoặc đóng98.
