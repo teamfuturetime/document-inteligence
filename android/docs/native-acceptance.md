@@ -1,6 +1,13 @@
 # Native acceptance #100
 
 Owner congtri2103, Codex hỗ trợ. Reviewer: **Tuấn — tuanqtb123-creator**.
+
+Correction R106-01 đã được ghép từ106 qua107 và chạy lại trên source sạch3812f7e:
+**43JVM/65native PASS**, clean debug/release build/lint PASS. Xem
+[report mới](../../docs/reports/android-acceptance-logout-correction-2026-12-05.md)
+và [receipt mới](../../docs/evidence/android-acceptance-logout-correction-2026-12-05.json).
+Các số36/64 bên dưới là evidence lịch sử trước correction;100 vẫn chờ UI99/review.
+
 Branch `test/100-android-native-acceptance` kế thừa #98 và các dependencies #96/#97.
 Backend domain/OpenAPI giữ nguyên; chỉ thêm native test harness/runbook/evidence.
 
