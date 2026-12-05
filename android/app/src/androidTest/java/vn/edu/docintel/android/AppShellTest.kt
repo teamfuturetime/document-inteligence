@@ -30,6 +30,7 @@ class AppShellTest {
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         compose.onNodeWithText(text(R.string.connection_title)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.connection_not_configured)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.image_pick)).performScrollTo().assertIsDisplayed()
     }
 
     @Test fun aboutDialogOpensAndCloses() {
