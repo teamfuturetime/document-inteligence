@@ -1,0 +1,51 @@
+{
+  "issue": 111,
+  "pr": 112,
+  "source_commit": "e3b75822e72b29e705e4e36935959ac2ac4402ba",
+  "development_base": "0eef50d015bb6708a27249509540ff643b87ce50",
+  "tracked_dirty": false,
+  "evidence_type": "automated_real_system_documentsui_and_native_backend",
+  "jvm": {
+    "tests": 74,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "instrumented": {
+    "tests": 75,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "build_lint": "clean debug/unsigned-release assemble and lint PASS",
+  "environment": "macOS ARM64 / Oracle JDK21.0.1 / AOSP API36 ARM64 / Gradle8.13 / SDK36",
+  "input_sha256": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969",
+  "ocr": "Tesseract5.5.2; unchanged repository-pinned vie/eng models; development hoa_don_007 only",
+  "source_sha256": {
+    "android/app/src/main/java/vn/edu/docintel/android/ui/ReviewWorkspace.kt": "05f78cbfce818b82540471e8e5811d2237f38c1689892475f79070a81e0f40b7",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeDocumentsUiTest.kt": "4bf2ee974f763257d8678d03b9f2c29523074ed33c2e788f16b806f7ea9172ed",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeWorkflowApi.kt": "a12e08924016cc544f750fa13de42a6909f8273a8cf53086e1a1e0c51c6e743f"
+  },
+  "apk_sha256": {
+    "android/app/build/outputs/apk/debug/app-debug.apk": "957efddd6a522486c46d75e25f69b20559de9c0462b48b8454a2c943324141b6",
+    "android/app/build/outputs/apk/release/app-release-unsigned.apk": "01d3a1505cc2348f1dacc6bdefe1dca0f8ab9fc934a150ec4e12a829daf72b4d"
+  },
+  "log_sha256": {
+    "review111-red.log": "ceed1af194f78a761924ee502e5e9b442e1386d66ac6ab6a0f246efea3c7e5c7",
+    "review111-red.xml": "c53491a18b564c3ad27d72d5bbaa09a75ef2d1551cde403ea83ff54db892b45b",
+    "review111-green.log": "3a4421013c0098e7a18a5cfe259eb9a00d121a0a616298dea8d5999b95e3132d",
+    "review111-full.log": "9b8d45edf4a1488ce06f15ea75bce5920fa3ddcd6d0a70f2ae8287facf006c11"
+  },
+  "confirmed_red": {
+    "production_commit": "0eef50d015bb6708a27249509540ff643b87ce50",
+    "test_sha256": "1baa77dd832cef485551b8df46562e443cbd3069ddcd7a31c800e01bb985a55d",
+    "failure": "After cancel: session verified/owner true, review access false, busy false after15s",
+    "junit_counted_as_pass": false
+  },
+  "limitations": [
+    "#107 correction not inherited in this branch; integrate/review dependency separately",
+    "#100 full integration and independent review remain separate",
+    "no human/manual/real-device/API24/TalkBack/productionHTTPS/signing/OCR-quality claim",
+    "CI evidence tracked on PR112 separately; CI does not execute emulator"
+  ]
+}
