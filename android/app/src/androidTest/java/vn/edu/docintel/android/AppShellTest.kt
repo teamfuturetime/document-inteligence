@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,12 +49,14 @@ class AppShellTest {
     }
 
     @Suppress("DEPRECATION")
-    @Test fun bootstrapHasNoNetworkPermissionOrBackupOptIn() {
+    @Test fun sessionClientHasNetworkPermissionWithoutBackupOrBroadCleartext() {
         val activity = compose.activity
         val permissions = activity.packageManager.getPackageInfo(activity.packageName, PackageManager.GET_PERMISSIONS)
             .requestedPermissions.orEmpty()
-        assertFalse(Manifest.permission.INTERNET in permissions)
+        assertTrue(Manifest.permission.INTERNET in permissions)
         assertFalse(activity.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP != 0)
         assertFalse(NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted)
+        assertTrue(NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("10.0.2.2"))
+        assertFalse(NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("192.168.1.2"))
     }
 }
