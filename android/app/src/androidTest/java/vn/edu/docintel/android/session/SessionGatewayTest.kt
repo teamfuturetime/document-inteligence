@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.docintel.client.ApiTransport
 import org.docintel.client.BackendEndpoint
@@ -20,14 +21,21 @@ class SessionGatewayTest {
     private val json = """{"mode":"session","user":{"id":"${"a".repeat(32)}","username":"alpha"},"csrf_token":"${"b".repeat(43)}"}"""
 
     @Test fun nativeCodecAndCookieJarRunOffMainAndErasePassword() = runBlocking {
-        val gateway = PlatformSessionGateway(endpoint) { _, _ ->
+        val gateway = PlatformSessionGateway(endpoint) { request, _ ->
             assertNotEquals(Looper.getMainLooper(), Looper.myLooper())
-            ApiTransport.Response(200, mapOf("Set-Cookie" to listOf("docintel_session=synthetic; Path=/api/v1; HttpOnly")), json.toByteArray())
+            if (request.path.endsWith("/logout")) {
+                assertTrue(request.headers["Cookie"].orEmpty().contains("docintel_session=synthetic"))
+                assertEquals("b".repeat(43), request.headers["X-CSRF-Token"])
+                ApiTransport.Response(204, emptyMap(), byteArrayOf())
+            } else ApiTransport.Response(200, mapOf("Set-Cookie" to listOf("docintel_session=synthetic; Path=/api/v1; HttpOnly")), json.toByteArray())
         }
         val password = "synthetic-passphrase".toCharArray()
         assertEquals("a".repeat(32), gateway.login("alpha", password).userId)
         assertTrue(password.all { it == '\u0000' })
         assertEquals("a".repeat(32), gateway.refresh().userId)
+        // Main only captures/invalidate locally; actual logout transport remains off main.
+        val pending = withContext(Dispatchers.Main) { gateway.prepareLogout() }
+        try { pending.send() } finally { pending.close() }
         gateway.forget()
     }
 

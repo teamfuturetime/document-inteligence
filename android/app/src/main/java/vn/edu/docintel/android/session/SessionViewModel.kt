@@ -78,13 +78,22 @@ class SessionViewModel(
     fun logout() {
         val current = gateway ?: return
         val backend = state.backend
+        operation?.cancel()
+        // Intent invalidates credentials even if the main launch or IO dispatch never runs.
+        val pending = try { current.prepareLogout() }
+        catch (_: IOException) {
+            current.forget()
+            perform { SessionUiState(configured = true, backend = backend, issue = SessionIssue.LOGOUT_UNCONFIRMED) }
+            return
+        }
         perform {
-            try { current.logout(); SessionUiState(configured = true, verified = true, backend = backend) }
+            try { pending.send(); SessionUiState(configured = true, verified = true, backend = backend) }
             catch (failure: CancellationException) { throw failure }
             catch (_: IOException) { SessionUiState(configured = true, backend = backend, issue = SessionIssue.LOGOUT_UNCONFIRMED) }
-            // SessionClient clears before sending logout. A late coroutine finally must
-            // not clear a newer login that uses this same client.
+            finally { pending.close() }
         }
+        // A launch canceled before its body starts must still drop its captured request.
+        operation?.invokeOnCompletion { pending.close() }
     }
 
     fun cancel() {

@@ -26,7 +26,13 @@ class SessionPanelTest {
             assertEquals("alpha", username); assertEquals("synthetic-passphrase", String(password))
             password.fill('\u0000'); owner = "a".repeat(32); return refresh()
         }
-        override suspend fun logout() { owner = null }
+        override fun prepareLogout(): LogoutDelivery {
+            owner = null
+            return object : LogoutDelivery {
+                override suspend fun send() { }
+                override fun close() { }
+            }
+        }
         override fun forget() { owner = null }
     }
     private fun launch() {
