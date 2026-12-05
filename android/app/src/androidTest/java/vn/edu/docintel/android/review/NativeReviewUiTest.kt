@@ -1,6 +1,8 @@
 package vn.edu.docintel.android.review
 
 import android.net.Uri
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -37,6 +39,8 @@ class NativeReviewUiTest {
         compose.onNodeWithText("Mật khẩu").performScrollTo().performTextInput("synthetic-passphrase-96")
         compose.onNodeWithText("Đăng nhập").performScrollTo().performClick()
         compose.waitUntil(15_000) { var ready = false; models { session, _, _ -> ready = session.state.ownerId != null }; ready }
+        // Settle owner-binding effects before injecting a URI directly into the ViewModel.
+        compose.waitForIdle()
         models { _, _, selection -> selection.select(Uri.parse("content://vn.edu.docintel.android.test.images/invoice")) }
         compose.waitUntil(15_000) { var ready = false; models { _, _, selection -> ready = selection.state is SelectionState.Ready }; ready }
         compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().performClick()
@@ -45,6 +49,11 @@ class NativeReviewUiTest {
         compose.onNodeWithTag("review-save").performScrollTo().performClick(); waitRevision(2)
         assertEquals(DocumentValue.Integer(0), state().snapshot!!.effective["total_amount"])
         compose.onNodeWithTag("review-edit-seller_name").performScrollTo().performTextReplacement("Local draft 99")
+        compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        compose.waitUntil(15_000) { compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && state().accessVerified && !state().busy }
+        assertEquals(DocumentValue.Text("Local draft 99"), state().draft.getValue("seller_name").value)
+        compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+        compose.waitUntil(15_000) { compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT && state().accessVerified && !state().busy }
         compose.activityRule.scenario.recreate()
         compose.waitUntil(15_000) { state().accessVerified && !state().busy }
         compose.onNodeWithTag("review-edit-seller_name").performScrollTo().assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("Local draft 99")))

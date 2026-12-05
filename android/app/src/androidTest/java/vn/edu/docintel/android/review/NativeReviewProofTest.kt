@@ -95,6 +95,12 @@ class NativeReviewProofTest {
                 try { operation(); fail("Foreign owner must be denied") }
                 catch (denied: ReviewHttpException) { assertTrue(denied.status == 404 || denied.status == 403) }
             }
+            val http = ReviewHttp(endpoint, client, client.lease())
+            try {
+                val export = java.net.URI.create(http.uri("/api/v1/documents/${target.documentId}/export").toASCIIString() + "?run_id=${target.runId}&revision=${base.revision}")
+                http.exchange("GET", export, byteArrayOf(), CallCancellation())
+                fail("Backend export route must independently deny a foreign owner")
+            } catch (denied: ReviewHttpException) { assertTrue(denied.status == 404 || denied.status == 403) }
             assertEquals(beta, client.refresh(CallCancellation()).userId)
         } finally { client.logout(CallCancellation()) }
     }
