@@ -24,7 +24,9 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         model.exportTo(uri?.let { AndroidExportDestination(resolver, it) })
     }
-    LaunchedEffect(key, verified) {
+    // While stopped, Compose may coalesce session false -> true before recomposing.
+    // The model's paused gate must also trigger a verified bind/read after returning.
+    LaunchedEffect(key, verified, model.state.accessVerified) {
         if (target == null) model.clear()
         else if (!verified) {
             if (model.isBoundTo(key)) model.pause() else model.clear()
