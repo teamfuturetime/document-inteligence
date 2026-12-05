@@ -172,16 +172,49 @@ public final class SessionClient {
         }
     }
 
-    public void logout(CallCancellation cancellation) throws IOException {
-        long ticket;
+    /** Capture credentials and invalidate locally on the caller, before any queued IO. */
+    public synchronized Logout prepareLogout() throws IOException {
         ApiTransport.Request request;
-        synchronized (this) {
-            Map<String, String> oldHeaders = headers("/api/v1/auth/logout", true);
-            ticket = clear(); // UI/credentials clear even when delivery or ACK fails.
-            request = new ApiTransport.Request("POST", "/api/v1/auth/logout", oldHeaders, new byte[0]);
+        long ticket;
+        try {
+            request = new ApiTransport.Request("POST", "/api/v1/auth/logout",
+                    headers("/api/v1/auth/logout", true), new byte[0]);
+        } finally {
+            ticket = clear(); // Also clear if capturing the old request fails.
         }
-        ApiTransport.Response response = exchange(request, ticket, cancellation);
-        if (response.status != 204) throw new StatusException(response.status);
+        return new Logout(ticket, request);
+    }
+
+    /** One-shot old-session delivery; closing never invalidates a newer session. */
+    public final class Logout implements AutoCloseable {
+        private final long ticket;
+        private ApiTransport.Request pending;
+
+        private Logout(long ticket, ApiTransport.Request pending) {
+            this.ticket = ticket;
+            this.pending = pending;
+        }
+
+        public void send(CallCancellation cancellation) throws IOException {
+            ApiTransport.Request request;
+            synchronized (this) {
+                if (pending == null) throw new IOException("Logout delivery already consumed or closed");
+                request = pending;
+                pending = null;
+            }
+            ApiTransport.Response response = exchange(request, ticket, cancellation);
+            if (response.status != 204) throw new StatusException(response.status);
+        }
+
+        @Override public synchronized void close() {
+            if (pending != null) { pending.discard(); pending = null; }
+        }
+
+        @Override public String toString() { return "Logout[credentials redacted]"; }
+    }
+
+    public void logout(CallCancellation cancellation) throws IOException {
+        try (Logout pending = prepareLogout()) { pending.send(cancellation); }
     }
 
     public synchronized String ownerId() { return scope.ownerId(); }
