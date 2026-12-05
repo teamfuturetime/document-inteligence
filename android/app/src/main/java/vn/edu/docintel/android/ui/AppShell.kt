@@ -49,6 +49,7 @@ fun AppShell() {
                     Text(stringResource(R.string.connection_not_configured))
                 }
             }
+            ImageSelectionPanel()
             Button(onClick = { showAbout = true }) { Text(stringResource(R.string.about_action)) }
         }
     }
