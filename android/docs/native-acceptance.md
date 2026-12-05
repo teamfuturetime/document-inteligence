@@ -3,19 +3,21 @@
 Owner congtri2103, Codex hỗ trợ. Reviewer: **Tuấn — tuanqtb123-creator**.
 Branch `test/100-android-native-acceptance`, [PR108](https://github.com/teamfuturetime/document-inteligence/pull/108).
 
-Source Git-clean **b9202cf**: :app:clean rồi debug/unsigned-release build/lint,
-**74 JVM/87 native PASS,0fail/error/skip**. Cùng source sạch: focused UI font130% PASS1,
-restore1.0; actual host force-stop/new-PID probe PASS, backend fingerprint/counts không đổi.
-[Report hiện tại](../../docs/reports/android-acceptance-review-export-2026-12-05.md) và
-[receipt source/APK/XML/model/log](../../docs/evidence/android-acceptance-review-export-2026-12-05.json).
-Không cộng probe process death hoặc lần focused vào87JUnit.
+Source Git-clean **8aeddbf**: clean debug/unsigned-release build/lint,
+**78 JVM/88 native PASS,0fail/error/skip**. Cùng source:10vòng subset6ca PASS (actual DocumentsUI
+và controlled STARTED/result), font130%2ca PASS/restore1.0. Stable6730ca5 chỉ thêm hai docs114:
+actual host force-stop/new-PID probe PASS, backend fingerprint/counts không đổi, source/APK giống8aeddbf.
+[Report hiện tại](../../docs/reports/android-acceptance-export-result-2026-12-06.md) và
+[receipt source/APK/XML/model/log](../../docs/evidence/android-acceptance-export-result-2026-12-06.json).
+Không cộng probe/focused60+2executions vào88JUnit; historical intermittent failures và phạm vi
+finite-sample evidence được giữ rõ trong report.
 
 ## Nguồn kế thừa và matrix
 
-105d28d6a3 /10689fd779 /107606069e /1100eef50d /112ad1d352, giữ nguyên tác giả/lịch sử.
-UI99 của Tuấn được ghép nguyên vào acceptance; correction111 phục hồi review sau DocumentsUI.
-Production selection/upload blobs giống107606069e, giữ R107-01 thay vì boundary cũ của110.
-Backend domain/API/auth/schema/model/default/workflow không đổi.
+Main105 /106ccaa5d9 /107d88dbe7 /110ff8ffa0 /114132ae86, giữ nguyên tác giả/lịch sử.
+UI99 của Tuấn được ghép vào acceptance;112 đã nằm trong110.114 bổ sung pause/refresh callback
+và RESUMED gate với controlled RED/GREEN; fresh owner/revision verification trước write duy nhất.
+Production selection/upload giữ R107-01. Backend domain/API/auth/schema/model/default/workflow không đổi.
 
 | Luồng | Bằng chứng trong suite |
 | --- | --- |
@@ -25,6 +27,7 @@ Backend domain/API/auth/schema/model/default/workflow không đổi.
 | UI manual409/rotation/recreate/confirm | NativeReviewUiTest: concurrent backend editor, manual comparison rồi explicit save; output provider riêng |
 | System DocumentsUI cancel/save | NativeDocumentsUiTest: actual chooser, cancel history unchanged, file bytes/SHA/identity/revision0, logout retention |
 | Offline/reconnect/no replay | NativeOfflineRecoveryTest: real per-package network denial, exact firewall restoration/read-only recovery |
+| Result trước RESUME | NativeExportResultTest: controlled STARTED/result provider; real session verify hoàn tất nhưng không export tới RESUMED; không thay actual DocumentsUI |
 | Host process death | [Opt-in runner/driver](process-death-acceptance.md): READY→force-stop→new PID, empty RAM và unchanged read-only backend fingerprint |
 | Provider timeout/cancel/quarantine | NativeUploadDeadlineTest và input/ownership tests; controlled callback probes tách với actual provider |
 
@@ -51,11 +54,12 @@ AndroidJUnitRunner; process-death probe chỉ bật bằng stage explicit trong 
 SDK/APK/cache/runtime/SQLite/raw logs/XML ngoài Git. CI hiện compile instrumentation,
 không chạy emulator; exact-head CI được ghi riêng trên PR.
 
-#100 còn chờ **Tuấn independent review108/112**, re-review107 sau merge-base changed,
-110 nhận107+112 rồi được review lại, và Leader/main integration/acceptance. Không tự đánh dấu
-Done/đóng issue, approve own PR, resolve thread hoặc merge main khi local tests pass.
+#100 còn chờ **Tuấn independent review106/107/108/114**;110 nhận114 rồi được review lại đúng
+head, và Leader/main integration/acceptance. Không tự đánh dấu Done/đóng issue, approve own PR,
+resolve thread hoặc merge main khi local tests pass.
 
-Lịch sử trước review UI: [URI deadline43JVM/74native](../../docs/reports/android-acceptance-uri-deadline-2026-12-05.md),
-[logout correction43/65](../../docs/reports/android-acceptance-logout-correction-2026-12-05.md),
+Lịch sử: [review UI74/87](../../docs/reports/android-acceptance-review-export-2026-12-05.md),
+[URI deadline43/74](../../docs/reports/android-acceptance-uri-deadline-2026-12-05.md),
+[logout43/65](../../docs/reports/android-acceptance-logout-correction-2026-12-05.md),
 [initial36/64](../../docs/reports/android-acceptance-native-2026-12-05.md). Các số cũ không đại diện
-source hiện tại; disclosure input split correction của98 vẫn được giữ trong report lịch sử.
+source hiện tại; disclosure input split correction của98 và failed local artifacts vẫn được giữ.

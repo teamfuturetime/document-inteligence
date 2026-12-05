@@ -4,8 +4,9 @@ Nhánh tích hợp đang chờ review/main: session [#106](https://github.com/te
 upload/status [#107](https://github.com/teamfuturetime/document-inteligence/pull/107), native acceptance
 [#108](https://github.com/teamfuturetime/document-inteligence/pull/108). Reviewer: **Tuấn (`tuanqtb123-creator`)**.
 Nhánh acceptance100 đã ghép UI review/export [#110](https://github.com/teamfuturetime/document-inteligence/pull/110)
-và resume correction [#112](https://github.com/teamfuturetime/document-inteligence/pull/112):
-source b9202cf đạt74JVM/87native, system DocumentsUI/null/reload/409/confirm và process-death probe.
+và correction [#114](https://github.com/teamfuturetime/document-inteligence/pull/114) sau112:
+source8aeddbf đạt78JVM/88native, system DocumentsUI/null/reload/409/confirm và process-death probe.
+10vòng subset6ca và font130%2ca PASS riêng, không cộng vào88ca đầy đủ.
 Independent review và main integration còn theo GitHub; không gọi local pass là issue100 Done.
 Runbooks: [session](docs/session-native.md), [upload/status](docs/upload-status.md),
 [native acceptance và phần pending](docs/native-acceptance.md). Các mốc bootstrap/picker bên dưới
@@ -242,6 +243,8 @@ document bỏ context cũ. Process death mất draft/ticket xuất chưa hoàn t
 confirm hoặc file write khi resume. Không thêm permission, network exception hay dependency pin.
 
 Xem [contract, CAS và ownership](docs/review-export.md) và [native test runbook](docs/review-export-testing.md).
-PR #1100eef50d còn thiếu correction107606069e và correction111 từ112; cần nhận dependencies
-và re-review đúng head mới. Acceptance108 đã giữ cả hai correction và chạy regression tích hợp.
+PR #110ff8ffa0 đã nhận correction107 và112. Review mới phát hiện result về trước RESUME:
+callback phải pause rồi refresh session, giữ destination pending và chỉ bind/read/export khi
+Activity RESUMED. PR114 có regression RED/GREEN và bản sửa; acceptance108 đã tích hợp,
+vẫn chờ Tuấn review114/108. Xem [report mới](../docs/reports/android-acceptance-export-result-2026-12-06.md).
 Review approval của99 không cấp quyền merge trước dependency hoặc nghiệm thu Issue100.
