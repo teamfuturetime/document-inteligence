@@ -19,6 +19,7 @@ data class ReviewDecision(val isReviewed: Boolean, val value: DocumentValue) {
 }
 
 data class ReviewValidation(val fieldId: String, val code: String, val message: String)
+data class ReviewConfidence(val score: Double?, val method: String)
 
 data class ReviewSnapshot(
     val target: ReviewTarget,
@@ -29,7 +30,8 @@ data class ReviewSnapshot(
     val decisions: Map<String, ReviewDecision>,
     val effective: Map<String, DocumentValue>,
     val validation: List<ReviewValidation>,
-    val confidence: Map<String, Double?> = emptyMap(),
+    val confidence: Map<String, ReviewConfidence> = emptyMap(),
+    val dataOrigin: String = "synthetic",
 ) {
     init { require(revision >= 1 && status in setOf("draft", "confirmed")) }
     val confirmed get() = status == "confirmed"
