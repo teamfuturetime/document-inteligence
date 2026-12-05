@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
+import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -50,6 +51,10 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     @Volatile private var epoch = 0L
     @Volatile private var verified = false
     private var job: Job? = null
+    private data class ExportTicket(val binding: Binding, val base: ReviewSnapshot, var destination: ExportDestination? = null)
+    private var exportTicket: ExportTicket? = null
+
+    fun isBoundTo(key: String) = binding?.key == key
 
     fun bind(key: String, target: ReviewTarget, port: ReviewGateway) {
         if (binding?.key != key || binding?.target != target) {
@@ -66,6 +71,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     fun pause() {
         if (binding == null) return
         val uncertain = state.activity in setOf(ReviewActivity.SAVE, ReviewActivity.CONFIRM)
+        if (state.activity == ReviewActivity.EXPORT) exportTicket = null
         epoch++; job?.cancel(); verified = false
         state = state.copy(activity = ReviewActivity.IDLE, accessVerified = false,
             needsComparison = state.needsComparison || uncertain,
@@ -74,6 +80,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
 
     fun clear() {
         epoch++; job?.cancel(); binding = null; verified = false
+        exportTicket = null
         state = ReviewUiState()
     }
 
@@ -128,6 +135,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
                 needsComparison = true, issue = ReviewIssue.CONFLICT,
             ) else state.copy(snapshot = fresh, activity = ReviewActivity.IDLE, issue = null,
                 notice = if (fresh.target.runId != capture.target.runId) ReviewNotice.RUN_UPDATED else ReviewNotice.LOADED)
+            resumeExport()
         }
     }
 
@@ -199,6 +207,47 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
                 checkWire(confirmed.target == base.target && confirmed.revision == base.revision && confirmed.confirmed)
                 state = state.copy(snapshot = confirmed, activity = ReviewActivity.IDLE, notice = ReviewNotice.CONFIRMED, exported = null)
             } catch (failure: ReviewHttpException) { if (failure.status == 409) conflict(capture, request, base) else throw failure }
+        }
+    }
+
+    /** A system document chooser may pause the Activity. Only a process-local identity ticket survives it. */
+    fun prepareExport(): String? {
+        val capture = binding ?: return null
+        val base = state.snapshot ?: return null
+        if (!state.canExport) return null
+        exportTicket = ExportTicket(capture, base)
+        return "document-${base.target.documentId}-r${base.revision}.json"
+    }
+
+    fun exportTo(destination: ExportDestination?) {
+        if (destination == null) { exportTicket = null; return }
+        val ticket = exportTicket ?: return
+        ticket.destination = destination
+        resumeExport()
+    }
+
+    private fun resumeExport() {
+        val ticket = exportTicket ?: return
+        val destination = ticket.destination ?: return
+        if (!verified || state.busy) return
+        val base = state.snapshot
+        if (binding !== ticket.binding || !state.canExport || base != ticket.base) {
+            exportTicket = null
+            state = state.copy(issue = ReviewIssue.EXPORT_CHANGED)
+            return
+        }
+        exportTicket = null
+        run(ReviewActivity.EXPORT) { capture, request ->
+            val bytes = capture.port.export(ticket.base)
+            try {
+                current(capture, request)
+                checkWire(bytes.isNotEmpty() && bytes.size <= 2 * 1024 * 1024)
+                destination.write(bytes) { current(capture, request) }
+                current(capture, request)
+                val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                state = state.copy(activity = ReviewActivity.IDLE, notice = ReviewNotice.EXPORTED,
+                    exported = ExportMetadata(ticket.base.target, ticket.base.revision, bytes.size, digest))
+            } finally { bytes.fill(0) }
         }
     }
 
