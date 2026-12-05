@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Test APK only; generated synthetic bytes, no arbitrary paths or writes. -->
+        <provider android:name="vn.edu.docintel.android.selection.SyntheticImageProvider"
+            android:authorities="vn.edu.docintel.android.test.images" android:exported="true" />
+        <provider android:name="vn.edu.docintel.android.selection.SyntheticImageProvider"
+            android:authorities="vn.edu.docintel.android.test.private" android:exported="false" />
+    </application>
+</manifest>

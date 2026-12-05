@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,10 +30,11 @@ class AppShellTest {
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         compose.onNodeWithText(text(R.string.connection_title)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.connection_not_configured)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.image_pick)).performScrollTo().assertIsDisplayed()
     }
 
     @Test fun aboutDialogOpensAndCloses() {
-        compose.onNodeWithText(text(R.string.about_action)).performClick()
+        compose.onNodeWithText(text(R.string.about_action)).performScrollTo().performClick()
         compose.onNodeWithText(text(R.string.about_title)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.version_format).format("0.1.0 (1)")).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.close_action)).performClick()
@@ -40,7 +42,7 @@ class AppShellTest {
     }
 
     @Test fun aboutDialogSurvivesActivityRecreation() {
-        compose.onNodeWithText(text(R.string.about_action)).performClick()
+        compose.onNodeWithText(text(R.string.about_action)).performScrollTo().performClick()
         compose.activityRule.scenario.recreate()
         compose.onNodeWithText(text(R.string.about_title)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.close_action)).performClick()
