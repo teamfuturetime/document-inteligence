@@ -85,6 +85,50 @@ class UploadInputCancellationTest {
         } finally { resolver.call(authority, "release", null, null); preview.bitmap.recycle() }
     }
 
+    @Test fun descriptorReturnedAfterCancellationIsClosedBeforeRetiringWorker() = runBlocking {
+        val preview = ContentImageReader(resolver).read(uri("png"))
+        resolver.call(authority, "hold", null, null)
+        try {
+            val task = async { UploadInput(resolver).read(preview.image.copy(uri = uri("late-pipe"))) }
+            waitFor("late descriptor open entered") { stat("started") == 1 }
+            withTimeout(2000) { task.cancelAndJoin() }
+            assertTrue(inputReadsInFlight > 0)
+            // Release only open(), leaving the pipe writer alive as the close oracle.
+            resolver.call(authority, "unblock", null, null)
+            waitFor("late pipe reader closed") { stat("closed") == 1 }
+            waitFor("late descriptor worker retired") { inputReadsInFlight == 0 }
+        } finally { resolver.call(authority, "release", null, null); preview.bitmap.recycle() }
+    }
+
+    @Test fun blockedCancellationListenerCannotPreventHandleClosureOrHoldMain() = runBlocking {
+        val entered = CountDownLatch(1); val signalEntered = CountDownLatch(1)
+        val releaseSignal = CountDownLatch(1); val readFinished = CountDownLatch(1)
+        val task = async {
+            readInput { work ->
+                work.signal.setOnCancelListener {
+                    signalEntered.countDown()
+                    check(releaseSignal.await(10, TimeUnit.SECONDS)) { "Test signal emergency deadline" }
+                }
+                work.own(Closeable { readFinished.countDown() })
+                entered.countDown()
+                check(readFinished.await(10, TimeUnit.SECONDS)) { "Test read emergency deadline" }
+                work.check(); byteArrayOf(1)
+            }
+        }
+        try {
+            withTimeout(5000) { while (entered.count > 0) delay(10) }
+            val duration = withContext(Dispatchers.Main) {
+                val start = SystemClock.elapsedRealtime(); task.cancel(); SystemClock.elapsedRealtime() - start
+            }
+            assertTrue(duration < 250)
+            withTimeout(2000) { task.cancelAndJoin() }
+            assertTrue(signalEntered.await(5, TimeUnit.SECONDS))
+            assertTrue("Close must run independently of the blocked signal", readFinished.await(5, TimeUnit.SECONDS))
+            assertEquals(1L, releaseSignal.count)
+            assertTrue("Signal cleanup still owns its bounded slot", inputReadsInFlight > 0)
+        } finally { releaseSignal.countDown(); readFinished.countDown() }
+    }
+
     @Test fun hostileMimeReadsCannotAccumulateWorkersAcrossReadersAndRetries() = runBlocking {
         val preview = ContentImageReader(resolver).read(uri("png"))
         resolver.call(authority, "hold", null, null)

@@ -63,8 +63,9 @@ public final class UploadGateProvider extends ContentProvider {
         String kind = uri.getLastPathSegment();
         if ("held-open".equals(kind)) hold(signal, true);
         if ("hostile-open".equals(kind)) hold(signal, false);
+        if ("late-pipe".equals(kind)) hold(signal, false);
         try {
-            if ("held-read".equals(kind)) {
+            if ("held-read".equals(kind) || "late-pipe".equals(kind)) {
                 ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
                 synchronized (writers) { writers.add(pipe[1]); }
                 started.incrementAndGet(); return pipe[0];
@@ -86,6 +87,7 @@ public final class UploadGateProvider extends ContentProvider {
     }
     @Override public Bundle call(String method, String arg, Bundle extras) {
         if ("hold".equals(method)) { gate = new CountDownLatch(1); started.set(0); canceled.set(0); }
+        if ("unblock".equals(method)) gate.countDown();
         if ("release".equals(method)) {
             gate.countDown();
             synchronized (writers) {

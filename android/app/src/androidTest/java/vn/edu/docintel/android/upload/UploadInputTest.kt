@@ -32,4 +32,13 @@ class UploadInputTest {
             }
         } finally { preview.bitmap.recycle() }
     }
+
+    @Test fun missingOptionalMetadataStillValidatesTheEncodedSnapshot() = runBlocking {
+        val preview = reader.read(Uri.parse("content://vn.edu.docintel.android.test.images/no-metadata"))
+        try {
+            val bytes = input.read(preview.image)
+            assertEquals("image/png", preview.image.mimeType)
+            assertEquals(preview.image.sizeBytes, bytes.size.toLong()); bytes.fill(0)
+        } finally { preview.bitmap.recycle() }
+    }
 }
