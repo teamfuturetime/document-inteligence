@@ -219,6 +219,15 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         return "document-${base.target.documentId}-r${base.revision}.json"
     }
 
+    /** Result delivery can precede ON_RESUME even if the Activity never reached ON_STOP.
+     * Keep the destination pending until the RESUMED coordinator verifies owner and revision.
+     */
+    fun acceptExportResult(destination: ExportDestination?, revalidateOwner: () -> Unit) {
+        pause()
+        revalidateOwner()
+        exportTo(destination)
+    }
+
     fun exportTo(destination: ExportDestination?) {
         if (destination == null) { exportTicket = null; return }
         val ticket = exportTicket ?: return
