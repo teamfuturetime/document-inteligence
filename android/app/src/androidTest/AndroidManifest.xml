@@ -2,6 +2,8 @@
     <application>
         <provider android:name="vn.edu.docintel.android.upload.UploadGateProvider"
             android:authorities="vn.edu.docintel.android.test.uploadgate" android:exported="true" />
+        <provider android:name="vn.edu.docintel.android.review.ExportTestProvider"
+            android:authorities="vn.edu.docintel.android.test.export" android:exported="true" />
         <!-- Test APK only; generated synthetic bytes, no arbitrary paths or writes. -->
         <provider android:name="vn.edu.docintel.android.selection.SyntheticImageProvider"
             android:authorities="vn.edu.docintel.android.test.images" android:exported="true" />
