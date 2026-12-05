@@ -40,6 +40,21 @@ public final class SessionLeaseTest {
         first.verifyDestination(first.lease(), endpoint.api("/api/v1/documents"));
         try { first.verifyDestination(first.lease(), java.net.URI.create("http://127.0.0.1:9000/api/v1/documents")); throw new AssertionError("Foreign backend accepted"); }
         catch (java.io.IOException expected) { assert first.ownerId() != null; }
+        SessionClient.Lease departing = first.lease();
+        SessionClient.Logout pending = first.prepareLogout();
+        try {
+            assert first.ownerId() == null;
+            try { first.verify(departing, 200); throw new AssertionError("Logout intent kept old product authorization"); }
+            catch (SessionClient.StaleSessionException expected) { }
+            try { first.lease(); throw new AssertionError("New product lease accepted after logout intent"); }
+            catch (SessionClient.StatusException expected) { assert expected.status == 401; }
+            try { first.verifyDestination(departing, endpoint.api("/api/v1/documents")); throw new AssertionError("Old lease can still start an upload"); }
+            catch (SessionClient.StaleSessionException expected) { }
+            first.login("beta", "synthetic-password".toCharArray(), new CallCancellation());
+        } finally { pending.close(); }
+        first.verify(first.lease(), 200);
+        try { first.verify(departing, 401); throw new AssertionError("Old 401 accepted after logout/new login"); }
+        catch (SessionClient.StaleSessionException expected) { assert first.ownerId().equals("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"); }
         System.out.println("SessionLeaseTest PASS: owner-bound authorization and stale401 isolation");
     }
 }
