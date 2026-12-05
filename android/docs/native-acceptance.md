@@ -2,6 +2,11 @@
 
 Owner congtri2103, Codex hỗ trợ. Reviewer: **Tuấn — tuanqtb123-creator**.
 
+Correction R107-01 kế thừa từ107: source sạchb4fff6c, clean debug/release build/lint,
+**43JVM/74native PASS**. [Report hiện tại](../../docs/reports/android-acceptance-uri-deadline-2026-12-05.md)
+và [receipt hiện tại](../../docs/evidence/android-acceptance-uri-deadline-2026-12-05.json).
+Các số43/65 và36/64 bên dưới là lịch sử trước URI deadline correction;100 vẫn chờ99 UI/review.
+
 Correction R106-01 đã được ghép từ106 qua107 và chạy lại trên source sạch3812f7e:
 **43JVM/65native PASS**, clean debug/release build/lint PASS. Xem
 [report mới](../../docs/reports/android-acceptance-logout-correction-2026-12-05.md)
