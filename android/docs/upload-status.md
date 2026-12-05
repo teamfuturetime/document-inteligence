@@ -1,6 +1,12 @@
 # Upload/status #98 — integration contract
 
 Owner congtri2103, Codex hỗ trợ; reviewer **Tuấn — tuanqtb123-creator**.
+
+Correction R107-01: deadline/cancel của upload nay bao cả provider acquisition/MIME/query/open/read,
+với process-wide bounded ownership và cleanup ngoài main. [Report mới](../../docs/reports/android-uri-deadline-2026-12-05.md)
+và [receipt43JVM/71native](../../docs/evidence/android-uri-deadline-2026-12-05.json).
+Provider không hợp tác vẫn chiếm slot đến khi trả về; reader mới fail an toàn khi hết hai slot,
+không xếp thêm công việc hoặc tự POST sau timeout. Số43/62 bên dưới là evidence trước correction.
 Nhánh `feat/98-android-upload-status` kế thừa #96/PR#106 và #97/PR#105.
 Hai dependency chưa merge main phải được ghi rõ trên PR; source/authorship của Tuấn giữ nguyên.
 Backend domain/OpenAPI là nguồn chuẩn; không đổi schema/auth/provider/defaults.

@@ -42,7 +42,7 @@ class AndroidUploadGateway(
         checkAdmission(call(probe::read), operation)
         var bytes: ByteArray? = null
         try {
-            withContext(Dispatchers.IO) { bytes = input.read(operation.image) }
+            bytes = input.read(operation.image)
             return call { http.upload(operation, checkNotNull(bytes), it) }.also { operation.verify(it) }
         } finally { bytes?.fill(0) }
     }

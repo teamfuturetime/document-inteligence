@@ -98,7 +98,7 @@ class UploadViewModel(
                 if (request == epoch) {
                     val issue = when (failure) {
                         is InputChangedException -> UploadIssue.INPUT_CHANGED
-                        is ImageSelectionException, is SecurityException -> UploadIssue.INPUT_UNREADABLE
+                        is ImageSelectionException, is SecurityException, is InputCapacityException -> UploadIssue.INPUT_UNREADABLE
                         is SessionClient.StaleSessionException -> UploadIssue.OWNER_CHANGED
                         is SessionClient.StatusException -> UploadIssue.AUTHENTICATION
                         is UploadNotReadyException -> UploadIssue.NOT_READY
