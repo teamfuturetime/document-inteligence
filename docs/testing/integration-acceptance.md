@@ -1,5 +1,8 @@
 # Nghiệm thu tích hợp OCR hóa đơn
 
+Đợt local/web mới dùng [acceptance packet #76](local-web-acceptance.md); giữ nguyên
+snapshot và IDs lịch sử bên dưới. Packet mới không tạo kết quả nghiệm thu runtime.
+
 Checklist kỹ thuật cho [#54](https://github.com/teamfuturetime/document-inteligence/issues/54),
 đợt triển khai [#40](https://github.com/teamfuturetime/document-inteligence/issues/40) và
 điều phối [#15](https://github.com/teamfuturetime/document-inteligence/issues/15).

@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Document Intelligence</string>
+    <string name="shell_intro">Ứng dụng Android cho tài liệu tiếng Việt</string>
+    <string name="connection_title">Chưa kết nối backend</string>
+    <string name="connection_not_configured">Ảnh chỉ được xem trên thiết bị. Đăng nhập, gửi ảnh và xử lý tài liệu chưa được tích hợp.</string>
+    <string name="about_action">Thông tin ứng dụng</string>
+    <string name="about_title">Về Document Intelligence</string>
+    <string name="about_description">Android là client của backend Document Intelligence. Phiên bản này chưa gửi hoặc xử lý tài liệu.</string>
+    <string name="close_action">Đóng</string>
+    <string name="version_format">Phiên bản %1$s</string>
+    <string name="image_title">Ảnh tài liệu</string>
+    <string name="image_pick">Chọn ảnh PNG/JPEG</string>
+    <string name="image_replace">Đổi ảnh</string>
+    <string name="image_clear">Bỏ lựa chọn</string>
+    <string name="image_empty">Chưa chọn ảnh. Ảnh không tự động được gửi đi.</string>
+    <string name="image_reading">Đang kiểm tra ảnh…</string>
+    <string name="image_preview_description">Xem trước ảnh tài liệu đã chọn</string>
+    <string name="image_metadata">%1$s · %2$s · chưa gửi</string>
+    <string name="image_unsupported">Chỉ hỗ trợ PNG/JPEG có loại nội dung khớp với dữ liệu. Hãy chọn lại.</string>
+    <string name="image_invalid">Ảnh không hợp lệ hoặc không đầy đủ. Hãy chọn lại.</string>
+    <string name="image_empty_content">Ảnh không có nội dung. Hãy chọn lại.</string>
+    <string name="image_too_large">Ảnh vượt giới hạn 5 MiB. Hãy chọn ảnh nhỏ hơn.</string>
+    <string name="image_too_many_pixels">Ảnh vượt giới hạn 16 triệu pixel. Hãy chọn ảnh nhỏ hơn.</string>
+    <string name="image_permission_lost">Không còn quyền đọc ảnh. Hãy chọn lại.</string>
+    <string name="image_unreadable">Không đọc được ảnh. Hãy chọn lại.</string>
+    <string name="image_provider_failure">Nguồn ảnh không phản hồi hợp lệ. Hãy thử chọn lại.</string>
+</resources>

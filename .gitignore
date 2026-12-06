@@ -30,3 +30,17 @@ playwright-report/
 test-results/
 test-results-auth/
 output/
+.worktrees/
+
+# Android local tools, build outputs and signing material
+android/**/.gradle/
+android/**/build/
+android/**/local.properties
+android/**/captures/
+android/**/*.jks
+android/**/*.keystore
+android/**/keystore.properties
+android/**/*.apk
+android/**/*.aab
+android/**/.idea/
+android/**/.kotlin/
