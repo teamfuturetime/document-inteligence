@@ -2,6 +2,10 @@
 
 Nguồn là [PR #91 tại cc6aba0](https://github.com/teamfuturetime/document-inteligence/pull/91/commits/cc6aba012b748d07eff9c90595535eedce85e5bc), [development evidence](https://github.com/teamfuturetime/document-inteligence/blob/cc6aba012b748d07eff9c90595535eedce85e5bc/docs/evidence/ocr-baseline-2026-12-02/development.json), run default `68288a0251ac40fb9cf00367efc7f81f`. [JSON triage](../../evidence/ocr-triage-2026-12-03/development.json) ghi hash đầu vào, hash annotation, run, config, model, rule, token IDs và tọa độ từng ca.
 
+## Tình trạng đầu vào
+
+Tiêu chí [#76/PR #90](https://github.com/teamfuturetime/document-inteligence/pull/90) và baseline [#78/PR #91](https://github.com/teamfuturetime/document-inteligence/pull/91) đã tích hợp vào main. Packet này giữ liên kết và hash của run gốc. Evidence development ở bản baseline đã tích hợp được kiểm byte với artifact gốc trước khi bàn giao. Tuấn đã [đối chiếu độc lập](https://github.com/teamfuturetime/document-inteligence/pull/92#pullrequestreview-6174536156) trước vòng review cuối trên bản đồng bộ.
+
 ## Phương pháp
 
 Codex xem crop từ bốn ảnh synthetic gốc chứa năm lỗi. Việc đối chiếu dùng token và tọa độ trên ảnh đã chuẩn hóa EXIF, gốc trên trái, kích thước 1200 × 1550. Kiểm SHA-256 của bốn artifact bàn giao cùng membership và bytes ảnh/annotation trên 120 mẫu development/validation. Phân loại lỗi và chọn ca thử chỉ dùng development.
@@ -43,4 +47,4 @@ Chạy lại hàm trích xuất trên token đã lưu cho chín tài liệu deve
 2. **[#81](https://github.com/teamfuturetime/document-inteligence/issues/81).** Chỉ sau quyết định #80, giữ nguyên preprocessing đã chốt và đối chiếu PSM6 với một mode phù hợp bố cục một cột, dự kiến PSM4. Giả thuyết là chia khối có thể ảnh hưởng nhãn và dòng giá trị, chưa có bằng chứng đó là nguyên nhân chính của lỗi dấu. Kiểm token và phân dòng cùng các điều kiện giữ/reject ở trên. Bỏ thí nghiệm nếu đối chứng development không ủng hộ giả thuyết. Ghi lựa chọn cuối hoặc giữ mặc định, cấu hình/hash, phiên bản engine/model, latency và các ca đã chạy.
 3. **[#82](https://github.com/teamfuturetime/document-inteligence/issues/82).** Với các lỗi còn tái hiện trên OCR đã chốt, bàn giao source, token IDs, frame, nguyên nhân và ca đúng/absent/unreadable để làm regression. Chỉ xem xét sửa mapping khi token thực sự còn đủ bằng chứng. Không suy chữ hoặc khu vực đã che.
 
-Đây là các phương án và tiêu chí chờ review, chưa phải quyết định chọn cấu hình. Giữ nguyên dữ liệu, rule, schema và production defaults. Không dùng holdout để chọn biến thử. Dữ liệu dùng layout synthetic lặp, nên kết luận giới hạn ở ca đã đo. Ngưỡng chất lượng sản phẩm và quyết định nghiệm thu thuộc [#76](https://github.com/teamfuturetime/document-inteligence/issues/76).
+Khi bàn giao, [pilot #80](https://github.com/teamfuturetime/document-inteligence/pull/93) đã đo trên development: scale 1,25 sửa năm lỗi mục tiêu và gây 16 lỗi mới. #80 đề xuất giữ 1,0 để nhóm review. #81 vẫn chờ quyết định này. Giữ nguyên dữ liệu, rule, schema và production defaults. Không dùng holdout để chọn biến thử. Dữ liệu dùng layout synthetic lặp, nên kết luận giới hạn ở ca đã đo. Ngưỡng chất lượng sản phẩm và quyết định nghiệm thu thuộc [#76](https://github.com/teamfuturetime/document-inteligence/issues/76).
