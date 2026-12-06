@@ -4,6 +4,10 @@ Một ứng dụng local: tải ảnh hóa đơn → OCR Tesseract tiếng Việ
 
 **Nền sản phẩm chính trên `main`:** React trong `frontend/`, FastAPI `docintel` trong `backend/`, native pipeline trong `pipeline/`, SQLite cho lịch sử/revisions. Nền kế thừa `nhatquang@a03ea30`, được tích hợp qua [PR #3](https://github.com/teamfuturetime/document-inteligence/pull/3); hướng dẫn nhóm qua [PR #14](https://github.com/teamfuturetime/document-inteligence/pull/14). [Quyết định nền](docs/decisions/0008-primary-invoice-platform.md) · [khảo sát nhánh tại thời điểm consolidation](docs/branch-inventory.md).
 
+## Android phát triển song song
+
+[Android client](android/README.md) · [Phân công Trí/Tuấn](docs/team/android-delivery.md) · [ADR0012](docs/decisions/0012-parallel-android-client.md). Hiện mới có nền tổ chức; app/build/CI Android được triển khai trong #95, không phải APK đã nghiệm thu.
+
 ## Tiến độ tổng quan
 
 Snapshot **27/11/2026**, đối chiếu [`main@2b52dc9`](https://github.com/teamfuturetime/document-inteligence/commit/2b52dc9783cee717bdd18a59f13e6661239fa0bd). [Issue cha #40](https://github.com/teamfuturetime/document-inteligence/issues/40) giữ phân công năm thành viên, dependencies và acceptance chi tiết; assignee mới chưa có nghĩa thành viên đã nhận/bắt đầu.
