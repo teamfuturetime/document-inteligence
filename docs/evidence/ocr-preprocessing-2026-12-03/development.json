@@ -8,6 +8,16 @@
   "manifest_sha256": "3e5cf4c039b7c4f678ba3a5c3ac39a8b0aa7b921f9d1923b2040053f04d3ccdb",
   "executable_sha256": "ccd044d6cf16eaaad151260e1fcc5e3e1504cd1b8644e940b4f7ae3e315dd0d3",
   "pilot_config_file_sha256": "c5f96e82ad3ca0f9197c82614d2704a808ad987323d066fcc8ec817aa0c11423",
+  "pilot_config_file_provenance": {
+    "recorded_hash_scope": "byte-exact Windows working file read by the evaluator",
+    "repository_path": "docs/ml/ocr-experiments/issue80-scale-125.json",
+    "repository_source_commit": "e2d3441475518c0db2fbf368d7d011e570b8ce0d",
+    "repository_blob_sha256": "cb825790d793c25ec7b486bcfcf6ab7bb03f6fa867fcf199323e98b3051dfbbf",
+    "encoding": "UTF-8 without BOM",
+    "working_copy_serialization": "Replace only the final LF of the Git blob with CRLF; all internal lines are LF.",
+    "verified_against_original_working_copy": true,
+    "resolved_config_sha256": "d4ef234ec0e4bcad6bfad7991c4442c74827e8702ad6145f19bd73173a6f3efb"
+  },
   "control": {
     "run_id": "fa735bc9e14a4b37a90bead21c1f8ef6",
     "source_commit": "e2d3441475518c0db2fbf368d7d011e570b8ce0d",

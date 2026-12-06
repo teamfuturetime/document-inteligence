@@ -1,6 +1,6 @@
 # #80 — Phép thử scale 1,25 trên OCR development
 
-Phạm vi chuẩn bị theo [#80](https://github.com/teamfuturetime/document-inteligence/issues/80), với [triage #79 tại PR #92](https://github.com/teamfuturetime/document-inteligence/pull/92). #76, #78 và #79 còn chờ nghiệm thu. Pilot chỉ dùng development synthetic để nhóm review giả thuyết. Quyết định chọn cấu hình và validation chờ các điều kiện của issue. #81 dùng quyết định #80 sau review.
+Phạm vi chuẩn bị theo [#80](https://github.com/teamfuturetime/document-inteligence/issues/80), với [triage #79 tại PR #92](https://github.com/teamfuturetime/document-inteligence/pull/92). #76 và #78 đã tích hợp. #79 còn chờ nghiệm thu. Pilot chỉ dùng development synthetic để nhóm review giả thuyết. Quyết định chọn cấu hình và validation chờ các điều kiện của issue. #81 dùng quyết định #80 sau review.
 
 ## Giả thuyết và đối chứng
 
