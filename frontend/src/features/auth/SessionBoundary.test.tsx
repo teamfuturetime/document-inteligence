@@ -55,6 +55,29 @@ afterEach(() => {
 });
 
 describe('Session boundary and account isolation', () => {
+  it('blocks logout during session verification and requires a fresh click after verification', async () => {
+    state = authenticated();
+    renderBoundary();
+    const button = await screen.findByRole('button', { name: 'Đăng xuất' });
+    const key = `field-review:user:${alpha.id}:doc:run:editor`;
+    localStorage.setItem(key, 'private draft');
+    let finish!: (value: Response) => void;
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    act(() => window.dispatchEvent(new Event('focus')));
+    expect(getSessionSnapshot().uncertain).toBe(true);
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(calls.filter((call) => call.path.endsWith('/logout'))).toHaveLength(0);
+    expect(localStorage.getItem(key)).toBe('private draft');
+    await act(async () => finish(response(authenticated())));
+    expect(button).toBeEnabled();
+    expect(calls.filter((call) => call.path.endsWith('/logout'))).toHaveLength(0);
+    fireEvent.click(button);
+    expect(await screen.findByRole('button', { name: 'Đăng nhập' })).toBeVisible();
+    expect(calls.filter((call) => call.path.endsWith('/logout'))).toHaveLength(1);
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
   it.each(['anonymous', 'new owner', 'revoked'])(
     'revalidates a hidden tab after pending session body invalidation: %s',
     async (outcome) => {

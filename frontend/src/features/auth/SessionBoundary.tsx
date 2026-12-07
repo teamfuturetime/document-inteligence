@@ -19,7 +19,10 @@ export function SessionBoundary({
   unsaved: boolean;
   onReset: () => void;
 }) {
-  const { session, error, revision } = useSyncExternalStore(subscribeSession, getSessionSnapshot);
+  const { session, error, revision, uncertain } = useSyncExternalStore(
+    subscribeSession,
+    getSessionSnapshot,
+  );
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -127,7 +130,7 @@ export function SessionBoundary({
               Đang đăng nhập: <strong>{session.user.username}</strong>
             </span>
             <button
-              disabled={busy || unsaved}
+              disabled={busy || unsaved || uncertain}
               onClick={() => {
                 setBusy(true);
                 setActionError('');
