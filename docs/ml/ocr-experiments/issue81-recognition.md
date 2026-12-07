@@ -19,3 +19,25 @@ Bản chuẩn bị cho [#81](https://github.com/teamfuturetime/document-intelige
 Biên bản mỗi arm cần ghi run ID, source commit, hash bytes file cấu hình nếu dùng, hash cấu hình đã resolve, engine/executable, revisions và hashes model, hash rules và dự đoán, dataset/manifest và giới hạn của phép đo. Mỗi thay đổi cần bằng chứng token/field và đường dẫn tái lập. Dữ liệu synthetic dùng lại layout giữa các split. Kết quả không đại diện cho tài liệu thực hoặc layout chưa gặp.
 
 Giai đoạn chuẩn bị chỉ gồm giao thức và cấu hình ngoài production. Đổi mặc định nếu được nhóm chấp nhận sau validation sẽ cần version/hash/evidence và regression native hóa đơn, đơn đề nghị và PDF, gồm TSV, geometry và ca lỗi. Bàn giao các ca còn lại cho #82 sau khi #81 được chốt.
+
+## Chạy development sau khi điều kiện được đáp ứng
+
+Từ thư mục gốc repo tại một commit sạch đã thống nhất, chuẩn bị Tesseract và traineddata đã pin theo README. Arm PSM 6 dùng mặc định; arm PSM 4 dùng [cấu hình riêng](issue81-psm4.json). Trên PowerShell, chạy tuần tự và dừng nếu một lệnh trả lỗi.
+
+```powershell
+$trial = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')
+uv run --project backend --locked python scripts/evaluate_model.py --split development --output "runtime/issue81-$trial-psm6"
+if ($LASTEXITCODE -ne 0) { throw 'PSM 6 run failed' }
+uv run --project backend --locked python scripts/evaluate_model.py --split development --config docs/ml/ocr-experiments/issue81-psm4.json --output "runtime/issue81-$trial-psm4"
+if ($LASTEXITCODE -ne 0) { throw 'PSM 4 run failed' }
+```
+
+Hash SHA-256 của cấu hình chuẩn bị, trước khi chạy:
+
+| Dữ liệu | SHA-256 |
+|---|---|
+| File PSM 4 theo Git blob LF | `a760eedde3245b2b8d44717e247d11bba2c13bbcaa93ac5cbd209cf4b7247e96` |
+| Cấu hình đã resolve PSM 6 | `3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff` |
+| Cấu hình đã resolve PSM 4 | `4f25c524cabd825c9486c992dc7f1a5b79716e4fdd1515ecc83342621893739e` |
+
+Trước phép đo, ghi thêm SHA-256 của file PSM 4 thực tế bằng `Get-FileHash` và lưu đầu ra với biên bản local để đối chiếu cả bytes lẫn hash cấu hình đã resolve.
