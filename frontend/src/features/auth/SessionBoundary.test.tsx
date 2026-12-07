@@ -78,6 +78,24 @@ describe('Session boundary and account isolation', () => {
     expect(localStorage.getItem(key)).toBeNull();
   });
 
+  it('keeps logout blocked after offline verification until the same owner is verified', async () => {
+    state = authenticated();
+    renderBoundary();
+    const button = await screen.findByRole('button', { name: 'Đăng xuất' });
+    const editor = screen.getByText('Tài liệu bí mật của phiên');
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('offline'));
+    await act(async () => window.dispatchEvent(new Event('focus')));
+    expect(screen.getByRole('status', { name: 'Xác minh phiên' })).toBeVisible();
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(calls.filter((call) => call.path.endsWith('/logout'))).toHaveLength(0);
+    expect(screen.getByText('Tài liệu bí mật của phiên')).toBe(editor);
+    await act(async () => window.dispatchEvent(new Event('focus')));
+    expect(button).toBeEnabled();
+    expect(screen.getByText('Tài liệu bí mật của phiên')).toBe(editor);
+    expect(calls.filter((call) => call.path.endsWith('/logout'))).toHaveLength(0);
+  });
+
   it.each(['anonymous', 'new owner', 'revoked'])(
     'revalidates a hidden tab after pending session body invalidation: %s',
     async (outcome) => {
