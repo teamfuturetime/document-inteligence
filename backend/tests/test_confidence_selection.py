@@ -182,3 +182,78 @@ def test_rejects_mixed_or_incomplete_validation_inputs(validation_run, invalid):
     assert result.returncode == 2
     assert "Invalid validation run:" in result.stderr
     assert not output.exists()
+
+
+@pytest.mark.parametrize("score", [-0.1, 1.1, float("nan"), float("inf"), True, "0.5"])
+def test_rejects_invalid_cached_scores_without_touching_output(validation_run, score):
+    path, _report, records, _manifest = validation_run
+    records[0]["prediction"]["fields"][0]["ocr_score"] = score
+    output = path / "selection.json"
+    output.write_text("existing selection")
+    result, _ = select(validation_run)
+    assert result.returncode == 2
+    assert "Invalid validation run:" in result.stderr
+    assert output.read_text() == "existing selection"
+
+
+@pytest.mark.parametrize("invalid", ["duplicate", "missing", "malformed"])
+def test_rejects_invalid_cached_fields(validation_run, invalid):
+    fields = validation_run[2][0]["prediction"]["fields"]
+    if invalid == "duplicate":
+        fields.append(copy.deepcopy(fields[0]))
+    elif invalid == "missing":
+        fields.pop()
+    else:
+        fields[0]["raw_value"] = []
+    result, output = select(validation_run)
+    assert result.returncode == 2
+    assert "Invalid validation run:" in result.stderr
+    assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("git_commit", "not-a-commit"),
+        ("engine_version", None),
+        ("model_revision", " "),
+        ("confidence_version", 123),
+        ("pipeline_source_sha256", None),
+        ("rules_sha256", ""),
+        ("model_sha256", {}),
+        ("model_sha256", {"vie": "bad"}),
+    ],
+)
+def test_rejects_unusable_provenance(validation_run, key, value):
+    _path, report, records, _manifest = validation_run
+    report["run_metadata"][key] = value
+    for record in records:
+        record["prediction"]["metadata"][key] = value
+    result, output = select(validation_run)
+    assert result.returncode == 2
+    assert "Invalid validation run:" in result.stderr
+    assert not output.exists()
+
+
+def test_rejects_missing_record_identity_even_when_report_value_is_null(validation_run):
+    _path, report, records, _manifest = validation_run
+    report["run_metadata"]["engine_version"] = None
+    for record in records:
+        del record["prediction"]["metadata"]["engine_version"]
+    result, output = select(validation_run)
+    assert result.returncode == 2
+    assert "Invalid validation run:" in result.stderr
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("score", [0, 1, None, "missing"])
+def test_preserves_valid_baseline_and_optional_confidence(validation_run, score):
+    field = validation_run[2][0]["prediction"]["fields"][0]
+    if score == "missing":
+        del field["ocr_score"]
+    else:
+        field["ocr_score"] = score
+    baseline = evaluate(validation_run[2])["micro"]["correct"]
+    result, output = select(validation_run)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(output.read_text())["profiles"][0]["correct_present"] == baseline

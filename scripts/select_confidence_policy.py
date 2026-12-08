@@ -4,13 +4,16 @@ import argparse
 import copy
 import hashlib
 import json
+import math
+import re
 from pathlib import Path
 
 from docintel.config import ROOT
 from docintel.evaluation.product import evaluate, read_manifest, safe_file
 from document_pipeline.config import PipelineConfig
+from document_pipeline.models import Prediction
 
-SELECTION_VERSION = "validation-policy-selection-1.1.0"
+SELECTION_VERSION = "validation-policy-selection-1.1.1"
 IDENTITY_KEYS = (
     "prediction_source",
     "git_commit",
@@ -24,6 +27,61 @@ IDENTITY_KEYS = (
     "config",
     "config_sha256",
 )
+
+
+def validate_identity(metadata):
+    """Reject missing/empty provenance rather than equating missing with null."""
+    if not isinstance(metadata, dict) or any(
+        key not in metadata for key in IDENTITY_KEYS
+    ):
+        raise ValueError("Missing required candidate identity")
+    for key in ("engine_version", "model_revision", "confidence_version"):
+        if not isinstance(metadata[key], str) or not metadata[key].strip():
+            raise ValueError(f"Invalid identity {key}")
+    commit = metadata["git_commit"]
+    if not isinstance(commit, str) or not re.fullmatch(
+        r"[a-f0-9]{40}|[a-f0-9]{64}", commit
+    ):
+        raise ValueError("Invalid candidate git commit")
+    for key in ("pipeline_source_sha256", "rules_sha256", "config_sha256"):
+        digest = metadata[key]
+        if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise ValueError(f"Invalid identity {key}")
+    models = metadata["model_sha256"]
+    if not isinstance(models, dict) or not {"vie", "eng"}.issubset(models):
+        raise ValueError("Missing model hashes")
+    for name, digest in models.items():
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or not isinstance(digest, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", digest)
+        ):
+            raise ValueError("Invalid model hash")
+    if metadata["prediction_source"] != "model" or metadata["git_dirty"] is not False:
+        raise ValueError("Policy selection requires clean model provenance")
+    if not isinstance(metadata["config"], dict):
+        raise TypeError("Missing config identity")
+
+
+def validate_fields(fields, gold):
+    if not isinstance(fields, list) or not fields:
+        raise ValueError("Missing prediction fields")
+    ids = []
+    for field in fields:
+        if not isinstance(field, dict):
+            raise TypeError("Malformed prediction field")
+        score = field.get("ocr_score")
+        if score is not None and (
+            type(score) not in (int, float)
+            or not math.isfinite(score)
+            or not 0 <= score <= 1
+        ):
+            raise ValueError("Invalid cached OCR score")
+        Prediction.model_validate_json(json.dumps(field))
+        ids.append(field["field_id"])
+    if len(ids) != len(set(ids)) or set(ids) != set(gold["fields"]):
+        raise ValueError("Prediction fields must match schema exactly once")
 
 
 def validate_run(report, records, manifest, manifest_hash):
@@ -53,6 +111,7 @@ def validate_run(report, records, manifest, manifest_hash):
     if len(set(ids)) != len(ids) or set(ids) != set(expected):
         raise ValueError("Predictions must contain each validation sample exactly once")
     reference = report["run_metadata"]
+    validate_identity(reference)
     if (
         report.get("prediction_source") != "model"
         or reference.get("prediction_source") != "model"
@@ -71,6 +130,7 @@ def validate_run(report, records, manifest, manifest_hash):
     for record in records:
         sample = expected[record["sample_id"]]
         metadata = record["prediction"]["metadata"]
+        validate_identity(metadata)
         if any(
             key not in reference or metadata.get(key) != reference[key]
             for key in IDENTITY_KEYS
@@ -84,6 +144,7 @@ def validate_run(report, records, manifest, manifest_hash):
         gold = json.loads(
             safe_file(ROOT, sample["annotation_path"]).read_text(encoding="utf-8")
         )
+        validate_fields(record["prediction"]["fields"], gold)
         if record["gold"] != gold:
             raise ValueError(
                 "Cached validation gold does not match the verified annotation"
@@ -117,7 +178,10 @@ def main():
         candidate = copy.deepcopy(records)
         for record in candidate:
             for field in record["prediction"]["fields"]:
-                if field["ocr_score"] is not None and field["ocr_score"] < threshold:
+                if (
+                    field.get("ocr_score") is not None
+                    and field["ocr_score"] < threshold
+                ):
                     field["raw_value"] = field["normalized_value"] = None
                     field["observation"] = "unknown"
         evaluation = evaluate(candidate)
