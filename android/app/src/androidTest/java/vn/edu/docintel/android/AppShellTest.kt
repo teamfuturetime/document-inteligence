@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +30,7 @@ class AppShellTest {
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         compose.onNodeWithText(text(R.string.connection_title)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.connection_not_configured)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.image_pick)).performScrollTo().assertIsDisplayed()
     }
 
     @Test fun aboutDialogOpensAndCloses() {
@@ -48,12 +50,14 @@ class AppShellTest {
     }
 
     @Suppress("DEPRECATION")
-    @Test fun bootstrapHasNoNetworkPermissionOrBackupOptIn() {
+    @Test fun sessionClientHasNetworkPermissionWithoutBackupOrBroadCleartext() {
         val activity = compose.activity
         val permissions = activity.packageManager.getPackageInfo(activity.packageName, PackageManager.GET_PERMISSIONS)
             .requestedPermissions.orEmpty()
-        assertFalse(Manifest.permission.INTERNET in permissions)
+        assertTrue(Manifest.permission.INTERNET in permissions)
         assertFalse(activity.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP != 0)
         assertFalse(NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted)
+        assertTrue(NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("10.0.2.2"))
+        assertFalse(NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("192.168.1.2"))
     }
 }

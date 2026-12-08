@@ -54,7 +54,12 @@ public final class SyntheticImageProvider extends ContentProvider {
             File file = File.createTempFile("picker-fixture-", ".img", getContext().getCacheDir());
             try (FileOutputStream output = new FileOutputStream(file)) {
                 byte[] signature = new byte[]{(byte)137,80,78,71,13,10,26,10};
-                if ("oversize".equals(kind)) {
+                if ("invoice".equals(kind)) {
+                    try (java.io.InputStream source = getContext().getAssets().open("synthetic-invoice.png")) {
+                        byte[] buffer = new byte[8192]; int count;
+                        while ((count = source.read(buffer)) != -1) output.write(buffer, 0, count);
+                    }
+                } else if ("oversize".equals(kind)) {
                     byte[] bytes = new byte[5_242_881]; System.arraycopy(signature,0,bytes,0,8); output.write(bytes);
                 } else if ("corrupt".equals(kind)) output.write(signature);
                 else if (!"empty".equals(kind)) {
