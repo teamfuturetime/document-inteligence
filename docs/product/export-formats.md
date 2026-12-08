@@ -186,3 +186,39 @@ nền trắng và chế độ màu; kiểm layout bounds của từng dòng gồ
 dấu tiếng Việt/ID/tiền/sentinel. Có boundary test H=9999/10000/10001 ở bước layout
 và ít nhất một input persisted thật vượt budget; không chỉ mock chiều cao rồi gọi đó
 là visual evidence. Font lỗi và encode lỗi phải không tạo success event hoặc lưu ảnh lâu dài.
+
+## PPTX — slide 16:9 và chia nội dung
+
+Triển khai dự kiến tại [#138](https://github.com/teamfuturetime/document-inteligence/issues/138)
+bằng python-pptx, pin version/lock khi triển khai. Kích thước slide **12192000 × 6858000
+EMU** (13⅓ × 7½ inch, 16:9); không dùng kích thước template mặc định.
+Nền trắng, Noto Sans; title 28 pt bold, field label 20 pt bold, value 20 pt regular,
+metadata/footer 14 pt. Margin 0.5 inch, giữ vùng footer riêng; mọi shape nằm trong slide.
+Không dùng auto-shrink để nhét nội dung, không rasterize slide từ ảnh source.
+
+Slide đầu: title loại tài liệu và phần `Thông tin xuất` với đầy đủ chín metadata chung;
+timestamp/IDs giữ nguyên. Nếu metadata vượt vùng, tạo slide metadata tiếp trước slide
+dữ liệu, cùng nhãn `Thông tin xuất (tiếp)`; không bỏ provenance để vừa trang.
+Các slide sau là nhóm nhãn–giá trị theo thứ tự 5/7 trường, có title loại tài liệu,
+footer `document_id / r{revision}` và số thứ tự slide. Footer là literal template,
+không hyperlink hoặc mã do client cấp.
+
+Layout phải đo text với đúng font/size/line-spacing và textbox width khả dụng, dành
+chiều cao cho title/footer rồi mới phân bổ field. Giá trị ngắn đi cùng nhãn trên cùng
+slide. Khi một field không vừa phần còn lại, chuyển sang slide mới; nếu dài hơn cả
+một slide, chia thành nhiều đoạn vừa slide, lặp nhãn `Nội dung đề nghị (tiếp)` (hoặc
+nhãn field tương ứng). Không để slide chỉ có nhãn mà không có đoạn giá trị đầu tiên.
+Ưu tiên ranh giới từ; token dài phải wrap theo grapheme, giữ thứ tự và không mất chữ.
+Các dấu `(tiếp)` và slide number là thông tin layout, không chèn vào giá trị persisted.
+
+Nối các fragment theo thứ tự phải thu lại chuỗi artifact đầy đủ, gồm sentinel cuối;
+chỉ loại các break layout đã ghi nhận, không normalize tùy ý để so sánh.
+Không ellipsis, crop, text nằm ngoài shape/slide hoặc phụ thuộc PowerPoint tự sửa
+overflow sau khi mở. Body font không giảm dưới 20 pt để tránh chia slide.
+Không đặt giới hạn số slide tùy tiện khiến valid data bị truncate; nếu renderer không
+thể hoàn tất thì trả lỗi an toàn, không deck một phần và không success event.
+
+Kiểm khi triển khai: python-pptx/OOXML xác minh size/slide order/shape bounds/metadata,
+nối fragments so với cả 5/7 giá trị. Render PowerPoint hoặc LibreOffice bằng font đã
+ghi nhận; kiểm **mọi** slide, đặc biệt metadata, token dài và slide cuối. Shape bounds
+đúng chưa chứng minh text không tràn; cần visual evidence với tool versions/file hashes.
