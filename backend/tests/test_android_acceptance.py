@@ -18,9 +18,18 @@ SPEC.loader.exec_module(checker)
 
 
 def git(repository, *args, input=None):
-    return subprocess.check_output(
-        ["git", "-C", str(repository), *args], text=True, input=input
-    ).strip()
+    result = subprocess.run(
+        ["git", "-C", str(repository), *args],
+        text=True,
+        input=input,
+        capture_output=True,
+        timeout=15,
+        check=False,
+    )
+    assert result.returncode == 0, (
+        f"Disposable Git fixture command {args[0]} failed ({result.returncode}): {result.stderr}"
+    )
+    return result.stdout.strip()
 
 
 def commit(repository, filename, content):
