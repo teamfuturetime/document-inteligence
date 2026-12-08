@@ -2,7 +2,7 @@
 
 ## Kết luận và giới hạn
 
-Baseline trên main `f54e180393e65b187a5eec45d0dd62159b810b8d` sạch đã PASS các kiểm tra dưới đây. Đây là chuẩn bị độc lập cho #84; gate nghiệm thu candidate cuối **BLOCKED** bởi #81–83. Không đổi cấu hình, model, schema hoặc gold. Không đánh giá holdout, không đo accuracy hay cam kết load SLA. Docker/Windows và native backup→restore roundtrip trên candidate cuối chưa được chạy trong packet này.
+Baseline trên main `f54e180393e65b187a5eec45d0dd62159b810b8d` sạch đã PASS các kiểm tra dưới đây. Đây là chuẩn bị độc lập cho #84; gate nghiệm thu candidate cuối **BLOCKED** bởi #81–83. Không đổi cấu hình, model, schema hoặc gold. Không đánh giá holdout, không đo accuracy hay cam kết load SLA. Docker/Windows và nghiệm thu trên candidate cuối chưa được chạy. Native backup→restore baseline được bổ sung riêng bên dưới, đúng source sau sync main.
 
 ## Môi trường và nguồn
 
@@ -35,6 +35,17 @@ Reports gốc lưu ngoài Git trong `runtime/verification/`; SHA-256 để đố
 - `issue84-local.json`: `25388c09feace01427b9e13a7aa593036241e89c8baf0fe6580bbd6d9edbd0a3`
 - `issue84-session.json`: `ed82c6320f6d2e9e08aa3007e4e376e219642dfa0ab19fa4276fa3c5a02a7477`
 - `issue84-worker.log`: `ff591256e412eec188509cba7bb90ea2a5542d3c2e0ffd536fec4f4c3780e80b`
+
+## Bổ sung native session backup→restore
+
+Probe một lượt trên checkout sạch `3e74d32474664fc7aef110d20638be42029bc96c` (nhận main3c89ca3, pipeline/config/rules vẫn như baseline): `backend/.venv/bin/python /private/tmp/docintel84-restore-probe.py` PASS **8 checks**, hai lượt native vie+eng trên ảnh synthetic `hoa_don_007.png`. Đây là ASGI/TestClient trong process, không phải probe TCP/load hoặc emulator.
+
+Trong runtime tạm riêng, tạo hai account synthetic chỉ trong bộ nhớ/SQLite tạm; tạo một document confirmed và một draft có `is_reviewed=true, reviewed_value=null`. Đóng app trước backup, dùng helpers production `backup`, `verify_backup`, `restore` vào đích mới. Sau mở lại session app trên restored runtime: owner đọc đúng document/run/revision/review/history, non-owner nhận404 cho document/export; confirmed export giữ business payload (loại riêng `exported_at` do mỗi lượt tải tạo mới); bốn file source/preview byte-identical, không mang `backup.json` vào runtime. Runtime/account/DB được dọn theo TemporaryDirectory, không đưa vào Git.
+
+Probe ban đầu chụp history trước export nên comparison fail do event `exported` hợp lệ. Đã xác định đúng cơ chế audit, chuyển snapshot sau export và trước backup; giữ so sánh history nguyên vẹn, không lọc/bỏ event để pass. Không có thay đổi runtime implementation hoặc expected repository tests.
+
+SHA-256 raw report `runtime/verification/issue84-native-restore.json`: `9d614eb5460372b705ae40b4f0610eba467547e49eebe98cd7d9578f23885264`.
+SHA-256 probe ad-hoc ngoài Git: `ec77283a88293969a906bb2c6c95d6617409d88a353084ccac286fce91c60e6c`. Đây là bằng chứng local của một lượt, chưa là helper/versioned test để tái lập trên máy khác. Model/config/source metadata nằm trong report gốc; không gọi đó là phép đánh giá OCR quality, Docker/Windows hoặc acceptance candidate cuối.
 
 ## Checklist candidate cuối
 
