@@ -629,26 +629,32 @@ test('logout waits for focus verification without replaying a click', async ({ b
     await workspace(page);
     await login(page, 'gamma');
     const logout = page.getByRole('button', { name: 'Đăng xuất', exact: true });
+    await expect(page.getByRole('status', { name: 'Trạng thái backend' })).toHaveText(
+      'Sẵn sàng — backend đã kết nối.',
+    );
     await expect(logout).toBeEnabled();
     let observe!: () => void;
     const observed = new Promise<void>((resolve) => (observe = resolve));
     const held = new Promise<void>((resolve) => (release = resolve));
-    await page.route(
-      '**/api/v1/auth/session',
-      async (route) => {
-        const response = await route.fetch();
-        observe();
-        await held;
-        await route.fulfill({ response });
-      },
-      { times: 1 },
-    );
+    let heldLookups = 0;
+    await page.route('**/api/v1/auth/session', async (route) => {
+      const response = await route.fetch();
+      heldLookups++;
+      observe();
+      await held;
+      await route.fulfill({ response });
+    });
     let writes = 0;
     page.on('request', (request) => {
       if (request.url().endsWith('/auth/logout')) writes++;
     });
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await observed;
+    // Readiness can verify the same session concurrently with the focus watcher.
+    // Hold both responses so a valid newer verification cannot enable logout
+    // between the disabled assertion and the attempted click.
+    await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
+    await expect.poll(() => heldLookups).toBeGreaterThanOrEqual(2);
     await expect(logout).toBeDisabled();
     // A native disabled button must not initiate or queue a logout.
     await logout.evaluate((button: HTMLButtonElement) => button.click());
