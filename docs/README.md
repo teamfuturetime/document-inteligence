@@ -8,9 +8,11 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Phát triển/PR/review | [CONTRIBUTING](../CONTRIBUTING.md), [GitHub approval package](governance/github-setup.md) |
 | Nhận việc và phối hợp môn học trên GitHub | [Hướng dẫn thành viên](team/github-collaboration.md), [quy ước agent](../AGENTS.md) |
 | Trao đổi và chốt quyết định trên Discussions | [Hướng dẫn thành viên/agent và prompt dùng ngay](team/github-discussions.md) |
+| Android song song | [Client](../android/README.md), [phân công/review chéo](team/android-delivery.md), [ADR0012](decisions/0012-parallel-android-client.md) |
 | Kiến trúc sản phẩm | [product/architecture](product/architecture.md), [contracts](../contracts/README.md) |
 | OCR/evidence/metrics | [source lineage](ml/source-lineage.md), [protocol](ml/evaluation-protocol.md), [dataset](../data/product/README.md) |
 | Bàn giao candidate cho extraction #82 | [Packet và dependencies](ml/extraction-evidence-handoff.md), [template JSON](ml/extraction-candidate-packet.json) |
+| Baseline local #78, đo ngày 02/12/2026 | [Native development/validation, provenance và bàn giao #79](reports/ocr-baseline-2026-12-02/README.md) — phép đo, không candidate/quality approval |
 | Triage dependency frontend | [Tooling advisory và audit snapshot](operations/frontend-tooling-security.md) |
 | Demo/backup | [runbook](product/runbook.md) |
 | Session, tài khoản, ownership và migration | [Auth operations](operations/auth-ownership.md), [ADR0011](decisions/0011-authentication-ownership.md) |

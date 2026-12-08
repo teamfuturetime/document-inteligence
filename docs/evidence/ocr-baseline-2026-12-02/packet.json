@@ -1,0 +1,212 @@
+{
+  "issue": 78,
+  "verification_source_sha": "75dd64b4b13745bc0ea6ca7f73eaed71ca4d89df",
+  "git_dirty_before_packet": false,
+  "base_main": "35e7776bf5dda3579318a8401b44d4f07dc79286",
+  "protected_paths_unchanged": [
+    "backend",
+    "pipeline",
+    "configs",
+    "scripts",
+    "data/manifests",
+    "data/product/images",
+    "data/product/annotations",
+    "evaluation/runs",
+    "contracts",
+    ".github",
+    "frontend"
+  ],
+  "safe_artifact_sha256": {
+    "data-qa.json": "9732143c5301b5ef93e16266b589cf9c039713b1182be639d552dca2dda0d4f6",
+    "development.json": "d81e8acd435649115836d168ae249b2ce9ea43bdcba964572cc58c14bc9c04da",
+    "environment.json": "e438383877220cf84d680ad6f10f693dccb7badbe9397582eef9bf7099178eea",
+    "validation.json": "ee53f3ceccd9d9bb03de017df54fd1cc30417dbd23c91d987c23821abc711c18"
+  },
+  "native_run_artifacts": [
+    {
+      "split": "development",
+      "variant": "default",
+      "run_id": "68288a0251ac40fb9cf00367efc7f81f",
+      "source_sha": "87a85ee96ebeebf57f19c549cc55406812ea5212",
+      "output": "runtime/evaluation/issue78-20261202-development-default",
+      "report_sha256": "d5cdf8e56663f9207fd93cb97ae686612f644c1c2d89108b82a6eabfd1a09206",
+      "predictions_sha256": "9e5489de8bbfd7a152c665b9d1831131e906de84f83dcb6eb9b2735b8c1b57fd",
+      "records": 90,
+      "exit_code": 0
+    },
+    {
+      "split": "development",
+      "variant": "no-score",
+      "run_id": "c29ffec786d7416abed25f30c30383f8",
+      "source_sha": "87a85ee96ebeebf57f19c549cc55406812ea5212",
+      "output": "runtime/evaluation/issue78-20261202-development-no-score",
+      "report_sha256": "37021f2787ce2b025d0c97f6d17096289897efeeb67553d19f407f88d9998bc1",
+      "predictions_sha256": "d22649e3c1ae111607ce2053f306ba0bf70d9c2ad7abcb2e5c50ccabaf04e4a5",
+      "records": 90,
+      "exit_code": 0
+    },
+    {
+      "split": "validation",
+      "variant": "default",
+      "run_id": "cdb639a6bc58410bbb28584793ac791f",
+      "source_sha": "cd0c70ed9920ade685510fc053616ce1cede0b69",
+      "output": "runtime/evaluation/issue78-20261202-validation-default",
+      "report_sha256": "c3b437763ef0a5ef2330276a5d1e22d935f750250f08a2e25d4e35e997ab130f",
+      "predictions_sha256": "e65aaca213301ec1b5df1365cb2e211c4bcf7f50e36e5bec3183fcb93e8e4bae",
+      "records": 30,
+      "exit_code": 0
+    },
+    {
+      "split": "validation",
+      "variant": "no-score",
+      "run_id": "7af9264fdcd243d8b2e543cab5e44c6c",
+      "source_sha": "cd0c70ed9920ade685510fc053616ce1cede0b69",
+      "output": "runtime/evaluation/issue78-20261202-validation-no-score",
+      "report_sha256": "08c2f0754b6ce9e244cafdfa4f7a996340301c60169a6afce018e9d0cf17f8af",
+      "predictions_sha256": "684bbdadbbf9925f76529f77da0ef7eff8b6be0b7a4ab648d6601d5efc74638e",
+      "records": 30,
+      "exit_code": 0
+    }
+  ],
+  "unique_documents": 120,
+  "native_document_executions": 240,
+  "native_holdout_executions": 0,
+  "fixture_inference_executions": 0,
+  "historical_development_validation_comparison": {
+    "2026-10-24-development-baseline": {
+      "original_engine": "5.4.0.20240606",
+      "original_pipeline_sha256": "94885e02b187c3f8de4e96f4daa6d593622357e5d9199f02b8aa9731aae573a3",
+      "original_config": {
+        "version": "inference-config-1.0.0",
+        "max_upload_bytes": 5242880,
+        "max_image_pixels": 16000000,
+        "timeout_seconds": 30.0,
+        "psm": 6,
+        "rotation": 0,
+        "scale": 1.0,
+        "autocontrast": false
+      },
+      "historical_micro": {
+        "present": 530,
+        "absent": 6,
+        "unreadable": 4,
+        "correct": 525,
+        "predicted_non_null": 529,
+        "tp": 525,
+        "fp": 4,
+        "fn": 5,
+        "extra_fill": 0,
+        "absent_abstained": 6,
+        "unreadable_abstained": 0,
+        "present_accuracy": 0.9905660377358491,
+        "precision": 0.9924385633270322,
+        "recall": 0.9905660377358491,
+        "f1": 0.9915014164305949,
+        "extra_fill_rate": 0.0,
+        "unreadable_abstention_rate": 0.0,
+        "zero_denominator_policy": "null; support and denominators retained"
+      },
+      "compared_current_variant": "no-score",
+      "micro_counts_equal": true,
+      "interpretation": "Matching aggregate counts only; engine/source/config identity differ, not an isolated causal experiment or proof all predictions/tokens match history."
+    },
+    "2026-10-24-validation-baseline": {
+      "original_engine": "5.4.0.20240606",
+      "original_pipeline_sha256": "94885e02b187c3f8de4e96f4daa6d593622357e5d9199f02b8aa9731aae573a3",
+      "original_config": {
+        "version": "inference-config-1.0.0",
+        "max_upload_bytes": 5242880,
+        "max_image_pixels": 16000000,
+        "timeout_seconds": 30.0,
+        "psm": 6,
+        "rotation": 0,
+        "scale": 1.0,
+        "autocontrast": false
+      },
+      "historical_micro": {
+        "present": 176,
+        "absent": 2,
+        "unreadable": 2,
+        "correct": 174,
+        "predicted_non_null": 175,
+        "tp": 174,
+        "fp": 1,
+        "fn": 2,
+        "extra_fill": 0,
+        "absent_abstained": 2,
+        "unreadable_abstained": 0,
+        "present_accuracy": 0.9886363636363636,
+        "precision": 0.9942857142857143,
+        "recall": 0.9886363636363636,
+        "f1": 0.9914529914529915,
+        "extra_fill_rate": 0.0,
+        "unreadable_abstention_rate": 0.0,
+        "zero_denominator_policy": "null; support and denominators retained"
+      },
+      "compared_current_variant": "no-score",
+      "micro_counts_equal": true,
+      "interpretation": "Matching aggregate counts only; engine/source/config identity differ, not an isolated causal experiment or proof all predictions/tokens match history."
+    },
+    "2026-10-24-validation-selected": {
+      "original_engine": "5.4.0.20240606",
+      "original_pipeline_sha256": "8576b1df9b1d327f5119f6d8ae686920a2a7f4469363b1a73b828f5bbae33fcf",
+      "original_config": {
+        "version": "inference-config-1.1.0",
+        "max_upload_bytes": 5242880,
+        "max_image_pixels": 16000000,
+        "timeout_seconds": 30.0,
+        "psm": 6,
+        "rotation": 0,
+        "scale": 1.0,
+        "autocontrast": false,
+        "minimum_field_ocr_score": 0.5
+      },
+      "historical_micro": {
+        "present": 176,
+        "absent": 2,
+        "unreadable": 2,
+        "correct": 174,
+        "predicted_non_null": 175,
+        "tp": 174,
+        "fp": 1,
+        "fn": 2,
+        "extra_fill": 0,
+        "absent_abstained": 2,
+        "unreadable_abstained": 2,
+        "present_accuracy": 0.9886363636363636,
+        "precision": 0.9942857142857143,
+        "recall": 0.9886363636363636,
+        "f1": 0.9914529914529915,
+        "extra_fill_rate": 0.0,
+        "unreadable_abstention_rate": 1.0,
+        "zero_denominator_policy": "null; support and denominators retained"
+      },
+      "compared_current_variant": "default",
+      "micro_counts_equal": true,
+      "interpretation": "Matching aggregate counts only; engine/source/config identity differ, not an isolated causal experiment or proof all predictions/tokens match history."
+    }
+  },
+  "actual_protocol_file_sha256": "a37a7e1e0ed20a3a0302448ba72e13fe2c193c17d7d9ba84df65d9c6b6193868",
+  "protocol_delta": "Only introductory QA status reference reconciled; evaluator formulas and split policy unchanged",
+  "npm_observed_not_used": "11.6.2",
+  "local_checks": {
+    "focused_tests": {
+      "source_sha": "75dd64b4b13745bc0ea6ca7f73eaed71ca4d89df",
+      "passed": 40,
+      "failed": 0,
+      "seconds": 2.17
+    },
+    "ruff_check": "PASS",
+    "ruff_format": "PASS; 124 files",
+    "contracts": "PASS; 29",
+    "full_dev_check": "NOT RUN; documentation/evidence changes only; exact-head CI required after publication"
+  },
+  "development_handoff": {
+    "contexts_in": "development.json: runs.default.development_contexts",
+    "context_documents": 9,
+    "automatic_error_fields": 5,
+    "root_causes": "UNTRIAGED; delegated to #79, not implemented by #78",
+    "control_selection": "first sorted fully-present error-free document per type, plus first absent/unreadable documents per type; context set deduplicated"
+  },
+  "authority": "Baseline measurement only. Numeric quality target OPEN; no candidate/phase/merge approval; independent review and acceptance pending."
+}

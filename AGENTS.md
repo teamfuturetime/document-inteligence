@@ -14,7 +14,7 @@
 
 ## Consolidation và Git
 
-- README root/scripts/dev.py là nguồn lệnh chạy; ADR0008 là nền hiện hành. Một frontend/backend/pipeline, không tạo app cạnh tranh trong archive.
+- README root/scripts/dev.py là nguồn lệnh chạy; ADR0008 là nền hiện hành. Một web frontend/backend/pipeline; Android client trong android/ theo ADR0012 dùng chung backend, không tạo app cạnh tranh trong archive.
 - GitHub Flow: main ổn định → feat/fix/docs/test/chore ngắn hạn → PR/checks/review. Nhánh cá nhân/bài tập là ref lịch sử; không xóa hoặc đổi link nộp.
 - Commit phần nhỏ hoàn chỉnh theo Conventional Commits, review status/diff, stage paths cụ thể, kiểm staged diff/check. Không commit output cá nhân, runtime/models/DB/secrets.
 - Không push, merge, force-push, rebase/amend/reset, đổi default branch/quyền hoặc xóa nhánh khi chưa có ủy quyền. Gói thao tác GitHub phải có nội dung cụ thể để người dùng duyệt trước.

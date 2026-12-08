@@ -1,0 +1,2522 @@
+{
+  "issue": 78,
+  "split": "validation",
+  "new_inference": true,
+  "purpose": "native pre-review baseline measurement; not candidate acceptance or quality approval",
+  "runs": {
+    "default": {
+      "execution": {
+        "split": "validation",
+        "variant": "default",
+        "source_sha": "cd0c70ed9920ade685510fc053616ce1cede0b69",
+        "git_dirty_before": false,
+        "started_at": "2026-12-02T14:43:37.072734+00:00",
+        "finished_at": "2026-12-02T14:44:10.416065+00:00",
+        "wall_seconds": 33.3433,
+        "exit_code": 0,
+        "command": [
+          "uv",
+          "run",
+          "--project",
+          "backend",
+          "--locked",
+          "python",
+          "scripts/evaluate_model.py",
+          "--split",
+          "validation",
+          "--output",
+          "runtime/evaluation/issue78-20261202-validation-default"
+        ],
+        "output": "runtime/evaluation/issue78-20261202-validation-default",
+        "stdout_sha256": "0fc407cb8b2838742f41ce663ae1ef5cfde0a0af725f0f815ee95b9d595c5a0f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "run_id": "cdb639a6bc58410bbb28584793ac791f",
+      "generated_at": "2026-12-02T14:44:10.346722+00:00",
+      "dataset_version": "product-synthetic-1.0.0",
+      "manifest_sha256": "3e5cf4c039b7c4f678ba3a5c3ac39a8b0aa7b921f9d1923b2040053f04d3ccdb",
+      "run_metadata": {
+        "engine_version": "5.5.0.20241111",
+        "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+        "model_sha256": {
+          "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+          "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+        },
+        "git_commit": "cd0c70ed9920ade685510fc053616ce1cede0b69",
+        "git_dirty": false,
+        "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48",
+        "runtime": {
+          "python": "3.14.5",
+          "pillow": "12.3.0",
+          "pydantic": "2.13.5"
+        },
+        "hardware": {
+          "architecture": "AMD64",
+          "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+          "platform": "Windows",
+          "acceleration": "CPU"
+        },
+        "reproducibility_limitations": [
+          "OCR confidence is heuristic, not calibrated"
+        ],
+        "input_sha256": "c011eb2ca0ab0d14625648f6b085a06b175f2f2f69347ac7406aeedcd0ba880b",
+        "config": {
+          "version": "inference-config-1.1.0",
+          "max_upload_bytes": 5242880,
+          "max_image_pixels": 16000000,
+          "timeout_seconds": 30.0,
+          "psm": 6,
+          "rotation": 0,
+          "scale": 1.0,
+          "autocontrast": false,
+          "minimum_field_ocr_score": 0.5
+        },
+        "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+        "rules_version": "label-rules-1.0.0",
+        "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+        "confidence_version": "evidence-minimum-ocr-abstain-1.1.0",
+        "preprocessing": {
+          "version": "image-preprocessing-1.0.0",
+          "source_frame": "exif_normalized_pixels_top_left",
+          "width": 1200,
+          "height": 1550,
+          "processed_width": 1200,
+          "processed_height": 1550,
+          "rotation": 0,
+          "scale": 1.0
+        },
+        "elapsed_seconds": 1.1039,
+        "prediction_source": "model",
+        "report_type": "inference_run"
+      },
+      "all_record_metadata_verified": true,
+      "report_sha256": "c3b437763ef0a5ef2330276a5d1e22d935f750250f08a2e25d4e35e997ab130f",
+      "predictions_sha256": "e65aaca213301ec1b5df1365cb2e211c4bcf7f50e36e5bec3183fcb93e8e4bae",
+      "raw_sizes": {
+        "report.json": 22268,
+        "predictions.json": 582774
+      },
+      "metrics": {
+        "evaluation_version": "product-exact-fields-1.0.0",
+        "report_type": "model_benchmark",
+        "prediction_source": "model",
+        "documents": 30,
+        "fields": {
+          "currency": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "invoice_date": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "invoice_number": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "seller_name": {
+            "present": 13,
+            "absent": 1,
+            "unreadable": 1,
+            "correct": 12,
+            "predicted_non_null": 13,
+            "tp": 12,
+            "fp": 1,
+            "fn": 1,
+            "extra_fill": 0,
+            "absent_abstained": 1,
+            "unreadable_abstained": 1,
+            "present_accuracy": 0.9230769230769231,
+            "precision": 0.9230769230769231,
+            "recall": 0.9230769230769231,
+            "f1": 0.9230769230769231,
+            "extra_fill_rate": 0.0,
+            "unreadable_abstention_rate": 1.0,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "total_amount": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 14,
+            "predicted_non_null": 14,
+            "tp": 14,
+            "fp": 0,
+            "fn": 1,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 0.9333333333333333,
+            "precision": 1.0,
+            "recall": 0.9333333333333333,
+            "f1": 0.9655172413793104,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "class_name": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "date_of_birth": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "faculty": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "full_name": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "request_content": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "request_date": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "student_id": {
+            "present": 13,
+            "absent": 1,
+            "unreadable": 1,
+            "correct": 13,
+            "predicted_non_null": 13,
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 1,
+            "unreadable_abstained": 1,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": 0.0,
+            "unreadable_abstention_rate": 1.0,
+            "zero_denominator_policy": "null; support and denominators retained"
+          }
+        },
+        "micro": {
+          "present": 176,
+          "absent": 2,
+          "unreadable": 2,
+          "correct": 174,
+          "predicted_non_null": 175,
+          "tp": 174,
+          "fp": 1,
+          "fn": 2,
+          "extra_fill": 0,
+          "absent_abstained": 2,
+          "unreadable_abstained": 2,
+          "present_accuracy": 0.9886363636363636,
+          "precision": 0.9942857142857143,
+          "recall": 0.9886363636363636,
+          "f1": 0.9914529914529915,
+          "extra_fill_rate": 0.0,
+          "unreadable_abstention_rate": 1.0,
+          "zero_denominator_policy": "null; support and denominators retained"
+        },
+        "macro_present_accuracy": 0.9880341880341881,
+        "document_exact_match": {
+          "correct": 25,
+          "support": 26,
+          "accuracy": 0.9615384615384616,
+          "exclusions": {
+            "required_field_absent_or_unreadable": 4
+          }
+        },
+        "confidence_buckets": {
+          "below_0.5": {
+            "support": 0,
+            "present_accuracy": null,
+            "method": "heuristic minimum OCR evidence score; not calibrated"
+          },
+          "0.5_to_0.8": {
+            "support": 0,
+            "present_accuracy": null,
+            "method": "heuristic minimum OCR evidence score; not calibrated"
+          },
+          "at_least_0.8": {
+            "support": 175,
+            "present_accuracy": 0.9942857142857143,
+            "method": "heuristic minimum OCR evidence score; not calibrated"
+          }
+        },
+        "error_records": [
+          {
+            "sample_id": "hoa_don_021",
+            "field_id": "total_amount",
+            "expected": 2750000,
+            "predicted": null,
+            "primary_cause": "UNTRIAGED",
+            "severity": "requires_review",
+            "status": "open",
+            "issue_reference": null,
+            "note": "Automatic symptom; root cause needs source/OCR review"
+          },
+          {
+            "sample_id": "hoa_don_066",
+            "field_id": "seller_name",
+            "expected": "Công ty Giả Lập 166",
+            "predicted": "Công ty Giả Lap 166",
+            "primary_cause": "UNTRIAGED",
+            "severity": "requires_review",
+            "status": "open",
+            "issue_reference": null,
+            "note": "Automatic symptom; root cause needs source/OCR review"
+          }
+        ]
+      },
+      "by_document_type": {
+        "hoa_don": {
+          "evaluation_version": "product-exact-fields-1.0.0",
+          "report_type": "model_benchmark",
+          "prediction_source": "model",
+          "documents": 15,
+          "fields": {
+            "currency": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "invoice_date": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "invoice_number": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "seller_name": {
+              "present": 13,
+              "absent": 1,
+              "unreadable": 1,
+              "correct": 12,
+              "predicted_non_null": 13,
+              "tp": 12,
+              "fp": 1,
+              "fn": 1,
+              "extra_fill": 0,
+              "absent_abstained": 1,
+              "unreadable_abstained": 1,
+              "present_accuracy": 0.9230769230769231,
+              "precision": 0.9230769230769231,
+              "recall": 0.9230769230769231,
+              "f1": 0.9230769230769231,
+              "extra_fill_rate": 0.0,
+              "unreadable_abstention_rate": 1.0,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "total_amount": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 14,
+              "predicted_non_null": 14,
+              "tp": 14,
+              "fp": 0,
+              "fn": 1,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 0.9333333333333333,
+              "precision": 1.0,
+              "recall": 0.9333333333333333,
+              "f1": 0.9655172413793104,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            }
+          },
+          "micro": {
+            "present": 73,
+            "absent": 1,
+            "unreadable": 1,
+            "correct": 71,
+            "predicted_non_null": 72,
+            "tp": 71,
+            "fp": 1,
+            "fn": 2,
+            "extra_fill": 0,
+            "absent_abstained": 1,
+            "unreadable_abstained": 1,
+            "present_accuracy": 0.9726027397260274,
+            "precision": 0.9861111111111112,
+            "recall": 0.9726027397260274,
+            "f1": 0.9793103448275862,
+            "extra_fill_rate": 0.0,
+            "unreadable_abstention_rate": 1.0,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "macro_present_accuracy": 0.9712820512820514,
+          "document_exact_match": {
+            "correct": 12,
+            "support": 13,
+            "accuracy": 0.9230769230769231,
+            "exclusions": {
+              "required_field_absent_or_unreadable": 2
+            }
+          },
+          "confidence_buckets": {
+            "below_0.5": {
+              "support": 0,
+              "present_accuracy": null,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            },
+            "0.5_to_0.8": {
+              "support": 0,
+              "present_accuracy": null,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            },
+            "at_least_0.8": {
+              "support": 72,
+              "present_accuracy": 0.9861111111111112,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            }
+          },
+          "error_records": [
+            {
+              "sample_id": "hoa_don_021",
+              "field_id": "total_amount",
+              "expected": 2750000,
+              "predicted": null,
+              "primary_cause": "UNTRIAGED",
+              "severity": "requires_review",
+              "status": "open",
+              "issue_reference": null,
+              "note": "Automatic symptom; root cause needs source/OCR review"
+            },
+            {
+              "sample_id": "hoa_don_066",
+              "field_id": "seller_name",
+              "expected": "Công ty Giả Lập 166",
+              "predicted": "Công ty Giả Lap 166",
+              "primary_cause": "UNTRIAGED",
+              "severity": "requires_review",
+              "status": "open",
+              "issue_reference": null,
+              "note": "Automatic symptom; root cause needs source/OCR review"
+            }
+          ]
+        },
+        "don_de_nghi": {
+          "evaluation_version": "product-exact-fields-1.0.0",
+          "report_type": "model_benchmark",
+          "prediction_source": "model",
+          "documents": 15,
+          "fields": {
+            "class_name": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "date_of_birth": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "faculty": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "full_name": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "request_content": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "request_date": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "student_id": {
+              "present": 13,
+              "absent": 1,
+              "unreadable": 1,
+              "correct": 13,
+              "predicted_non_null": 13,
+              "tp": 13,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 1,
+              "unreadable_abstained": 1,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": 0.0,
+              "unreadable_abstention_rate": 1.0,
+              "zero_denominator_policy": "null; support and denominators retained"
+            }
+          },
+          "micro": {
+            "present": 103,
+            "absent": 1,
+            "unreadable": 1,
+            "correct": 103,
+            "predicted_non_null": 103,
+            "tp": 103,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 1,
+            "unreadable_abstained": 1,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": 0.0,
+            "unreadable_abstention_rate": 1.0,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "macro_present_accuracy": 1.0,
+          "document_exact_match": {
+            "correct": 13,
+            "support": 13,
+            "accuracy": 1.0,
+            "exclusions": {
+              "required_field_absent_or_unreadable": 2
+            }
+          },
+          "confidence_buckets": {
+            "below_0.5": {
+              "support": 0,
+              "present_accuracy": null,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            },
+            "0.5_to_0.8": {
+              "support": 0,
+              "present_accuracy": null,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            },
+            "at_least_0.8": {
+              "support": 103,
+              "present_accuracy": 1.0,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            }
+          },
+          "error_records": []
+        }
+      },
+      "latency": {
+        "n": 30,
+        "sum_seconds": 32.3015,
+        "mean_seconds": 1.0767166666666665,
+        "median_seconds": 1.0783999999999998,
+        "p95_nearest_rank_seconds": 1.1618,
+        "max_seconds": 1.1679
+      },
+      "latency_by_document_type": {
+        "hoa_don": {
+          "n": 15,
+          "sum_seconds": 15.5854,
+          "mean_seconds": 1.0390266666666668,
+          "median_seconds": 1.0306,
+          "p95_nearest_rank_seconds": 1.1039,
+          "max_seconds": 1.1039
+        },
+        "don_de_nghi": {
+          "n": 15,
+          "sum_seconds": 16.7161,
+          "mean_seconds": 1.1144066666666665,
+          "median_seconds": 1.1244,
+          "p95_nearest_rank_seconds": 1.1679,
+          "max_seconds": 1.1679
+        }
+      },
+      "inputs": [
+        {
+          "sample_id": "hoa_don_001",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "c011eb2ca0ab0d14625648f6b085a06b175f2f2f69347ac7406aeedcd0ba880b",
+          "annotation_sha256": "9c27e928c342465ad32c53a672e3dc3ee53c842e678e2d534d9315c32af5a2ec",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "d44c75acbfefefd5a98dad5895fe28d9d45f19024f14ebb9b95794dd7bdfc774"
+        },
+        {
+          "sample_id": "hoa_don_006",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "120dab2d6148efe47af4ee763c0b6eac32114f256c247e16a04653f53fee8dbd",
+          "annotation_sha256": "77703d89d07c08caaf3208e1726cabaca2d50b126dcdbef7ce16145fd0d66d29",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "daa8904f42bdbf581c1e866d8a67a15edce752e122378a67e8411da0c6988849"
+        },
+        {
+          "sample_id": "hoa_don_011",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "729f186c04745b1d13cc96e5be899b53a7e48344972a1471f66dde6472b9e6b8",
+          "annotation_sha256": "9bd5c42faa6dc02fe7ceafa50d8e1f385d909df57c53a150c60dc9962433aa7c",
+          "token_count": 41,
+          "tokens_sha256_canonical_json": "7eaeac9eaea07311df118085e8dc9e6e0b3c575a047d424369826e740283fb4a"
+        },
+        {
+          "sample_id": "hoa_don_016",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "dddfc8fda0182a85311b54fcc3aeef9eab91fe3534222b53b3fc717d0f21b655",
+          "annotation_sha256": "167448f12900c2d623fd11cef066a0fc0915c7aa6d958821047c5780cfa730ce",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "0e85896c5c0c8c97d35505d5fd229a9e3e6a7b776f4c079b8a3275df72ce06ca"
+        },
+        {
+          "sample_id": "hoa_don_021",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese",
+            "unreadable"
+          ],
+          "input_sha256": "40ed91b5ea8537b31c738deef9d976c23cb5e278358f9d20f159595c56005f38",
+          "annotation_sha256": "451b47191290e9961ab1df8876bcf6f1cfef928423744608e5beeb92c9a8d3af",
+          "token_count": 37,
+          "tokens_sha256_canonical_json": "714437a75ca5917d844fc309b8abd35d3c70c62668077f3ca05db89e44352d4b"
+        },
+        {
+          "sample_id": "hoa_don_026",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "3b0b8ccbca1bc7be65a4fe9bec592baad52cac0501eb1c475a8f0383692b6ee5",
+          "annotation_sha256": "5ad3715d89f2a381162b55a2b67e360e41f0768a32337907c3cec47ac2482be6",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "fd7b5d634b6b7998e5facb66c1c314d1cc0e9f5553cb0f1446c29f677c9c4674"
+        },
+        {
+          "sample_id": "hoa_don_031",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese",
+            "mild_blur"
+          ],
+          "input_sha256": "a7f298ab97dc1fa5f1a295313ddd1fbca904a1acc7220f379d26b860bd2c8eaa",
+          "annotation_sha256": "d94a2cd46c87bda8355134c399dbadcaca823b269d23d9b90ab498fdc3677fe8",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "143cb96b13f5c2166a44ab97a502bd49eb9785793baa15a9db9bec307070c18b"
+        },
+        {
+          "sample_id": "hoa_don_036",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "e900335a97a4f88276828d3bd0d777662785e53ba788de32b46d153f63a215d4",
+          "annotation_sha256": "4b7e5d5c9f4125c08cc4dce902a5a52c4ac0574115500cef8cfa2d43ce0262ca",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "ed1b249dd07735365266c6722278f68e939ef1dd080cfd56b5538fdd1417c557"
+        },
+        {
+          "sample_id": "hoa_don_041",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "b439765bf27afb42a8e5f120a2b5d7480a4d52ebcc5bb52e4970ff76d7e9c426",
+          "annotation_sha256": "d7685e0540fabb65b3a5ccfd69e24ff610279fbce1a7fef447633de943947682",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "cea0ebf7741bb229ae80d5c6e88928d7ef5a75a9f218500caf51a660bb305556"
+        },
+        {
+          "sample_id": "hoa_don_046",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "7a7f13ac526ea60bad24b7158ffa806eb5055b6e0f699767cd86743a9c366b3a",
+          "annotation_sha256": "cd1cbd627bc8fa9cd819e666e54df963bfd37472c7493457c2cab433596c8b56",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "f6504d9077baa56ae2b177fca9c4385eef29e66dabfc89a5d2cb2cfabdee90b6"
+        },
+        {
+          "sample_id": "hoa_don_051",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "bde193f8c45ba98320da9cda533dd80fa20013afb2a7462b9abbbab19b82006a",
+          "annotation_sha256": "23d5e9faef52811ce35af1624def1dc7b8757d244cb31dc15e0a51b8919ffafc",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "e14d65c26f47eb0ffb1f15c6973719ca4ffa6ca65054cf9a45e5fe4babf12737"
+        },
+        {
+          "sample_id": "hoa_don_056",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "f7a9201ba1309bf8ef2ca05658e5c2ea782d6ab34149762b48535cf3387214ab",
+          "annotation_sha256": "e14360e43cf1059f484c66bb91f32b1e2bfe9ce682f251d269c909d5493cec25",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "b7b5aad371e371d4e13280efadfbe1d7db1bc552f6a08029a6420d0485f3a173"
+        },
+        {
+          "sample_id": "hoa_don_061",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "75dc2847649091ae51c2e61a1326f34151f275dcdb6c43623ee79647eb4782f7",
+          "annotation_sha256": "28693b419f5f5c8ade44624601a6e3a5e4febb86145f0646c874a21a11792808",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "baa4972fa6fe8f5f8a11890987855c2d1d6d5babcb9f53ca4d94f0cb580f0860"
+        },
+        {
+          "sample_id": "hoa_don_066",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "3c8a700b9975db53663efefa8f3c57445d9d5b71a7dfe768c9313f465705bf5e",
+          "annotation_sha256": "ecac797d3c28816eb480a6b18940562d4fc8100f0c58b723e43a124461caa96c",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "1563407c0703a6b7e1f9a2065fd3679aa8d26f1f92eec0b3fc5e3f82d85ce0f2"
+        },
+        {
+          "sample_id": "hoa_don_071",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese",
+            "absent"
+          ],
+          "input_sha256": "4918f6609002645cab14f611c6b9c73df49e2b143807f88d3d1006aeae82f693",
+          "annotation_sha256": "24473c4ce167b14d815b1312b7a190e65df1cb65c2a41546747cebea863d7a28",
+          "token_count": 36,
+          "tokens_sha256_canonical_json": "1344858b165c3e2fc135ae3267a453aa56315a99205157d35cc600c889f16f37"
+        },
+        {
+          "sample_id": "don_de_nghi_001",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "e82953f125620e7c93bb1992ac94e7241537e1479816897fcb2fd19cd90644ec",
+          "annotation_sha256": "c1c785f8f2db0b0944d1aa57e956aa054fd5a15adb6d7a80a98db2eeaed66c37",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "9f2a4b47149cef3d0286eafd39995c65bcdaa557900be0c694e0efe360a77cd6"
+        },
+        {
+          "sample_id": "don_de_nghi_006",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "4588bcc9e69f5f2595a84506fab22b82ab420c9e5cff99f2ef2f18900425695d",
+          "annotation_sha256": "5109806c6ec7deea214d1b269deced73566f100bb7afe5e7f747c0148e651238",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "a4f371305f18eb0ef07155a3ff91440a71decd12d315885def1ccadf266482ba"
+        },
+        {
+          "sample_id": "don_de_nghi_011",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "b97f1ca05e22ffad27e5183862f7aed00ab453ab84b8c41e8b864246cc9f7b11",
+          "annotation_sha256": "153012ed85b9b75fa4493640c409d2ecd6542a85d820c2771403f8f52952316c",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "91f9da96b1682db94d4f98f54c05364f831c46b6eb736b1dae18c9e9fe47ced3"
+        },
+        {
+          "sample_id": "don_de_nghi_016",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "5a0639b4d1ab3a2bba0c92aa4f669c606ef6098af4b44fb817cb3fb2b80c9f24",
+          "annotation_sha256": "5c967280f324233f737d972861c91e02a1d285a46c07f03e33cb2ff92783b501",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "e3cbc5d245973400152d8f61779c142972e8163f84b9d972456b41f23cf8c78e"
+        },
+        {
+          "sample_id": "don_de_nghi_021",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese",
+            "unreadable"
+          ],
+          "input_sha256": "c163be24a9356a8733f76d57369562efa97bee339f940e9118b9bffe09fef942",
+          "annotation_sha256": "5d8f07a77be9bb85fcba0b77fd9db8d423fe1d2d914e484a82da71651c4fd091",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "92cc81953d8b00de99107ce960131ff7e55c9341dd9a27123b9459d799cf101b"
+        },
+        {
+          "sample_id": "don_de_nghi_026",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "33280628e35567c9d73c908c66aa9b5053428383024fb10a8d90d3022a2e0831",
+          "annotation_sha256": "82091c32a79313f19449d2065b68fbe00684b1e785ec2f5c506abaa3ea710cf9",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "25f8f628ab1c1a084af260fbf4302185ef007c7d2d8feecde0bec982688cbd15"
+        },
+        {
+          "sample_id": "don_de_nghi_031",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese",
+            "mild_blur"
+          ],
+          "input_sha256": "1c67f79e83995756ba7031059cee9c8beb8f0fd9c6199726393f7a92e6513cae",
+          "annotation_sha256": "af2effdc01ed3313476349b9afbf719b8647eaa46359e4f01fd879f45e40260e",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "429bf491f5f872312cf758ab999315b27dc468bbbecedfe85cfef80b1e1ea818"
+        },
+        {
+          "sample_id": "don_de_nghi_036",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "e86d21d3faa1b05d23ad2bce5236253d72a0e483b0ca8fa4b519fd481f1ebaec",
+          "annotation_sha256": "5354bfa98a6d94a9e774f093371e679ef027f691c859cc9bb46a9da6fd137f0b",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "17aec9da41c5a0cb9c909853abce16fa73a37606a26f2157b95f6eae95907530"
+        },
+        {
+          "sample_id": "don_de_nghi_041",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "795cf71deb74a27e3c5ed993f0a77b593afef99cc21d917832db9bc61c4fb5d6",
+          "annotation_sha256": "ba7ee7426184437ea0ed902746516fa2243c357341b0ecbfc3bfc04adeb894bb",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "dacc3d51a9dc24cfbf7552f1ea1ece333b6d2ba5a73d2749b3b805e308b17f8a"
+        },
+        {
+          "sample_id": "don_de_nghi_046",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "9286cede9bac2154fb361d789a7a36b4273b95c47b2e45243b2c5be1c8ca8019",
+          "annotation_sha256": "98a7d9a731ff862e69a7e16448d15cef04711887559fdcda5ef616a17f285546",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "bb54554d0ccecf99fec089d7de7954b518777755042ac433ec02a49a1fa96716"
+        },
+        {
+          "sample_id": "don_de_nghi_051",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "014c90889b63b2a37f3851380229ac3ee83e9549bf2c29a77be68b048817dfdb",
+          "annotation_sha256": "3f25f2554deefdbc2c55d0fcfc857aebf0d675898c2133431e9abd3d3291dfe0",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "30209025cf2e1b959beb28c723c4d58f2ed1708a906c241fb420ec7a2dd01f4b"
+        },
+        {
+          "sample_id": "don_de_nghi_056",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "fd335fca25eb696990f4cc8351915d50296d263a44b1fcdcb3623163fea02fe1",
+          "annotation_sha256": "a2ce2414e0735ff976ffba63ccc456d81a0a5afb891506e07e5a41c0f6e0644f",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "b62092bbe8501b2d8715287d4b9ba050357ade74764f4b506e72366af12aa0c8"
+        },
+        {
+          "sample_id": "don_de_nghi_061",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "aa9e6bcd5908df097b9d382fcde9da4f23865b3cfda31826ebf761aafc2142e7",
+          "annotation_sha256": "4589b38ca6b21ec69ac1e323ebb5e338b30d4727f784ab41de0bf4e5ec1a0584",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "cb9f3af49cc73bac6af4b1c6c19218a81fbdd175855489ff2f6f3fc801974cce"
+        },
+        {
+          "sample_id": "don_de_nghi_066",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "f1fdb9b6e2b3d1e11962201d00881c39b6dc58aea89942649a46e7a1efd766ac",
+          "annotation_sha256": "397601cc68486073ee67a8c7862317ffc7097157aea280ee860081f755778cc1",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "833b673413b2d37c94f36fb3151a1832dd53d83692e15e1c0905c3f4c092802b"
+        },
+        {
+          "sample_id": "don_de_nghi_071",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese",
+            "absent"
+          ],
+          "input_sha256": "a0631c267057a797c2111b81860a9e18da2ddc9c507ee5ec021aba6f2fc3dd78",
+          "annotation_sha256": "1faafb7949391ae55be2beb79c98089dd70435a49323b95679e12701f9301ece",
+          "token_count": 59,
+          "tokens_sha256_canonical_json": "196e5477889369ab5090a18dbcf6436da651bcb369e18048a362b7424b991d48"
+        }
+      ],
+      "development_contexts": []
+    },
+    "no-score": {
+      "execution": {
+        "split": "validation",
+        "variant": "no-score",
+        "source_sha": "cd0c70ed9920ade685510fc053616ce1cede0b69",
+        "git_dirty_before": false,
+        "started_at": "2026-12-02T14:44:10.461519+00:00",
+        "finished_at": "2026-12-02T14:44:43.442211+00:00",
+        "wall_seconds": 32.9807,
+        "exit_code": 0,
+        "command": [
+          "uv",
+          "run",
+          "--project",
+          "backend",
+          "--locked",
+          "python",
+          "scripts/evaluate_model.py",
+          "--split",
+          "validation",
+          "--output",
+          "runtime/evaluation/issue78-20261202-validation-no-score",
+          "--config",
+          "configs/pipeline-baseline.json"
+        ],
+        "output": "runtime/evaluation/issue78-20261202-validation-no-score",
+        "stdout_sha256": "522314882ee1964e092a8e1bcf80e7acc954e14e5d85edf1cee99a64b9d47650",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "run_id": "7af9264fdcd243d8b2e543cab5e44c6c",
+      "generated_at": "2026-12-02T14:44:43.376050+00:00",
+      "dataset_version": "product-synthetic-1.0.0",
+      "manifest_sha256": "3e5cf4c039b7c4f678ba3a5c3ac39a8b0aa7b921f9d1923b2040053f04d3ccdb",
+      "run_metadata": {
+        "engine_version": "5.5.0.20241111",
+        "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+        "model_sha256": {
+          "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+          "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+        },
+        "git_commit": "cd0c70ed9920ade685510fc053616ce1cede0b69",
+        "git_dirty": false,
+        "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48",
+        "runtime": {
+          "python": "3.14.5",
+          "pillow": "12.3.0",
+          "pydantic": "2.13.5"
+        },
+        "hardware": {
+          "architecture": "AMD64",
+          "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+          "platform": "Windows",
+          "acceleration": "CPU"
+        },
+        "reproducibility_limitations": [
+          "OCR confidence is heuristic, not calibrated"
+        ],
+        "input_sha256": "c011eb2ca0ab0d14625648f6b085a06b175f2f2f69347ac7406aeedcd0ba880b",
+        "config": {
+          "version": "inference-config-1.1.0-baseline-no-score-abstention",
+          "max_upload_bytes": 5242880,
+          "max_image_pixels": 16000000,
+          "timeout_seconds": 30.0,
+          "psm": 6,
+          "rotation": 0,
+          "scale": 1.0,
+          "autocontrast": false,
+          "minimum_field_ocr_score": 0.0
+        },
+        "config_sha256": "ba61c4cf38af6a4c2156edc02c67caa97372112939e7f4cc60cb05052bd55e2e",
+        "rules_version": "label-rules-1.0.0",
+        "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+        "confidence_version": "evidence-minimum-ocr-abstain-1.1.0",
+        "preprocessing": {
+          "version": "image-preprocessing-1.0.0",
+          "source_frame": "exif_normalized_pixels_top_left",
+          "width": 1200,
+          "height": 1550,
+          "processed_width": 1200,
+          "processed_height": 1550,
+          "rotation": 0,
+          "scale": 1.0
+        },
+        "elapsed_seconds": 1.1102,
+        "prediction_source": "model",
+        "report_type": "inference_run"
+      },
+      "all_record_metadata_verified": true,
+      "report_sha256": "08c2f0754b6ce9e244cafdfa4f7a996340301c60169a6afce018e9d0cf17f8af",
+      "predictions_sha256": "684bbdadbbf9925f76529f77da0ef7eff8b6be0b7a4ab648d6601d5efc74638e",
+      "raw_sizes": {
+        "report.json": 22297,
+        "predictions.json": 583668
+      },
+      "metrics": {
+        "evaluation_version": "product-exact-fields-1.0.0",
+        "report_type": "model_benchmark",
+        "prediction_source": "model",
+        "documents": 30,
+        "fields": {
+          "currency": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "invoice_date": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "invoice_number": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "seller_name": {
+            "present": 13,
+            "absent": 1,
+            "unreadable": 1,
+            "correct": 12,
+            "predicted_non_null": 13,
+            "tp": 12,
+            "fp": 1,
+            "fn": 1,
+            "extra_fill": 0,
+            "absent_abstained": 1,
+            "unreadable_abstained": 0,
+            "present_accuracy": 0.9230769230769231,
+            "precision": 0.9230769230769231,
+            "recall": 0.9230769230769231,
+            "f1": 0.9230769230769231,
+            "extra_fill_rate": 0.0,
+            "unreadable_abstention_rate": 0.0,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "total_amount": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 14,
+            "predicted_non_null": 14,
+            "tp": 14,
+            "fp": 0,
+            "fn": 1,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 0.9333333333333333,
+            "precision": 1.0,
+            "recall": 0.9333333333333333,
+            "f1": 0.9655172413793104,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "class_name": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "date_of_birth": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "faculty": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "full_name": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "request_content": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "request_date": {
+            "present": 15,
+            "absent": 0,
+            "unreadable": 0,
+            "correct": 15,
+            "predicted_non_null": 15,
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 0,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": null,
+            "unreadable_abstention_rate": null,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "student_id": {
+            "present": 13,
+            "absent": 1,
+            "unreadable": 1,
+            "correct": 13,
+            "predicted_non_null": 13,
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 1,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": 0.0,
+            "unreadable_abstention_rate": 0.0,
+            "zero_denominator_policy": "null; support and denominators retained"
+          }
+        },
+        "micro": {
+          "present": 176,
+          "absent": 2,
+          "unreadable": 2,
+          "correct": 174,
+          "predicted_non_null": 175,
+          "tp": 174,
+          "fp": 1,
+          "fn": 2,
+          "extra_fill": 0,
+          "absent_abstained": 2,
+          "unreadable_abstained": 0,
+          "present_accuracy": 0.9886363636363636,
+          "precision": 0.9942857142857143,
+          "recall": 0.9886363636363636,
+          "f1": 0.9914529914529915,
+          "extra_fill_rate": 0.0,
+          "unreadable_abstention_rate": 0.0,
+          "zero_denominator_policy": "null; support and denominators retained"
+        },
+        "macro_present_accuracy": 0.9880341880341881,
+        "document_exact_match": {
+          "correct": 25,
+          "support": 26,
+          "accuracy": 0.9615384615384616,
+          "exclusions": {
+            "required_field_absent_or_unreadable": 4
+          }
+        },
+        "confidence_buckets": {
+          "below_0.5": {
+            "support": 0,
+            "present_accuracy": null,
+            "method": "heuristic minimum OCR evidence score; not calibrated"
+          },
+          "0.5_to_0.8": {
+            "support": 0,
+            "present_accuracy": null,
+            "method": "heuristic minimum OCR evidence score; not calibrated"
+          },
+          "at_least_0.8": {
+            "support": 175,
+            "present_accuracy": 0.9942857142857143,
+            "method": "heuristic minimum OCR evidence score; not calibrated"
+          }
+        },
+        "error_records": [
+          {
+            "sample_id": "hoa_don_021",
+            "field_id": "total_amount",
+            "expected": 2750000,
+            "predicted": null,
+            "primary_cause": "UNTRIAGED",
+            "severity": "requires_review",
+            "status": "open",
+            "issue_reference": null,
+            "note": "Automatic symptom; root cause needs source/OCR review"
+          },
+          {
+            "sample_id": "hoa_don_066",
+            "field_id": "seller_name",
+            "expected": "Công ty Giả Lập 166",
+            "predicted": "Công ty Giả Lap 166",
+            "primary_cause": "UNTRIAGED",
+            "severity": "requires_review",
+            "status": "open",
+            "issue_reference": null,
+            "note": "Automatic symptom; root cause needs source/OCR review"
+          }
+        ]
+      },
+      "by_document_type": {
+        "don_de_nghi": {
+          "evaluation_version": "product-exact-fields-1.0.0",
+          "report_type": "model_benchmark",
+          "prediction_source": "model",
+          "documents": 15,
+          "fields": {
+            "class_name": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "date_of_birth": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "faculty": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "full_name": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "request_content": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "request_date": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "student_id": {
+              "present": 13,
+              "absent": 1,
+              "unreadable": 1,
+              "correct": 13,
+              "predicted_non_null": 13,
+              "tp": 13,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 1,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": 0.0,
+              "unreadable_abstention_rate": 0.0,
+              "zero_denominator_policy": "null; support and denominators retained"
+            }
+          },
+          "micro": {
+            "present": 103,
+            "absent": 1,
+            "unreadable": 1,
+            "correct": 103,
+            "predicted_non_null": 103,
+            "tp": 103,
+            "fp": 0,
+            "fn": 0,
+            "extra_fill": 0,
+            "absent_abstained": 1,
+            "unreadable_abstained": 0,
+            "present_accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "extra_fill_rate": 0.0,
+            "unreadable_abstention_rate": 0.0,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "macro_present_accuracy": 1.0,
+          "document_exact_match": {
+            "correct": 13,
+            "support": 13,
+            "accuracy": 1.0,
+            "exclusions": {
+              "required_field_absent_or_unreadable": 2
+            }
+          },
+          "confidence_buckets": {
+            "below_0.5": {
+              "support": 0,
+              "present_accuracy": null,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            },
+            "0.5_to_0.8": {
+              "support": 0,
+              "present_accuracy": null,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            },
+            "at_least_0.8": {
+              "support": 103,
+              "present_accuracy": 1.0,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            }
+          },
+          "error_records": []
+        },
+        "hoa_don": {
+          "evaluation_version": "product-exact-fields-1.0.0",
+          "report_type": "model_benchmark",
+          "prediction_source": "model",
+          "documents": 15,
+          "fields": {
+            "currency": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "invoice_date": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "invoice_number": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 15,
+              "predicted_non_null": 15,
+              "tp": 15,
+              "fp": 0,
+              "fn": 0,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 1.0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "seller_name": {
+              "present": 13,
+              "absent": 1,
+              "unreadable": 1,
+              "correct": 12,
+              "predicted_non_null": 13,
+              "tp": 12,
+              "fp": 1,
+              "fn": 1,
+              "extra_fill": 0,
+              "absent_abstained": 1,
+              "unreadable_abstained": 0,
+              "present_accuracy": 0.9230769230769231,
+              "precision": 0.9230769230769231,
+              "recall": 0.9230769230769231,
+              "f1": 0.9230769230769231,
+              "extra_fill_rate": 0.0,
+              "unreadable_abstention_rate": 0.0,
+              "zero_denominator_policy": "null; support and denominators retained"
+            },
+            "total_amount": {
+              "present": 15,
+              "absent": 0,
+              "unreadable": 0,
+              "correct": 14,
+              "predicted_non_null": 14,
+              "tp": 14,
+              "fp": 0,
+              "fn": 1,
+              "extra_fill": 0,
+              "absent_abstained": 0,
+              "unreadable_abstained": 0,
+              "present_accuracy": 0.9333333333333333,
+              "precision": 1.0,
+              "recall": 0.9333333333333333,
+              "f1": 0.9655172413793104,
+              "extra_fill_rate": null,
+              "unreadable_abstention_rate": null,
+              "zero_denominator_policy": "null; support and denominators retained"
+            }
+          },
+          "micro": {
+            "present": 73,
+            "absent": 1,
+            "unreadable": 1,
+            "correct": 71,
+            "predicted_non_null": 72,
+            "tp": 71,
+            "fp": 1,
+            "fn": 2,
+            "extra_fill": 0,
+            "absent_abstained": 1,
+            "unreadable_abstained": 0,
+            "present_accuracy": 0.9726027397260274,
+            "precision": 0.9861111111111112,
+            "recall": 0.9726027397260274,
+            "f1": 0.9793103448275862,
+            "extra_fill_rate": 0.0,
+            "unreadable_abstention_rate": 0.0,
+            "zero_denominator_policy": "null; support and denominators retained"
+          },
+          "macro_present_accuracy": 0.9712820512820514,
+          "document_exact_match": {
+            "correct": 12,
+            "support": 13,
+            "accuracy": 0.9230769230769231,
+            "exclusions": {
+              "required_field_absent_or_unreadable": 2
+            }
+          },
+          "confidence_buckets": {
+            "below_0.5": {
+              "support": 0,
+              "present_accuracy": null,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            },
+            "0.5_to_0.8": {
+              "support": 0,
+              "present_accuracy": null,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            },
+            "at_least_0.8": {
+              "support": 72,
+              "present_accuracy": 0.9861111111111112,
+              "method": "heuristic minimum OCR evidence score; not calibrated"
+            }
+          },
+          "error_records": [
+            {
+              "sample_id": "hoa_don_021",
+              "field_id": "total_amount",
+              "expected": 2750000,
+              "predicted": null,
+              "primary_cause": "UNTRIAGED",
+              "severity": "requires_review",
+              "status": "open",
+              "issue_reference": null,
+              "note": "Automatic symptom; root cause needs source/OCR review"
+            },
+            {
+              "sample_id": "hoa_don_066",
+              "field_id": "seller_name",
+              "expected": "Công ty Giả Lập 166",
+              "predicted": "Công ty Giả Lap 166",
+              "primary_cause": "UNTRIAGED",
+              "severity": "requires_review",
+              "status": "open",
+              "issue_reference": null,
+              "note": "Automatic symptom; root cause needs source/OCR review"
+            }
+          ]
+        }
+      },
+      "latency": {
+        "n": 30,
+        "sum_seconds": 31.959,
+        "mean_seconds": 1.0653000000000001,
+        "median_seconds": 1.05165,
+        "p95_nearest_rank_seconds": 1.1808,
+        "max_seconds": 1.1909
+      },
+      "latency_by_document_type": {
+        "don_de_nghi": {
+          "n": 15,
+          "sum_seconds": 16.1649,
+          "mean_seconds": 1.07766,
+          "median_seconds": 1.0615,
+          "p95_nearest_rank_seconds": 1.1808,
+          "max_seconds": 1.1808
+        },
+        "hoa_don": {
+          "n": 15,
+          "sum_seconds": 15.7941,
+          "mean_seconds": 1.05294,
+          "median_seconds": 1.0338,
+          "p95_nearest_rank_seconds": 1.1909,
+          "max_seconds": 1.1909
+        }
+      },
+      "inputs": [
+        {
+          "sample_id": "hoa_don_001",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "c011eb2ca0ab0d14625648f6b085a06b175f2f2f69347ac7406aeedcd0ba880b",
+          "annotation_sha256": "9c27e928c342465ad32c53a672e3dc3ee53c842e678e2d534d9315c32af5a2ec",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "d44c75acbfefefd5a98dad5895fe28d9d45f19024f14ebb9b95794dd7bdfc774"
+        },
+        {
+          "sample_id": "hoa_don_006",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "120dab2d6148efe47af4ee763c0b6eac32114f256c247e16a04653f53fee8dbd",
+          "annotation_sha256": "77703d89d07c08caaf3208e1726cabaca2d50b126dcdbef7ce16145fd0d66d29",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "daa8904f42bdbf581c1e866d8a67a15edce752e122378a67e8411da0c6988849"
+        },
+        {
+          "sample_id": "hoa_don_011",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "729f186c04745b1d13cc96e5be899b53a7e48344972a1471f66dde6472b9e6b8",
+          "annotation_sha256": "9bd5c42faa6dc02fe7ceafa50d8e1f385d909df57c53a150c60dc9962433aa7c",
+          "token_count": 41,
+          "tokens_sha256_canonical_json": "7eaeac9eaea07311df118085e8dc9e6e0b3c575a047d424369826e740283fb4a"
+        },
+        {
+          "sample_id": "hoa_don_016",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "dddfc8fda0182a85311b54fcc3aeef9eab91fe3534222b53b3fc717d0f21b655",
+          "annotation_sha256": "167448f12900c2d623fd11cef066a0fc0915c7aa6d958821047c5780cfa730ce",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "0e85896c5c0c8c97d35505d5fd229a9e3e6a7b776f4c079b8a3275df72ce06ca"
+        },
+        {
+          "sample_id": "hoa_don_021",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese",
+            "unreadable"
+          ],
+          "input_sha256": "40ed91b5ea8537b31c738deef9d976c23cb5e278358f9d20f159595c56005f38",
+          "annotation_sha256": "451b47191290e9961ab1df8876bcf6f1cfef928423744608e5beeb92c9a8d3af",
+          "token_count": 37,
+          "tokens_sha256_canonical_json": "714437a75ca5917d844fc309b8abd35d3c70c62668077f3ca05db89e44352d4b"
+        },
+        {
+          "sample_id": "hoa_don_026",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "3b0b8ccbca1bc7be65a4fe9bec592baad52cac0501eb1c475a8f0383692b6ee5",
+          "annotation_sha256": "5ad3715d89f2a381162b55a2b67e360e41f0768a32337907c3cec47ac2482be6",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "fd7b5d634b6b7998e5facb66c1c314d1cc0e9f5553cb0f1446c29f677c9c4674"
+        },
+        {
+          "sample_id": "hoa_don_031",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese",
+            "mild_blur"
+          ],
+          "input_sha256": "a7f298ab97dc1fa5f1a295313ddd1fbca904a1acc7220f379d26b860bd2c8eaa",
+          "annotation_sha256": "d94a2cd46c87bda8355134c399dbadcaca823b269d23d9b90ab498fdc3677fe8",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "143cb96b13f5c2166a44ab97a502bd49eb9785793baa15a9db9bec307070c18b"
+        },
+        {
+          "sample_id": "hoa_don_036",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "e900335a97a4f88276828d3bd0d777662785e53ba788de32b46d153f63a215d4",
+          "annotation_sha256": "4b7e5d5c9f4125c08cc4dce902a5a52c4ac0574115500cef8cfa2d43ce0262ca",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "ed1b249dd07735365266c6722278f68e939ef1dd080cfd56b5538fdd1417c557"
+        },
+        {
+          "sample_id": "hoa_don_041",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "b439765bf27afb42a8e5f120a2b5d7480a4d52ebcc5bb52e4970ff76d7e9c426",
+          "annotation_sha256": "d7685e0540fabb65b3a5ccfd69e24ff610279fbce1a7fef447633de943947682",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "cea0ebf7741bb229ae80d5c6e88928d7ef5a75a9f218500caf51a660bb305556"
+        },
+        {
+          "sample_id": "hoa_don_046",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "7a7f13ac526ea60bad24b7158ffa806eb5055b6e0f699767cd86743a9c366b3a",
+          "annotation_sha256": "cd1cbd627bc8fa9cd819e666e54df963bfd37472c7493457c2cab433596c8b56",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "f6504d9077baa56ae2b177fca9c4385eef29e66dabfc89a5d2cb2cfabdee90b6"
+        },
+        {
+          "sample_id": "hoa_don_051",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "bde193f8c45ba98320da9cda533dd80fa20013afb2a7462b9abbbab19b82006a",
+          "annotation_sha256": "23d5e9faef52811ce35af1624def1dc7b8757d244cb31dc15e0a51b8919ffafc",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "e14d65c26f47eb0ffb1f15c6973719ca4ffa6ca65054cf9a45e5fe4babf12737"
+        },
+        {
+          "sample_id": "hoa_don_056",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "f7a9201ba1309bf8ef2ca05658e5c2ea782d6ab34149762b48535cf3387214ab",
+          "annotation_sha256": "e14360e43cf1059f484c66bb91f32b1e2bfe9ce682f251d269c909d5493cec25",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "b7b5aad371e371d4e13280efadfbe1d7db1bc552f6a08029a6420d0485f3a173"
+        },
+        {
+          "sample_id": "hoa_don_061",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "75dc2847649091ae51c2e61a1326f34151f275dcdb6c43623ee79647eb4782f7",
+          "annotation_sha256": "28693b419f5f5c8ade44624601a6e3a5e4febb86145f0646c874a21a11792808",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "baa4972fa6fe8f5f8a11890987855c2d1d6d5babcb9f53ca4d94f0cb580f0860"
+        },
+        {
+          "sample_id": "hoa_don_066",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "3c8a700b9975db53663efefa8f3c57445d9d5b71a7dfe768c9313f465705bf5e",
+          "annotation_sha256": "ecac797d3c28816eb480a6b18940562d4fc8100f0c58b723e43a124461caa96c",
+          "token_count": 42,
+          "tokens_sha256_canonical_json": "1563407c0703a6b7e1f9a2065fd3679aa8d26f1f92eec0b3fc5e3f82d85ce0f2"
+        },
+        {
+          "sample_id": "hoa_don_071",
+          "document_type": "hoa_don",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese",
+            "absent"
+          ],
+          "input_sha256": "4918f6609002645cab14f611c6b9c73df49e2b143807f88d3d1006aeae82f693",
+          "annotation_sha256": "24473c4ce167b14d815b1312b7a190e65df1cb65c2a41546747cebea863d7a28",
+          "token_count": 36,
+          "tokens_sha256_canonical_json": "1344858b165c3e2fc135ae3267a453aa56315a99205157d35cc600c889f16f37"
+        },
+        {
+          "sample_id": "don_de_nghi_001",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "e82953f125620e7c93bb1992ac94e7241537e1479816897fcb2fd19cd90644ec",
+          "annotation_sha256": "c1c785f8f2db0b0944d1aa57e956aa054fd5a15adb6d7a80a98db2eeaed66c37",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "9f2a4b47149cef3d0286eafd39995c65bcdaa557900be0c694e0efe360a77cd6"
+        },
+        {
+          "sample_id": "don_de_nghi_006",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "4588bcc9e69f5f2595a84506fab22b82ab420c9e5cff99f2ef2f18900425695d",
+          "annotation_sha256": "5109806c6ec7deea214d1b269deced73566f100bb7afe5e7f747c0148e651238",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "a4f371305f18eb0ef07155a3ff91440a71decd12d315885def1ccadf266482ba"
+        },
+        {
+          "sample_id": "don_de_nghi_011",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "b97f1ca05e22ffad27e5183862f7aed00ab453ab84b8c41e8b864246cc9f7b11",
+          "annotation_sha256": "153012ed85b9b75fa4493640c409d2ecd6542a85d820c2771403f8f52952316c",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "91f9da96b1682db94d4f98f54c05364f831c46b6eb736b1dae18c9e9fe47ced3"
+        },
+        {
+          "sample_id": "don_de_nghi_016",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "5a0639b4d1ab3a2bba0c92aa4f669c606ef6098af4b44fb817cb3fb2b80c9f24",
+          "annotation_sha256": "5c967280f324233f737d972861c91e02a1d285a46c07f03e33cb2ff92783b501",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "e3cbc5d245973400152d8f61779c142972e8163f84b9d972456b41f23cf8c78e"
+        },
+        {
+          "sample_id": "don_de_nghi_021",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese",
+            "unreadable"
+          ],
+          "input_sha256": "c163be24a9356a8733f76d57369562efa97bee339f940e9118b9bffe09fef942",
+          "annotation_sha256": "5d8f07a77be9bb85fcba0b77fd9db8d423fe1d2d914e484a82da71651c4fd091",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "92cc81953d8b00de99107ce960131ff7e55c9341dd9a27123b9459d799cf101b"
+        },
+        {
+          "sample_id": "don_de_nghi_026",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "33280628e35567c9d73c908c66aa9b5053428383024fb10a8d90d3022a2e0831",
+          "annotation_sha256": "82091c32a79313f19449d2065b68fbe00684b1e785ec2f5c506abaa3ea710cf9",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "25f8f628ab1c1a084af260fbf4302185ef007c7d2d8feecde0bec982688cbd15"
+        },
+        {
+          "sample_id": "don_de_nghi_031",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese",
+            "mild_blur"
+          ],
+          "input_sha256": "1c67f79e83995756ba7031059cee9c8beb8f0fd9c6199726393f7a92e6513cae",
+          "annotation_sha256": "af2effdc01ed3313476349b9afbf719b8647eaa46359e4f01fd879f45e40260e",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "429bf491f5f872312cf758ab999315b27dc468bbbecedfe85cfef80b1e1ea818"
+        },
+        {
+          "sample_id": "don_de_nghi_036",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "e86d21d3faa1b05d23ad2bce5236253d72a0e483b0ca8fa4b519fd481f1ebaec",
+          "annotation_sha256": "5354bfa98a6d94a9e774f093371e679ef027f691c859cc9bb46a9da6fd137f0b",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "17aec9da41c5a0cb9c909853abce16fa73a37606a26f2157b95f6eae95907530"
+        },
+        {
+          "sample_id": "don_de_nghi_041",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "795cf71deb74a27e3c5ed993f0a77b593afef99cc21d917832db9bc61c4fb5d6",
+          "annotation_sha256": "ba7ee7426184437ea0ed902746516fa2243c357341b0ecbfc3bfc04adeb894bb",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "dacc3d51a9dc24cfbf7552f1ea1ece333b6d2ba5a73d2749b3b805e308b17f8a"
+        },
+        {
+          "sample_id": "don_de_nghi_046",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "9286cede9bac2154fb361d789a7a36b4273b95c47b2e45243b2c5be1c8ca8019",
+          "annotation_sha256": "98a7d9a731ff862e69a7e16448d15cef04711887559fdcda5ef616a17f285546",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "bb54554d0ccecf99fec089d7de7954b518777755042ac433ec02a49a1fa96716"
+        },
+        {
+          "sample_id": "don_de_nghi_051",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "014c90889b63b2a37f3851380229ac3ee83e9549bf2c29a77be68b048817dfdb",
+          "annotation_sha256": "3f25f2554deefdbc2c55d0fcfc857aebf0d675898c2133431e9abd3d3291dfe0",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "30209025cf2e1b959beb28c723c4d58f2ed1708a906c241fb420ec7a2dd01f4b"
+        },
+        {
+          "sample_id": "don_de_nghi_056",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "fd335fca25eb696990f4cc8351915d50296d263a44b1fcdcb3623163fea02fe1",
+          "annotation_sha256": "a2ce2414e0735ff976ffba63ccc456d81a0a5afb891506e07e5a41c0f6e0644f",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "b62092bbe8501b2d8715287d4b9ba050357ade74764f4b506e72366af12aa0c8"
+        },
+        {
+          "sample_id": "don_de_nghi_061",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_1",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "aa9e6bcd5908df097b9d382fcde9da4f23865b3cfda31826ebf761aafc2142e7",
+          "annotation_sha256": "4589b38ca6b21ec69ac1e323ebb5e338b30d4727f784ab41de0bf4e5ec1a0584",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "cb9f3af49cc73bac6af4b1c6c19218a81fbdd175855489ff2f6f3fc801974cce"
+        },
+        {
+          "sample_id": "don_de_nghi_066",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_0",
+            "typed",
+            "vietnamese"
+          ],
+          "input_sha256": "f1fdb9b6e2b3d1e11962201d00881c39b6dc58aea89942649a46e7a1efd766ac",
+          "annotation_sha256": "397601cc68486073ee67a8c7862317ffc7097157aea280ee860081f755778cc1",
+          "token_count": 60,
+          "tokens_sha256_canonical_json": "833b673413b2d37c94f36fb3151a1832dd53d83692e15e1c0905c3f4c092802b"
+        },
+        {
+          "sample_id": "don_de_nghi_071",
+          "document_type": "don_de_nghi",
+          "quality_tags": [
+            "layout_2",
+            "typed",
+            "vietnamese",
+            "absent"
+          ],
+          "input_sha256": "a0631c267057a797c2111b81860a9e18da2ddc9c507ee5ec021aba6f2fc3dd78",
+          "annotation_sha256": "1faafb7949391ae55be2beb79c98089dd70435a49323b95679e12701f9301ece",
+          "token_count": 59,
+          "tokens_sha256_canonical_json": "196e5477889369ab5090a18dbcf6436da651bcb369e18048a362b7424b991d48"
+        }
+      ],
+      "development_contexts": []
+    }
+  },
+  "paired_comparison": {
+    "same_input_ids": true,
+    "samples": 30,
+    "ocr_token_differences": [],
+    "field_differences": [
+      {
+        "sample_id": "don_de_nghi_021",
+        "field_id": "student_id",
+        "default": {
+          "field_id": "student_id",
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_token_ids": [
+            "p0-w19",
+            "p0-w20",
+            "p0-w21",
+            "p0-w22"
+          ],
+          "ocr_score": 0.29740013,
+          "reason_codes": [
+            "LOW_OCR_EVIDENCE",
+            "HEURISTIC_NOT_CALIBRATED"
+          ],
+          "candidate_count": 1
+        },
+        "no_score": {
+          "field_id": "student_id",
+          "raw_value": "ee",
+          "normalized_value": "ee",
+          "observation": "found",
+          "evidence_token_ids": [
+            "p0-w19",
+            "p0-w20",
+            "p0-w21",
+            "p0-w22"
+          ],
+          "ocr_score": 0.29740013,
+          "reason_codes": [
+            "LITERAL_LABEL_AND_SOURCE_TOKENS",
+            "HEURISTIC_NOT_CALIBRATED"
+          ],
+          "candidate_count": 1
+        }
+      },
+      {
+        "sample_id": "hoa_don_021",
+        "field_id": "seller_name",
+        "default": {
+          "field_id": "seller_name",
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_token_ids": [
+            "p0-w20",
+            "p0-w21",
+            "p0-w22",
+            "p0-w23",
+            "p0-w24"
+          ],
+          "ocr_score": 0.29740013,
+          "reason_codes": [
+            "LOW_OCR_EVIDENCE",
+            "HEURISTIC_NOT_CALIBRATED"
+          ],
+          "candidate_count": 1
+        },
+        "no_score": {
+          "field_id": "seller_name",
+          "raw_value": "ee",
+          "normalized_value": "ee",
+          "observation": "found",
+          "evidence_token_ids": [
+            "p0-w20",
+            "p0-w21",
+            "p0-w22",
+            "p0-w23",
+            "p0-w24"
+          ],
+          "ocr_score": 0.29740013,
+          "reason_codes": [
+            "LITERAL_LABEL_AND_SOURCE_TOKENS",
+            "HEURISTIC_NOT_CALIBRATED"
+          ],
+          "candidate_count": 1
+        }
+      }
+    ],
+    "interpretation": "Fixed abstention comparison only; no candidate selected. Separate native OCR executions; actual token differences listed rather than assumed equal."
+  }
+}
