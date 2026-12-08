@@ -101,6 +101,27 @@ def test_accepts_a_complete_consistent_validation_run(validation_run):
     assert len(selected["profiles"]) == 4
 
 
+def test_reports_field_support_and_loss_when_a_correct_value_is_abstained(validation_run):
+    _path, _report, records, _manifest = validation_run
+    field = next(
+        field
+        for field in records[0]["prediction"]["fields"]
+        if field["normalized_value"] is not None
+    )
+    field["ocr_score"] = 0.3
+    result, output = select(validation_run)
+    assert result.returncode == 0, result.stderr
+    profiles = json.loads(output.read_text())["profiles"]
+    baseline, abstained = profiles[0], profiles[2]
+    key = field["field_id"]
+    assert baseline["correct_present"] == abstained["correct_present"] + 1
+    assert baseline["fields"][key]["present"] == abstained["fields"][key]["present"]
+    assert baseline["fields"][key]["correct"] == abstained["fields"][key]["correct"] + 1
+    assert baseline["confidence_buckets"]["below_0.5"]["support"] == 1
+    assert baseline["absent"] > 0
+    assert baseline["extra_fill"] == 0
+
+
 @pytest.mark.parametrize(
     "invalid",
     [

@@ -120,7 +120,8 @@ def main():
                 if field["ocr_score"] is not None and field["ocr_score"] < threshold:
                     field["raw_value"] = field["normalized_value"] = None
                     field["observation"] = "unknown"
-        counts = evaluate(candidate)["micro"]
+        evaluation = evaluate(candidate)
+        counts = evaluation["micro"]
         profiles.append(
             {
                 "threshold": threshold,
@@ -130,6 +131,10 @@ def main():
                 "incorrect_non_null": counts["fp"],
                 "unreadable": counts["unreadable"],
                 "unreadable_abstained": counts["unreadable_abstained"],
+                "absent": counts["absent"],
+                "extra_fill": counts["extra_fill"],
+                "fields": evaluation["fields"],
+                "confidence_buckets": evaluation["confidence_buckets"],
             }
         )
     eligible = [
