@@ -1,0 +1,163 @@
+"""Synthetic cached runs only; these fixtures are not model-quality evidence."""
+
+import copy
+import hashlib
+import json
+import subprocess
+import sys
+
+import pytest
+from document_pipeline.config import PipelineConfig
+
+from docintel.config import ROOT
+from docintel.evaluation.product import evaluate
+
+
+@pytest.fixture
+def validation_run(tmp_path):
+    manifest_path = ROOT / "data/manifests/product.json"
+    manifest = json.loads(manifest_path.read_text())
+    config = PipelineConfig(minimum_field_ocr_score=0.0)
+    metadata = {
+        "prediction_source": "model",
+        "config": config.model_dump(),
+        "config_sha256": config.sha256,
+        "git_commit": "0" * 40,
+        "git_dirty": False,
+        "engine_version": "unit-fixture-not-native",
+        "model_revision": "unit-fixture-not-native",
+        "model_sha256": {"vie": "1" * 64, "eng": "2" * 64},
+        "pipeline_source_sha256": "3" * 64,
+        "rules_sha256": "4" * 64,
+        "confidence_version": "unit-fixture-not-native",
+    }
+    records = []
+    for sample in manifest["samples"]:
+        if sample["split"] != "validation":
+            continue
+        gold = json.loads((ROOT / sample["annotation_path"]).read_text())
+        records.append(
+            {
+                "sample_id": sample["sample_id"],
+                "document_type": sample["document_type"],
+                "gold": gold,
+                "prediction": {
+                    "metadata": {**copy.deepcopy(metadata), "input_sha256": sample["input_sha256"]},
+                    "fields": [
+                        {
+                            "field_id": name,
+                            "raw_value": str(field["value"])
+                            if field["value"] is not None
+                            else None,
+                            "normalized_value": field["value"],
+                            "observation": "found" if field["value"] is not None else "unknown",
+                            "ocr_score": 0.8 if field["value"] is not None else None,
+                        }
+                        for name, field in gold["fields"].items()
+                    ],
+                },
+            }
+        )
+    report = {
+        **evaluate(records),
+        "split": "validation",
+        "run_id": "synthetic-selector-unit-run",
+        "dataset_version": manifest["dataset_version"],
+        "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+        "run_metadata": metadata,
+    }
+    return tmp_path, report, records, manifest
+
+
+def select(run):
+    path, report, records, _manifest = run
+    (path / "report.json").write_text(json.dumps(report))
+    (path / "predictions.json").write_text(json.dumps(records))
+    output = path / "selection.json"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts/select_confidence_policy.py"),
+            "--run-dir",
+            str(path),
+            "--output",
+            str(output),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+    return result, output
+
+
+def test_accepts_a_complete_consistent_validation_run(validation_run):
+    result, output = select(validation_run)
+    assert result.returncode == 0, result.stderr
+    selected = json.loads(output.read_text())
+    assert selected["source_run_id"] == "synthetic-selector-unit-run"
+    assert selected["selected_threshold"] == 0.0
+    assert len(selected["profiles"]) == 4
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        "duplicate",
+        "holdout",
+        "missing",
+        "manifest",
+        "candidate",
+        "input",
+        "gold",
+        "dirty",
+        "fixture",
+        "score",
+        "count",
+        "split",
+    ],
+)
+def test_rejects_mixed_or_incomplete_validation_inputs(validation_run, invalid):
+    path, report, records, manifest = validation_run
+    if invalid == "duplicate":
+        records.append(copy.deepcopy(records[0]))
+        report["documents"] = len(records)
+    elif invalid == "holdout":
+        foreign = next(
+            sample
+            for sample in manifest["samples"]
+            if sample["split"] == "test" and sample["document_type"] == records[0]["document_type"]
+        )
+        records[0]["sample_id"] = foreign["sample_id"]
+    elif invalid == "missing":
+        records.pop()
+        report["documents"] = len(records)
+    elif invalid == "manifest":
+        report["manifest_sha256"] = "9" * 64
+    elif invalid == "candidate":
+        records[-1]["prediction"]["metadata"]["rules_sha256"] = "9" * 64
+    elif invalid == "input":
+        records[0]["prediction"]["metadata"]["input_sha256"] = "9" * 64
+    elif invalid == "gold":
+        field = next(iter(records[0]["gold"]["fields"].values()))
+        field["value"] = "modified cached gold"
+    elif invalid == "dirty":
+        report["run_metadata"]["git_dirty"] = True
+    elif invalid == "fixture":
+        report["prediction_source"] = "fixture"
+    elif invalid == "score":
+        config = PipelineConfig(minimum_field_ocr_score=0.5)
+        report["run_metadata"].update(config=config.model_dump(), config_sha256=config.sha256)
+        for record in records:
+            record["prediction"]["metadata"].update(
+                config=config.model_dump(), config_sha256=config.sha256
+            )
+    elif invalid == "count":
+        report["documents"] += 1
+    else:
+        report["split"] = "test"
+    result, output = select((path, report, records, manifest))
+    assert result.returncode == 2
+    assert "Invalid validation run:" in result.stderr
+    assert not output.exists()
