@@ -15,6 +15,8 @@ DEFAULT_PLAN = ROOT / "docs/testing/android-121-plan.json"
 MAIN_REF = "refs/remotes/origin/main"
 REPOSITORY = "teamfuturetime/document-inteligence"
 SHA = re.compile(r"[0-9a-f]{40}\Z")
+SHA256 = re.compile(r"[0-9a-f]{64}\Z")
+CASE_IDS = {"B01", "S01", "S02", "S03", "U01", "U02", "U03", "N01", "O01", "P01"}
 MAX_JSON_BYTES = 2 * 1024 * 1024
 
 
@@ -61,6 +63,32 @@ def load_plan(path: Path) -> dict:
     paths = plan.get("required_paths")
     if not isinstance(paths, list) or not paths or not all(map(relative_path, paths)):
         raise ValueError("Plan must require relative source paths")
+    cases = plan.get("cases")
+    if not isinstance(cases, list) or len(cases) != len(CASE_IDS):
+        raise ValueError("Plan must contain the ten acceptance cases")
+    seen_cases = set()
+    for case in cases:
+        if not isinstance(case, dict) or case.get("id") not in CASE_IDS:
+            raise ValueError("Unknown acceptance case")
+        if case["id"] in seen_cases:
+            raise ValueError("Duplicate acceptance case")
+        seen_cases.add(case["id"])
+        observations = case.get("required_observations")
+        if (
+            not isinstance(case.get("evidence_type"), str)
+            or not case["evidence_type"].strip()
+            or not isinstance(observations, dict)
+            or not observations
+            or any(type(v) not in (bool, int) for v in observations.values())
+        ):
+            raise ValueError("Each case needs typed acceptance observations")
+    hashes = [plan.get("fixture_png_sha256")]
+    models = plan.get("models_sha256")
+    if not isinstance(models, dict) or set(models) != {"vie", "eng"}:
+        raise ValueError("Both model identities are required")
+    hashes.extend(models.values())
+    if any(not isinstance(v, str) or not SHA256.fullmatch(v) for v in hashes):
+        raise ValueError("Input and model identities must be SHA256 values")
     return plan
 
 
@@ -196,6 +224,145 @@ def write_report(path: Path, report: dict) -> None:
         stream.write(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 
 
+def hash_artifact(root: Path, entry: dict) -> str:
+    """Read only a regular file contained in the explicitly supplied artifact root."""
+    if (
+        not isinstance(entry, dict)
+        or not relative_path(entry.get("path"))
+        or not isinstance(entry.get("sha256"), str)
+        or not SHA256.fullmatch(entry["sha256"])
+    ):
+        raise ValueError("Artifact needs a relative path and SHA256")
+    root = root.resolve(strict=True)
+    candidate = root / entry["path"]
+    current = candidate
+    while current != root:
+        if current.is_symlink():
+            raise ValueError("Artifact symlinks are not allowed")
+        current = current.parent
+    resolved = candidate.resolve(strict=True)
+    if not resolved.is_relative_to(root) or not resolved.is_file():
+        raise ValueError("Artifact must be a regular file under artifact-root")
+    digest = hashlib.sha256()
+    with resolved.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    actual = digest.hexdigest()
+    if actual != entry["sha256"]:
+        raise ValueError("Artifact hash mismatch")
+    return actual
+
+
+def validate_packet(
+    repository: Path, plan: dict, packet: dict, artifact_root: Path
+) -> dict:
+    """Validate reported evidence consistency, never certify that measurements are true."""
+    if (
+        packet.get("packet_version") != 1
+        or packet.get("issue") != 121
+        or type(packet.get("preparation_only")) is not bool
+        or packet.get("acceptance_status")
+        not in {"NOT_RUN", "INCOMPLETE", "EVIDENCE_COMPLETE_REVIEW_REQUIRED"}
+    ):
+        raise ValueError("Unsupported packet; final acceptance is not a tool decision")
+    cases = packet.get("cases")
+    if not isinstance(cases, list) or len(cases) != len(CASE_IDS):
+        raise ValueError("Packet must contain all ten cases")
+    expected = {case["id"]: case for case in plan["cases"]}
+    seen = set()
+    incomplete = []
+    passed = []
+    verified = []
+    for case in cases:
+        if not isinstance(case, dict) or case.get("id") not in CASE_IDS:
+            raise ValueError("Unknown packet case")
+        identifier = case["id"]
+        if identifier in seen:
+            raise ValueError("Duplicate packet case")
+        seen.add(identifier)
+        if case.get("status") not in {"NOT_RUN", "PENDING", "FAIL", "PASS"}:
+            raise ValueError("Unknown case status")
+        if case["status"] != "PASS":
+            incomplete.append(identifier)
+            continue
+        policy = expected[identifier]
+        if case.get("evidence_type") != policy["evidence_type"]:
+            raise ValueError("Evidence type does not match the case")
+        commands = case.get("command")
+        if (
+            not isinstance(commands, list)
+            or not commands
+            or any(not isinstance(c, str) or not c.strip() for c in commands)
+        ):
+            raise ValueError("PASS requires the actual commands")
+        observations = case.get("observations")
+        if not isinstance(observations, dict):
+            raise TypeError("PASS requires observations")
+        for name, value in policy["required_observations"].items():
+            actual = observations.get(name)
+            if type(actual) is not type(value) or actual != value:
+                raise ValueError("PASS observation contradicts acceptance")
+        artifacts = case.get("artifacts")
+        if not isinstance(artifacts, list) or not artifacts:
+            raise ValueError("PASS requires hashed artifacts")
+        for artifact in artifacts:
+            digest = hash_artifact(artifact_root, artifact)
+            verified.append(
+                {"case": identifier, "path": artifact["path"], "sha256": digest}
+            )
+        passed.append(identifier)
+    gate = inspect_source(repository, plan)
+    blockers = list(gate["blockers"])
+    if passed:
+        subject = packet.get("subject")
+        if (
+            packet["preparation_only"]
+            or not isinstance(subject, dict)
+            or subject.get("ref") != MAIN_REF
+            or subject.get("commit") != gate["subject_commit"]
+            or subject.get("git_clean") is not True
+        ):
+            raise ValueError("PASS requires a matching clean main subject")
+        environment = packet.get("environment")
+        if (
+            not isinstance(environment, dict)
+            or type(environment.get("android_api")) is not int
+            or environment["android_api"] != 36
+            or environment.get("models_sha256") != plan["models_sha256"]
+            or environment.get("fixture_png_sha256") != plan["fixture_png_sha256"]
+            or any(
+                not isinstance(environment.get(k), str) or not environment[k].strip()
+                for k in ("abi", "jdk", "sdk", "backend_schema", "tesseract")
+            )
+        ):
+            raise ValueError(
+                "PASS requires the scoped environment and pinned provenance"
+            )
+    if incomplete:
+        blockers.append("cases_not_passed")
+    if packet["preparation_only"]:
+        blockers.append("preparation_packet")
+    result = "INCOMPLETE" if blockers else "EVIDENCE_COMPLETE_REVIEW_REQUIRED"
+    if packet["acceptance_status"] == "EVIDENCE_COMPLETE_REVIEW_REQUIRED" and blockers:
+        raise ValueError("Packet claims completeness while blocked or incomplete")
+    return {
+        "report_version": 1,
+        "issue": 121,
+        "evidence_type": "packet_consistency_only",
+        "packet_sha256": plan_digest(packet),
+        "source_gate": gate,
+        "validation_status": result,
+        "acceptance_decision": "NOT_MADE_BY_TOOL",
+        "independent_review": "NOT_VERIFIED_BY_TOOL",
+        "passed_case_claims": passed,
+        "incomplete_cases": incomplete,
+        "verified_artifacts": verified,
+        "blockers": blockers,
+        "android_executed_by_tool": False,
+        "model_inference_executed_by_tool": False,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", type=Path, default=ROOT)
@@ -205,17 +372,33 @@ def main() -> int:
         "gate", help="Inspect local main; never fetch or execute tests"
     )
     gate.add_argument("--output", type=Path, required=True)
+    validate = subparsers.add_parser(
+        "validate", help="Check packet consistency and artifact hashes"
+    )
+    validate.add_argument("packet", type=Path)
+    validate.add_argument("--artifact-root", type=Path, required=True)
+    validate.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
         plan = load_plan(args.plan)
-        report = inspect_source(args.repository.resolve(), plan)
+        if args.command == "gate":
+            report = inspect_source(args.repository.resolve(), plan)
+            status = report["readiness"]
+            complete = status == "READY_TO_TEST"
+        else:
+            report = validate_packet(
+                args.repository.resolve(),
+                plan,
+                read_json(args.packet),
+                args.artifact_root,
+            )
+            status = report["validation_status"]
+            complete = status == "EVIDENCE_COMPLETE_REVIEW_REQUIRED"
         write_report(args.output, report)
     except (OSError, TypeError, ValueError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"Preparation check failed: {type(error).__name__}\n")
-    print(
-        f"{report['readiness']}: acceptance NOT_RUN; {len(report['blockers'])} blockers"
-    )
-    return 0 if report["readiness"] == "READY_TO_TEST" else 2
+    print(f"{status}: no acceptance decision; {len(report['blockers'])} blockers")
+    return 0 if complete else 2
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 """Real disposable Git histories exercise readiness; no Android/backend acceptance is run."""
 
+import copy
+import hashlib
 import importlib.util
 import json
 import subprocess
@@ -240,3 +242,224 @@ def test_report_refuses_to_overwrite_existing_evidence(tmp_path):
     with pytest.raises(FileExistsError):
         checker.write_report(path, {"replacement": True})
     assert path.read_text() == "original evidence"
+
+
+@pytest.fixture
+def evidence(history, tmp_path):
+    """Synthetic files only exercise the validator; they are never native evidence."""
+    repository, plan, _ = history
+    packet = checker.read_json(
+        SCRIPT.parents[1] / "docs/testing/templates/android-121-evidence.json"
+    )
+    root = tmp_path / "artifacts"
+    root.mkdir()
+    packet.update(preparation_only=False, acceptance_status="EVIDENCE_COMPLETE_REVIEW_REQUIRED")
+    packet["subject"].update(commit=git(repository, "rev-parse", "HEAD"), git_clean=True)
+    packet["environment"].update(
+        android_api=36,
+        abi="synthetic-abi",
+        jdk="fixture",
+        sdk="fixture",
+        backend_schema="fixture",
+        tesseract="fixture",
+        models_sha256=plan["models_sha256"],
+        fixture_png_sha256=plan["fixture_png_sha256"],
+    )
+    for case, policy in zip(packet["cases"], plan["cases"], strict=True):
+        path = root / f"{case['id']}.txt"
+        path.write_text("Synthetic validator input; no Android test executed.\n")
+        case.update(
+            status="PASS",
+            evidence_type=policy["evidence_type"],
+            command=["synthetic validator fixture; never executed by tool"],
+            artifacts=[
+                {"path": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+            ],
+            observations=copy.deepcopy(policy["required_observations"]),
+        )
+    return repository, plan, packet, root
+
+
+def test_complete_consistency_is_not_acceptance_or_review(evidence):
+    repository, plan, packet, root = evidence
+    result = checker.validate_packet(repository, plan, packet, root)
+    assert result["validation_status"] == "EVIDENCE_COMPLETE_REVIEW_REQUIRED"
+    assert result["acceptance_decision"] == "NOT_MADE_BY_TOOL"
+    assert result["independent_review"] == "NOT_VERIFIED_BY_TOOL"
+    assert result["android_executed_by_tool"] is False
+    assert len(result["verified_artifacts"]) == 10
+
+
+def test_unfilled_template_stays_incomplete(history, tmp_path):
+    repository, plan, _ = history
+    packet = checker.read_json(
+        SCRIPT.parents[1] / "docs/testing/templates/android-121-evidence.json"
+    )
+    result = checker.validate_packet(repository, plan, packet, tmp_path)
+    assert result["validation_status"] == "INCOMPLETE"
+    assert len(result["incomplete_cases"]) == 10
+    assert result["passed_case_claims"] == []
+
+
+@pytest.mark.parametrize("status", ["NOT_RUN", "PENDING", "FAIL"])
+def test_nonpassing_case_cannot_claim_complete(evidence, status):
+    repository, plan, packet, root = evidence
+    packet["cases"][0]["status"] = status
+    with pytest.raises(ValueError):
+        checker.validate_packet(repository, plan, packet, root)
+    packet["acceptance_status"] = "INCOMPLETE"
+    result = checker.validate_packet(repository, plan, packet, root)
+    assert result["validation_status"] == "INCOMPLETE"
+    assert result["incomplete_cases"] == ["B01"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["source", "dirty", "ancestry", "preparation", "environment", "model", "fixture", "api"],
+)
+def test_false_complete_provenance_is_rejected(evidence, change):
+    repository, plan, packet, root = evidence
+    if change == "source":
+        packet["subject"]["commit"] = "0" * 40
+    elif change == "dirty":
+        (repository / "unknown.kt").write_text("uncommitted")
+    elif change == "ancestry":
+        plan["required_commits"][0]["sha"] = "0" * 40
+    elif change == "preparation":
+        packet["preparation_only"] = True
+    elif change == "environment":
+        packet["environment"]["jdk"] = ""
+    elif change == "model":
+        packet["environment"]["models_sha256"] = {"eng": "0" * 64}
+    elif change == "fixture":
+        packet["environment"]["fixture_png_sha256"] = "0" * 64
+    else:
+        packet["environment"]["android_api"] = True
+    with pytest.raises(ValueError):
+        checker.validate_packet(repository, plan, packet, root)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "mock",
+        "empty_commands",
+        "empty_artifacts",
+        "missing_observation",
+        "bool_counter",
+        "replay",
+        "server_revocation",
+        "duplicate_case",
+        "missing_case",
+        "final_pass",
+    ],
+)
+def test_false_complete_case_is_rejected(evidence, change):
+    repository, plan, packet, root = evidence
+    first = packet["cases"][0]
+    if change == "mock":
+        first["evidence_type"] = "mock_only"
+    elif change == "empty_commands":
+        first["command"] = []
+    elif change == "empty_artifacts":
+        first["artifacts"] = []
+    elif change == "missing_observation":
+        first["observations"].pop("debug_build")
+    elif change == "bool_counter":
+        packet["cases"][6]["observations"]["post_count_before_explicit_retry"] = True
+    elif change == "replay":
+        packet["cases"][6]["observations"]["automatic_replays"] = 1
+    elif change == "server_revocation":
+        packet["cases"][9]["observations"]["server_session_revocation_claim"] = True
+    elif change == "duplicate_case":
+        packet["cases"][1]["id"] = "B01"
+    elif change == "missing_case":
+        packet["cases"].pop()
+    else:
+        packet["acceptance_status"] = "PASS"
+    with pytest.raises(ValueError):
+        checker.validate_packet(repository, plan, packet, root)
+
+
+@pytest.mark.parametrize(
+    "change", ["tamper", "missing", "traversal", "absolute", "symlink", "directory"]
+)
+def test_invalid_artifact_cannot_support_pass(evidence, change):
+    repository, plan, packet, root = evidence
+    entry = packet["cases"][0]["artifacts"][0]
+    path = root / entry["path"]
+    if change == "tamper":
+        path.write_text("modified after receipt")
+    elif change == "missing":
+        path.unlink()
+    elif change == "traversal":
+        entry["path"] = "../outside.txt"
+    elif change == "absolute":
+        entry["path"] = str(path)
+    elif change == "symlink":
+        path.unlink()
+        path.symlink_to(root / "S01.txt")
+    else:
+        path.unlink()
+        path.mkdir()
+    with pytest.raises((ValueError, OSError)):
+        checker.validate_packet(repository, plan, packet, root)
+
+
+@pytest.mark.parametrize("change", ["no_cases", "duplicate", "no_observations", "model_hash"])
+def test_plan_cannot_drop_packet_requirements(tmp_path, change):
+    plan = checker.read_json(checker.DEFAULT_PLAN)
+    if change == "no_cases":
+        plan["cases"] = []
+    elif change == "duplicate":
+        plan["cases"][1]["id"] = "B01"
+    elif change == "no_observations":
+        plan["cases"][0]["required_observations"] = {}
+    else:
+        plan["models_sha256"]["eng"] = "not-a-hash"
+    path = tmp_path / "bad-plan.json"
+    path.write_text(json.dumps(plan))
+    with pytest.raises(ValueError):
+        checker.load_plan(path)
+
+
+@pytest.mark.parametrize(
+    "mode,expected_exit", [("complete", 0), ("incomplete", 2), ("tampered", 1)]
+)
+def test_packet_cli_distinguishes_consistent_incomplete_and_invalid(
+    evidence, tmp_path, mode, expected_exit
+):
+    repository, plan, packet, root = evidence
+    if mode == "incomplete":
+        packet["cases"][0]["status"] = "NOT_RUN"
+        packet["acceptance_status"] = "INCOMPLETE"
+    elif mode == "tampered":
+        (root / "B01.txt").write_text("changed evidence")
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps(plan))
+    packet_path = tmp_path / "packet.json"
+    packet_path.write_text(json.dumps(packet))
+    output = tmp_path / "validation.json"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--repository",
+            str(repository),
+            "--plan",
+            str(plan_path),
+            "validate",
+            str(packet_path),
+            "--artifact-root",
+            str(root),
+            "--output",
+            str(output),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == expected_exit
+    assert output.exists() is (mode != "tampered")
+    if output.exists():
+        assert checker.read_json(output)["acceptance_decision"] == "NOT_MADE_BY_TOOL"
+    assert "changed evidence" not in result.stderr
