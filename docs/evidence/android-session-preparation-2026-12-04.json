@@ -1,0 +1,143 @@
+{
+  "issue": 96,
+  "status": "PREPARATION_ONLY_EMULATOR_AND_BOOTSTRAP_INTEGRATION_PENDING",
+  "base_main": "da04ccf916628137f2f3360ec0cba3cc50a5ef83",
+  "java_core": {
+    "issue": 96,
+    "evidence_type": "host_jvm_with_connection_doubles",
+    "android_apk_built": false,
+    "emulator_executed": false,
+    "native_ocr_executed": false,
+    "source_commit": "2844ccfe82cfd6f422ac07b86e6064824015c204",
+    "tracked_dirty": false,
+    "source_sha256": {
+      "android/app/src/main/java/org/docintel/client/ApiTransport.java": "f6ca583996fcd0707b2a6c31032b3a801b786450b314c806aef8d58041ec3470",
+      "android/app/src/main/java/org/docintel/client/BackendEndpoint.java": "08e9a636f8259cf063c5b11cded9c471c469d8a3d635053e991e1dd2bfaa5e4b",
+      "android/app/src/main/java/org/docintel/client/CallCancellation.java": "a691fbeecb34ff0388a2bc5853b0917a6093e836746a4253c2c9787e898aa9e9",
+      "android/app/src/main/java/org/docintel/client/HttpUrlConnectionTransport.java": "cbf57b80d571fc74d1912eeba1b7a042bb143a66da548d623079153eb658966b",
+      "android/app/src/main/java/org/docintel/client/SessionClient.java": "1871f9c685f0adee09addcf292ac7c07172087ac78437829353a1da8e0c3f2df",
+      "android/app/src/main/java/org/docintel/client/SessionCodec.java": "4ad567e95d285aa6b87fe860791c4ecd7663cd7d6c5928f626dd9e0882bd970a",
+      "android/app/src/main/java/org/docintel/client/SessionCookies.java": "5dbdb6cacf210d90eb8faad71e4b1b56ded24cd2d9e78ff67c2366b9ad5da60e",
+      "android/app/src/main/java/org/docintel/client/SessionScope.java": "22c4e14ca759248cb7df545d1ae20f8608428e15a9d5830c4aa30bff8ee17001",
+      "android/app/src/test/java/org/docintel/client/BackendEndpointTest.java": "038e42595bf87312dc66bf4d46b4594b00947ac29d1eeafd03aa2f93d699de97",
+      "android/app/src/test/java/org/docintel/client/HttpUrlConnectionTransportTest.java": "0b715482972ae8012dab1ab4b90ff6c5954238969b60bb164f6ec56724021b26",
+      "android/app/src/test/java/org/docintel/client/SessionClientRaceTest.java": "4176799747f55c1e51e60bf1bfe01424bf9457ddeb2efb5c934acd69d605b663",
+      "android/app/src/test/java/org/docintel/client/SessionClientTest.java": "9602ba2bd85c8d85fd24f459e8a4f28b0fae7f4bece332055325c70b13183221",
+      "android/app/src/test/java/org/docintel/client/SessionCookiesTest.java": "d794cc3d9fba3360d4d9cc234e9b71ddc4c9afeab0844ab584c3997b84b34654",
+      "android/app/src/test/java/org/docintel/client/SessionScopeTest.java": "c33eeec689ece376e9d0ad16fdcb47f5c745f36d250e58c9eb7a2a34f84f01d1"
+    },
+    "platform": "macOS-13.5-arm64-arm-64bit-Mach-O",
+    "javac": "javac 21.0.1",
+    "compiled_release": 8,
+    "passed_test_classes": [
+      "org.docintel.client.BackendEndpointTest",
+      "org.docintel.client.HttpUrlConnectionTransportTest",
+      "org.docintel.client.SessionClientRaceTest",
+      "org.docintel.client.SessionClientTest",
+      "org.docintel.client.SessionCookiesTest",
+      "org.docintel.client.SessionScopeTest"
+    ]
+  },
+  "backend_suite": {
+    "source_commit": "443f5a794ee05c6fd01f85685fcd4a45e92bd0e6",
+    "tests": 549,
+    "passed": 540,
+    "failed": 9,
+    "skipped": 0,
+    "failures": [
+      {
+        "class": "tests.test_worker_process",
+        "case": "test_crash_releases_locks_and_only_restart_recovers[queued-local]",
+        "reason": "Sandbox denies loopback socket bind: PermissionError [Errno 1]"
+      },
+      {
+        "class": "tests.test_worker_process",
+        "case": "test_crash_releases_locks_and_only_restart_recovers[queued-session]",
+        "reason": "Sandbox denies loopback socket bind: PermissionError [Errno 1]"
+      },
+      {
+        "class": "tests.test_worker_process",
+        "case": "test_crash_releases_locks_and_only_restart_recovers[running-local]",
+        "reason": "Sandbox denies loopback socket bind: PermissionError [Errno 1]"
+      },
+      {
+        "class": "tests.test_worker_process",
+        "case": "test_crash_releases_locks_and_only_restart_recovers[running-session]",
+        "reason": "Sandbox denies loopback socket bind: PermissionError [Errno 1]"
+      },
+      {
+        "class": "tests.test_worker_process",
+        "case": "test_completed_confirmed_export_survives_later_process_crash[local]",
+        "reason": "Sandbox denies loopback socket bind: PermissionError [Errno 1]"
+      },
+      {
+        "class": "tests.test_worker_process",
+        "case": "test_completed_confirmed_export_survives_later_process_crash[session]",
+        "reason": "Sandbox denies loopback socket bind: PermissionError [Errno 1]"
+      },
+      {
+        "class": "tests.test_worker_process",
+        "case": "test_graceful_stop_waits_for_inflight_work_then_next_start_is_consistent[upload]",
+        "reason": "Sandbox denies loopback socket bind: PermissionError [Errno 1]"
+      },
+      {
+        "class": "tests.test_worker_process",
+        "case": "test_graceful_stop_waits_for_inflight_work_then_next_start_is_consistent[running]",
+        "reason": "Sandbox denies loopback socket bind: PermissionError [Errno 1]"
+      },
+      {
+        "class": "tests.test_worker_process",
+        "case": "test_graceful_oracle_rejects_child_mutation_that_skips_join",
+        "reason": "Sandbox denies loopback socket bind: PermissionError [Errno 1]"
+      }
+    ],
+    "evidence_type": "unit and in-process ASGI; process socket cases failed due sandbox"
+  },
+  "android_profile_tests": {
+    "passed": 9,
+    "failed": 0,
+    "evidence_type": "in-process ASGI with real auth/SQLite and unconfigured OCR provider"
+  },
+  "checks": {
+    "ruff_check": "PASS",
+    "ruff_format": "PASS: 126 files",
+    "generated_contracts": "PASS: 29",
+    "repository": "PASS: 124 Markdown at pre-handoff source",
+    "data": "PASS: 6 fixtures, 150 synthetic parents",
+    "frozen_evaluator": "PASS: 30 historical recorded documents; new_inference=false"
+  },
+  "bootstrap_reference": {
+    "pr": 103,
+    "head_observed": "51ddd988b2185dbf3e7bc249a538ddc99756d9da",
+    "namespace": "vn.edu.docintel.android",
+    "min_sdk": 24,
+    "jvm_target": 17,
+    "integration_review_pending": true
+  },
+  "pending": [
+    "Discussion102 body/comments/replies and live exchange with Tuan unavailable through current tools",
+    "Confirm interface/package/JSON adapter and background/ViewModel binding with Tuan",
+    "Bootstrap95 review/integration; JSON codec implementation against actual app dependencies",
+    "Gradle APK/lint/unit and instrumented tests on integrated Android source",
+    "Real emulator10.0.2.2 TCP cookie/CSRF/session proof",
+    "CI on the actual pushed issue96 head"
+  ],
+  "not_executed": {
+    "android_build": true,
+    "emulator": true,
+    "native_ocr": true,
+    "frontend": true,
+    "remote_ci_for_this_branch": true
+  },
+  "protected_paths_unchanged": [
+    "backend/src",
+    "pipeline",
+    "contracts",
+    "configs",
+    ".github"
+  ],
+  "artifacts": {
+    "runtime/verification/android-prep-backend.xml": "18cf75fe86b45102bec8bbad5c6c92a0240a0b42903d47431dedc0abcc880087",
+    "runtime/verification/android-session-asgi.xml": "038c3f2440bd226099413100069ede8e2def75326afc490af55481c85d556883"
+  }
+}

@@ -81,4 +81,18 @@ class SelectionViewModelTest {
             await { model.state == SelectionState.Failed(ImageIssue.PERMISSION_LOST) }
         } finally { main { store.clear() } }
     }
+
+    @Test fun revalidationKeepsInputBindingWhileClearAndReselectInvalidateIt() {
+        lateinit var model: SelectionViewModel
+        val store = ViewModelStore()
+        val uri = Uri.parse("content://controlled/binding")
+        main { model = SelectionViewModel(app, ImageSource { preview(it) }); store.put("test", model); model.select(uri) }
+        try {
+            await { model.state is SelectionState.Ready }
+            var original = 0L
+            main { original = model.selectionRevision; model.revalidate(); assertEquals(original, model.selectionRevision) }
+            await { model.state is SelectionState.Ready }
+            main { model.select(null); assertEquals(original, model.selectionRevision); model.clear(); assertTrue(model.selectionRevision > original) }
+        } finally { main { store.clear() } }
+    }
 }
