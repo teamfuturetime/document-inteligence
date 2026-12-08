@@ -67,7 +67,7 @@
     <string name="upload_retry">Thử lại cùng thao tác</string>
     <string name="upload_resume_poll">Tiếp tục kiểm tra kết quả</string>
     <string name="machine_result_title">Kết quả máy</string>
-    <string name="machine_result_notice">Cần đối chiếu với ảnh gốc trước khi sử dụng. Chức năng chỉnh sửa đang được tích hợp.</string>
+    <string name="machine_result_notice">Prediction máy chưa phải bản đã đối chiếu. Kiểm tra ảnh gốc và bản sửa đã lưu trước khi xác nhận hoặc xuất.</string>
     <string name="machine_missing">Chưa đọc được</string>
     <string name="machine_field">%1$s: %2$s</string>
     <string name="upload_connection_unknown">Mất kết nối hoặc phản hồi chưa xác minh được. Dùng nút thử lại cùng thao tác để tránh tạo tài liệu trùng.</string>

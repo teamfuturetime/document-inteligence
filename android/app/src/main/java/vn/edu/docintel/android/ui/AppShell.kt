@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import vn.edu.docintel.android.session.SessionViewModel
 import vn.edu.docintel.android.selection.SelectionViewModel
 import vn.edu.docintel.android.upload.UploadViewModel
+import vn.edu.docintel.android.review.ReviewViewModel
 
 @Composable
 fun AppShell() {
@@ -39,6 +40,7 @@ fun AppShell() {
     val session: SessionViewModel = viewModel()
     val selection: SelectionViewModel = viewModel()
     val upload: UploadViewModel = viewModel()
+    val review: ReviewViewModel = viewModel()
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -52,6 +54,7 @@ fun AppShell() {
             Text(stringResource(R.string.shell_intro), style = MaterialTheme.typography.bodyLarge)
             SessionPanel(session)
             UploadWorkspace(session, selection, upload)
+            ReviewWorkspace(session, upload.state.result, review)
             Button(onClick = { showAbout = true }) { Text(stringResource(R.string.about_action)) }
         }
     }

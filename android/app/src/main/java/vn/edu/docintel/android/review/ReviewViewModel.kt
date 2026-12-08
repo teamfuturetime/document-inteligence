@@ -1,0 +1,264 @@
+package vn.edu.docintel.android.review
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import java.io.IOException
+import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import org.docintel.client.SessionClient
+import vn.edu.docintel.android.upload.DocumentValue
+
+enum class ReviewActivity { IDLE, LOAD, SAVE, COMPARE, CONFIRM, EXPORT }
+enum class ReviewIssue { CONNECTION, CONFLICT, UNKNOWN_WRITE, REJECTED, AUTHENTICATION, INVALID_EDIT, EXPORT_CHANGED }
+enum class ReviewNotice { LOADED, SAVED, CONFIRMED, COMPARED, EXPORTED, RUN_UPDATED }
+
+data class ReviewUiState(
+    val snapshot: ReviewSnapshot? = null,
+    val draft: Map<String, ReviewDecision> = emptyMap(),
+    val comparison: ReviewComparison? = null,
+    val activity: ReviewActivity = ReviewActivity.IDLE,
+    val accessVerified: Boolean = false,
+    val needsComparison: Boolean = false,
+    val issue: ReviewIssue? = null,
+    val notice: ReviewNotice? = null,
+    val exported: ExportMetadata? = null,
+) {
+    val busy get() = activity != ReviewActivity.IDLE
+    val dirty get() = draft.isNotEmpty()
+    val canEdit get() = snapshot != null && accessVerified && !busy && !needsComparison
+    val canSave get() = canEdit && dirty
+    val canConfirm get() = canEdit && !dirty && snapshot?.valid == true && !snapshot.confirmed
+    val canExport get() = canEdit && !dirty && snapshot?.valid == true && snapshot.confirmed
+    override fun toString() = "ReviewUiState[activity=$activity,content redacted]"
+}
+
+class ReviewContextException : IOException("Review context is no longer current")
+
+/** One owner/document context in memory. No write is triggered by bind, reload or recovery. */
+class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
+    init { require(timeoutMillis > 0) }
+    var state by mutableStateOf(ReviewUiState())
+        private set
+    private data class Binding(val key: String, val target: ReviewTarget, val port: ReviewGateway)
+    @Volatile private var binding: Binding? = null
+    @Volatile private var epoch = 0L
+    @Volatile private var verified = false
+    private var job: Job? = null
+    private data class ExportTicket(val binding: Binding, val base: ReviewSnapshot, var destination: ExportDestination? = null)
+    private var exportTicket: ExportTicket? = null
+
+    fun isBoundTo(key: String) = binding?.key == key
+
+    fun bind(key: String, target: ReviewTarget, port: ReviewGateway) {
+        if (binding?.key != key || binding?.target != target) {
+            clear()
+            binding = Binding(key, target, port); verified = true
+            state = ReviewUiState(accessVerified = true)
+            reload()
+        } else if (!verified) {
+            verified = true; state = state.copy(accessVerified = true)
+            reload()
+        }
+    }
+
+    fun pause() {
+        if (binding == null) return
+        val uncertain = state.activity in setOf(ReviewActivity.SAVE, ReviewActivity.CONFIRM)
+        if (state.activity == ReviewActivity.EXPORT) exportTicket = null
+        epoch++; job?.cancel(); verified = false
+        state = state.copy(activity = ReviewActivity.IDLE, accessVerified = false,
+            needsComparison = state.needsComparison || uncertain,
+            issue = if (uncertain) ReviewIssue.UNKNOWN_WRITE else state.issue)
+    }
+
+    fun clear() {
+        epoch++; job?.cancel(); binding = null; verified = false
+        exportTicket = null
+        state = ReviewUiState()
+    }
+
+    private fun current(capture: Binding, request: Long) {
+        if (!verified || binding !== capture || epoch != request) throw ReviewContextException()
+        capture.port.verify()
+    }
+
+    private fun validate(capture: Binding, snapshot: ReviewSnapshot) {
+        checkWire(snapshot.target.documentId == capture.target.documentId && snapshot.target.inputSha256 == capture.target.inputSha256 && snapshot.target.documentType == capture.target.documentType)
+    }
+
+    private fun run(activity: ReviewActivity, action: suspend (Binding, Long) -> Unit) {
+        val capture = binding ?: return
+        if (!verified) return
+        job?.cancel(); val request = ++epoch
+        state = state.copy(activity = activity, issue = null, notice = null)
+        job = viewModelScope.launch {
+            try {
+                withTimeout(timeoutMillis) { current(capture, request); action(capture, request) }
+            } catch (cancelled: TimeoutCancellationException) { fail(capture, request, activity, cancelled)
+            } catch (cancelled: CancellationException) { throw cancelled
+            } catch (failure: Exception) { fail(capture, request, activity, failure) }
+        }
+    }
+
+    private fun fail(capture: Binding, request: Long, activity: ReviewActivity, failure: Exception) {
+        if (epoch != request || binding !== capture || !verified) return
+        if (failure is SessionClient.StaleSessionException || failure is SessionClient.StatusException || failure is ReviewContextException) {
+            clear(); state = ReviewUiState(issue = ReviewIssue.AUTHENTICATION); return
+        }
+        val write = activity in setOf(ReviewActivity.SAVE, ReviewActivity.CONFIRM)
+        val rejected = failure is ReviewHttpException && failure.status in setOf(400, 403, 404, 413, 422)
+        state = state.copy(activity = ReviewActivity.IDLE,
+            needsComparison = state.needsComparison || write && !rejected || activity == ReviewActivity.LOAD && state.snapshot != null,
+            issue = when {
+                failure is IllegalArgumentException -> ReviewIssue.INVALID_EDIT
+                rejected -> ReviewIssue.REJECTED
+                write -> ReviewIssue.UNKNOWN_WRITE
+                else -> ReviewIssue.CONNECTION
+            })
+    }
+
+    fun reload() {
+        if (state.busy) return
+        run(ReviewActivity.LOAD) { capture, request ->
+            val fresh = capture.port.load(); validate(capture, fresh); current(capture, request)
+            val original = state.snapshot
+            val changed = original != null && (fresh.target != original.target || fresh.revision != original.revision || fresh.status != original.status || fresh.decisions != original.decisions || fresh.effective != original.effective)
+            state = if (original != null && (changed || state.needsComparison)) state.copy(
+                activity = ReviewActivity.IDLE, comparison = ReviewComparison(original, fresh, state.draft.toMap()),
+                needsComparison = true, issue = ReviewIssue.CONFLICT,
+            ) else state.copy(snapshot = fresh, activity = ReviewActivity.IDLE, issue = null,
+                notice = if (fresh.target.runId != capture.target.runId) ReviewNotice.RUN_UPDATED else ReviewNotice.LOADED)
+            resumeExport()
+        }
+    }
+
+    fun edit(fieldId: String, text: String) {
+        if (!state.canEdit) return
+        val definition = state.snapshot!!.definitions.firstOrNull { it.id == fieldId } ?: return
+        if (text.length > 16_000) { state = state.copy(issue = ReviewIssue.INVALID_EDIT); return }
+        change(fieldId, reviewText(definition, text))
+    }
+    fun delete(fieldId: String) { change(fieldId, ReviewDecision(true, DocumentValue.Missing)) }
+    fun restoreMachine(fieldId: String) { change(fieldId, ReviewDecision(false, DocumentValue.Missing)) }
+    private fun change(fieldId: String, decision: ReviewDecision) {
+        if (!state.canEdit || state.snapshot!!.definitions.none { it.id == fieldId }) return
+        val draft = state.draft.toMutableMap()
+        if (state.snapshot!!.decisions[fieldId] == decision) draft.remove(fieldId) else draft[fieldId] = decision
+        state = state.copy(draft = draft.toMap(), issue = null, notice = null, exported = null)
+    }
+    fun discard() {
+        if (state.busy || !verified) return
+        state = state.copy(draft = emptyMap(), exported = null, notice = null)
+    }
+
+    fun keepLocalAfterComparison() {
+        val compare = state.comparison ?: return
+        if (state.busy || !verified || !compare.sameRun) return
+        state = state.copy(snapshot = compare.latest, draft = compare.local.toMap(), comparison = null,
+            needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null)
+    }
+    fun useServerAfterComparison() {
+        val compare = state.comparison ?: return
+        if (state.busy || !verified) return
+        state = state.copy(snapshot = compare.latest, draft = emptyMap(), comparison = null,
+            needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null)
+    }
+
+    private suspend fun conflict(capture: Binding, request: Long, base: ReviewSnapshot) {
+        current(capture, request)
+        state = state.copy(activity = ReviewActivity.COMPARE, needsComparison = true, issue = ReviewIssue.CONFLICT)
+        try {
+            val fresh = capture.port.load(); validate(capture, fresh); current(capture, request)
+            state = state.copy(activity = ReviewActivity.IDLE, comparison = ReviewComparison(base, fresh, state.draft.toMap()))
+        } catch (cancelled: CancellationException) { throw cancelled
+        } catch (failure: Exception) {
+            current(capture, request)
+            state = state.copy(activity = ReviewActivity.IDLE, comparison = null, issue = ReviewIssue.CONFLICT)
+        }
+    }
+
+    fun save(reopenConfirmed: Boolean = false) {
+        val base = state.snapshot ?: return
+        if (!state.canSave || base.confirmed && !reopenConfirmed) return
+        val changed = state.draft.toMap()
+        run(ReviewActivity.SAVE) { capture, request ->
+            try {
+                val saved = capture.port.save(base, changed); validate(capture, saved); current(capture, request)
+                checkWire(saved.target == base.target && saved.revision == base.revision + 1 && changed.all { saved.decisions[it.key] == it.value })
+                state = state.copy(snapshot = saved, draft = emptyMap(), comparison = null, activity = ReviewActivity.IDLE,
+                    needsComparison = false, issue = null, notice = ReviewNotice.SAVED, exported = null)
+            } catch (failure: ReviewHttpException) { if (failure.status == 409) conflict(capture, request, base) else throw failure }
+        }
+    }
+
+    fun confirm() {
+        val base = state.snapshot ?: return
+        if (!state.canConfirm) return
+        run(ReviewActivity.CONFIRM) { capture, request ->
+            try {
+                val confirmed = capture.port.confirm(base); validate(capture, confirmed); current(capture, request)
+                checkWire(confirmed.target == base.target && confirmed.revision == base.revision && confirmed.confirmed)
+                state = state.copy(snapshot = confirmed, activity = ReviewActivity.IDLE, notice = ReviewNotice.CONFIRMED, exported = null)
+            } catch (failure: ReviewHttpException) { if (failure.status == 409) conflict(capture, request, base) else throw failure }
+        }
+    }
+
+    /** A system document chooser may pause the Activity. Only a process-local identity ticket survives it. */
+    fun prepareExport(): String? {
+        val capture = binding ?: return null
+        val base = state.snapshot ?: return null
+        if (!state.canExport) return null
+        exportTicket = ExportTicket(capture, base)
+        return "document-${base.target.documentId}-r${base.revision}.json"
+    }
+
+    /** Result delivery can precede ON_RESUME even if the Activity never reached ON_STOP.
+     * Keep the destination pending until the RESUMED coordinator verifies owner and revision.
+     */
+    fun acceptExportResult(destination: ExportDestination?, revalidateOwner: () -> Unit) {
+        pause()
+        revalidateOwner()
+        exportTo(destination)
+    }
+
+    fun exportTo(destination: ExportDestination?) {
+        if (destination == null) { exportTicket = null; return }
+        val ticket = exportTicket ?: return
+        ticket.destination = destination
+        resumeExport()
+    }
+
+    private fun resumeExport() {
+        val ticket = exportTicket ?: return
+        val destination = ticket.destination ?: return
+        if (!verified || state.busy) return
+        val base = state.snapshot
+        if (binding !== ticket.binding || !state.canExport || base != ticket.base) {
+            exportTicket = null
+            state = state.copy(issue = ReviewIssue.EXPORT_CHANGED)
+            return
+        }
+        exportTicket = null
+        run(ReviewActivity.EXPORT) { capture, request ->
+            val bytes = capture.port.export(ticket.base)
+            try {
+                current(capture, request)
+                checkWire(bytes.isNotEmpty() && bytes.size <= 2 * 1024 * 1024)
+                destination.write(bytes) { current(capture, request) }
+                current(capture, request)
+                val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                state = state.copy(activity = ReviewActivity.IDLE, notice = ReviewNotice.EXPORTED,
+                    exported = ExportMetadata(ticket.base.target, ticket.base.revision, bytes.size, digest))
+            } finally { bytes.fill(0) }
+        }
+    }
+
+    override fun onCleared() { clear(); super.onCleared() }
+}
