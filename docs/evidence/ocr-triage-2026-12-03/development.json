@@ -1,0 +1,685 @@
+{
+  "issue": 79,
+  "evidence_source_commit": "cc6aba012b748d07eff9c90595535eedce85e5bc",
+  "split": "development",
+  "purpose": "Root-cause triage on frozen native predictions with independent extraction-only replay",
+  "new_inference_in_triage": false,
+  "dataset_version": "product-synthetic-1.0.0",
+  "manifest_sha256": "3e5cf4c039b7c4f678ba3a5c3ac39a8b0aa7b921f9d1923b2040053f04d3ccdb",
+  "input_evidence_sha256": "d81e8acd435649115836d168ae249b2ce9ea43bdcba964572cc58c14bc9c04da",
+  "upstream_run_id": "68288a0251ac40fb9cf00367efc7f81f",
+  "upstream_prediction_sha256": "9e5489de8bbfd7a152c665b9d1831131e906de84f83dcb6eb9b2735b8c1b57fd",
+  "provenance": {
+    "engine_version": "5.5.0.20241111",
+    "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "model_sha256": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    "git_commit": "87a85ee96ebeebf57f19c549cc55406812ea5212",
+    "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48",
+    "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+    "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+    "confidence_version": "evidence-minimum-ocr-abstain-1.1.0"
+  },
+  "source_frame": "exif_normalized_pixels_top_left",
+  "source_size": [
+    1200,
+    1550
+  ],
+  "method": {
+    "packet_hashes_verified": 4,
+    "contexts_verified": 9,
+    "extraction_replays_matched": 9,
+    "source_visual_check": "Codex inspected crops of the four synthetic error images; control outcomes were checked through frozen token replay"
+  },
+  "development_support": {
+    "present": 530,
+    "correct": 525,
+    "absent": 6,
+    "unreadable": 4
+  },
+  "causes": {
+    "ocr_value_transcription": 4,
+    "ocr_label_blocks_literal_mapping": 1
+  },
+  "cases": [
+    {
+      "sample_id": "hoa_don_012",
+      "field_id": "seller_name",
+      "expected": "Công ty Giả Lập 112",
+      "predicted": "Công ty Giả Lap 112",
+      "input_path": "data/product/images/hoa_don_012.png",
+      "input_sha256": "f0a49da88bc8cfa1194a5d34ea493a03afe244c1a2d0f870fd4d8ddb432582f4",
+      "annotation_sha256": "b71566cb75273513ce158cc669cc564c9a25d7ed3028b7aec94b03d9f1c66887",
+      "document_type": "hoa_don",
+      "quality_tags": [
+        "layout_0",
+        "typed",
+        "vietnamese"
+      ],
+      "cause": "ocr_value_transcription",
+      "raw_value": "Công ty Giả Lap 112",
+      "normalized_value": "Công ty Giả Lap 112",
+      "candidate_count": 1,
+      "reason_codes": [
+        "LITERAL_LABEL_AND_SOURCE_TOKENS",
+        "HEURISTIC_NOT_CALIBRATED"
+      ],
+      "evidence_token_ids": [
+        "p0-w20",
+        "p0-w21",
+        "p0-w22",
+        "p0-w23",
+        "p0-w24",
+        "p0-w25",
+        "p0-w26",
+        "p0-w27",
+        "p0-w28"
+      ],
+      "inspected_source_frame_tokens": [
+        {
+          "token_id": "p0-w20",
+          "line_id": "1-1-7",
+          "text": "Don",
+          "box": [
+            60.0,
+            482.0,
+            112.0,
+            502.0
+          ],
+          "confidence": 0.9343450900000001
+        },
+        {
+          "token_id": "p0-w21",
+          "line_id": "1-1-7",
+          "text": "vi",
+          "box": [
+            122.0,
+            482.0,
+            141.0,
+            506.0
+          ],
+          "confidence": 0.9582909399999999
+        },
+        {
+          "token_id": "p0-w22",
+          "line_id": "1-1-7",
+          "text": "ban",
+          "box": [
+            152.0,
+            482.0,
+            196.0,
+            502.0
+          ],
+          "confidence": 0.95929131
+        },
+        {
+          "token_id": "p0-w23",
+          "line_id": "1-1-7",
+          "text": "hang:",
+          "box": [
+            208.0,
+            482.0,
+            275.0,
+            508.0
+          ],
+          "confidence": 0.9651636499999999
+        },
+        {
+          "token_id": "p0-w24",
+          "line_id": "1-1-8",
+          "text": "Công",
+          "box": [
+            81.0,
+            526.0,
+            146.0,
+            552.0
+          ],
+          "confidence": 0.9649382
+        },
+        {
+          "token_id": "p0-w25",
+          "line_id": "1-1-8",
+          "text": "ty",
+          "box": [
+            156.0,
+            526.0,
+            178.0,
+            552.0
+          ],
+          "confidence": 0.9628572099999999
+        },
+        {
+          "token_id": "p0-w26",
+          "line_id": "1-1-8",
+          "text": "Giả",
+          "box": [
+            187.0,
+            524.0,
+            228.0,
+            546.0
+          ],
+          "confidence": 0.96602448
+        },
+        {
+          "token_id": "p0-w27",
+          "line_id": "1-1-8",
+          "text": "Lap",
+          "box": [
+            240.0,
+            526.0,
+            285.0,
+            552.0
+          ],
+          "confidence": 0.96267464
+        },
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-8",
+          "text": "112",
+          "box": [
+            297.0,
+            526.0,
+            340.0,
+            546.0
+          ],
+          "confidence": 0.96267464
+        }
+      ]
+    },
+    {
+      "sample_id": "hoa_don_039",
+      "field_id": "seller_name",
+      "expected": "Công ty Giả Lập 139",
+      "predicted": "Công ty Giả Lap 139",
+      "input_path": "data/product/images/hoa_don_039.png",
+      "input_sha256": "2e73cd6e6231d93c424c6a8563a9480579134b131f484f4618b47f2be7d17b4e",
+      "annotation_sha256": "ad89d154c1f38e28c26293f4d89b635745ffd39d3d478056169de7464dd1aec4",
+      "document_type": "hoa_don",
+      "quality_tags": [
+        "layout_0",
+        "typed",
+        "vietnamese"
+      ],
+      "cause": "ocr_value_transcription",
+      "raw_value": "Công ty Giả Lap 139",
+      "normalized_value": "Công ty Giả Lap 139",
+      "candidate_count": 1,
+      "reason_codes": [
+        "LITERAL_LABEL_AND_SOURCE_TOKENS",
+        "HEURISTIC_NOT_CALIBRATED"
+      ],
+      "evidence_token_ids": [
+        "p0-w20",
+        "p0-w21",
+        "p0-w22",
+        "p0-w23",
+        "p0-w24",
+        "p0-w25",
+        "p0-w26",
+        "p0-w27",
+        "p0-w28"
+      ],
+      "inspected_source_frame_tokens": [
+        {
+          "token_id": "p0-w20",
+          "line_id": "1-1-7",
+          "text": "Don",
+          "box": [
+            60.0,
+            482.0,
+            112.0,
+            502.0
+          ],
+          "confidence": 0.9343450900000001
+        },
+        {
+          "token_id": "p0-w21",
+          "line_id": "1-1-7",
+          "text": "vi",
+          "box": [
+            122.0,
+            482.0,
+            141.0,
+            506.0
+          ],
+          "confidence": 0.9582909399999999
+        },
+        {
+          "token_id": "p0-w22",
+          "line_id": "1-1-7",
+          "text": "ban",
+          "box": [
+            152.0,
+            482.0,
+            196.0,
+            502.0
+          ],
+          "confidence": 0.95929131
+        },
+        {
+          "token_id": "p0-w23",
+          "line_id": "1-1-7",
+          "text": "hang:",
+          "box": [
+            208.0,
+            482.0,
+            275.0,
+            508.0
+          ],
+          "confidence": 0.9651636499999999
+        },
+        {
+          "token_id": "p0-w24",
+          "line_id": "1-1-8",
+          "text": "Công",
+          "box": [
+            81.0,
+            526.0,
+            146.0,
+            552.0
+          ],
+          "confidence": 0.96458725
+        },
+        {
+          "token_id": "p0-w25",
+          "line_id": "1-1-8",
+          "text": "ty",
+          "box": [
+            156.0,
+            526.0,
+            178.0,
+            552.0
+          ],
+          "confidence": 0.9656304900000001
+        },
+        {
+          "token_id": "p0-w26",
+          "line_id": "1-1-8",
+          "text": "Giả",
+          "box": [
+            187.0,
+            524.0,
+            228.0,
+            546.0
+          ],
+          "confidence": 0.9680629000000001
+        },
+        {
+          "token_id": "p0-w27",
+          "line_id": "1-1-8",
+          "text": "Lap",
+          "box": [
+            240.0,
+            526.0,
+            285.0,
+            552.0
+          ],
+          "confidence": 0.9642742900000001
+        },
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-8",
+          "text": "139",
+          "box": [
+            297.0,
+            526.0,
+            340.0,
+            546.0
+          ],
+          "confidence": 0.96893875
+        }
+      ]
+    },
+    {
+      "sample_id": "hoa_don_039",
+      "field_id": "total_amount",
+      "expected": 5000000,
+      "predicted": null,
+      "input_path": "data/product/images/hoa_don_039.png",
+      "input_sha256": "2e73cd6e6231d93c424c6a8563a9480579134b131f484f4618b47f2be7d17b4e",
+      "annotation_sha256": "ad89d154c1f38e28c26293f4d89b635745ffd39d3d478056169de7464dd1aec4",
+      "document_type": "hoa_don",
+      "quality_tags": [
+        "layout_0",
+        "typed",
+        "vietnamese"
+      ],
+      "cause": "ocr_label_blocks_literal_mapping",
+      "raw_value": null,
+      "normalized_value": null,
+      "candidate_count": 0,
+      "reason_codes": [
+        "NO_SUPPORTED_EVIDENCE"
+      ],
+      "evidence_token_ids": [],
+      "inspected_source_frame_tokens": [
+        {
+          "token_id": "p0-w29",
+          "line_id": "1-1-9",
+          "text": "Téng",
+          "box": [
+            61.0,
+            599.0,
+            123.0,
+            631.0
+          ],
+          "confidence": 0.90110947
+        },
+        {
+          "token_id": "p0-w30",
+          "line_id": "1-1-9",
+          "text": "thanh",
+          "box": [
+            133.0,
+            605.0,
+            203.0,
+            625.0
+          ],
+          "confidence": 0.93013237
+        },
+        {
+          "token_id": "p0-w31",
+          "line_id": "1-1-9",
+          "text": "toan:",
+          "box": [
+            213.0,
+            605.0,
+            274.0,
+            625.0
+          ],
+          "confidence": 0.88154739
+        },
+        {
+          "token_id": "p0-w32",
+          "line_id": "1-1-10",
+          "text": "5.000.000",
+          "box": [
+            81.0,
+            649.0,
+            206.0,
+            669.0
+          ],
+          "confidence": 0.95693481
+        }
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_002",
+      "field_id": "faculty",
+      "expected": "Công nghệ thông tin",
+      "predicted": "Céng nghé théng tin",
+      "input_path": "data/product/images/don_de_nghi_002.png",
+      "input_sha256": "e0c541cb967666a41973590359dec3153e4eb7882bdff955da0538c09230f994",
+      "annotation_sha256": "749c81958f41a0fd8afda30f1ae5a964e60acc20fe92829c7e293f8a6ae8a173",
+      "document_type": "don_de_nghi",
+      "quality_tags": [
+        "layout_2",
+        "typed",
+        "vietnamese",
+        "unreadable"
+      ],
+      "cause": "ocr_value_transcription",
+      "raw_value": "Céng nghé théng tin",
+      "normalized_value": "Céng nghé théng tin",
+      "candidate_count": 1,
+      "reason_codes": [
+        "LITERAL_LABEL_AND_SOURCE_TOKENS",
+        "HEURISTIC_NOT_CALIBRATED"
+      ],
+      "evidence_token_ids": [
+        "p0-w28",
+        "p0-w29",
+        "p0-w30",
+        "p0-w31",
+        "p0-w32"
+      ],
+      "inspected_source_frame_tokens": [
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-11",
+          "text": "Khoa:",
+          "box": [
+            112.0,
+            760.0,
+            191.0,
+            783.0
+          ],
+          "confidence": 0.96773178
+        },
+        {
+          "token_id": "p0-w29",
+          "line_id": "1-1-12",
+          "text": "Céng",
+          "box": [
+            132.0,
+            804.0,
+            205.0,
+            833.0
+          ],
+          "confidence": 0.89452179
+        },
+        {
+          "token_id": "p0-w30",
+          "line_id": "1-1-12",
+          "text": "nghé",
+          "box": [
+            218.0,
+            804.0,
+            287.0,
+            833.0
+          ],
+          "confidence": 0.90956734
+        },
+        {
+          "token_id": "p0-w31",
+          "line_id": "1-1-12",
+          "text": "théng",
+          "box": [
+            297.0,
+            804.0,
+            376.0,
+            833.0
+          ],
+          "confidence": 0.88866806
+        },
+        {
+          "token_id": "p0-w32",
+          "line_id": "1-1-12",
+          "text": "tin",
+          "box": [
+            387.0,
+            804.0,
+            419.0,
+            827.0
+          ],
+          "confidence": 0.96119804
+        }
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_059",
+      "field_id": "faculty",
+      "expected": "Công nghệ thông tin",
+      "predicted": "Céng nghé théng tin",
+      "input_path": "data/product/images/don_de_nghi_059.png",
+      "input_sha256": "ab00aa8dbf5ff5762eb31262e4b9d0aa3543acb41045f15efe2adf95eb7bbc9d",
+      "annotation_sha256": "1ffc5de9b69f863498a88ae4c04f5d4c40db15e5f5afc06e0ace0418a55d1dbf",
+      "document_type": "don_de_nghi",
+      "quality_tags": [
+        "layout_2",
+        "typed",
+        "vietnamese",
+        "unreadable"
+      ],
+      "cause": "ocr_value_transcription",
+      "raw_value": "Céng nghé théng tin",
+      "normalized_value": "Céng nghé théng tin",
+      "candidate_count": 1,
+      "reason_codes": [
+        "LITERAL_LABEL_AND_SOURCE_TOKENS",
+        "HEURISTIC_NOT_CALIBRATED"
+      ],
+      "evidence_token_ids": [
+        "p0-w28",
+        "p0-w29",
+        "p0-w30",
+        "p0-w31",
+        "p0-w32"
+      ],
+      "inspected_source_frame_tokens": [
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-11",
+          "text": "Khoa:",
+          "box": [
+            112.0,
+            760.0,
+            191.0,
+            783.0
+          ],
+          "confidence": 0.96773178
+        },
+        {
+          "token_id": "p0-w29",
+          "line_id": "1-1-12",
+          "text": "Céng",
+          "box": [
+            132.0,
+            804.0,
+            205.0,
+            833.0
+          ],
+          "confidence": 0.89452179
+        },
+        {
+          "token_id": "p0-w30",
+          "line_id": "1-1-12",
+          "text": "nghé",
+          "box": [
+            218.0,
+            804.0,
+            287.0,
+            833.0
+          ],
+          "confidence": 0.90956734
+        },
+        {
+          "token_id": "p0-w31",
+          "line_id": "1-1-12",
+          "text": "théng",
+          "box": [
+            297.0,
+            804.0,
+            376.0,
+            833.0
+          ],
+          "confidence": 0.88866806
+        },
+        {
+          "token_id": "p0-w32",
+          "line_id": "1-1-12",
+          "text": "tin",
+          "box": [
+            387.0,
+            804.0,
+            419.0,
+            827.0
+          ],
+          "confidence": 0.96119804
+        }
+      ]
+    }
+  ],
+  "controls": {
+    "hoa_don_012": {
+      "total_amount": {
+        "gold": {
+          "status": "present",
+          "value": 1625000
+        },
+        "default": 1625000,
+        "no_score": 1625000
+      },
+      "invoice_number": {
+        "gold": {
+          "status": "present",
+          "value": "0041012"
+        },
+        "default": "0041012",
+        "no_score": "0041012"
+      }
+    },
+    "hoa_don_003": {
+      "seller_name": {
+        "gold": {
+          "status": "absent",
+          "value": null
+        },
+        "default": null,
+        "no_score": null
+      }
+    },
+    "don_de_nghi_003": {
+      "student_id": {
+        "gold": {
+          "status": "absent",
+          "value": null
+        },
+        "default": null,
+        "no_score": null
+      }
+    },
+    "don_de_nghi_002": {
+      "student_id": {
+        "gold": {
+          "status": "unreadable",
+          "value": null
+        },
+        "default": null,
+        "no_score": "ee"
+      }
+    },
+    "don_de_nghi_059": {
+      "student_id": {
+        "gold": {
+          "status": "unreadable",
+          "value": null
+        },
+        "default": null,
+        "no_score": "ee"
+      }
+    },
+    "hoa_don_004": {
+      "invoice_date": {
+        "gold": {
+          "status": "present",
+          "value": "31/02/2026"
+        },
+        "default": "31/02/2026",
+        "no_score": "31/02/2026"
+      }
+    },
+    "don_de_nghi_004": {
+      "date_of_birth": {
+        "gold": {
+          "status": "present",
+          "value": "2005-03-05"
+        },
+        "default": "2005-03-05",
+        "no_score": "2005-03-05"
+      }
+    }
+  },
+  "diagnostic_replay": {
+    "sample_id": "hoa_don_039",
+    "token_id": "p0-w29",
+    "before_text": "Téng",
+    "diagnostic_text": "Tổng",
+    "before_folded_label": "teng thanh toan:",
+    "after_folded_label": "tong thanh toan:",
+    "observed_replay_total": 5000000,
+    "diagnostic_only": true
+  }
+}
