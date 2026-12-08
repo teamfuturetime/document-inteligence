@@ -1,0 +1,114 @@
+# Đặc tả trình bày export — EX-01
+
+Trạng thái: đặc tả cho [#129](https://github.com/teamfuturetime/document-inteligence/issues/129),
+theo thiết kế owner đã giao tại [#128](https://github.com/teamfuturetime/document-inteligence/issues/128).
+Chưa có renderer hoặc file sản phẩm của bốn định dạng mới. JSON hiện hành vẫn hoạt động.
+Nguồn đối chiếu: main `f10b35a`, [DEFINITIONS và ProductExportArtifact](../../backend/src/docintel/domain/documents.py),
+[FinalApplicationData](../../backend/src/docintel/domain/models.py),
+[normalization](../../pipeline/src/document_pipeline/normalization.py).
+
+## Dữ liệu và metadata chung
+
+Mỗi file là một báo cáo cố định cho **một** `hoa_don` hoặc `don_de_nghi`.
+Renderer chỉ đọc `ProductExportArtifact` của revision persisted, confirmed và hợp lệ;
+không đọc form chưa lưu, raw OCR, ảnh nguồn hoặc gold. Không batch, line items,
+custom template, phục dựng bố cục gốc hoặc Android export UI.
+Giữ MVP-04/MVP-05/MVP-06 và DATA-01 trong [SRS](../requirements/srs.md).
+
+Thứ tự dưới đây là thứ tự DEFINITIONS; nhãn phải giữ nguyên dấu tiếng Việt.
+Không bỏ trường, đổi tên field hoặc dùng thứ tự key tình cờ của JSON.
+
+| Loại | field_id | Nhãn | Kiểu persisted / hiển thị |
+| --- | --- | --- | --- |
+| hoa_don | invoice_number | Số hóa đơn | text; giữ `0000123` |
+| hoa_don | invoice_date | Ngày hóa đơn | ISO date text `YYYY-MM-DD` |
+| hoa_don | seller_name | Đơn vị bán hàng | NFC text |
+| hoa_don | total_amount | Tổng thanh toán | integer VND, `0..9007199254740991` |
+| hoa_don | currency | Tiền tệ | text `VND` |
+| don_de_nghi | full_name | Họ và tên | NFC text |
+| don_de_nghi | student_id | Mã sinh viên | ASCII digit text; giữ `0000123456` |
+| don_de_nghi | date_of_birth | Ngày sinh | ISO date text |
+| don_de_nghi | class_name | Lớp | NFC text |
+| don_de_nghi | faculty | Khoa | NFC text |
+| don_de_nghi | request_content | Nội dung đề nghị | NFC text |
+| don_de_nghi | request_date | Ngày làm đơn | ISO date text, không trước ngày sinh |
+
+Đây là dữ liệu đã normalize NFC và gộp whitespace ở service; newline/tab trong input
+review không phải paragraph persisted. Renderer wrap/ngắt trang từ chuỗi persisted,
+không khôi phục newline đã mất, không normalize/diễn giải lại ngày hay tiền.
+`0` là giá trị; null có chủ đích không được thay bằng prediction.
+Tất cả field hiện bắt buộc: thiếu/xóa field phải bị chặn trước render.
+
+Metadata lấy từ **cùng artifact**, không tự sinh ID hoặc provenance:
+
+| Key | Nhãn trình bày | Giá trị |
+| --- | --- | --- |
+| document_type | Loại tài liệu | `hoa_don` / `don_de_nghi` |
+| schema_version | Phiên bản dữ liệu | `1.0.0` |
+| document_id | Mã tài liệu | server ID nguyên vẹn |
+| run_id | Mã lần xử lý | server run ID nguyên vẹn |
+| revision | Bản sửa đổi | số nguyên dương |
+| review_status | Trạng thái review | `confirmed` |
+| exported_at | Thời điểm xuất | timestamp ISO 8601 có timezone từ artifact |
+| provenance.data_origin | Nguồn dữ liệu | `synthetic` hoặc `sample` |
+| provenance.prediction_source | Nguồn dự đoán | giá trị thực trong artifact; không bịa engine/metrics |
+
+Tiêu đề: `Báo cáo hóa đơn` hoặc `Báo cáo đơn đề nghị`. Hiện rõ nguồn synthetic/sample;
+không gắn nhãn tài liệu thật hoặc nói confidence là xác suất đúng. Không đưa owner ID,
+cookie, token, file path, DB path hay source image vào file. Tiền trên báo cáo văn bản
+là chuỗi thập phân đầy đủ, không dấu phân nhóm/ký hiệu khoa học; `VND` là trường riêng.
+Office strings phải là literal, không hyperlink tự động, field code, macro, formula
+hoặc external relationship từ nội dung tài liệu.
+
+## XLSX — cấu trúc workbook và kiểu ô
+
+Triển khai dự kiến tại [#132](https://github.com/teamfuturetime/document-inteligence/issues/132)
+bằng openpyxl; pin version/lock tương thích Python repo khi triển khai.
+Workbook `.xlsx` có đúng hai sheet theo thứ tự `Du lieu`, `Thong tin`; không hidden
+sheet, macro, công thức, external link hoặc ảnh nguồn.
+
+`Du lieu`: hàng 1 là các nhãn trong bảng mapping; hàng 2 là đúng một dòng dữ liệu.
+Hóa đơn có A1:E2; đơn đề nghị A1:G2. Không thêm cột metadata vào sheet này.
+Header bold, freeze A2, wrap text, căn top; chiều rộng cột hữu hạn, không merge cells.
+Long text phải lưu đủ trong ô dù viewport Excel cần formula bar để đọc hết;
+không hứa toàn bộ chuỗi 16000 ký tự nhìn thấy cùng lúc trong một hàng.
+Hướng dẫn dùng DOCX để đọc/in nội dung dài. Không cắt giá trị để vừa row height.
+
+`Thong tin`: hàng 1 `Khóa`, `Giá trị`; tiếp theo là chín key metadata đúng thứ tự
+trong bảng trên. Key dùng đường dẫn dotted, value là text trừ revision là numeric integer.
+Hóa đơn thêm `data.total_amount_exact`: decimal text đầy đủ lấy từ integer persisted,
+và `xlsx.amount_precision`: `exact_numeric` khi tiền <=999999999999999,
+`use_exact_text` khi lớn hơn. Đây là metadata trình bày XLSX, không thêm field vào
+ProductExportArtifact hay JSON schema.
+
+| Nhóm ô | Loại ô / format | Tiêu chí đọc lại |
+| --- | --- | --- |
+| Text, ID, currency, date, timestamp, metadata strings | OOXML string, number format `@` | Giữ dấu/NFC, số 0 đầu, ISO date; không Excel date serial |
+| total_amount | Numeric integer, format `0` | `0` vẫn numeric; không string có dấu phân nhóm hoặc float conversion từ text |
+| revision | Numeric integer, format `0` | Khớp artifact |
+
+Excel có [giới hạn chính xác 15 chữ số](https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers).
+Không thu hẹp domain JSON để né giới hạn này. Với tiền >999999999999999, vẫn có numeric
+cell cho tính toán gần đúng, nhưng phải thêm Excel cell comment và dòng cảnh báo rõ
+trong `Thong tin`: `Excel có thể làm tròn số tiền; dùng data.total_amount_exact hoặc JSON
+để lấy giá trị đầy đủ.` Ô exact text là nguồn đối chiếu lossless, kể cả sau Excel
+open/save. Không tuyên bố numeric cell của Excel giữ chính xác miền 16 chữ số.
+Kiểm riêng XML numeric, text exact và hành vi ứng dụng Office khi nghiệm thu.
+
+Mọi chuỗi, kể cả bắt đầu bằng `=`, `+`, `-`, `@`, phải được ghi với kiểu string rõ ràng;
+number format `@` **một mình không đủ** nếu writer đã nhận là formula.
+Không thêm apostrophe vào dữ liệu, không evaluate, không sinh hyperlink từ URL.
+Đọc lại bằng `data_only=False` phải không có cell type `f`; kiểm XML không có `<f>`.
+Ngày `2026-12-09`, ID `0000123`, `=1+1`, `+SUM(A1:A2)`, `-1+2`, `@SUM(A1:A2)`
+phải trở lại đúng literal text, không mất dấu hoặc thành kết quả tính.
+
+Nếu giá trị có ký tự XML không biểu diễn được, dùng escape hiển thị `\uXXXX`
+(và escape backslash thành `\\` trong chính chuỗi được escape để giải mã duy nhất).
+Không xóa ngầm ký tự; quy tắc escape chỉ là trình bày, không sửa persisted data.
+Áp dụng cùng quy tắc cho DOCX/PPTX khi cần. Chuỗi <=16000 Unicode code points của
+review nằm trong cell budget; renderer vẫn phải kiểm giới hạn writer và fail có
+envelope an toàn nếu không thể serialize đủ, tuyệt đối không truncate mặc định.
+
+Kiểm khi triển khai: readback bằng openpyxl + inspect OOXML; xác minh 5/7 nhãn và
+values, types, exact money metadata, formula safety và long text. Kiểm mở thực tế
+Excel/LibreOffice với phiên bản được ghi nhận; readback thư viện chưa là visual evidence.
