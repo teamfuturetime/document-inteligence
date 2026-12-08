@@ -129,10 +129,12 @@ describe('Keyboard focus and announcements', () => {
   it.each([false, true])(
     'focuses export after confirm only while focus remains in place (%s)',
     async (moveFocus) => {
-      let finishConfirm!: (value: Response) => void;
+      let finishBody!: (value: DocumentDetail) => void;
+      const body = new Promise<DocumentDetail>((resolve) => (finishBody = resolve));
+      const readBody = vi.fn(() => body);
       vi.stubGlobal(
         'fetch',
-        vi.fn(() => new Promise<Response>((resolve) => (finishConfirm = resolve))),
+        vi.fn().mockResolvedValue({ ok: true, status: 200, json: readBody } as unknown as Response),
       );
       const onUpdated = (next: DocumentDetail) => view.rerender(renderReview(next));
       const renderReview = (detail: DocumentDetail) => (
@@ -152,11 +154,22 @@ describe('Keyboard focus and announcements', () => {
       act(() => confirmButton.focus());
       fireEvent.click(confirmButton);
       if (moveFocus) act(() => other.focus());
+      await waitFor(() => expect(readBody).toHaveBeenCalledOnce());
+      // HTTP headers are not a completed confirm. Hold JSON delivery explicitly
+      // so act covers the operation, parent refresh and passive focus effects.
+      expect(confirmButton).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Xuất JSON đã xác nhận' })).toBeDisabled();
       const confirmed = document(2);
       confirmed.review!.review_status = 'confirmed';
-      await act(async () => finishConfirm(new Response(JSON.stringify(confirmed))));
+      await act(async () => {
+        finishBody(confirmed);
+        await body;
+      });
       const exportButton = screen.getByRole('button', { name: 'Xuất JSON đã xác nhận' });
-      await waitFor(() => expect(exportButton).toBeEnabled());
+      expect(screen.getByRole('status', { name: 'Trạng thái lưu' })).toHaveTextContent(
+        'Đã xác nhận bản lưu. Có thể xuất JSON.',
+      );
+      expect(exportButton).toBeEnabled();
       expect(moveFocus ? other : exportButton).toHaveFocus();
     },
   );

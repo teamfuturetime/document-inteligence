@@ -17,8 +17,10 @@ async function tabTo(page: Page, target: Locator) {
   throw new Error('Target was not reachable by Tab');
 }
 
-for (const width of [1280, 390]) {
-  test(`keyboard review, null, recovery, conflict and confirmed export at ${width}px (HTTP doubles)`, async ({
+for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
+  [false, true].map((moveFocus) => ({ width, moveFocus })),
+)) {
+  test(`keyboard review, null, recovery, conflict and confirmed export at ${width}px, moved focus ${moveFocus} (HTTP doubles)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 850 });
@@ -57,6 +59,7 @@ for (const width of [1280, 390]) {
     let failure = 0;
     let holdSave = false;
     let finishSave: (() => void) | undefined;
+    let finishConfirm: (() => void) | undefined;
     let nullSaved = false;
     let writes = 0;
     await page.route('**/keyboard-image?*', (route) =>
@@ -138,6 +141,7 @@ for (const width of [1280, 390]) {
         });
         expect(current.review!.validation_issues).toHaveLength(0);
         current = { ...current, review: { ...current.review!, review_status: 'confirmed' } };
+        await new Promise<void>((resolve) => (finishConfirm = resolve));
         value = current;
       } else if (path.endsWith('/export')) {
         const query = new URL(route.request().url()).searchParams;
@@ -225,7 +229,16 @@ for (const width of [1280, 390]) {
     await expect(input).toBeFocused();
     await expect(input).toHaveValue('Recovered pending pending');
     await activate('Xác nhận bản lưu');
-    await expect(button('Xuất JSON đã xác nhận')).toBeFocused();
+    await expect.poll(() => !!finishConfirm).toBe(true);
+    await expect(button('Xuất JSON đã xác nhận')).toBeDisabled();
+    if (moveFocus) await tabTo(page, source);
+    finishConfirm!();
+    await expect(page.getByRole('status', { name: 'Trạng thái lưu' })).toContainText(
+      'Đã xác nhận bản lưu',
+    );
+    await expect(button('Xuất JSON đã xác nhận')).toBeEnabled();
+    await expect(moveFocus ? source : button('Xuất JSON đã xác nhận')).toBeFocused();
+    if (moveFocus) await tabTo(page, button('Xuất JSON đã xác nhận'));
     const downloadEvent = page.waitForEvent('download');
     await page.keyboard.press('Space');
     const stream = await (await downloadEvent).createReadStream();
