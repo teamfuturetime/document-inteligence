@@ -25,12 +25,20 @@ export async function checkSourceGeometry(
   await expect(evidence.locator('rect')).toHaveCount(spans.length);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 850 });
+    await page.getByLabel('Thu phóng').selectOption('1');
+    const baseline = await preview.boundingBox();
+    expect(baseline).not.toBeNull();
+    expect(baseline!.width).toBeGreaterThan(0);
+    expect(baseline!.height).toBeGreaterThan(0);
     for (const zoom of [1, 1.5, 2]) {
       await page.getByLabel('Thu phóng').selectOption(String(zoom));
       const imageBox = await preview.boundingBox();
       const overlay = await evidence.boundingBox();
       expect(imageBox).not.toBeNull();
       expect(overlay).not.toBeNull();
+      // A raster/SVG pair that stays aligned while zoom does nothing must fail.
+      expect(imageBox!.width).toBeCloseTo(baseline!.width * zoom, 0);
+      expect(imageBox!.height).toBeCloseTo(baseline!.height * zoom, 0);
       for (const axis of ['x', 'y', 'width', 'height'] as const)
         expect(overlay![axis]).toBeCloseTo(imageBox![axis], 0);
       for (const [index, span] of spans.entries()) {

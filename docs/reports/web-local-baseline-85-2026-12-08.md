@@ -81,3 +81,16 @@ Final visual review/candidate freeze/quality decision, integration của các PR
 và Product checks đúng integrated head: Pending/Blocked. Reviewer theo yêu cầu owner:
 tuanqtb123-creator, chưa có independent review. Không chạy test holdout, tune AI,
 đổi expected tests để che bug, tự merge hoặc chuyển phase API.
+
+## Follow-up review — zoom thực tế
+
+Theo góp ý P3 của review PR120, helper đã lấy kích thước raster ở100% làm baseline
+riêng cho từng viewport, rồi assert width/height ở150/200% bằng baseline × zoom,
+ngoài các assertions alignment đã có. Native invoice PNG/JPEG/PDF và application:
+4/4PASS trên bản bổ sung; typecheck PASS.
+
+Fault injection tạm cho canvas luôn giữ100% trong SourcePreview làm native PNG case
+FAIL tại assertion kích thước zoom. Đã khôi phục nguyên bytes production sau kiểm;
+không commit mutation hoặc sửa production. Đây là kiểm độ nhạy oracle, không là
+defect zoom của sản phẩm. Chủ repo đã yêu cầu tích hợp các PR; phạm vi PR120 là
+coverage/packet chuẩn bị, final candidate #85 vẫn Pending/Blocked sau tích hợp.

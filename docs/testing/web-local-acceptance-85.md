@@ -4,6 +4,9 @@ Thực hiện theo [acceptance #76](local-web-acceptance.md) và giữ IDs của
 [ma trận tích hợp](integration-acceptance.md). Đây là checklist chạy và bàn giao;
 không phải tuyên bố final candidate hoặc quyết định mở phase API.
 
+Coverage và packet chuẩn bị có thể tích hợp qua PR riêng sau review/CI; việc tích hợp
+đó không đóng issue #85. Nghiệm thu candidate cuối vẫn phải đủ các điều kiện bên dưới.
+
 ## Chuẩn bị và thứ tự
 
 1. Chốt source tích hợp sau #81–#83 và stability #84; ghi SHA/dirty state,
