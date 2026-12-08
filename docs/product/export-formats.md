@@ -112,3 +112,39 @@ envelope an toàn nếu không thể serialize đủ, tuyệt đối không trun
 Kiểm khi triển khai: readback bằng openpyxl + inspect OOXML; xác minh 5/7 nhãn và
 values, types, exact money metadata, formula safety và long text. Kiểm mở thực tế
 Excel/LibreOffice với phiên bản được ghi nhận; readback thư viện chưa là visual evidence.
+
+## DOCX — báo cáo A4 và nội dung dài
+
+Triển khai dự kiến tại [#134](https://github.com/teamfuturetime/document-inteligence/issues/134)
+bằng python-docx, pin version/lock lúc triển khai. File `.docx` là báo cáo A4 portrait
+(210 × 297 mm), margin 20 mm bốn phía; không phụ thuộc khổ giấy mặc định của máy render.
+Style dùng Noto Sans 11 pt, title 18 pt bold; ghi font family trong document styles.
+Font thực tế và phiên bản Word/LibreOffice dùng để visual review phải được ghi nhận;
+không coi tên font trong XML là bằng chứng font đã có trên máy người đọc.
+
+Thứ tự nội dung: tiêu đề, loại/nguồn synthetic hoặc sample, bảng dữ liệu hai cột
+`Trường` / `Giá trị`, rồi phần `Thông tin xuất` chứa đủ chín metadata chung.
+Bảng dữ liệu rộng 170 mm, cột nhãn 50 mm và giá trị 120 mm, wrap text, căn top.
+Hóa đơn có đúng 5 trường, đơn đề nghị đúng 7 trường theo mapping; tổng tiền in đủ
+decimal digits, không số mũ. Metadata ID/timestamp có thể wrap, không cắt ID.
+Không nhúng source image, HTML, macro, link tự động hoặc merge dữ liệu nhiều tài liệu.
+
+Nội dung được chèn bằng text API đã escape XML, không chèn OOXML từ chuỗi người dùng.
+Đặt row height tự động, không `exact` height; không dùng text box fixed-height.
+Hàng dài **được phép tách qua trang**; không đặt `cantSplit` cho cả bảng/hàng nội dung
+16000 ký tự. Header bảng lặp lại trên trang tiếp; nhãn luôn nhận diện được với phần
+giá trị tương ứng. Tiêu đề giữ cùng phần đầu bảng, không ép toàn bảng lên một trang.
+Footer số trang là field do template cố định sinh, không nhận field code từ dữ liệu.
+
+Wrap ưu tiên ranh giới từ; token dài hơn chiều rộng cột phải có soft break trình bày
+để không tràn lề. Soft break không thay persisted data. Khi đọc lại nội dung để so
+đối, loại riêng các break do layout thêm, không dùng `.strip()`/whitespace collapse
+để che mất chữ. Không dùng ellipsis, giảm font vô hạn hoặc bỏ phần cuối.
+Chấp nhận nhiều trang; mẫu 16000 ký tự phải có sentinel cuối đọc được trên trang cuối.
+Newline của input review đã normalize được kiểm trước renderer; không hứa giữ các
+paragraph không còn trong artifact. Tất cả ngắt trang là layout của báo cáo mới.
+
+Kiểm khi triển khai: đọc text/table/section từ ZIP OOXML và python-docx; kiểm A4,
+nhãn, chín metadata, token dài, đủ Unicode/sentinel. Render Word hoặc LibreOffice
+để kiểm mọi trang: không clipping/overlap/overflow, header đúng, trang cuối còn đủ
+dữ liệu. Ghi tool/font versions và hash file render, không dùng parse test thay visual review.
