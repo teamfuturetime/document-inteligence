@@ -1,5 +1,9 @@
 # Triage frontend tooling — issue #39
 
+Snapshot mới cho cross-spawn và finding minimatch riêng ở
+[remediation #88 ngày08/12](../reports/frontend-dependencies-88-2026-12-08.md).
+Kết quả dưới đây giữ nguyên bối cảnh lịch sử22/11, không đại diện audit hiện hành.
+
 Đối chiếu ngày 22/11/2026 trên `main@692a834abef805066616a61af847af702ec698da`,
 macOS arm64, Node **24.16.0** và npm **11.13.0**, clean install bằng package-lock.
 Đây là snapshot dependency triage, không là security audit hoặc cam kết public-ready.
