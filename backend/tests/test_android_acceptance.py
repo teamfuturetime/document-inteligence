@@ -244,6 +244,37 @@ def test_report_refuses_to_overwrite_existing_evidence(tmp_path):
     assert path.read_text() == "original evidence"
 
 
+@pytest.mark.parametrize(
+    "encoded",
+    [
+        b'{"status":"FAIL","status":"PASS"}',
+        b'{"case":{"counter":0,"counter":1}}',
+        b'{"counter":NaN}',
+        b'{"counter":Infinity}',
+        b'{"counter":-Infinity}',
+        b'{"counter":"\xff"}',
+    ],
+)
+def test_ambiguous_or_nonstandard_json_is_rejected(tmp_path, encoded):
+    path = tmp_path / "ambiguous.json"
+    path.write_bytes(encoded)
+    with pytest.raises(ValueError):
+        checker.read_json(path)
+
+
+def test_json_budget_limits_bytes_read(tmp_path, monkeypatch):
+    path = tmp_path / "large.json"
+    path.write_text('{"padding":"' + "x" * 100 + '"}')
+    monkeypatch.setattr(checker, "MAX_JSON_BYTES", 32)
+    with pytest.raises(ValueError):
+        checker.read_json(path)
+
+
+def test_json_directory_is_rejected_before_read(tmp_path):
+    with pytest.raises(ValueError):
+        checker.read_json(tmp_path)
+
+
 @pytest.fixture
 def evidence(history, tmp_path):
     """Synthetic files only exercise the validator; they are never native evidence."""

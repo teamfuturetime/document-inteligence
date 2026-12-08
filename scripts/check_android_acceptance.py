@@ -20,10 +20,31 @@ CASE_IDS = {"B01", "S01", "S02", "S03", "U01", "U02", "U03", "N01", "O01", "P01"
 MAX_JSON_BYTES = 2 * 1024 * 1024
 
 
+def json_object(pairs: list) -> dict:
+    value = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError("Duplicate JSON member")
+        value[key] = item
+    return value
+
+
+def reject_nonfinite(_value: str) -> None:
+    raise ValueError("Non-finite JSON number")
+
+
 def read_json(path: Path) -> dict:
-    if path.stat().st_size > MAX_JSON_BYTES:
+    if not path.is_file():
+        raise ValueError("JSON input must be a regular file")
+    with path.open("rb") as stream:
+        encoded = stream.read(MAX_JSON_BYTES + 1)
+    if len(encoded) > MAX_JSON_BYTES:
         raise ValueError("JSON exceeds the preparation packet budget")
-    value = json.loads(path.read_text(encoding="utf-8"))
+    value = json.loads(
+        encoded.decode("utf-8"),
+        object_pairs_hook=json_object,
+        parse_constant=reject_nonfinite,
+    )
     if not isinstance(value, dict):
         raise TypeError("Expected a JSON object")
     return value
@@ -39,7 +60,8 @@ def relative_path(value: str) -> bool:
 def load_plan(path: Path) -> dict:
     plan = read_json(path)
     if (
-        plan.get("plan_version") != 1
+        type(plan.get("plan_version")) is not int
+        or plan.get("plan_version") != 1
         or plan.get("issue") != 121
         or plan.get("repository") != REPOSITORY
         or plan.get("subject_ref") != MAIN_REF
@@ -258,7 +280,8 @@ def validate_packet(
 ) -> dict:
     """Validate reported evidence consistency, never certify that measurements are true."""
     if (
-        packet.get("packet_version") != 1
+        type(packet.get("packet_version")) is not int
+        or packet.get("packet_version") != 1
         or packet.get("issue") != 121
         or type(packet.get("preparation_only")) is not bool
         or packet.get("acceptance_status")
