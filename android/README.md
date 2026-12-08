@@ -21,6 +21,12 @@ Build không thay acceptance OCR hoặc toàn luồng Android; PR #97 vẫn cầ
 Cha [#94](https://github.com/teamfuturetime/document-inteligence/issues/94), điều phối #40.
 [Xem phân công và API/transport gates](../docs/team/android-delivery.md).
 
+Phần nghiệm thu sau tích hợp được chia thành session/upload/recovery của Trí (#121) và
+picker/review/export UI của Tuấn (#122), review chéo và tổng hợp ở #100.
+[Matrix, source gate và runbook #121](../docs/testing/android-session-recovery-121.md)
+phân biệt phần chuẩn bị với kết quả native trên main; các dependency chưa tích hợp vẫn block
+việc chạy nghiệm thu. Phân công reviewer không có nghĩa đã nhận hoặc approve.
+
 ## Bước kết nối đầu tiên
 
 Backend tiếp tục bind loopback trên máy phát triển, emulator trên cùng máy dùng
