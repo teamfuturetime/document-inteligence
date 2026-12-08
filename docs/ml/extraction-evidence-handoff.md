@@ -1,7 +1,8 @@
 # Packet bàn giao extraction — #82
 
 Trạng thái: **chuẩn bị, chưa đủ đầu vào để sửa rules**. [Issue #82](https://github.com/teamfuturetime/document-inteligence/issues/82)
-do congtri2103 nhận; reviewer dự kiến NhatquangPham, chưa coi là đã nhận review.
+do canhtungdz tiếp tục theo điều phối04/12; giữ nguyên phần chuẩn bị và authorship của
+congtri2103 trên cùng PR89. Reviewer dự kiến NhatquangPham, chưa coi là đã nhận review.
 Packet này phục vụ bàn giao giữa các task hiện có, không chọn OCR candidate hoặc thay
 [evaluation protocol](evaluation-protocol.md). Nhánh triển khai bắt đầu từ main `35e7776`.
 
@@ -18,6 +19,23 @@ Packet này phục vụ bàn giao giữa các task hiện có, không chọn OCR
 Assignee không chứng minh các đầu ra đã có. Các ô trong [template](extraction-candidate-packet.json)
 để `null` cho đến khi có nguồn thật; `eligible_for_fix_acceptance=false` cho bản mẫu.
 Không dùng report ngày 24/10 hoặc 15 controls tổng hợp của lượt chuẩn bị thay baseline mới.
+
+## Receipt dependency ngày08/12/2026
+
+#76/#78 đã nghiệm thu; baseline versioned nằm trong
+[packet #78](../reports/ocr-baseline-2026-12-02/README.md).
+[#79 đã nghiệm thu](https://github.com/teamfuturetime/document-inteligence/issues/79#issuecomment-7516500337)
+sau PR92 và CI main; [triage](../reports/ocr-triage-2026-12-03/README.md) phân biệt
+bốn lỗi token giá trị và một nhãn OCR làm literal mapping không có candidate.
+[#80 chốt reject scale1,25, giữ1,0](https://github.com/teamfuturetime/document-inteligence/issues/80#issuecomment-7516502127);
+PR93 vẫn chờ integration/CI receipt, nên không đánh dấu gate này accepted.
+
+#81 vẫn do NhatquangPham phụ trách và chưa freeze candidate. Vì vậy mọi provenance/case/
+paired-validation của candidate trong template vẫn null, `eligible_for_fix_acceptance=false`.
+Không lấy token baseline hoặc diagnostic sửa nhãn của #79 thay token candidate, không suy
+no-change extraction từ các controls lịch sử. Không đổi rules/aliases/confidence/schema.
+CI browser failure của head90bf84c đã được bàn giao ở PR89; follow-up harness PR123 xử lý
+overlap session/readiness thuộc #113, không nới assertion hoặc rerun để che failure này.
 
 ## Lập packet cho từng root cause
 

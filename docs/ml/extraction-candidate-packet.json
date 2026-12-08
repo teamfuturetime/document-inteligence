@@ -3,10 +3,26 @@
   "template_only": true,
   "eligible_for_fix_acceptance": false,
   "gates": {
-    "scope_76": null,
-    "baseline_78": null,
-    "root_cause_triage_79": null,
-    "preprocessing_decision_80": null,
+    "scope_76": {
+      "status": "accepted",
+      "issue": "https://github.com/teamfuturetime/document-inteligence/issues/76"
+    },
+    "baseline_78": {
+      "status": "accepted",
+      "issue": "https://github.com/teamfuturetime/document-inteligence/issues/78",
+      "packet": "docs/evidence/ocr-baseline-2026-12-02/packet.json"
+    },
+    "root_cause_triage_79": {
+      "status": "accepted",
+      "receipt": "https://github.com/teamfuturetime/document-inteligence/issues/79#issuecomment-7516500337",
+      "merge_commit": "ae7a6627dbf4318691d04627aa8bf44aafe1b53c"
+    },
+    "preprocessing_decision_80": {
+      "status": "decision_recorded_integration_pending",
+      "receipt": "https://github.com/teamfuturetime/document-inteligence/issues/80#issuecomment-7516502127",
+      "decision": "reject scale 1.25; retain 1.0",
+      "pull_request": "https://github.com/teamfuturetime/document-inteligence/pull/93"
+    },
     "frozen_recognition_candidate_81": null
   },
   "provenance": {
