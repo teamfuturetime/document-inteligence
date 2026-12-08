@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { checkSourceGeometry } from './source-geometry';
 
-for (const kind of ['png', 'pdf'] as const) {
+for (const kind of ['png', 'jpeg', 'pdf'] as const) {
   test(`native invoice ${kind}: upload, persisted edit, conflict, confirm and JSON download`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     const ready = await page.request.get('/api/v1/capabilities');
     const capabilities = await ready.json();
     expect(capabilities.ocr_ready).toBe(true);
@@ -15,9 +16,33 @@ for (const kind of ['png', 'pdf'] as const) {
       kind === 'pdf' ? '../../pipeline/tests/fixtures/pdf/' : '../../data/product/images/';
     await page.goto('/');
     await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
-    await page
-      .getByLabel('PNG/JPG/PDF một trang')
-      .setInputFiles(fileURLToPath(new URL(inputPath + filename, import.meta.url)));
+    if (kind === 'jpeg') {
+      // Transport-format regression derived from the permitted development PNG;
+      // this is neither a new evaluation dataset nor an accuracy measurement.
+      const png = await readFile(
+        new URL('../../data/product/images/hoa_don_007.png', import.meta.url),
+      );
+      const jpeg = await page.evaluate(async (bytes) => {
+        const image = await createImageBitmap(
+          new Blob([new Uint8Array(bytes)], { type: 'image/png' }),
+        );
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        canvas.getContext('2d')!.drawImage(image, 0, 0);
+        image.close();
+        return canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
+      }, Array.from(png));
+      await page.getByLabel('PNG/JPG/PDF một trang').setInputFiles({
+        name: filename,
+        mimeType: 'image/jpeg',
+        buffer: Buffer.from(jpeg, 'base64'),
+      });
+    } else {
+      await page
+        .getByLabel('PNG/JPG/PDF một trang')
+        .setInputFiles(fileURLToPath(new URL(inputPath + filename, import.meta.url)));
+    }
     await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
     await page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true }).click();
     const review = page.getByRole('region', { name: 'Kiểm tra và sửa kết quả' });
@@ -35,29 +60,8 @@ for (const kind of ['png', 'pdf'] as const) {
     const originalPrediction = detail.run.fields;
     if (kind === 'pdf') {
       expect(detail.run.metadata.preprocessing.source_frame).toBe('pdf_raster_pixels_top_left');
-      const sourceRegion = page.getByRole('region', { name: 'Đối chiếu ảnh nguồn' });
-      const preview = sourceRegion.getByRole('img', { name: `Ảnh nguồn ${filename}` });
-      await expect(preview).toBeVisible();
-      await expect
-        .poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth))
-        .toBe(detail.image_width);
-      const evidence = sourceRegion.getByRole('img', {
-        name: 'Bằng chứng OCR: Số hóa đơn',
-        exact: true,
-      });
-      await expect(evidence).toHaveAttribute(
-        'viewBox',
-        `0 0 ${detail.image_width} ${detail.image_height}`,
-      );
-      const numbers = detail.run.fields.find(
-        (field: { field_id: string }) => field.field_id === 'invoice_number',
-      );
-      const highlighted = detail.run.spans.filter((span: { span_id: string }) =>
-        numbers.evidence_span_ids.includes(span.span_id),
-      );
-      expect(highlighted.length).toBeGreaterThan(0);
-      await expect(evidence.locator('rect')).toHaveCount(highlighted.length);
     }
+    await checkSourceGeometry(page, detail, 'invoice_number', testInfo);
 
     // Required null survives save/reload; confirmation stays blocked.
     await seller.fill('');
@@ -114,6 +118,9 @@ for (const kind of ['png', 'pdf'] as const) {
     expect(exported.revision).toBe(detail.review.revision);
     expect(detail.review.review_status).toBe('confirmed');
     expect(detail.run.fields).toEqual(originalPrediction);
-    await page.screenshot({ path: `test-results/invoice-${kind}-confirmed.png`, fullPage: true });
+    await page.screenshot({
+      path: testInfo.outputPath(`invoice-${kind}-confirmed.png`),
+      fullPage: true,
+    });
   });
 }
