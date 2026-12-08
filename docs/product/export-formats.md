@@ -60,6 +60,10 @@ là chuỗi thập phân đầy đủ, không dấu phân nhóm/ký hiệu khoa 
 Office strings phải là literal, không hyperlink tự động, field code, macro, formula
 hoặc external relationship từ nội dung tài liệu.
 
+Control character không biểu diễn được trong Office XML hoặc không có glyph in được
+trên PNG phải dùng escape reversible `\uXXXX` theo quy tắc bên dưới; không xóa ngầm.
+Đây là trình bày của file, không thay đổi giá trị persisted hoặc JSON export.
+
 ## XLSX — cấu trúc workbook và kiểu ô
 
 Triển khai dự kiến tại [#132](https://github.com/teamfuturetime/document-inteligence/issues/132)
@@ -105,7 +109,7 @@ phải trở lại đúng literal text, không mất dấu hoặc thành kết q
 Nếu giá trị có ký tự XML không biểu diễn được, dùng escape hiển thị `\uXXXX`
 (và escape backslash thành `\\` trong chính chuỗi được escape để giải mã duy nhất).
 Không xóa ngầm ký tự; quy tắc escape chỉ là trình bày, không sửa persisted data.
-Áp dụng cùng quy tắc cho DOCX/PPTX khi cần. Chuỗi <=16000 Unicode code points của
+Áp dụng cùng quy tắc cho DOCX/PPTX/PNG khi cần. Chuỗi <=16000 Unicode code points của
 review nằm trong cell budget; renderer vẫn phải kiểm giới hạn writer và fail có
 envelope an toàn nếu không thể serialize đủ, tuyệt đối không truncate mặc định.
 

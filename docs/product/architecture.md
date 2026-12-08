@@ -53,4 +53,15 @@ Chỉ PNG/JPG một trang; mặc định 5 MiB, 16M pixels, timeout 30 giây và
 
 ## Hợp đồng và phiên bản
 
+### Thiết kế mở rộng export — chưa triển khai
+
+[ADR0013](../decisions/0013-confirmed-document-export-formats.md) và
+[API/snapshot spec](export-api.md) dự kiến tách bước kiểm persisted confirmed snapshot
+khỏi render/encode, rồi ghi event exported có format sau tạo file thành công.
+Render ngoài DB write transaction/event loop, dùng đúng snapshot/owner đã kiểm;
+không đọc lại latest data giữa chừng hoặc đổi JSON endpoint. Bốn renderer theo
+[format spec](export-formats.md) thuộc các issue sau #129. Không có service/API mới,
+đổi schema/migration hoặc output cache trong PR đặc tả. Phiên bản bên dưới là lịch sử;
+app version hiện hành xem [contracts](../../contracts/README.md).
+
 App 0.2.0; product schema 1.0.0; foundation fixture/export schema 1.0.0 được giữ riêng. Backend domain sinh schemas và OpenAPI; frontend dùng generated types. Thay schema phải cập nhật generator, examples, tests, versions và docs trong cùng đợt. DTO trong pipeline là implementation interface, không nguồn API độc lập.
