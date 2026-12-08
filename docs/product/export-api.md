@@ -105,3 +105,75 @@ migration chỉ vì định dạng file mới. EX-01 không tăng version hoặc
 | H-06 | PNG vượt pixel budget, font thiếu, serializer lỗi | 422 EXPORT_TOO_LARGE hoặc 500 INTERNAL_ERROR; JSON envelope, no attachment, không success event |
 
 H-01..H-06 là test-case IDs, không requirement IDs hoặc kết quả đã chạy.
+
+## Snapshot persisted và thời điểm kiểm tra
+
+Baseline hiện tại `DocumentService.export` tạo artifact và ghi `exported` với changes
+`{}` trong một write transaction; route serialize JSON sau khi service trả về.
+[#130](https://github.com/teamfuturetime/document-inteligence/issues/130) sẽ tách snapshot
+và receipt để JSON lẫn bốn renderer dùng chung guard. Các semantics bên dưới là
+**thiết kế đích**, không mô tả mã mới đã có trên main.
+
+1. Bind identity một lần từ request: owner `local` trong local mode hoặc user ID lấy
+   từ session DB. Không mutate singleton principal, không tin query/header owner.
+2. Trong một transaction snapshot ngắn, lấy document có đúng owner; so `latest_run_id`
+   với `run_id`; lấy run thuộc document, yêu cầu succeeded; lấy latest revision của
+   run và so số revision. Giữ thứ tự/HTTP error codes ở bảng trên.
+3. Kiểm `review_status=confirmed`, tính effective values bằng flag is_reviewed, kiểm
+   validation và dựng FinalInvoiceData/FinalApplicationData bằng domain hiện hành.
+   `is_reviewed=true, reviewed_value=null` là xóa; `0` không phải missing. Không đọc
+   form, approved flag, gold hoặc prediction mới ngoài run đã kiểm để lấp trường thiếu.
+4. Copy dữ liệu thành snapshot độc lập gồm toàn bộ ProductExportArtifact:
+   document_type/schema_version/document_id/run_id/revision/data/review_status/
+   provenance/exported_at. Metadata, filename và body đều từ snapshot này; không đọc
+   lại latest data rời rạc ở renderer. `exported_at` là timestamp server khi chuẩn bị
+   snapshot cho lần tạo file, không ngày nghiệp vụ hay thời điểm client save.
+5. Kết thúc transaction trước render/encode. Renderer chỉ nhận snapshot, không giữ
+   SQLite write lock/connection trong lúc layout. Đưa việc blocking/CPU layout ra
+   khỏi event loop qua sync route/threadpool hoặc cơ chế bounded execution phù hợp
+   implementation hiện có; không tạo queue/worker phân tán cho export.
+
+Điểm nhất quán là **lúc snapshot được chấp nhận**. Request đã stale trước đó phải
+bị chặn. Nếu save/reprocess xảy ra sau snapshot, file đang tạo vẫn thuộc đúng run/
+revision đã chụp và phải ghi rõ chúng; không trộn dữ liệu revision mới vào file cũ.
+Không hứa file là latest tại thời điểm người dùng nhận byte cuối. Lần xuất tiếp theo
+phải kiểm guards lại; không cache/reuse snapshot giữa người dùng hoặc requests.
+Không thêm DB migration hay persisted output chỉ để giữ snapshot render.
+
+## Event exported và failure atomicity
+
+Sau khi renderer tạo/encode **toàn bộ** file thành công (JSON cũng phải serialize
+thành công), ghi một event `action=exported` trong transaction ngắn riêng, gắn đúng
+document/run/revision đã snapshot và changes `{"format":"xlsx"}` (tương tự docx/png/
+pptx/json). `occurred_at` của event là thời điểm ghi nhận tạo file thành công, có thể
+sau exported_at trong artifact. Không đưa nội dung file/path/cookie vào changes.
+Schema history cho phép changes dict nên không cần đổi export-data schema chỉ để
+thêm format. Event cũ `{}` giữ nguyên, hiểu là JSON legacy; không rewrite lịch sử.
+UI/history reader phải tương thích cả `{}` lẫn format mới khi được triển khai sau.
+
+Chỉ trả HTTP200/attachment khi event commit được ACK. Render/font/encode/limit/validation
+lỗi trước event → không event exported, không file một phần. Ghi event thất bại → lỗi
+an toàn, cleanup bytes/temp, không trả success. Nếu DB commit có thể đã thành công
+nhưng ACK mất, có thể còn event dù HTTP fail: không xóa/rewrite event để giả atomicity
+xuyên network. Fault-injection tests phải phân biệt rollback thật với lost-ACK.
+Không nói HTTP fail chắc chắn đồng nghĩa DB không có event trong trường hợp này.
+
+`exported` nghĩa là server đã tạo file, **không chứng minh client tải/lưu thành công**.
+Disconnect sau commit vẫn có event hợp lệ. GET retry có thể tạo event mới và timestamp
+mới dù business data cùng revision; không hứa byte-identical output hay exactly-once
+delivery/idempotency mới. Không tự retry khi session identity đổi. Cleanup temp file
+không xóa source/persisted revision. Chưa có yêu cầu lưu artifact lâu dài hoặc delivery log.
+
+## Ca snapshot/event dự kiến
+
+| Case | Setup | Expected |
+| --- | --- | --- |
+| S-01 | Predicate owner/run/revision/status/validation lần lượt sai trước snapshot | Renderer không chạy; error đúng; không success event |
+| S-02 | Save/reprocess được hold cho tới khi snapshot lấy xong rồi mới tiếp tục | File/metadata/event vẫn đúng snapshot ban đầu; request stale mới sau đó bị chặn; không hỗn hợp hai revisions |
+| S-03 | UI dirty nhưng persisted confirmed hợp lệ; reviewed-null và amount0 được thử riêng | Dirty không vào artifact, null không fallback, zero giữ nguyên |
+| S-04 | Render/encode lỗi; JSON serialization lỗi; PNG overflow | Không exported event; error envelope an toàn, không attachment/partial file |
+| S-05 | Event insert/commit rollback; commit thành công nhưng ACK lỗi | Rollback không event; lost-ACK có thể có event nhưng HTTP không báo success; không xóa source/history |
+| S-06 | Success ở json/xlsx/docx/png/pptx; sau đó client disconnect hoặc retry | Mỗi lần tạo thành công ghi format đúng; event không nói saved/downloaded; retry có thể thêm event |
+| S-07 | Render bị hold trong khi request khác cần DB/event loop | Không giữ write transaction hoặc block event loop suốt render; các request độc lập tiến triển trong giới hạn runtime |
+
+S-01..S-07 bổ sung H/I/A/B cases; chưa thực chạy implementation mới.
