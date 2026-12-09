@@ -3,7 +3,7 @@
   "issue": 121,
   "repository": "teamfuturetime/document-inteligence",
   "subject_ref": "refs/remotes/origin/main",
-  "coverage_source_commit": "8f3e7f93a9d088e566d1fbd06bd1e28a89f901ef",
+  "coverage_source_commit": "539a01c35201c7c4389f0ed098916011582f1822",
   "required_commits": [
     {
       "pr": 106,
@@ -20,6 +20,10 @@
     {
       "pr": 108,
       "sha": "8f3e7f93a9d088e566d1fbd06bd1e28a89f901ef"
+    },
+    {
+      "pr": 124,
+      "sha": "539a01c35201c7c4389f0ed098916011582f1822"
     }
   ],
   "required_paths": [
@@ -34,7 +38,13 @@
     "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeOfflineRecoveryTest.kt",
     "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/AcceptanceTestRunner.kt",
     "android/tools/verify_process_death.py",
-    "backend/tests/android_session_server.py"
+    "backend/tests/android_session_server.py",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeLostAcknowledgementTest.kt",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeKnownDocumentRecoveryTest.kt",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativePreUploadOfflineTest.kt",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeLateOwnerAcknowledgementTest.kt",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeStaleUnauthorizedTest.kt",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeRecoveryFixture.kt"
   ],
   "fixture_png_sha256": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969",
   "models_sha256": {
@@ -133,8 +143,10 @@
       "id": "U03",
       "title": "Lost accepted202 ACK and explicit retry",
       "evidence_type": "native_backend_with_transport_faults",
-      "inventory_coverage": "gap",
-      "source_paths": [],
+      "inventory_coverage": "existing",
+      "source_paths": [
+        "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeLostAcknowledgementTest.kt"
+      ],
       "required_observations": {
         "post_count_before_explicit_retry": 1,
         "post_count_after_explicit_retry": 2,
@@ -147,9 +159,11 @@
       "id": "N01",
       "title": "Pre-upload offline and known document recovery",
       "evidence_type": "native_network_cut",
-      "inventory_coverage": "partial",
+      "inventory_coverage": "existing",
       "source_paths": [
-        "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeOfflineRecoveryTest.kt"
+        "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeOfflineRecoveryTest.kt",
+        "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeKnownDocumentRecoveryTest.kt",
+        "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativePreUploadOfflineTest.kt"
       ],
       "required_observations": {
         "prepost_document_delta": 0,
@@ -162,10 +176,12 @@
       "id": "O01",
       "title": "Late ownerA ACK or401 after ownerB login",
       "evidence_type": "native_backend_with_transport_faults",
-      "inventory_coverage": "partial",
+      "inventory_coverage": "existing",
       "source_paths": [
         "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeSessionProofTest.kt",
-        "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeUploadProofTest.kt"
+        "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeUploadProofTest.kt",
+        "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeLateOwnerAcknowledgementTest.kt",
+        "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeStaleUnauthorizedTest.kt"
       ],
       "required_observations": {
         "old_ack_discarded_after_owner_change": true,

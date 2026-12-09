@@ -1,19 +1,19 @@
 # Android session/upload/recovery — chuẩn bị #121
 
 Owner **congtri2103**, reviewer **tuanqtb123-creator**; cha #100, UI packet riêng #122.
-Đây là kế hoạch và công cụ chuẩn bị. **Chưa có kết quả nghiệm thu sau tích hợp.**
+Đây là kế hoạch, công cụ chuẩn bị và native fault probes. **Chưa có kết quả nghiệm thu sau tích hợp.**
 `READY_TO_TEST` chỉ mở điều kiện chạy; không phải native PASS hoặc quyết định nghiệm thu.
 
 ## Source và ranh giới
 
-Chạy trên checkout sạch của `main` sau khi #106/#107/#110/#108 được tích hợp, giữ
+Chạy trên checkout sạch của `main` sau khi source #106/#107/#110/#108 và probes #124 được tích hợp, giữ
 correction R106-01, R107-01 và #112/#114. Snapshot approved heads trong
 [plan](android-121-plan.json) là mốc kiểm ancestry, không là quyền merge hoặc bằng chứng
 chúng đã vào main. Nếu owner thay head/cách tích hợp, reviewer phải đối chiếu lịch sử và
 source trước khi cập nhật plan; không bỏ điều kiện để tạo kết quả xanh.
 
-Coverage dưới đây được đọc từ source #108 `8f3e7f9`; đó là inventory lịch sử, không phải
-lần chạy mới. Không copy counts/PASS của source đó thành kết quả của main hiện hành.
+Coverage nền được đọc từ source #108 `8f3e7f9`; probes mới được đối chiếu tại `539a01c`
+trên #124. Counts/PASS của hai nhánh không được chuyển thành kết quả main hiện hành.
 Giữ backend/domain/API/schema/model/defaults và permission policy. Chỉ disposable
 fixture, development `hoa_don_007` và synthetic identities, không gold/holdout/accuracy.
 
@@ -27,14 +27,15 @@ fixture, development `hoa_don_007` và synthetic identities, không gold/holdout
 | S03 | Logout local trước dispatch, late completion | NativeLogoutCancellationTest, SessionCoreTest | Tách JVM controls với native TCP; late actual204/injected401 ghi đúng loại |
 | U01 | Encoded input/hash/admission/status/idempotency | NativeUploadProofTest, UploadInputTest | PNG/JPEG bytes thật, validation và backend count; known receipt retry khác lost ACK |
 | U02 | Deadline/slots/cleanup/no late POST | NativeUploadDeadlineTest, UploadInputCancellationTest | Provider vẫn held khi timeout, count trước/sau release, slot retire/close evidence |
-| U03 | Accepted202 ACK bị mất rồi explicit same-key retry | Chưa có committed method tái hiện mất202ACK trong inventory này | Cần native/backend + transport fault probe; không thay bằng healthy retry hoặc old reviewer report |
-| N01 | Offline trước POST và recovery GET-only | NativeOfflineRecoveryTest chỉ kiểm session refresh/identity/count | Cần pre-upload cut và known-document polling recovery; ghi restore firewall nguyên trạng |
-| O01 | Late A ACK/401 không ảnh hưởng B | NativeSessionProofTest, SessionCoreTest, owner-change upload test | Cần giữ/deliver ACK sau owner switch; healthy owner rejection không thay late-response probe |
+| U03 | Accepted202 ACK bị mất rồi explicit same-key retry | NativeLostAcknowledgementTest: drop delivery sau real202/commit, không đưa ID observer vào app | Chạy lại trên main; kiểm counters tại gateway boundary và backend counts, không gọi đây là packet capture |
+| N01 | Offline trước POST và recovery GET-only | NativePreUploadOfflineTest + NativeKnownDocumentRecoveryTest: hai cửa sổ actual package network denial, restore trong finally | Chạy lại trên main, đối chiếu GET-only recovery/cùng document và restore rules; không suy rate/statistics từ một lượt |
+| O01 | Late A ACK/401 không ảnh hưởng B | NativeLateOwnerAcknowledgementTest + NativeStaleUnauthorizedTest: real accepted response và actual revoked401 được giữ qua loginB | Chạy lại trên main; kiểm epoch/lease, owner denial và sessionB còn dùng được |
 | P01 | Process death thật, empty RAM/no write replay | AcceptanceTestRunner + host verify_process_death | READY → host force-stop → new PID; fingerprint/counts unchanged, không suy server revoke |
 
-Các class/method/path và loại evidence dự kiến nằm trong plan. `gap`/`partial` không được
-đổi thành PASS chỉ vì full suite chạy xanh. Có thể bổ sung probe sau khi source main sẵn
-sàng; bug mới phải có repro và dedupe trước khi mở issue. UI/null/CAS/chooser packet do
+Các class/method/path và loại evidence nằm trong plan. `inventory_coverage=existing` chỉ
+nghĩa có source đã commit, không phải ca PASS hoặc source đã vào main. Gate giữ đủ các
+dependency cũ và thêm commit539a01c/probe paths của124; không bỏ gate để mở nghiệm thu.
+Bug mới phải có repro và dedupe trước khi mở issue. UI/null/CAS/chooser packet do
 Tuấn phụ trách #122; #121 không chứng nhận thay packet đó hoặc chốt toàn bộ #100.
 
 ## Packet bàn giao

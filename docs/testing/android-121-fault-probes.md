@@ -1,8 +1,31 @@
-# Fault probes còn thiếu — #121
+# Fault probes và phương pháp đo — #121
 
 Đây là thiết kế phép đo cho U03/N01/O01/S03; **chưa có execution receipt trên main**.
-Thực hiện sau [source gate](android-session-recovery-121.md) và review probe trên main đủ
-source. Inventory ở #108 không chứng minh các tình huống này; không đặt PASS từ mô tả này.
+Probes U03/N01/O01 đã có tại #124/source539a01c và được chạy preflight trên nhánh.
+Nghiệm thu main vẫn cần [source gate](android-session-recovery-121.md) và review nguồn/phép đo.
+Inventory hoặc branch PASS không tự điền PASS vào template main.
+
+## Probes đã commit và giới hạn
+
+`NativeLostAcknowledgementTest` gọi AndroidUploadGateway thật tới real202/SQLite commit,
+rồi cố ý bỏ delivery trước ViewModel; retry dùng cùng object operation/key/lease/input.
+Counters là accepted calls tại gateway boundary, được đối chiếu document/run và backend counts;
+không phải TCP packet capture hoặc fault tự xảy ra trên mạng thực tế.
+
+`NativePreUploadOfflineTest` cắt mạng package trước admission. `NativeKnownDocumentRecoveryTest`
+giữ first poll sau khi app có accepted ID, cắt mạng thật rồi cho status GET chạy; lỗi TCP giữ
+known document và explicit retry chỉ poll. Cả hai snapshot/restore firewall trong finally,
+kiểm rules cuối và backend counts. Lượt full90 trước commit539a01c dùng poll exception có kiểm
+soát; hai network cases chạy sau đó dùng actual network denial. Không trộn hai loại evidence.
+
+`NativeLateOwnerAcknowledgementTest` giữ accepted response A thật qua cancellation/loginB;
+`NativeStaleUnauthorizedTest` giữ status401 thật của revoked A tại HttpURLConnection trước
+ProductHttp lease check. SessionB còn dùng được qua GET; backend foreign document trả404.
+Không tự sinh401 hoặc sửa backend/auth. Test-only controls không được đóng gói vào app release.
+
+[Báo cáo branch preflight và hashes](../reports/android-recovery-probes-2026-12-10.md) ghi
+source/counts/giới hạn; reviewer còn phải đọc raw artifacts. Các yêu cầu trace/packet dưới
+đây vẫn áp dụng cho lần chạy main, không được rút gọn thành counters hoặc một bool PASS.
 
 ## Phân biệt native với controls
 
