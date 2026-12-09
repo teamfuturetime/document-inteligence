@@ -22,9 +22,34 @@ Giai đoạn chuẩn bị chỉ gồm giao thức và cấu hình ngoài product
 
 ## Chạy development sau khi điều kiện được đáp ứng
 
-Từ thư mục gốc repo tại một commit sạch đã thống nhất, chuẩn bị Tesseract và traineddata đã pin theo README. Arm PSM 6 dùng mặc định; arm PSM 4 dùng [cấu hình riêng](issue81-psm4.json). Trên PowerShell, chạy tuần tự và dừng nếu một lệnh trả lỗi.
+Từ thư mục gốc repo tại một commit sạch đã thống nhất, chuẩn bị Tesseract và traineddata theo README. Nếu máy có nhiều bản Tesseract, đặt `DOCINTEL_TESSERACT_EXECUTABLE` trong phiên PowerShell thành đường dẫn bản đã dùng cho baseline. Bước kiểm tra bên dưới lấy engine và model qua cùng `Settings` mà evaluator dùng, so với receipt #79 và in thêm hash executable cho biên bản chạy. Lưu kết quả kiểm cùng biên bản local trước khi chạy hai arm.
+
+Arm PSM 6 dùng mặc định; arm PSM 4 dùng [cấu hình riêng](issue81-psm4.json). Chạy tuần tự và dừng nếu một lệnh trả lỗi.
 
 ```powershell
+@'
+from hashlib import file_digest
+import json
+from pathlib import Path
+from shutil import which
+
+from docintel.config import ROOT, Settings
+from document_pipeline.tesseract import probe
+
+settings = Settings()
+receipt = ROOT / "docs/evidence/ocr-triage-2026-12-03/development.json"
+expected = json.loads(receipt.read_text(encoding="utf-8"))["provenance"]
+actual = probe(settings.tesseract_executable, settings.tessdata_dir)
+for key in ("engine_version", "model_revision", "model_sha256"):
+    if actual[key] != expected[key]:
+        raise SystemExit(f"Baseline mismatch for {key}: {actual[key]} != {expected[key]}")
+executable = Path(which(settings.tesseract_executable) or settings.tesseract_executable)
+with executable.open("rb") as stream:
+    actual["executable_sha256"] = file_digest(stream, "sha256").hexdigest()
+print(json.dumps(actual, sort_keys=True))
+'@ | uv run --project backend --locked python -
+if ($LASTEXITCODE -ne 0) { throw 'OCR baseline preflight failed' }
+
 $trial = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')
 uv run --project backend --locked python scripts/evaluate_model.py --split development --output "runtime/issue81-$trial-psm6"
 if ($LASTEXITCODE -ne 0) { throw 'PSM 6 run failed' }
