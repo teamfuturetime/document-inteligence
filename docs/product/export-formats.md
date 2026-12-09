@@ -60,9 +60,48 @@ là chuỗi thập phân đầy đủ, không dấu phân nhóm/ký hiệu khoa 
 Office strings phải là literal, không hyperlink tự động, field code, macro, formula
 hoặc external relationship từ nội dung tài liệu.
 
-Control character không biểu diễn được trong Office XML hoặc không có glyph in được
-trên PNG phải dùng escape reversible `\uXXXX` theo quy tắc bên dưới; không xóa ngầm.
-Đây là trình bày của file, không thay đổi giá trị persisted hoặc JSON export.
+### Encoding text dùng chung cho bốn định dạng
+
+XLSX/DOCX/PNG/PPTX áp dụng cùng hàm trình bày E cho **mọi chuỗi** trong artifact,
+kể cả chuỗi không có control, nhãn và metadata text. Không chọn mode theo nội dung,
+format hoặc khả năng font. JSON hiện hành và giá trị persisted giữ nguyên; JSON
+serializer tiếp tục dùng quy tắc JSON riêng, không áp dụng E trước/sau serialization.
+
+E duyệt chuỗi Unicode scalar từ trái sang phải **một lần** sau normalization domain:
+
+- Backslash U+005C luôn thành hai backslash `\\`, kể cả chuỗi chỉ có backslash hoặc
+  literal escape như `\u0001`; không nhận diện literal này là control đầu vào.
+- Tập S = U+0000..U+001F, U+007F..U+009F, U+FFFE và U+FFFF luôn thành `\uXXXX`:
+  một backslash, chữ `u` thường và đúng bốn chữ số hex **hoa**, có số 0 đầu.
+  Đây là tập cố định cho cả bốn format, gồm control và hai scalar XML 1.0 không cho phép.
+- Mọi scalar còn lại giữ nguyên, kể cả Unicode ngoài BMP; không tự thêm escape theo
+  glyph/font. Thiếu glyph phải fail an toàn theo format. Surrogate đơn lẻ không phải
+  Unicode scalar: fail an toàn nếu tới renderer, không xóa hoặc thay bằng ký tự khác.
+
+Các token vừa sinh không được đưa lại qua E. Ví dụ input A + U+0001 + B cho text
+`A\u0001B` (8 ký tự); input A + backslash + u0001 + B cho `A\\u0001B` (9 ký tự).
+Input một backslash cho `\\` (2 ký tự). Inline code ở đây là text thực, không phải
+JSON/Python literal; mỗi dấu `\` hiển thị là một U+005C.
+
+Decoder D đọc từ trái sang phải: `\\` → một U+005C; `\uXXXX` → scalar thuộc S;
+scalar thường giữ nguyên. Chỉ chấp nhận hai token này với hex hoa thuộc S;
+backslash cuối/escape lạ/control chưa escape là lỗi encoding. Decode **một lần**,
+không diễn giải tiếp kết quả có dạng literal escape. Vì mọi backslash nguồn đều
+được nhân đôi, mỗi backslash trong output bắt đầu đúng một token; do đó
+`D(E(s)) = s` và hai chuỗi nguồn khác nhau không thể có cùng E(s), kể cả khi xuất
+ở các request độc lập. Không cần marker/mode bên ngoài.
+
+E là text logic trước XML escaping/OOXML writer hoặc draw PNG. XML entities và
+escape riêng của thư viện/container phải được đọc lại thành đúng E(s), không là
+một lớp encoding sản phẩm khác. Khi đối chiếu, lấy text logic của ô/bảng/slide,
+loại riêng break layout đã ghi nhận, nối fragment rồi mới D một lần so với artifact.
+PNG đo/vẽ cùng E(s); kiểm layout text và visual, không coi OCR ảnh là decoder lossless.
+Layout không chèn break vào giữa một token escape; không sửa persisted/JSON để vừa file.
+
+Giới hạn 16000 code points là của input persisted, **không phải** độ dài E(s).
+Output có thể dài gấp sáu lần; phải kiểm budget writer/layout sau encoding. Không
+truncate, đổi encoding theo chuỗi hoặc bỏ backslash để vừa; nếu vượt khả năng format
+thì trả lỗi an toàn, không file một phần hoặc success event (PNG theo EXPORT_TOO_LARGE).
 
 ## XLSX — cấu trúc workbook và kiểu ô
 
@@ -104,14 +143,13 @@ number format `@` **một mình không đủ** nếu writer đã nhận là form
 Không thêm apostrophe vào dữ liệu, không evaluate, không sinh hyperlink từ URL.
 Đọc lại bằng `data_only=False` phải không có cell type `f`; kiểm XML không có `<f>`.
 Ngày `2026-12-09`, ID `0000123`, `=1+1`, `+SUM(A1:A2)`, `-1+2`, `@SUM(A1:A2)`
-phải trở lại đúng literal text, không mất dấu hoặc thành kết quả tính.
+phải trở lại đúng E(literal text), rồi D thu lại artifact, không mất dấu hoặc thành kết quả tính.
 
-Nếu giá trị có ký tự XML không biểu diễn được, dùng escape hiển thị `\uXXXX`
-(và escape backslash thành `\\` trong chính chuỗi được escape để giải mã duy nhất).
-Không xóa ngầm ký tự; quy tắc escape chỉ là trình bày, không sửa persisted data.
-Áp dụng cùng quy tắc cho DOCX/PPTX/PNG khi cần. Chuỗi <=16000 Unicode code points của
-review nằm trong cell budget; renderer vẫn phải kiểm giới hạn writer và fail có
-envelope an toàn nếu không thể serialize đủ, tuyệt đối không truncate mặc định.
+Mọi text cell dùng E ở mục chung, bao gồm literal-escape-only/backslash-only.
+Readback phải bằng E(s), decode một lần phải bằng s. Kiểm cả giới hạn 32767 ký tự/ô
+của Excel và giới hạn writer trên **text sau encoding**; input <=16000 vẫn có thể
+vượt budget sau E. Nếu không thể serialize đủ, fail với envelope an toàn, không
+truncate hoặc đổi giá trị; JSON hiện hành vẫn giữ nguyên.
 
 Kiểm khi triển khai: readback bằng openpyxl + inspect OOXML; xác minh 5/7 nhãn và
 values, types, exact money metadata, formula safety và long text. Kiểm mở thực tế
@@ -133,7 +171,7 @@ Hóa đơn có đúng 5 trường, đơn đề nghị đúng 7 trường theo ma
 decimal digits, không số mũ. Metadata ID/timestamp có thể wrap, không cắt ID.
 Không nhúng source image, HTML, macro, link tự động hoặc merge dữ liệu nhiều tài liệu.
 
-Nội dung được chèn bằng text API đã escape XML, không chèn OOXML từ chuỗi người dùng.
+Nội dung qua E chung rồi chèn bằng text API đã escape XML, không chèn OOXML từ chuỗi người dùng.
 Đặt row height tự động, không `exact` height; không dùng text box fixed-height.
 Hàng dài **được phép tách qua trang**; không đặt `cantSplit` cho cả bảng/hàng nội dung
 16000 ký tự. Header bảng lặp lại trên trang tiếp; nhãn luôn nhận diện được với phần
@@ -142,7 +180,7 @@ Footer số trang là field do template cố định sinh, không nhận field c
 
 Wrap ưu tiên ranh giới từ; token dài hơn chiều rộng cột phải có soft break trình bày
 để không tràn lề. Soft break không thay persisted data. Khi đọc lại nội dung để so
-đối, loại riêng các break do layout thêm, không dùng `.strip()`/whitespace collapse
+đối, loại riêng các break do layout thêm, decode D một lần, không dùng `.strip()`/whitespace collapse
 để che mất chữ. Không dùng ellipsis, giảm font vô hạn hoặc bỏ phần cuối.
 Chấp nhận nhiều trang; mẫu 16000 ký tự phải có sentinel cuối đọc được trên trang cuối.
 Newline của input review đã normalize được kiểm trước renderer; không hứa giữ các
@@ -160,6 +198,9 @@ bằng Pillow. PNG là một ảnh RGB nền trắng, chữ đen, rộng **1600 
 là số nguyên dương tính từ layout thực, **1600 × H <=16000000**, tức H <=10000 px.
 Đây là budget ảnh output độc lập giới hạn upload; không nới upload hay lấy kích thước
 ảnh nguồn làm output. Không crop/scale ảnh nguồn để làm phiếu.
+
+Đo/wrap/draw text E(s) theo encoding chung, kể cả khi chỉ có literal backslash;
+không chọn escape riêng theo glyph PNG hoặc chỉ khi chuỗi có control.
 
 Layout cố định: padding ngoài 64 px; vùng nội dung rộng 1472 px; title 48 px bold,
 nhãn 32 px bold, giá trị 32 px regular, metadata 24 px regular; gap giữa các nhóm 24 px.
@@ -207,6 +248,7 @@ Các slide sau là nhóm nhãn–giá trị theo thứ tự 5/7 trường, có t
 footer `document_id / r{revision}` và số thứ tự slide. Footer là literal template,
 không hyperlink hoặc mã do client cấp.
 
+Mọi textbox dùng E chung; chia slide theo text sau encoding, giữ nguyên token escape.
 Layout phải đo text với đúng font/size/line-spacing và textbox width khả dụng, dành
 chiều cao cho title/footer rồi mới phân bổ field. Giá trị ngắn đi cùng nhãn trên cùng
 slide. Khi một field không vừa phần còn lại, chuyển sang slide mới; nếu dài hơn cả
@@ -215,8 +257,9 @@ nhãn field tương ứng). Không để slide chỉ có nhãn mà không có đ
 Ưu tiên ranh giới từ; token dài phải wrap theo grapheme, giữ thứ tự và không mất chữ.
 Các dấu `(tiếp)` và slide number là thông tin layout, không chèn vào giá trị persisted.
 
-Nối các fragment theo thứ tự phải thu lại chuỗi artifact đầy đủ, gồm sentinel cuối;
-chỉ loại các break layout đã ghi nhận, không normalize tùy ý để so sánh.
+Nối các fragment theo thứ tự phải thu lại E(s) đầy đủ, gồm sentinel cuối;
+chỉ loại các break layout đã ghi nhận rồi D một lần thu lại chuỗi artifact,
+không normalize tùy ý để so sánh.
 Không ellipsis, crop, text nằm ngoài shape/slide hoặc phụ thuộc PowerPoint tự sửa
 overflow sau khi mở. Body font không giảm dưới 20 pt để tránh chia slide.
 Không đặt giới hạn số slide tùy tiện khiến valid data bị truncate; nếu renderer không

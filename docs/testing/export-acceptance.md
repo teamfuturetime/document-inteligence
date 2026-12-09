@@ -44,12 +44,135 @@ Mỗi case bắt đầu từ bản sao I-BASE; chỉ thay field được nêu. M
 | I-05 | seller_name = `("Công ty Mẫu Ánh Dương " * 700) + "HẾT-HÓA-ĐƠN"` | 15411 code points, NFC/whitespace hợp lệ. XLSX C2 lưu đủ; DOCX chia trang, PPTX chia slide và còn sentinel cuối. PNG đo thật: trả đầy đủ nếu <=10000 px, nếu vượt trả 422 EXPORT_TOO_LARGE; không crop để làm ca xanh. |
 | I-06 | total_amount=-1 hoặc 9007199254740992; invoice_date=`2026-02-30`; currency=`USD`; invoice_number=null | Mỗi biến thể riêng không thể thành confirmed artifact hợp lệ; kiểm draft/final validators và route guards. Không render hoặc ghi event exported. Không sửa expected để cho phép export dữ liệu sai. |
 | I-07 | Raw review seller_name=`  Công ty\nMẫu\tÁnh Dương  ` | Sau save/confirm, persisted value=`Công ty Mẫu Ánh Dương`; bốn renderer dùng đúng chuỗi này. Layout có thể wrap nhưng không tái tạo newline từ raw input. |
-| I-08 | seller_name chứa ký tự XML không hợp lệ U+0001 và một literal `\u0001` | Khi domain cho phép input này, Office hiển thị escape reversible theo spec, phân biệt control thật/literal backslash; không mất ký tự hoặc tạo XML lỗi. PNG hiển thị cùng escape cho control không có glyph; thiếu glyph/font phải lỗi an toàn, không success event. |
+| I-08 | seller_name lần lượt theo E-01..E-09 bên dưới, mỗi input một lần xuất riêng | Cả bốn format dùng cùng E trên mọi chuỗi, kể cả không có control. Output và roundtrip theo bảng E; không collision giữa các request, không XML lỗi. JSON hiện hành giữ nguyên giá trị sau JSON parse. Thiếu glyph/font phải lỗi an toàn, không success event. |
 
 Các công thức sinh chuỗi ở bảng dùng phép lặp chuỗi Python, không phải giá trị literal
 đưa vào file. Giữ expected text đầy đủ trong test tương lai; sentinel kiểm phần cuối,
 không thay so sánh toàn bộ chuỗi. Mốc EX-01 chỉ kiểm tính hợp lệ input, mapping và
 expectations; roundtrip/visual/native thuộc các issue renderer và #140.
+
+## Chuỗi xuất độc lập: escape, collision và roundtrip
+
+Mỗi dòng E là **một input riêng** cho seller_name của I-BASE, rồi chạy riêng từng
+format XLSX/DOCX/PNG/PPTX; lặp lại với request_content của A-BASE để kiểm cả hai mapping.
+Riêng E-07 có whitespace U+0085 nên output trong bảng là oracle helper trước
+normalization; qua service phải dùng E của giá trị đã normalize như giải thích dưới.
+Không ghép các dòng thành một chuỗi mixed duy nhất. Cột input là **JSON string literal**:
+JSON parse một lần để lấy input text, sau đó qua domain/confirm để lấy persisted text.
+Cột output là **text logic thực** trong ô XLSX/bảng DOCX/slide PPTX hoặc vẽ trên PNG,
+không phải JSON literal: mỗi dấu `\` trong inline code là một U+005C.
+
+| Case | Nhóm | Input (JSON literal) | Output text E(s) |
+| --- | --- | --- | --- |
+| E-01 | control-only | `"A\u0001B"` | `A\u0001B` |
+| E-02 | literal-escape-only | `"A\\u0001B"` | `A\\u0001B` |
+| E-03 | mixed | `"A\u0001\\u0001\\B"` | `A\u0001\\u0001\\B` |
+| E-04 | backslash-only, một ký tự | `"\\"` | `\\` |
+| E-05 | backslash-only, hai ký tự | `"\\\\"` | `\\\\` |
+| E-06 | literal escape khác và escape lạ | `"A\\u007F\\uFFFE\\qB"` | `A\\u007F\\uFFFE\\qB` |
+| E-07 | control C0/C1 và scalar XML cấm (helper) | `"A\u007F\u0085\uFFFEB"` | `A\u007F\u0085\uFFFEB` |
+| E-08 | Unicode thông thường, ngoài BMP | `"A😀ÁB"` | `A😀ÁB` |
+| E-09 | literal giống escape riêng OOXML | `"A_x0001_B"` | `A_x0001_B` |
+
+E-01/E-02 phải cho hai text khác nhau (8/9 ký tự); E-04/E-05 cho 2/4 backslash.
+Với **mọi cặp input khác nhau**, output text phải khác nhau; D một lần phải thu lại
+đúng input đã parse, gồm control và số backslash. Đặc biệt D(E-02) giữ literal
+backslash + u0001, không biến thành control; không decode lặp tới khi hết escape.
+E-07 kiểm tập escape cố định dù font có glyph; U+0085 là ca helper trực tiếp vì
+domain whitespace normalization đổi nó thành space trước khi persisted: input service
+của E-07 cho E(s)=`A\u007F \uFFFEB`, D thu lại A + U+007F + space + U+FFFE + B.
+Tám dòng còn lại giữ nguyên text qua normalization domain. Các ca helper
+không thay kiểm service/API persisted và không nới domain để ép input đi qua.
+
+Khi triển khai: Office readback lấy text logic sau container decoding, xác minh
+E-09 không bị writer/Office diễn giải thành control. Mở/save/readback Office vẫn
+giữ E(s); sau nối fragment/loại break layout ghi nhận mới chạy D. PNG phải đo/vẽ
+cùng expected text và visual review dấu/backslash; không tuyên bố PNG bytes có thể
+giải mã thành text lossless bằng OCR. JSON export kiểm riêng: parse theo JSON hiện
+hành trả s; không đòi bytes JSON serialization bằng cột E(s).
+
+Biên mở rộng: input backslash lặp 16000 lần → 32000 backslash; U+0001 lặp 16000
+lần → 96000 ký tự (`\u0001` lặp 16000). Helper không cắt ở 16000; XLSX phải fail
+an toàn nếu text vượt budget 32767/giới hạn writer, không success event. DOCX/PPTX
+chia trang/slide trên E(s), PNG preflight budget trên E(s), không truncate hoặc
+chọn encoding khác để vừa. Thiếu glyph ngoài S cũng fail, không tự đổi sang escape.
+
+Oracle Python dưới đây chỉ kiểm **thiết kế encoding**, không là renderer/helper
+sản phẩm hoặc bằng chứng roundtrip Office/PNG. Có thể chạy block từ root repository;
+nó đọc trực tiếp bảng expected để bắt nhầm số backslash, kiểm toàn bộ S và chuỗi
+đến độ dài 5 trên alphabet chứa control/literal/backslash/Unicode.
+
+```python
+import itertools
+import json
+from pathlib import Path
+
+S = set(range(0x20)) | set(range(0x7F, 0xA0)) | {0xFFFE, 0xFFFF}
+
+def E(text):
+    assert all(not 0xD800 <= ord(c) <= 0xDFFF for c in text)
+    return "".join(
+        "\\\\" if c == "\\" else f"\\u{ord(c):04X}" if ord(c) in S else c
+        for c in text
+    )
+
+def D(text):
+    result, i = [], 0
+    while i < len(text):
+        c = text[i]
+        if c != "\\":
+            assert ord(c) not in S and not 0xD800 <= ord(c) <= 0xDFFF
+            result.append(c)
+            i += 1
+        elif text[i:i + 2] == "\\\\":
+            result.append("\\")
+            i += 2
+        else:
+            token = text[i:i + 6]
+            assert len(token) == 6 and token[:2] == "\\u"
+            assert all(c in "0123456789ABCDEF" for c in token[2:])
+            scalar = int(token[2:], 16)
+            assert scalar in S
+            result.append(chr(scalar))
+            i += 6
+    return "".join(result)
+
+source = Path("docs/testing/export-acceptance.md").read_text(encoding="utf-8")
+rows = [line for line in source.splitlines() if line.startswith("| E-")]
+assert len(rows) == 9
+outputs = []
+for row in rows:
+    columns = [part.strip() for part in row.split("|")]
+    original = json.loads(columns[3][1:-1])
+    expected = columns[4][1:-1]
+    assert E(original) == expected, columns[1]
+    assert D(expected) == original, columns[1]
+    outputs.append(expected)
+assert len(set(outputs)) == len(outputs)
+
+alphabet = ["A", "\\", "u", "0", "1", "\x01", "\x7F", "\x85", "\uFFFE", "Á"]
+seen = set()
+for length in range(6):
+    for chars in itertools.product(alphabet, repeat=length):
+        original = "".join(chars)
+        encoded = E(original)
+        assert D(encoded) == original and encoded not in seen
+        seen.add(encoded)
+for scalar in S:
+    original = chr(scalar)
+    assert E(original) == f"\\u{scalar:04X}" and D(E(original)) == original
+for original, size in [("\\" * 16000, 32000), ("\x01" * 16000, 96000)]:
+    assert len(E(original)) == size and D(E(original)) == original
+for invalid in ["\\", "\\q", "\\u000", "\\u0041", "\\u007f", "\x01"]:
+    try:
+        D(invalid)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError(repr(invalid))
+print(f"PASS: {len(rows)} expected rows; {len(seen)} distinct roundtrips; "
+      f"{len(S)} escaped scalars; 2 expansion boundaries; 6 invalid encodings")
+```
 
 ## Đơn đề nghị: input chuẩn A-BASE
 
@@ -102,7 +225,7 @@ Khoa, Nội dung đề nghị, Ngày làm đơn. XLSX có A1:G2; không tạo c�
 | B-04 | Word/PowerPoint/LibreOffice mở các case Unicode và long token | Không warning sửa file, không thiếu glyph/clipping/overflow; đủ trang/slide và sentinel; kiểm mọi trang/slide, ghi phiên bản công cụ/font. |
 | B-05 | Gửi dữ liệu synthetic dưới provenance.data_origin=`sample` trong một artifact mẫu được phép | Các file hiện `sample` đúng artifact; không tự đổi thành `synthetic`. Đây là kiểm metadata, không cho phép đưa dữ liệu người dùng thật vào repo. |
 
-Các case I-01..I-08, A-01..A-08, B-01..B-05 là mã ca kiểm thử EX-01,
+Các case I-01..I-08, E-01..E-09, A-01..A-08, B-01..B-05 là mã ca kiểm thử EX-01,
 không phải requirement IDs mới hoặc bằng chứng đã nghiệm thu #140.
 
 ## Điều kiện ghi nhận kết quả
