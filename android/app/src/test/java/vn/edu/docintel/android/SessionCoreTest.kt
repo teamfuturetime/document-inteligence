@@ -7,6 +7,7 @@ import org.docintel.client.SessionClientTest
 import org.docintel.client.SessionCookiesTest
 import org.docintel.client.SessionLogoutTest
 import org.docintel.client.SessionScopeTest
+import org.docintel.client.SessionLeaseTest
 import org.junit.Test
 
 /** Keep the executable host regression suite visible to Gradle and Android CI. */
@@ -17,6 +18,7 @@ class SessionCoreTest {
     @Test fun boundedTransport() = HttpUrlConnectionTransportTest.main(emptyArray())
     @Test fun sessionHandshake() = SessionClientTest.main(emptyArray())
     @Test fun staleAccountResponses() = SessionClientRaceTest.main(emptyArray())
+    @Test fun ownerBoundProductAuthorization() = SessionLeaseTest.main(emptyArray())
     @Test fun logoutSnapshotAndImmediateInvalidation() = SessionLogoutTest.prepareClearsImmediatelyAndSendsOnlyCapturedCredentialsOnce()
     @Test fun abandonedLogoutReleasesWithoutForgettingNewLogin() = SessionLogoutTest.closeBeforeSendDoesNotDispatchOrForgetNewLogin()
     @Test fun canceledLogoutIsNotReplayed() = SessionLogoutTest.canceledDeliveryCannotRestoreCredentialsOrBeRetried()

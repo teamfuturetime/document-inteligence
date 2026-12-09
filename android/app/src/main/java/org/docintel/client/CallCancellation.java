@@ -19,12 +19,12 @@ public final class CallCancellation {
         }
     }
 
-    synchronized void attach(HttpURLConnection connection) throws InterruptedIOException {
+    public synchronized void attach(HttpURLConnection connection) throws InterruptedIOException {
         check();
         active = connection;
     }
 
-    synchronized void detach(HttpURLConnection connection) {
+    public synchronized void detach(HttpURLConnection connection) {
         if (active == connection) active = null;
     }
 }

@@ -38,6 +38,9 @@ class SessionViewModel(
     private var gateway: SessionGateway? = null
     private var operation: Job? = null
     private var epoch = 0L
+    private var knownOwner: String? = null
+    var ownerRevision by mutableStateOf(0L)
+        private set
 
     fun configure(value: ConnectionSettings) {
         disconnect()
@@ -64,6 +67,8 @@ class SessionViewModel(
     fun login(username: String, password: CharArray) {
         val current = gateway
         if (current == null) { Arrays.fill(password, '\u0000'); return }
+        knownOwner = null
+        ownerRevision++
         val secret = password.clone()
         Arrays.fill(password, '\u0000')
         val backend = state.backend
@@ -77,6 +82,8 @@ class SessionViewModel(
 
     fun logout() {
         val current = gateway ?: return
+        knownOwner = null
+        ownerRevision++
         val backend = state.backend
         operation?.cancel()
         // Intent invalidates credentials even if the main launch or IO dispatch never runs.
@@ -97,6 +104,8 @@ class SessionViewModel(
     }
 
     fun cancel() {
+        knownOwner = null
+        ownerRevision++
         epoch++
         operation?.cancel()
         gateway?.forget()
@@ -120,6 +129,8 @@ class SessionViewModel(
         configured = true, verified = true, backend = backend, ownerId = session.userId,
     )
 
+    fun productClient(): SessionClient? = if (state.verified && state.ownerId != null) gateway?.productClient() else null
+
     private fun perform(action: suspend () -> SessionUiState) {
         operation?.cancel()
         val request = ++epoch
@@ -139,7 +150,13 @@ class SessionViewModel(
                 }
                 state.copy(busy = false, ownerId = null, verified = false, issue = issue)
             }
-            if (request == epoch) state = result
+            if (request == epoch) {
+                if (result.verified && result.ownerId != knownOwner) {
+                    knownOwner = result.ownerId
+                    ownerRevision++
+                }
+                state = result
+            }
         }
     }
 

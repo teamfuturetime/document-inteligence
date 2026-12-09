@@ -48,8 +48,8 @@ class SessionJson : SessionCodec {
 }
 
 internal object JsonContract {
-    fun <T> read(bytes: ByteArray, block: JsonReader.() -> T): T {
-        if (bytes.isEmpty() || bytes.size > 65_536) throw IOException("Invalid bounded JSON response")
+    fun <T> read(bytes: ByteArray, maxBytes: Int = 65_536, block: JsonReader.() -> T): T {
+        if (bytes.isEmpty() || bytes.size > maxBytes) throw IOException("Invalid bounded JSON response")
         try {
             val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT)

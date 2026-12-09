@@ -21,6 +21,7 @@ interface SessionGateway {
     /** Clears the local session immediately; only delivery may suspend or be canceled. */
     fun prepareLogout(): LogoutDelivery
     fun forget()
+    fun productClient(): SessionClient? = null
 }
 
 interface LogoutDelivery : AutoCloseable {
@@ -59,4 +60,5 @@ class PlatformSessionGateway(
         }
     }
     override fun forget() = client.forget()
+    override fun productClient(): SessionClient = client
 }

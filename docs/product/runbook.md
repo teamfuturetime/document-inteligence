@@ -97,7 +97,7 @@ uv run --project backend --locked python scripts/backup_runtime.py runtime/backu
 
 Destination phải là thư mục mới ngoài source. SQLite backup API tạo snapshot nhất quán; files nguồn/preview bất biến được copy và hash. Restore kiểm source và actual copied bytes trong staging trước publication không ghi đè; xem [restore qua staging](../operations/staged-restore.md). Trỏ DOCINTEL_RUNTIME_DIR vào thư mục vừa restore rồi khởi động app. Không có chính sách tự xóa uploads/review; người dùng bảo quản và dọn runtime sau khi backup. Không chạy cleanup lên thư mục nhóm bằng wildcard.
 
-Source/destination có thể là đường dẫn tương đối như ví dụ trên hoặc tuyệt đối. Helper chuẩn hóa cả hai trước khi tạo paths tương đối trong manifest, gồm các alias như `..` hoặc `/var` → `/private/var` trên macOS. File trong manifest vẫn dùng paths POSIX tương đối; normalize không bỏ kiểm đích mới, containment hoặc hashes. Nếu một lần backup cũ bị lỗi giữa chừng, giữ runtime nguồn và chọn một destination mới cho lần chạy lại, không ghi đè thư mục backup dở.
+Source/destination có thể là đường dẫn tương đối như ví dụ trên hoặc tuyệt đối. Helper chuẩn hóa cả hai trước khi tạo paths tương đối trong manifest, gồm các alias như `..` hoặc `/var` → `/private/var` trên macOS. File trong manifest vẫn dùng paths POSIX tương đối; normalize không bỏ kiểm đích mới, containment hoặc hashes. Nếu một lần backup/restore báo lỗi, giữ nguồn và đích hiện có để đối chiếu trước khi chạy lại; staging được giữ hoặc mất ACK sau publication có thể cần kiểm tra theo hướng dẫn bên dưới.
 
 Đích mới nghĩa là chưa có bất kỳ entry nào tại tên đích được truyền vào: file, thư mục, symlink hoặc Windows junction, kể cả khi target của alias đã mất. Helper kiểm leaf trước khi resolve; dangling alias bị từ chối, không tự tạo lại target. Alias ở thư mục cha vẫn dùng được khi leaf đích là tên mới. Đây là helper local, không có cơ chế khóa chống tiến trình khác sửa alias đồng thời; dừng app và giữ cây thư mục ổn định khi backup/restore.
 
@@ -107,7 +107,18 @@ Backup do helper tạo dùng `backup.json` version **1** (số nguyên), với m
 
 Nếu gặp `Invalid backup manifest` hoặc lỗi integrity/path, giữ nguyên runtime và backup gốc, chọn lại bản backup hợp lệ. Nếu runtime nguồn vẫn hoạt động, tạo backup mới vào một đường dẫn mới bằng helper; không khởi động app trên thư mục trống và coi đó là restore thành công. Nếu đích đã tồn tại, chọn tên mới, không xóa đích cũ để ép chạy. Sau restore hợp lệ, mở tài liệu đã xác nhận, kiểm run/revision và dữ liệu JSON export; `exported_at` được tạo theo lượt tải, không dùng timestamp đó để kết luận dữ liệu persisted đã đổi.
 
-Format backup v1 không đổi. Verifier dùng chung kiểm cấu trúc/containment/hash, SQLite integrity/foreign keys/schema1-2 và source/preview bắt buộc của từng document trước restore; xem [verify-backup](../operations/backup-verification.md) để chạy chỉ đọc. Đây không phải chữ ký xác thực hoặc chứng nhận mọi quy tắc nghiệp vụ trong JSON. Giữ mọi backup/database/auth state ngoài Git, kể cả runtime synthetic. Publication qua staging #43/#44 còn chờ PR #61/#62; lỗi ghi backup giữa chừng có thể để lại đích dở, chọn tên mới thay vì ghi đè hoặc xóa nguồn.
+Format backup v1 không đổi. Verifier dùng chung kiểm cấu trúc/containment/hash, SQLite integrity/foreign keys/schema1-2 và source/preview bắt buộc của từng document trước restore; xem [verify-backup](../operations/backup-verification.md) để chạy chỉ đọc. Đây không phải chữ ký xác thực hoặc chứng nhận mọi quy tắc nghiệp vụ trong JSON. Giữ mọi backup/database/auth state ngoài Git, kể cả runtime synthetic. Staged publication #43/#44 đã tích hợp qua PR #61/#62; xem [publication](../operations/staged-publication.md) và [restore](../operations/staged-restore.md).
+
+Lỗi trước publication không công bố final đang copy dở. Helper chỉ dọn token staging
+do chính lượt chạy tạo; nếu cleanup cũng lỗi, giữ staging để điều tra cùng lỗi gốc,
+không dùng wildcard hoặc xóa thư mục staging của lượt khác. Nếu publication đã thành
+công nhưng CLI mất acknowledgement, final có thể đã hoàn chỉnh dù lệnh báo lỗi.
+Giữ final và nguồn, kiểm manifest/DB/assets theo verifier và quy trình restore tương
+ứng; không xóa final để rollback hoặc ghi đè để chạy lại. Với runtime đã restore,
+không có backup.json; kiểm schema/owner/run/revision/preview và confirmed export như
+[runbook restore](../operations/staged-restore.md), không gọi nó là backup snapshot.
+Khi cần thử lại sau đối chiếu, dùng một đích mới; nguồn, backup cũ và final hiện có
+phải được giữ nguyên.
 
 ## Docker local
 
