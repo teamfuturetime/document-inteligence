@@ -3,7 +3,7 @@
 Owner congtri2103, Codex hỗ trợ. Reviewer: **Tuấn — tuanqtb123-creator**.
 Branch `test/100-android-native-acceptance`, [PR108](https://github.com/teamfuturetime/document-inteligence/pull/108).
 
-Source Git-clean **8aeddbf**: clean debug/unsigned-release build/lint,
+Evidence lịch sử, source Git-clean **8aeddbf**: clean debug/unsigned-release build/lint,
 **78 JVM/88 native PASS,0fail/error/skip**. Cùng source:10vòng subset6ca PASS (actual DocumentsUI
 và controlled STARTED/result), font130%2ca PASS/restore1.0. Stable6730ca5 chỉ thêm hai docs114:
 actual host force-stop/new-PID probe PASS, backend fingerprint/counts không đổi, source/APK giống8aeddbf.
@@ -60,6 +60,12 @@ PR107 đã merge tại `28f968e27adf6c1cc16ac5d632727d1ccaa18c10`; PR110 đã me
 `20b6c296e88a02d9664baf07bfbd40b807584ebe`, gồm correction112/114 đã được review.
 Main được đối chiếu ở `37408b3e33d38808287ecde40fbff80d43d48db4`.
 Session implementation đã được kế thừa dù PR106 riêng còn mở; không làm lại phần này.
+
+Fresh execution tại Git-clean `c0d7bc8`: clean build/lint,78JVM/88native PASS,0fail/error/skip;
+host process-death probe riêng PASS, new PID và backend counts/fingerprint giữ nguyên.
+[Report10/12 và giới hạn](../../docs/reports/android-integration-refresh-2026-12-10.md) cùng
+receipt giữ exact source/APK/XML/log hashes và setup failure đầu; không cộng probe vào88.
+Stress/font lịch sử phía trên chưa chạy lại; không chuyển branch PASS thành main acceptance.
 
 PR108 đã nhận main bằng merge giữ lịch sử, Android source không đổi so với head141f756.
 Phần còn lại: Tuấn review head mới, Leader quyết định tích hợp108; Trí chạy packet session/
