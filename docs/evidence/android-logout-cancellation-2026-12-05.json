@@ -1,0 +1,93 @@
+{
+  "issue": 96,
+  "review_finding": "R106-01",
+  "author": "congtri2103 with Codex assistance",
+  "source_commit": "6c73a05e0d71d610c0be8dfa90acbb65846f45b1",
+  "source_git_clean_at_final_run": true,
+  "runtime": "macOS ARM64, AOSP API36 ARM64, Oracle JDK21.0.1, Gradle8.13, coroutines1.10.2",
+  "red_reproduction": {
+    "base": "5b2856f770b7c50e786435a70e789c5c7f7d0cb5",
+    "changes": "Add NativeLogoutCancellationTest and inject controlled IO dispatcher only; original logout behavior unchanged",
+    "result": "1 native failure: old owner restored after canceled pre-IO logout; zero logout HTTP calls"
+  },
+  "final_checks": {
+    "jvm": {
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "native": {
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "debug_release_build_lint": "PASS",
+    "portable_java_release8_groups": 7
+  },
+  "commands": [
+    "./gradlew --no-daemon :app:clean :app:assembleDebug :app:lintDebug :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:assembleRelease :app:lintRelease",
+    "./gradlew --no-daemon :app:assembleDebug :app:lintDebug :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:assembleRelease :app:lintRelease",
+    "python3 scripts/check_android_core.py --output <new-path>"
+  ],
+  "log_sha256": {
+    "logout-red-native.log": "dc7e0bd87211e01604f60b9581e9d7cebe90304c7bc1b155489f8840acbf656c",
+    "logout-96-full.log": "ac0a2c5b257cfd2c7c2c9b433d456f4597615437177a451441d76f391819e698",
+    "logout-96-final.log": "e99004dfcfe2a0d915651d6cf8da46bb29e3294c548d21c9173d5f7dcf3084b7",
+    "logout-host-bridge.log": "213c732ab5a6eba6c1ee52a9be5b2004e6583161b2686c57acf0c857bd918a06"
+  },
+  "source_sha256": {
+    "android/app/src/androidTest/java/vn/edu/docintel/android/AppShellTest.kt": "829d89bba25565772509c29c70e11a6b75a91d00c2c0c170e52fd6b19385dac0",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/BackendProbeTest.kt": "6a22fdc7da0c3fda650b5d81a8626f187844872476bd5df99947dc634c99dfef",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeLogoutCancellationTest.kt": "9c82820ecb0582b98984660e1033ebd21225d7be1374a226226c2284f9325b46",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeSessionProofTest.kt": "5524fb54883261809bb6bff54e7ee6d3b8dde02d82f5645bbf1a8256642ba6bb",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeSessionUiTest.kt": "60b1a75296bb72e31cce6fc9609fe6fc02e190bb85dc4f2ad6fc60013be33cc8",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/SessionGatewayTest.kt": "e049c3d1ce10b4c6003dd050f88e0aaf1ce43d79531fb849d7dfe149d2b0779a",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/SessionJsonTest.kt": "2d9f304b5706873401ce456a7e8226ea17cda1c9405987b89cc1dfe244d60581",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/SessionPanelTest.kt": "6a7b2a873fa9c61d1b46447b39af5ecb97e9738153e6cc6870065a712e50dfe5",
+    "android/app/src/debug/res/xml/network_security_config.xml": "874d1176daf540ef186e787ca1ea26d373e8dd3f8cff67dbf368fa54a357b5da",
+    "android/app/src/main/AndroidManifest.xml": "c9c5ac03fcc367aa2ff821e98943af29fd734da0dd3e57484091e11dc627cd11",
+    "android/app/src/main/java/org/docintel/client/ApiTransport.java": "f6ca583996fcd0707b2a6c31032b3a801b786450b314c806aef8d58041ec3470",
+    "android/app/src/main/java/org/docintel/client/BackendEndpoint.java": "08e9a636f8259cf063c5b11cded9c471c469d8a3d635053e991e1dd2bfaa5e4b",
+    "android/app/src/main/java/org/docintel/client/CallCancellation.java": "a691fbeecb34ff0388a2bc5853b0917a6093e836746a4253c2c9787e898aa9e9",
+    "android/app/src/main/java/org/docintel/client/HttpUrlConnectionTransport.java": "cbf57b80d571fc74d1912eeba1b7a042bb143a66da548d623079153eb658966b",
+    "android/app/src/main/java/org/docintel/client/SessionClient.java": "7d923bd2d8e3acc7376c8a67fda235679d66b12671950122379ff9001ab95d1f",
+    "android/app/src/main/java/org/docintel/client/SessionCodec.java": "4ad567e95d285aa6b87fe860791c4ecd7663cd7d6c5928f626dd9e0882bd970a",
+    "android/app/src/main/java/org/docintel/client/SessionCookies.java": "5dbdb6cacf210d90eb8faad71e4b1b56ded24cd2d9e78ff67c2366b9ad5da60e",
+    "android/app/src/main/java/org/docintel/client/SessionScope.java": "22c4e14ca759248cb7df545d1ae20f8608428e15a9d5830c4aa30bff8ee17001",
+    "android/app/src/main/java/vn/edu/docintel/android/AppVersion.kt": "23e37eafbf497e2f27662c68a22f92ef1f3cc8d301b10fb068e38db4c89fe601",
+    "android/app/src/main/java/vn/edu/docintel/android/MainActivity.kt": "698f8d8b74f268bf21a683243833718bb3cc9b1ed11ea5555a13f6df9d899e5e",
+    "android/app/src/main/java/vn/edu/docintel/android/session/BackendProbe.kt": "2e24cf8a13a078b70d47a5b0e379b285a899b8ce91ca0f2bb9281718c24e4905",
+    "android/app/src/main/java/vn/edu/docintel/android/session/ConnectionSettings.kt": "2a08d90ce4c455e91ab0bcc5b96b8afab8458443767f689c8bed714cae738a47",
+    "android/app/src/main/java/vn/edu/docintel/android/session/SessionGateway.kt": "a23b41c3a3b96beed81f4183e5b52c2da58777b53fbf0337a56a80c9e22392b4",
+    "android/app/src/main/java/vn/edu/docintel/android/session/SessionJson.kt": "79a84537f9e7f20e8d16a484942886e27beac3fa6fb8efd243e65954ba6f7f03",
+    "android/app/src/main/java/vn/edu/docintel/android/session/SessionViewModel.kt": "16ec7044c5dcf07b2d143116c5c9ca954b0792009f0d8167636a03c143771f87",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/AppShell.kt": "6cb28c2aff534a13e7ec2e088bdb6624c9f42463b26c7907c5c19b197c142267",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/DocumentIntelligenceTheme.kt": "d005c9f8e18e526411926908d003c21e826f760609954d058187ef6d0269220d",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/SessionPanel.kt": "b32240b6b0b210b491ea50f275c6f3cae17bf8afe0c06384981b9d01d016db0c",
+    "android/app/src/main/res/drawable/ic_document.xml": "5882e09688f07fe166cb57490a3f6fa1ff465243e83639a4ca5cde061a390c06",
+    "android/app/src/main/res/values/strings.xml": "1bfb341d33ff66e3790b681d146acbf2fb1d8bc92da380aba4c723e3c522cd11",
+    "android/app/src/main/res/values/styles.xml": "6a4a4c78b1615c4e7de398e766e77ecae1f1a915118ccf3351f5fec142896c17",
+    "android/app/src/main/res/xml/backup_rules.xml": "865cae97840e81b9950d70457a05c5c1125a68364b0a83f44cd3daa030bc7e96",
+    "android/app/src/main/res/xml/data_extraction_rules.xml": "cb029b35db0e976c087100424e16e14a6256b46962398887520e51508c3b5842",
+    "android/app/src/main/res/xml/network_security_config.xml": "dea35ebed76536c24c13f74036f02dc874f944147cb3a49c2ad0550f71e3e0c7",
+    "android/app/src/test/java/org/docintel/client/BackendEndpointTest.java": "038e42595bf87312dc66bf4d46b4594b00947ac29d1eeafd03aa2f93d699de97",
+    "android/app/src/test/java/org/docintel/client/HttpUrlConnectionTransportTest.java": "0b715482972ae8012dab1ab4b90ff6c5954238969b60bb164f6ec56724021b26",
+    "android/app/src/test/java/org/docintel/client/SessionClientRaceTest.java": "4176799747f55c1e51e60bf1bfe01424bf9457ddeb2efb5c934acd69d605b663",
+    "android/app/src/test/java/org/docintel/client/SessionClientTest.java": "bc09727d091b0e3fbc56072dc13948214b7b34747e9f04cfd30a8da261565cbf",
+    "android/app/src/test/java/org/docintel/client/SessionCookiesTest.java": "d794cc3d9fba3360d4d9cc234e9b71ddc4c9afeab0844ab584c3997b84b34654",
+    "android/app/src/test/java/org/docintel/client/SessionLogoutTest.java": "ab5a086f626d2ad8d89ea2c2a2d1feaa0b7846bcfc20fcc8d6dc98b2b4285622",
+    "android/app/src/test/java/org/docintel/client/SessionScopeTest.java": "c33eeec689ece376e9d0ad16fdcb47f5c745f36d250e58c9eb7a2a34f84f01d1",
+    "android/app/src/test/java/vn/edu/docintel/android/AppVersionTest.kt": "9ab8464815cc3de695907369e572ef3bf6a09df45b15f2156b4bcacc2251781c",
+    "android/app/src/test/java/vn/edu/docintel/android/ConnectionSettingsTest.kt": "278b97c075de60dadbef6c035dab116fd1c3ebc6f417eb19110b6dc3a93c6f02",
+    "android/app/src/test/java/vn/edu/docintel/android/SessionCoreTest.kt": "c1284bb7511409f4ab7f97c12189a19ca99ccd4cb4867adb2cee1e2a1e057e3a",
+    "android/app/src/test/java/vn/edu/docintel/android/SessionViewModelTest.kt": "1df6ab48bdbbc4ae2281a61260ca9ac7ab4fd5a9abf7a38606ecb23f5dc66319"
+  },
+  "limits": [
+    "Canceled-before-send guarantees local invalidation, not server revocation; no automatic logout replay.",
+    "Native TCP test controls IO scheduling only and uses disposable synthetic auth/SQLite backend.",
+    "Independent Tu\u1ea5n re-review and exact-head remote CI remain pending until verified on PR.",
+    "No API24/real-device/production HTTPS/whole workflow or OCR quality acceptance."
+  ]
+}

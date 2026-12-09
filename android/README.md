@@ -1,5 +1,8 @@
 # Android client
 
+Nhánh #96 bổ sung kết nối/session thật: [runbook session và native proof](docs/session-native.md).
+Review chính của PR #96: Tuấn (`tuanqtb123-creator`). Trạng thái main/merge vẫn theo GitHub.
+
 Khu vực Android trong monorepo theo yêu cầu owner04/12/2026. Web ở `frontend/`,
 backend/domain ở `backend/`, OCR ở `pipeline/`; API chuẩn ở [contracts](../contracts/README.md).
 Android là client gọi backend, không mang Tesseract/models hoặc gold vào APK.
@@ -7,7 +10,8 @@ Android là client gọi backend, không mang Tesseract/models hoặc gold vào 
 **Trạng thái:** bootstrap #95 đã tích hợp qua [#103](https://github.com/teamfuturetime/document-inteligence/pull/103).
 Lát cắt #97 thêm Photo Picker/preview PNG/JPEG, chưa kết nối backend/OCR/login/upload.
 [Photo Picker và proposed handoff #98](PHOTO-PICKER.md) ghi rõ URI/stream ownership, limits và lifecycle.
-Build không thay acceptance OCR hoặc toàn luồng Android; PR #97 vẫn cần review độc lập.
+PR #105 đã được Trí approve và Tuấn merge vào main e48b1ce. Nhánh106 đồng bộ main,
+giữ session thật và local Photo Picker; upload/review vẫn thuộc107/110. Build không thay acceptance100.
 
 ## Làm việc song song
 
@@ -215,3 +219,26 @@ UI capture phải đợi root ổn định và kiểm dump thành công, không 
 CI Android vẫn build/lint/JVM và compile instrumented tests; không chạy emulator trên CI.
 Exact-head run/URLs và reviewer request ở [PR #105](https://github.com/teamfuturetime/document-inteligence/pull/105).
 Không claim API24 fallback/real device/screen-reader hoặc backend/OCR E2E đã nghiệm thu.
+
+## Review và persisted export #99
+
+Sau khi đăng nhập, chọn ảnh và OCR hoàn tất, phần **Đối chiếu và lưu bản sửa** đọc
+revision từ backend. Mỗi trường phân biệt prediction, reviewed decision đã lưu, effective value
+và local draft. **Xóa giá trị (null)** cần xác nhận ý định nhưng chưa gửi write; **Lưu bản sửa**
+mới PUT changed fields. Xóa khác bỏ quyết định review, empty string và số0.
+
+409 hoặc ACK chưa rõ không tự gửi lại write: đọc latest và so sánh bản gốc/local/server.
+Chọn giữ local chỉ đổi base revision/status; cần nhấn Lưu lần nữa. Run khác không nhận draft cũ.
+Confirm chỉ bật với revision persisted hợp lệ, không có local draft/conflict; save bản confirmed
+cần xác nhận mở lại thành draft. **Lưu JSON từ backend** dùng Android CreateDocument, revalidate
+session/revision rồi giữ nguyên bytes server. File đã chọn là bản sao do người dùng chủ động lưu;
+logout không xóa file đó. Lỗi provider/cancellation có thể để lại file rỗng hoặc một phần.
+
+ViewModel giữ draft trong RAM qua Activity recreation, không lưu JSON/credentials trong SavedState.
+Background ẩn dữ liệu, hủy request; foreground chỉ đọc lại sau xác minh phiên. Đổi owner/backend/
+document bỏ context cũ. Process death mất draft/ticket xuất chưa hoàn tất. Không tự replay save,
+confirm hoặc file write khi resume. Không thêm permission, network exception hay dependency pin.
+
+Xem [contract, CAS và ownership](docs/review-export.md) và [native test runbook](docs/review-export-testing.md).
+PR #110 kế thừa unmerged105/106/107; R107-01 của upload vẫn là blocker riêng, không được sửa trong99.
+Review approval của99 không cấp quyền merge trước dependency hoặc nghiệm thu Issue100.
