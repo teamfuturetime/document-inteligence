@@ -621,6 +621,60 @@ test('hidden tab rechecks logout after an older watcher response settles', async
   }
 });
 
+test('logout waits for focus verification without replaying a click', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL });
+  let release = () => {};
+  try {
+    const page = await context.newPage();
+    await workspace(page);
+    await login(page, 'gamma');
+    const logout = page.getByRole('button', { name: 'Đăng xuất', exact: true });
+    await expect(page.getByRole('status', { name: 'Trạng thái backend' })).toHaveText(
+      'Sẵn sàng — backend đã kết nối.',
+    );
+    await expect(logout).toBeEnabled();
+    let observe!: () => void;
+    const observed = new Promise<void>((resolve) => (observe = resolve));
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let heldLookups = 0;
+    await page.route('**/api/v1/auth/session', async (route) => {
+      const response = await route.fetch();
+      heldLookups++;
+      observe();
+      await held;
+      await route.fulfill({ response });
+    });
+    let writes = 0;
+    page.on('request', (request) => {
+      if (request.url().endsWith('/auth/logout')) writes++;
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await observed;
+    // Readiness can verify the same session concurrently with the focus watcher.
+    // Hold both responses so a valid newer verification cannot enable logout
+    // between the disabled assertion and the attempted click.
+    await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
+    await expect.poll(() => heldLookups).toBeGreaterThanOrEqual(2);
+    await expect(logout).toBeDisabled();
+    // A native disabled button must not initiate or queue a logout.
+    await logout.evaluate((button: HTMLButtonElement) => button.click());
+    expect(writes).toBe(0);
+    release();
+    await expect(logout).toBeEnabled();
+    expect(writes).toBe(0);
+    const acknowledged = page.waitForResponse(
+      (response) => response.url().endsWith('/auth/logout') && response.status() === 204,
+    );
+    await logout.click();
+    await acknowledged;
+    await expect(page.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
+    expect(writes).toBe(1);
+  } finally {
+    release();
+    await context.close();
+  }
+});
+
 test('shared cookie changes clear another tab, and revoked sessions remove the workspace', async ({
   browser,
 }) => {
@@ -633,7 +687,12 @@ test('shared cookie changes clear another tab, and revoked sessions remove the w
     const second = await context.newPage();
     await workspace(second);
     await expect(second.getByRole('region', { name: 'Tài khoản hiện tại' })).toContainText('gamma');
+    const loggedOut = second.waitForResponse(
+      (response) => response.url().endsWith('/auth/logout') && response.status() === 204,
+    );
     await second.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+    await loggedOut;
+    expect((await (await first.request.get('/api/v1/auth/session')).json()).user).toBeNull();
     await expect(first.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
     await expect(first.locator('#field-seller_name')).toHaveCount(0);
     await login(second, 'delta');

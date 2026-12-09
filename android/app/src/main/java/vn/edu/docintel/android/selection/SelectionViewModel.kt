@@ -20,11 +20,18 @@ class SelectionViewModel @JvmOverloads constructor(
 ) : AndroidViewModel(application) {
     private val machine = SelectionMachine<ImagePreview>()
     private var reading: Job? = null
+    var selectionRevision by mutableStateOf(0L)
+        private set
     var state by mutableStateOf<SelectionState<ImagePreview>>(SelectionState.Empty)
         private set
 
     fun select(uri: Uri?) {
         if (uri == null) { machine.cancelPicker(); return }
+        read(uri, replacement = true)
+    }
+
+    private fun read(uri: Uri, replacement: Boolean) {
+        if (replacement) selectionRevision++
         reading?.cancel()
         val request = machine.begin()
         state = machine.state
@@ -40,6 +47,7 @@ class SelectionViewModel @JvmOverloads constructor(
     }
 
     fun clear() {
+        selectionRevision++
         reading?.cancel()
         machine.clear()
         state = machine.state
@@ -48,6 +56,6 @@ class SelectionViewModel @JvmOverloads constructor(
     /** Reopen a granted URI; never silently trust a preview after returning to the app. */
     fun revalidate() {
         val selected = state as? SelectionState.Ready ?: return
-        select(selected.value.image.uri)
+        read(selected.value.image.uri, replacement = false)
     }
 }

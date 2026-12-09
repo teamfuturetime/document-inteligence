@@ -1,0 +1,62 @@
+{
+  "issue": 111,
+  "pr": 114,
+  "source_commit": "132ae862f24e3725fa1246e5526ac8b914d9c79a",
+  "development_base": "ff8ffa0cbf730abbdfe1afc2335042cd01e19eaf",
+  "source_git_clean_at_execution": true,
+  "clean_build_output": true,
+  "jvm": {
+    "tests": 78,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native": {
+    "tests": 85,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "build_lint": "debug/unsigned-release assemble + lint PASS before native",
+  "controlled_proof": {
+    "baseline_jvm": "ff8ffa0 production unchanged + new regression: expected1write after resume verification but0",
+    "missing_pause_mutation": "2/4 focused JVM failures; restored before final execution",
+    "partial_fix_native": "Callback refresh alone leaves review gate open while STARTED;1native RED",
+    "full_fix_native": "Session verify completes while STARTED with no export/history writes; RESUMED fresh revision check writes exact bytes once; later refresh no replay"
+  },
+  "evidence_types": [
+    "Controlled JVM coroutine/result/resume ordering, not native",
+    "Controlled Android Activity STARTED/RESUMED with real loopback session/backend/SQLite/OCR and provider URI",
+    "Actual system DocumentsUI cancel/save test retained separately; controlled URI is not a chooser proof"
+  ],
+  "runtime": "macOS ARM64/Oracle21.0.1/Gradle8.13/SDK36/AOSP API36 ARM64; disposable session18096/native18098/Tesseract5.5.2/pinnedvie+eng/development007",
+  "input_sha256": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969",
+  "source_sha256": {
+    "android/app/src/main/java/vn/edu/docintel/android/review/ReviewViewModel.kt": "63a155e238d9348fd06a151a391d3bd0ff7fa7eeb0a412550320fba6391988be",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/ReviewWorkspace.kt": "91708f34d9692924c62269d78809fffd9dd6186b7ef5078fb6d5049cc8a9b861",
+    "android/app/src/test/java/vn/edu/docintel/android/review/ReviewExportResultTest.kt": "8dbf49f833e62670e01278bf854d18f2db69f2b5ee20f5b474e73a5d357e59a2",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeExportResultTest.kt": "e3b912f4152d3b45cdc4e948aaa902c0e0eeb8e33a9f2456f51edfa6eb7ca6b1"
+  },
+  "apk_sha256": {
+    "android/app/build/outputs/apk/debug/app-debug.apk": "c344a5c98f2e01556c6fcc4b1f10602b1a091870301c36f856d35c683293cedc",
+    "android/app/build/outputs/apk/release/app-release-unsigned.apk": "5834fe9e44bf5e3eb3607afc0d93ab966a1b0aa0946c892c8b575298e7a80f52"
+  },
+  "log_sha256": {
+    "export-result-red.log": "6e54a2f6fb1b94220e87407ef4455c2b99ca0324fba8dfb76e6beb7a0ac5b4fb",
+    "export-result-red.xml": "f4717acc9737e93f25711121a3725b3daff2d54147cff02eb05d97e7a9f081c6",
+    "export-result-mutation.log": "4831262f6ca05999920b0f8d00f8b9f19703b9af4831d6841fcd0bcc374b62cd",
+    "export-result-mutation.xml": "a51e289f66d1bcb7de95c39429c7650a4eaa1acaefee939e9ff3ce1d752ab55b",
+    "export-result-paused-red.log": "c585bffc764f626edc6775ad8e620326701c9daa217a14a22ff33e0b506e1ca9",
+    "export-result-paused-red.xml": "ac0bd49fe2ef7d06b5b0a48bde227b0038087fa8b12e3f0295a3942a5e0994a4",
+    "export-result-paused-green.log": "4d25bd590ab4d0c682645eb4d3b6a5f5a62aaaf5c0ac5dab1eecc9ec7d5803ba",
+    "export-result-chooser-focused.log": "9532ea9903560fcbc88b466491e8d6a6ba3f9460c8422cc450ae9371132a0c46",
+    "export-result-build-full.log": "391a194981e49a5946d6181293d48a2f45421e92093cf5bece88828784e4e6ac",
+    "export-result-native-full.log": "028609d25f6c85827778ad29a3467fa44e532c8252b0ecf2c45a8967ea1da046"
+  },
+  "limits": [
+    "Allowed lifecycle ordering defect reproduced deterministically; original intermittent20s failure had no event trace and is not attributed uniquely to this ordering",
+    "Historical SystemUI ANR is separate environment evidence, not fixed by this patch",
+    "No gold/holdout/tuning/accuracy/real-device/API24/TalkBack/productionHTTPS/signing/deployment claim",
+    "PR114 base feature110; Tu\u1ea5n independent review and actual-new-head110 re-review/main integration pending"
+  ]
+}
