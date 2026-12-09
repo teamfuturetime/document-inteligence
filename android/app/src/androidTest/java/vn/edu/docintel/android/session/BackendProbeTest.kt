@@ -1,0 +1,40 @@
+package vn.edu.docintel.android.session
+
+import java.io.IOException
+import org.docintel.client.ApiTransport
+import org.docintel.client.CallCancellation
+import org.junit.Assert.*
+import org.junit.Test
+
+class BackendProbeTest {
+    private val readiness = """{"status":"not_ready","app_version":"0.6.0","lifecycle":"running","database":"ready","worker":"disabled","provider":"unconfigured","provider_check":"startup_snapshot","provider_mode":"unconfigured","auth_mode":"session"}"""
+    private val capabilities = """{"provider_mode":"unconfigured","ocr_ready":false,"max_upload_bytes":5242880,"upload_media_types":["image/png","image/jpeg","application/pdf"],"model_benchmark_status":"not_measured","supported_schemas":["invoice"],"features":{"upload":"implemented"}}"""
+    private fun probe(readyStatus: Int = 503, cap: String = capabilities, paths: MutableList<String> = mutableListOf()) =
+        BackendProbe { request, _ ->
+            paths.add(request.path)
+            val (status, json) = when {
+                request.path.endsWith("health") -> 200 to """{"status":"ok","app_version":"0.6.0"}"""
+                request.path.endsWith("readiness") -> readyStatus to readiness
+                else -> 200 to cap
+            }
+            ApiTransport.Response(status, emptyMap(), json.toByteArray())
+        }
+
+    @Test fun notReadyIsAnHonestResultAndOnlyThreeReadsAreSent() {
+        val paths = mutableListOf<String>()
+        assertEquals(BackendStatus(false, false, "session"), probe(paths = paths).read(CallCancellation()))
+        assertEquals(listOf("/api/v1/health", "/api/v1/readiness", "/api/v1/capabilities"), paths)
+    }
+
+    @Test fun rejectsStatusMismatchAndCoercedCapabilityTypes() {
+        assertThrows(IOException::class.java) { probe(200).read(CallCancellation()) }
+        assertThrows(IOException::class.java) {
+            probe(cap = capabilities.replace("\"ocr_ready\":false", "\"ocr_ready\":\"false\"")).read(CallCancellation())
+        }
+    }
+
+    @Test fun unauthorizedHealthIsNotReportedAsConnected() {
+        val transport = ApiTransport { _, _ -> ApiTransport.Response(401, emptyMap(), byteArrayOf()) }
+        assertThrows(IOException::class.java) { BackendProbe(transport).read(CallCancellation()) }
+    }
+}
