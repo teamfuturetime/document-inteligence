@@ -1,13 +1,18 @@
 # Android client
 
-Nhánh tích hợp đang chờ review/main: session [#106](https://github.com/teamfuturetime/document-inteligence/pull/106),
-upload/status [#107](https://github.com/teamfuturetime/document-inteligence/pull/107), native acceptance
-[#108](https://github.com/teamfuturetime/document-inteligence/pull/108). Reviewer: **Tuấn (`tuanqtb123-creator`)**.
-Nhánh acceptance100 đã ghép UI review/export [#110](https://github.com/teamfuturetime/document-inteligence/pull/110)
-và correction [#114](https://github.com/teamfuturetime/document-inteligence/pull/114) sau112:
-source8aeddbf đạt78JVM/88native, system DocumentsUI/null/reload/409/confirm và process-death probe.
-10vòng subset6ca và font130%2ca PASS riêng, không cộng vào88ca đầy đủ.
-Independent review và main integration còn theo GitHub; không gọi local pass là issue100 Done.
+**Đối chiếu GitHub ngày 10/12/2026:** upload/status [#107](https://github.com/teamfuturetime/document-inteligence/pull/107)
+và review/export [#110](https://github.com/teamfuturetime/document-inteligence/pull/110) đã merge vào main.
+Session và correction R106-01 được kế thừa qua lịch sử các PR này; [#106](https://github.com/teamfuturetime/document-inteligence/pull/106)
+còn mở để chốt lịch sử/review, không phải dấu hiệu main chưa có session.
+Native acceptance [#108](https://github.com/teamfuturetime/document-inteligence/pull/108)
+đã đồng bộ main `37408b3`, còn chờ review/tích hợp. Reviewer: **Tuấn (`tuanqtb123-creator`)**.
+
+Evidence lịch sử của source8aeddbf:78JVM/88native, system DocumentsUI/null/reload/409/confirm,
+10vòng subset6ca và font130%2ca PASS riêng, cùng host process-death probe; không cộng vào88ca.
+Đây không phải kết quả mới trên main. Packet session/recovery sau tích hợp theo
+[#121](https://github.com/teamfuturetime/document-inteligence/issues/121), packet UI của Tuấn theo
+[#122](https://github.com/teamfuturetime/document-inteligence/issues/122), tổng hợp tại #100.
+Không gọi local/branch PASS là nghiệm thu main hoặc issue100 Done.
 Runbooks: [session](docs/session-native.md), [upload/status](docs/upload-status.md),
 [native acceptance và phần pending](docs/native-acceptance.md). Các mốc bootstrap/picker bên dưới
 ghi phạm vi và evidence từng lát cắt; trạng thái merge thực tế vẫn theo GitHub.
@@ -243,8 +248,8 @@ document bỏ context cũ. Process death mất draft/ticket xuất chưa hoàn t
 confirm hoặc file write khi resume. Không thêm permission, network exception hay dependency pin.
 
 Xem [contract, CAS và ownership](docs/review-export.md) và [native test runbook](docs/review-export-testing.md).
-PR #110ff8ffa0 đã nhận correction107 và112. Review mới phát hiện result về trước RESUME:
-callback phải pause rồi refresh session, giữ destination pending và chỉ bind/read/export khi
-Activity RESUMED. PR114 có regression RED/GREEN và bản sửa; acceptance108 đã tích hợp,
-vẫn chờ Tuấn review114/108. Xem [report mới](../docs/reports/android-acceptance-export-result-2026-12-06.md).
+Correction112/114 đã theo PR110 vào main. Callback phải pause rồi refresh session, giữ
+destination pending và chỉ bind/read/export khi Activity RESUMED. PR114 có regression
+RED/GREEN lịch sử; approval/tích hợp không thay nghiệm thu main #121/#122/#100.
+Xem [report lịch sử](../docs/reports/android-acceptance-export-result-2026-12-06.md).
 Review approval của99 không cấp quyền merge trước dependency hoặc nghiệm thu Issue100.

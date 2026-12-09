@@ -54,9 +54,20 @@ AndroidJUnitRunner; process-death probe chỉ bật bằng stage explicit trong 
 SDK/APK/cache/runtime/SQLite/raw logs/XML ngoài Git. CI hiện compile instrumentation,
 không chạy emulator; exact-head CI được ghi riêng trên PR.
 
-#100 còn chờ **Tuấn independent review106/107/108/114**;110 nhận114 rồi được review lại đúng
-head, và Leader/main integration/acceptance. Không tự đánh dấu Done/đóng issue, approve own PR,
-resolve thread hoặc merge main khi local tests pass.
+## Checkpoint tích hợp ngày 10/12/2026
+
+PR107 đã merge tại `28f968e27adf6c1cc16ac5d632727d1ccaa18c10`; PR110 đã merge tại
+`20b6c296e88a02d9664baf07bfbd40b807584ebe`, gồm correction112/114 đã được review.
+Main được đối chiếu ở `37408b3e33d38808287ecde40fbff80d43d48db4`.
+Session implementation đã được kế thừa dù PR106 riêng còn mở; không làm lại phần này.
+
+PR108 đã nhận main bằng merge giữ lịch sử, Android source không đổi so với head141f756.
+Phần còn lại: Tuấn review head mới, Leader quyết định tích hợp108; Trí chạy packet session/
+recovery [#121](https://github.com/teamfuturetime/document-inteligence/issues/121), review packet UI
+[#122](https://github.com/teamfuturetime/document-inteligence/issues/122) của Tuấn rồi tổng hợp100.
+Gate121 vẫn cần source/runner/process-death driver của108 trên main. Kết quả kiểm thử trên
+nhánh và counts lịch sử bên trên không thay các packet đó. Không tự đánh dấu Done/đóng issue,
+approve own PR, resolve thread hoặc merge main khi local tests pass.
 
 Lịch sử: [review UI74/87](../../docs/reports/android-acceptance-review-export-2026-12-05.md),
 [URI deadline43/74](../../docs/reports/android-acceptance-uri-deadline-2026-12-05.md),
