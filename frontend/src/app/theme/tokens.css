@@ -1,0 +1,36 @@
+/* Application palette approved for the local OCR workspace. */
+:root {
+  --bg: #f8fafc;
+  --surface: #fff;
+  --surface-soft: #f1f5f9;
+  --ink: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --success: #166534;
+  --success-soft: #f0fdf4;
+  --warning: #92400e;
+  --warning-soft: #fffbeb;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  --s12: 48px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgb(15 23 42 / 5%);
+  --sidebar: 240px;
+  --control: 44px;
+  color: var(--ink);
+  background: var(--bg);
+}
+body {
+  color: var(--ink);
+  background: var(--bg);
+}
