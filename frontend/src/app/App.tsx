@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { FixtureViewer } from '../features/FixtureViewer';
-import { StatusPill } from '../components/StatusPill';
+import { AppNavigation } from '../components/AppNavigation';
 import { Workspace } from '../features/documents/Workspace';
 import { SessionBoundary } from '../features/auth/SessionBoundary';
 import { useLiveReadiness } from '../lib/readiness';
@@ -24,46 +24,11 @@ export function App() {
   const connection = useLiveReadiness();
   const { capabilities } = connection;
   return (
-    <div className="shell">
+    <div className="shell app-layout">
       <a className="skip-link" href="#main-content">
         Đi đến nội dung
       </a>
-      <header className="topbar">
-        <a
-          href="#"
-          className="brand"
-          onClick={(event) => {
-            event.preventDefault();
-            navigate('intro');
-          }}
-        >
-          <span className="brand-mark">D</span>
-          <span>
-            Document Intelligence<small>AI-02 · Biểu mẫu tiếng Việt</small>
-          </span>
-        </a>
-        <nav aria-label="Điều hướng chính">
-          <button
-            aria-current={page === 'intro' ? 'page' : undefined}
-            onClick={() => navigate('intro')}
-          >
-            Giới thiệu
-          </button>
-          <button
-            aria-current={page === 'workspace' ? 'page' : undefined}
-            onClick={() => navigate('workspace')}
-          >
-            Xử lý tài liệu
-          </button>
-          <button
-            aria-current={page === 'demo' ? 'page' : undefined}
-            onClick={() => navigate('demo')}
-          >
-            Mẫu minh họa
-          </button>
-        </nav>
-        <StatusPill tone="info">Local · 0.6.0</StatusPill>
-      </header>
+      <AppNavigation active={page} onNavigate={navigate} />
       <main id="main-content" tabIndex={-1}>
         {navigationError && (
           <div role="alert" className="notice">
