@@ -1,3 +1,4 @@
+import { Introduction } from '../features/Introduction';
 import { BackendStatus } from '../components/BackendStatus';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FixtureViewer } from '../features/FixtureViewer';
@@ -46,76 +47,11 @@ export function App() {
         )}
         <BackendStatus connection={connection} />
         {page === 'intro' ? (
-          <>
-            <section className="hero">
-              <div>
-                <p className="eyebrow">ĐỌC TÀI LIỆU. GIỮ QUYỀN KIỂM SOÁT.</p>
-                <h1>
-                  Từ biểu mẫu
-                  <br />
-                  đến dữ liệu có cấu trúc.
-                </h1>
-                <p className="lead">
-                  Trích xuất dữ liệu từ hóa đơn và đơn đề nghị tiếng Việt. Đối chiếu ảnh nguồn, sửa
-                  và lưu bản nháp, xác nhận trước khi xuất JSON.
-                </p>
-                <button className="primary" onClick={() => navigate('workspace')}>
-                  Bắt đầu xử lý tài liệu <span aria-hidden="true">↗</span>
-                </button>
-                <p className="subtle">Chỉ sử dụng dữ liệu synthetic/sample có nguồn gốc rõ.</p>
-              </div>
-              <div className="hero-card">
-                <span className="pill soft">OCR · ĐỐI CHIẾU · KIỂM SOÁT</span>
-                <div className="paper-icon" aria-hidden="true">
-                  <div />
-                  <div />
-                  <div />
-                </div>
-                <h2>Tài liệu của bạn, bản lưu của bạn.</h2>
-                <p>Hóa đơn 5 trường · đơn đề nghị 7 trường · một trang</p>
-                <div className="card-footer">Giữ prediction máy riêng với bản đã sửa.</div>
-              </div>
-            </section>
-            <section className="section">
-              <div className="section-heading">
-                <h2>Trạng thái hiện tại</h2>
-                <span className="subtle">Ứng dụng local · chỉ dùng synthetic/sample</span>
-              </div>
-              <div className="status-grid">
-                <article>
-                  <span className="status-dot green" /> <h3>Đang chạy</h3>
-                  <p>
-                    Upload, OCR Tesseract, evidence, lưu SQLite, review, xác nhận và export từ máy
-                    chủ.
-                  </p>
-                </article>
-                <article>
-                  <span className="status-dot amber" /> <h3>Mẫu minh họa</h3>
-                  <p>Ảnh synthetic và dự đoán viết sẵn để kiểm tra UI, hợp đồng và evaluator.</p>
-                </article>
-                <article>
-                  <span className="status-dot gray" /> <h3>Phạm vi có giới hạn</h3>
-                  <p>
-                    Ảnh hoặc PDF đánh máy một trang. Tài khoản được bật theo cấu hình của người quản
-                    lý. Chưa hỗ trợ chữ viết tay hoặc triển khai công khai.
-                  </p>
-                </article>
-              </div>
-            </section>
-            <section className="section journey">
-              <h2>Mỗi bước đều có thể kiểm tra</h2>
-              <ol>
-                <li>Tải tài liệu</li>
-                <li>OCR & ánh xạ</li>
-                <li>Đối chiếu & sửa</li>
-                <li>Xác nhận & xuất</li>
-              </ol>
-              <p className="subtle">
-                Confidence là heuristic chưa hiệu chỉnh. Người dùng đối chiếu tài liệu nguồn;
-                validation hợp lệ chưa chứng minh dữ liệu khớp ảnh.
-              </p>
-            </section>
-          </>
+          <Introduction
+            capabilities={capabilities}
+            onStart={() => navigate('workspace')}
+            onDemo={() => navigate('demo')}
+          />
         ) : page === 'workspace' ? (
           <SessionBoundary unsaved={unsaved} onReset={resetSession}>
             <Workspace
