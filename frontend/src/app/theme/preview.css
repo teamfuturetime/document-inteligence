@@ -92,3 +92,31 @@
   background: #dbeafe;
   border-radius: 2px;
 }
+
+.source-scroll {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+@media (min-width: 1101px) {
+  .review-workspace > .source-panel {
+    position: sticky;
+    top: 16px;
+  }
+  .source-scroll {
+    max-height: calc(100dvh - 260px);
+    min-height: 200px;
+  }
+}
+@media (max-width: 640px) {
+  .source-panel {
+    padding: 20px 16px;
+  }
+  .source-scroll {
+    max-height: 60dvh;
+    padding: 8px;
+  }
+  .source-tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

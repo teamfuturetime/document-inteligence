@@ -63,7 +63,13 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
           </button>
         </div>
       )}
-      <div className="source-scroll">
+      <div
+        className="source-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Vùng cuộn ảnh nguồn"
+        aria-describedby={descriptionId}
+      >
         <div className="source-canvas" style={{ width: `${zoom * 100}%` }}>
           <img
             src={`${document.image_url}?retry=${attempt}`}
