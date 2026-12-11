@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { refreshSession } from '../../lib/session';
 import { APIError } from './apiError';
 import { downloadFile } from './download';
+import { exportFilename } from './exportFormats';
+import type { ExportFormat } from './exportFormats';
 
 const filename = 'document-000131-r2.json';
 
@@ -25,6 +27,52 @@ afterEach(() => {
 });
 
 describe('Binary download transport', () => {
+  it.each([
+    null,
+    'attachment; filename="document-000131-r2.json"',
+    'attachment; filename="../../private.docx"',
+    "attachment; filename*=UTF-8''%2Ftmp%2Fevil.exe",
+    'attachment; filename="document-other-r99.json"',
+    'inline; filename="report.html"; filename="duplicate.json"',
+  ])('keeps the requested canonical filename despite the header (%s)', async (header) => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('{}', {
+            headers: header ? { 'Content-Disposition': header } : {},
+          }),
+      ),
+    );
+    let downloaded = '';
+    vi.mocked(HTMLAnchorElement.prototype.click).mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloaded = this.download;
+    });
+    await downloadFile('/export', exportFilename('000131', 2, 'json'));
+    expect(downloaded).toBe(filename);
+    await vi.runAllTimersAsync();
+  });
+
+  it.each(['../escape.json', 'a\\b.json', 'file\r\n.json', '\u202Eevil.json'])(
+    'rejects unsafe names before fetching (%s)',
+    async (name) => {
+      const fetch = vi.fn();
+      vi.stubGlobal('fetch', fetch);
+      await expect(downloadFile('/export', name)).rejects.toThrow('Tên tệp');
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['xlsx', 'docx', 'png', 'pptx', 'JSON', '__proto__'])(
+    'rejects an unimplemented format even if called outside the control (%s)',
+    (format) => {
+      expect(() => exportFilename('000131', 2, format as ExportFormat)).toThrow('chưa được hỗ trợ');
+    },
+  );
+
   it('downloads exact binary bytes with credentials and cleans the anchor and URL', async () => {
     vi.useFakeTimers();
     const bytes = new Uint8Array([0, 255, 1, 131]);

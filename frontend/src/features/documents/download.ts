@@ -4,6 +4,8 @@ import { readAPIError } from './apiError';
 /** Download complete server bytes; never turn an error response into an attachment. */
 export async function downloadFile(path: string, filename: string, signal?: AbortSignal) {
   signal?.throwIfAborted();
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(filename))
+    throw new Error('Tên tệp tải xuống không hợp lệ.');
   const { revision, requestEpoch } = getSessionSnapshot();
   const response = await sessionFetch(`/api/v1${path}`, { signal });
   if (!response.ok) {
@@ -19,6 +21,8 @@ export async function downloadFile(path: string, filename: string, signal?: Abor
   const url = URL.createObjectURL(blob);
   try {
     anchor.href = url;
+    // Use the canonical name supplied by the request, never an uploaded filename
+    // or an untrusted Content-Disposition path, extension or revision override.
     anchor.download = filename;
     document.body.append(anchor);
     anchor.click();

@@ -2,6 +2,8 @@ import type { components } from '../../lib/api.generated';
 import { assertCurrentSession, getSessionSnapshot, sessionFetch } from '../../lib/session';
 import { readAPIError } from './apiError';
 import { downloadFile } from './download';
+import { exportFilename } from './exportFormats';
+import type { ExportFormat } from './exportFormats';
 
 export { APIError } from './apiError';
 
@@ -50,18 +52,16 @@ export function jsonRequest<T>(
 export async function downloadExport(
   document: DocumentDetail,
   signal?: AbortSignal,
+  format: ExportFormat = 'json',
 ): Promise<void> {
   signal?.throwIfAborted();
   if (!document.review) throw new Error('Chưa có bản review.');
+  const filename = exportFilename(document.document_id, document.review.revision, format);
   const query = new URLSearchParams({
     run_id: document.run.run_id,
     revision: String(document.review.revision),
   });
-  return downloadFile(
-    `/documents/${document.document_id}/export?${query}`,
-    `document-${document.document_id}-r${document.review.revision}.json`,
-    signal,
-  );
+  return downloadFile(`/documents/${document.document_id}/export?${query}`, filename, signal);
 }
 
 export const statusLabels: Record<string, string> = {
