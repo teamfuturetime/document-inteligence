@@ -58,3 +58,44 @@ textarea:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
+
+input:not([type='checkbox']),
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  padding: 10px 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+input[type='checkbox'] {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+label {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+}
+textarea {
+  resize: vertical;
+}
