@@ -1,3 +1,4 @@
+import { openWorkspace } from './navigation';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -60,7 +61,7 @@ test('PDF session: autosave ACK, null, conflict, confirmed export and foreign ow
       (await (await page.request.get(path)).json()).review.effective_data.seller_name,
     ).toBeNull();
     await page.reload();
-    await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+    await openWorkspace(page);
     await page.getByRole('button', { name: 'Mở tài liệu', exact: true }).click();
     await expect(seller).toHaveValue('');
     const session = await (await page.request.get('/api/v1/auth/session')).json();
@@ -193,7 +194,7 @@ test('PDF recovery: reload retains draft, cross-tab logout rejects late ACK in n
     await page.locator('#field-seller_name').fill('Recovered PDF draft');
     await expect(page.locator('.save-status')).toContainText('Lưu thất bại');
     await page.reload();
-    await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+    await openWorkspace(page);
     await page.getByRole('button', { name: 'Mở tài liệu', exact: true }).click();
     await expect(page.locator('#field-seller_name')).toHaveValue('Recovered PDF draft');
     await expect(page.getByRole('alert')).toContainText('RECOVERED_DRAFT');
@@ -277,7 +278,7 @@ test('PDF recovery: reload retains draft, cross-tab logout rejects late ACK in n
 });
 async function workspace(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+  await openWorkspace(page);
 }
 async function login(page: Page, username: string) {
   await page.getByLabel('Tên đăng nhập').fill(username);
@@ -364,7 +365,7 @@ test('owner recovery survives reload and is cleared by logout in another tab', a
       ),
     ).toBe(true);
     await first.reload();
-    await first.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+    await openWorkspace(first);
     await first.getByRole('button', { name: 'Mở tài liệu', exact: true }).click();
     await expect(first.locator('#field-seller_name')).toHaveValue('Private epsilon recovery');
     await expect(first.getByRole('alert')).toContainText('RECOVERED_DRAFT');

@@ -1,12 +1,20 @@
-import { useCallback, useState } from 'react';
+import { BackendStatus } from '../components/BackendStatus';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FixtureViewer } from '../features/FixtureViewer';
-import { StatusPill } from '../components/StatusPill';
+import { AppNavigation } from '../components/AppNavigation';
 import { Workspace } from '../features/documents/Workspace';
 import { SessionBoundary } from '../features/auth/SessionBoundary';
 import { useLiveReadiness } from '../lib/readiness';
 
 export function App() {
   const [page, setPage] = useState<'intro' | 'demo' | 'workspace'>('intro');
+  const previousPage = useRef(page);
+  useEffect(() => {
+    if (previousPage.current !== page) {
+      window.document.getElementById('main-content')?.focus();
+      previousPage.current = page;
+    }
+  }, [page]);
   const [unsaved, setUnsaved] = useState(false);
   const [navigationError, setNavigationError] = useState('');
   const resetSession = useCallback(() => {
@@ -16,70 +24,27 @@ export function App() {
   function navigate(next: 'intro' | 'demo' | 'workspace') {
     if (unsaved && next !== page) {
       setNavigationError('Hãy lưu nháp hoặc bỏ chỉnh sửa trước khi chuyển trang.');
-      return;
+      return false;
     }
     setNavigationError('');
     setPage(next);
+    return true;
   }
   const connection = useLiveReadiness();
   const { capabilities } = connection;
   return (
-    <div className="shell">
+    <div className="shell app-layout">
       <a className="skip-link" href="#main-content">
         Đi đến nội dung
       </a>
-      <header className="topbar">
-        <a
-          href="#"
-          className="brand"
-          onClick={(event) => {
-            event.preventDefault();
-            navigate('intro');
-          }}
-        >
-          <span className="brand-mark">D</span>
-          <span>
-            Document Intelligence<small>AI-02 · Biểu mẫu tiếng Việt</small>
-          </span>
-        </a>
-        <nav aria-label="Điều hướng chính">
-          <button
-            aria-current={page === 'intro' ? 'page' : undefined}
-            onClick={() => navigate('intro')}
-          >
-            Giới thiệu
-          </button>
-          <button
-            aria-current={page === 'workspace' ? 'page' : undefined}
-            onClick={() => navigate('workspace')}
-          >
-            Xử lý tài liệu
-          </button>
-          <button
-            aria-current={page === 'demo' ? 'page' : undefined}
-            onClick={() => navigate('demo')}
-          >
-            Mẫu minh họa
-          </button>
-        </nav>
-        <StatusPill tone="info">Local · 0.6.0</StatusPill>
-      </header>
+      <AppNavigation active={page} onNavigate={navigate} blockedMessage={navigationError} />
       <main id="main-content" tabIndex={-1}>
         {navigationError && (
           <div role="alert" className="notice">
             {navigationError}
           </div>
         )}
-        <section className="notice" aria-label="Kết nối backend">
-          <p role="status" aria-label="Trạng thái backend" aria-live="polite" aria-atomic="true">
-            {connection.status === 'ready'
-              ? 'Sẵn sàng — backend đã kết nối.'
-              : connection.status === 'not_ready'
-                ? 'Chưa sẵn sàng — backend đang trả lời nhưng chưa thể nhận dạng.'
-                : 'Đang kết nối lại backend. Bản nháp được giữ; không tự gửi lại thao tác.'}
-          </p>
-          {connection.status !== 'ready' && <button onClick={connection.retry}>Thử lại</button>}
-        </section>
+        <BackendStatus connection={connection} />
         {page === 'intro' ? (
           <>
             <section className="hero">
