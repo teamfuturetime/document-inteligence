@@ -1,3 +1,5 @@
+import { Icon } from '../../components/Icon';
+import { StatusPill, statusTone } from '../../components/StatusPill';
 import { useEffect, useState } from 'react';
 import { request, statusLabels } from './api';
 import type { DocumentDetail, DocumentHistory } from './api';
@@ -36,6 +38,7 @@ export function HistoryPanel({
   return (
     <details
       className="history-panel"
+      data-view-state={document.is_latest_run ? 'latest' : 'archived'}
       onToggle={(event) => {
         if (event.currentTarget.open) {
           setError('');
@@ -45,12 +48,20 @@ export function HistoryPanel({
         }
       }}
     >
-      <summary>Lịch sử xử lý và thay đổi</summary>
+      <summary>
+        <Icon name="history" /> <span>Lịch sử xử lý và thay đổi</span>
+      </summary>
       {error && <p role="alert">{error}</p>}
       {history && (
         <>
+          {!document.is_latest_run && (
+            <p className="history-readonly">
+              <Icon name="lock" size={16} /> Đang đối chiếu một lần xử lý cũ; mở lần mới nhất để
+              chỉnh sửa.
+            </p>
+          )}
           <div className="table-scroll">
-            <table>
+            <table aria-label="Các lần xử lý của tài liệu">
               <thead>
                 <tr>
                   <th>Lần xử lý</th>
@@ -66,7 +77,11 @@ export function HistoryPanel({
                       <code>{run.run_id.slice(0, 10)}</code>
                       {run.run_id === document.latest_run_id ? ' · mới nhất' : ''}
                     </td>
-                    <td>{statusLabels[run.status]}</td>
+                    <td>
+                      <StatusPill tone={statusTone(run.status)}>
+                        {statusLabels[run.status]}
+                      </StatusPill>
+                    </td>
                     <td>{new Date(run.created_at).toLocaleString('vi-VN')}</td>
                     <td>
                       <button
@@ -84,14 +99,16 @@ export function HistoryPanel({
           <ol className="event-list">
             {history.events.map((event, index) => (
               <li key={`${event.occurred_at}-${index}`}>
-                <strong>{actions[event.action] ?? event.action}</strong> ·{' '}
-                {new Date(event.occurred_at).toLocaleString('vi-VN')}
-                {event.revision != null ? ` · revision ${event.revision}` : ''}
+                <strong>{actions[event.action] ?? event.action}</strong>
+                <time dateTime={event.occurred_at}>
+                  {new Date(event.occurred_at).toLocaleString('vi-VN')}
+                  {event.revision != null ? ` · revision ${event.revision}` : ''}
+                </time>
               </li>
             ))}
           </ol>
           <p className="subtle">
-            Không có tài khoản đăng nhập; hệ thống không tự gán danh tính người sửa.
+            Các sự kiện được đọc từ bản lưu máy chủ. Lần xử lý cũ chỉ dùng để đối chiếu.
           </p>
         </>
       )}
