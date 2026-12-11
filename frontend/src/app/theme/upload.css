@@ -1,0 +1,31 @@
+.upload-heading {
+  margin-bottom: 24px;
+}
+.upload-heading .eyebrow {
+  margin: 0 0 8px;
+}
+.upload-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.upload-grid label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+}
+.upload-grid > button {
+  align-self: end;
+  min-height: 48px;
+}
+.upload-panel h2 {
+  font-size: 22px;
+}
+@media (max-width: 640px) {
+  .upload-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

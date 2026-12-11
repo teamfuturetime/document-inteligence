@@ -1,3 +1,5 @@
+import { Icon } from '../../components/Icon';
+import { StatusPill } from '../../components/StatusPill';
 import { Toolbar } from '../../components/Toolbar';
 import { Panel } from '../../components/Panel';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -320,9 +322,17 @@ export function Workspace({
         </section>
       )}
       <Panel className="upload-panel" aria-label="Tải tài liệu">
-        <h2>Thêm tài liệu</h2>
+        <div className="panel-heading upload-heading">
+          <div>
+            <p className="eyebrow">Bước 01 · Tài liệu đầu vào</p>
+            <h2>
+              <Icon name="upload" /> Thêm tài liệu
+            </h2>
+          </div>
+          <StatusPill tone="info">{pdfEnabled ? 'PNG · JPEG · PDF' : 'PNG · JPEG'}</StatusPill>
+        </div>
         <div className="upload-grid">
-          <label>
+          <label className="upload-type">
             Loại tài liệu
             <select
               value={type}
