@@ -118,8 +118,59 @@ class PostIntegrationUiSmokeTest {
                 assertNull(state().exported)
                 compose.onNodeWithTag("review-export").performScrollTo().assertIsDisplayed()
                 capture("verified-after-chooser-cancel")
+                // Keep the exact saved server bytes/receipt as evidence, not a second export response.
+                val filename = "document-${confirmed.target.documentId}-r${confirmed.revision}.json"
+                fun descendants(n: android.view.accessibility.AccessibilityNodeInfo): Sequence<android.view.accessibility.AccessibilityNodeInfo> = sequence {
+                    yield(n)
+                    for (i in 0 until n.childCount) n.getChild(i)?.let { yieldAll(descendants(it)) }
+                }
+                compose.onNodeWithTag("review-export").performClick()
+                compose.waitUntil(15_000) {
+                    val root = automation.rootInActiveWindow
+                    root?.packageName?.toString() == "com.android.documentsui" && descendants(root).any { it.text?.toString() == filename }
+                }
+                capture("actual-documentsui-save")
+                var clickedSave = false
+                compose.waitUntil(15_000) {
+                    if (!clickedSave) {
+                        val root = automation.rootInActiveWindow
+                        val button = root?.let { descendants(it).firstOrNull { n -> n.isEnabled && n.isClickable &&
+                            (n.viewIdResourceName == "com.android.documentsui:id/action_menu_select" || n.text?.toString()?.lowercase() in listOf("save", "lưu")) } }
+                        clickedSave = button?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) == true
+                    }
+                    clickedSave
+                }
+                compose.waitUntil(20_000) { state().exported != null && !state().busy }
+                val receipt = state().exported!!
+                fun readSaved() = automation.executeShellCommand("cat /sdcard/Download/$filename").use { descriptor ->
+                    android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+                }
+                val bytes = readSaved()
+                assertEquals(receipt.sizeBytes, bytes.size)
+                val sha = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                assertEquals(receipt.sha256, sha)
+                val json = JSONObject(String(bytes, Charsets.UTF_8))
+                assertEquals(confirmed.target.documentId, json.getString("document_id"))
+                assertEquals(confirmed.target.runId, json.getString("run_id"))
+                assertEquals(confirmed.revision, json.getLong("revision"))
+                assertEquals("confirmed", json.getString("review_status"))
+                val zero = json.getJSONObject("data").get("total_amount")
+                assertTrue(zero is Int || zero is Long)
+                assertEquals(0L, (zero as Number).toLong())
+                val output = java.io.File(compose.activity.cacheDir, "issue122").apply { mkdirs() }
+                java.io.File(output, "smoke-exported-server.json").writeBytes(bytes)
+                val savedReceipt = JSONObject().put("sha256", sha).put("size_bytes", bytes.size)
+                    .put("document_id", confirmed.target.documentId).put("run_id", confirmed.target.runId)
+                    .put("revision", confirmed.revision).put("review_status", "confirmed").put("integer_zero", true)
                 compose.onNodeWithText("Đăng xuất").performScrollTo().performClick()
                 compose.waitUntil(15_000) { state().snapshot == null }
+                assertArrayEquals("User-saved file must survive logout", bytes, readSaved())
+                savedReceipt.put("logout_file_retained", true)
+                java.io.File(output, "smoke-export-receipt.json").writeText(savedReceipt.toString(2), Charsets.UTF_8)
+                automation.executeShellCommand("rm /sdcard/Download/$filename").use { descriptor ->
+                    android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+                }
+
             }
         } catch (error: Throwable) { primary = error; throw error
         } finally {
