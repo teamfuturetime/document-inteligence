@@ -1,8 +1,10 @@
 import type { Capabilities } from '../lib/api';
 import { Button } from '../components/Button';
+import { StatusPill } from '../components/StatusPill';
 import { Icon } from '../components/Icon';
 export function Introduction({
   onStart,
+  capabilities,
 }: {
   onStart: () => void;
   onDemo: () => void;
@@ -44,8 +46,38 @@ export function Introduction({
         </div>
       </section>
       <section className="section intro-status">
-        <h2>Trạng thái hiện tại</h2>
-        <p>OCR Tesseract, lưu SQLite, review và xuất JSON từ bản đã xác nhận.</p>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">Hệ thống trên máy của bạn</p>
+            <h2>Trạng thái hiện tại</h2>
+          </div>
+          <StatusPill tone={capabilities?.ocr_ready ? 'success' : 'warning'}>
+            {capabilities?.ocr_ready ? 'OCR sẵn sàng' : 'OCR chưa sẵn sàng'}
+          </StatusPill>
+        </div>
+        <div className="intro-capabilities">
+          <article>
+            <Icon name="document" />
+            <h3>Nhận dạng tài liệu</h3>
+            <p>Tesseract đọc ảnh hoặc PDF đánh máy một trang. Kết quả luôn cần được đối chiếu.</p>
+          </article>
+          <article>
+            <Icon name="eye" />
+            <h3>Kiểm tra từng trường</h3>
+            <p>Ảnh nguồn, vùng bằng chứng và bản chỉnh sửa được trình bày cùng nhau.</p>
+          </article>
+          <article>
+            <Icon name="lock" />
+            <h3>Bản lưu có xác nhận</h3>
+            <p>JSON được xuất từ bản xác nhận trên máy chủ, giữ nguyên mã tài liệu và revision.</p>
+          </article>
+        </div>
+        <p className="subtle">
+          {capabilities
+            ? `Provider hiện tại: ${capabilities.provider_mode}.`
+            : 'Đang chờ khả năng backend.'}{' '}
+          Không tự thay provider lỗi bằng kết quả giả.
+        </p>
       </section>
       <section className="section intro-journey">
         <h2>Mỗi bước đều có thể kiểm tra</h2>
