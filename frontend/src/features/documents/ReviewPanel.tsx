@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ReviewIdentityContext, reviewDraftPrefix } from '../../lib/reviewDrafts';
 import { getSessionSnapshot } from '../../lib/session';
@@ -325,7 +326,7 @@ export function ReviewPanel({
       <div className="panel-heading">
         <div>
           <h2 ref={titleRef} tabIndex={-1} id={headingId}>
-            Kiểm tra dữ liệu
+            <Icon name="check" /> Kiểm tra dữ liệu
           </h2>
           <p className="subtle">
             {review
@@ -466,7 +467,13 @@ export function ReviewPanel({
           const fieldIssues = issues.filter((issue) => issue.field_path === key);
           const score = prediction?.confidence.ocr_score;
           return (
-            <article key={key} className="product-field" onFocus={() => onFieldChange(key)}>
+            <article
+              key={key}
+              className="product-field"
+              data-field={key}
+              data-has-errors={fieldIssues.length > 0}
+              onFocus={() => onFieldChange(key)}
+            >
               <div className="field-label-row">
                 <label htmlFor={`field-${key}`}>{definition.label} *</label>
                 <button
