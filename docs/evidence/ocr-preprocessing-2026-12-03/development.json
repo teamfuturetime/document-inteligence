@@ -1,0 +1,2000 @@
+{
+  "issue": 80,
+  "scope": "development_pilot_preparation",
+  "dataset": "product-synthetic-1.0.0",
+  "split": "development",
+  "unique_documents": 90,
+  "executions": 180,
+  "manifest_sha256": "3e5cf4c039b7c4f678ba3a5c3ac39a8b0aa7b921f9d1923b2040053f04d3ccdb",
+  "executable_sha256": "ccd044d6cf16eaaad151260e1fcc5e3e1504cd1b8644e940b4f7ae3e315dd0d3",
+  "pilot_config_file_sha256": "c5f96e82ad3ca0f9197c82614d2704a808ad987323d066fcc8ec817aa0c11423",
+  "pilot_config_file_provenance": {
+    "recorded_hash_scope": "byte-exact Windows working file read by the evaluator",
+    "repository_path": "docs/ml/ocr-experiments/issue80-scale-125.json",
+    "repository_source_commit": "e2d3441475518c0db2fbf368d7d011e570b8ce0d",
+    "repository_blob_sha256": "cb825790d793c25ec7b486bcfcf6ab7bb03f6fa867fcf199323e98b3051dfbbf",
+    "encoding": "UTF-8 without BOM",
+    "working_copy_serialization": "Replace only the final LF of the Git blob with CRLF; all internal lines are LF.",
+    "verified_against_original_working_copy": true,
+    "resolved_config_sha256": "d4ef234ec0e4bcad6bfad7991c4442c74827e8702ad6145f19bd73173a6f3efb"
+  },
+  "control": {
+    "run_id": "fa735bc9e14a4b37a90bead21c1f8ef6",
+    "source_commit": "e2d3441475518c0db2fbf368d7d011e570b8ce0d",
+    "dirty": false,
+    "config": {
+      "version": "inference-config-1.1.0",
+      "max_upload_bytes": 5242880,
+      "max_image_pixels": 16000000,
+      "timeout_seconds": 30.0,
+      "psm": 6,
+      "rotation": 0,
+      "scale": 1.0,
+      "autocontrast": false,
+      "minimum_field_ocr_score": 0.5
+    },
+    "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+    "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "model_sha256": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    "engine_version": "5.5.0.20241111",
+    "hardware": {
+      "architecture": "AMD64",
+      "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+      "platform": "Windows",
+      "acceleration": "CPU"
+    },
+    "runtime": {
+      "python": "3.14.5",
+      "pillow": "12.3.0",
+      "pydantic": "2.13.5"
+    },
+    "confidence_version": "evidence-minimum-ocr-abstain-1.1.0",
+    "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48",
+    "rules_version": "label-rules-1.0.0",
+    "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+    "performance": {
+      "wall_seconds": 66.3788568,
+      "mean_seconds": 0.7292277777777778,
+      "p95_nearest_rank_seconds": 0.8257,
+      "max_seconds": 0.9213,
+      "max_processed_pixels": 1860000,
+      "tokens_checked": 4551,
+      "timeout_documents": 0,
+      "rss_bytes": null
+    },
+    "report_sha256": "15c8f79167b68bed1dcbdf3ae8dbef9656d89b2068de85b0a23bca4992fa7a6a",
+    "predictions_sha256": "7ae514269559324ff924a626667e4c783612a182787790bae99dbe4a3f893077",
+    "metrics": {
+      "present": 530,
+      "correct": 525,
+      "fp": 4,
+      "fn": 5,
+      "absent": 6,
+      "extra_fill": 0,
+      "unreadable": 4,
+      "unreadable_abstained": 4
+    },
+    "fields": {
+      "currency": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "invoice_date": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "invoice_number": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "seller_name": {
+        "present": 40,
+        "correct": 38,
+        "fp": 2,
+        "fn": 2,
+        "absent": 3,
+        "extra_fill": 0,
+        "unreadable": 2,
+        "unreadable_abstained": 2
+      },
+      "total_amount": {
+        "present": 45,
+        "correct": 44,
+        "fp": 0,
+        "fn": 1,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "class_name": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "date_of_birth": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "faculty": {
+        "present": 45,
+        "correct": 43,
+        "fp": 2,
+        "fn": 2,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "full_name": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "request_content": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "request_date": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "student_id": {
+        "present": 40,
+        "correct": 40,
+        "fp": 0,
+        "fn": 0,
+        "absent": 3,
+        "extra_fill": 0,
+        "unreadable": 2,
+        "unreadable_abstained": 2
+      }
+    },
+    "by_document_type": {
+      "hoa_don": {
+        "present": 220,
+        "correct": 217,
+        "fp": 2,
+        "fn": 3,
+        "absent": 3,
+        "extra_fill": 0,
+        "unreadable": 2,
+        "unreadable_abstained": 2
+      },
+      "don_de_nghi": {
+        "present": 310,
+        "correct": 308,
+        "fp": 2,
+        "fn": 2,
+        "absent": 3,
+        "extra_fill": 0,
+        "unreadable": 2,
+        "unreadable_abstained": 2
+      }
+    },
+    "document_exact_match": {
+      "correct": 78,
+      "support": 80,
+      "accuracy": 0.975,
+      "exclusions": {
+        "required_field_absent_or_unreadable": 10
+      }
+    }
+  },
+  "pilot": {
+    "run_id": "140eeabe96d449a78b8cfca6a3a1bbd5",
+    "source_commit": "e2d3441475518c0db2fbf368d7d011e570b8ce0d",
+    "dirty": false,
+    "config": {
+      "version": "inference-config-1.1.0-experiment-80-scale-125",
+      "max_upload_bytes": 5242880,
+      "max_image_pixels": 16000000,
+      "timeout_seconds": 30.0,
+      "psm": 6,
+      "rotation": 0,
+      "scale": 1.25,
+      "autocontrast": false,
+      "minimum_field_ocr_score": 0.5
+    },
+    "config_sha256": "d4ef234ec0e4bcad6bfad7991c4442c74827e8702ad6145f19bd73173a6f3efb",
+    "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "model_sha256": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    "engine_version": "5.5.0.20241111",
+    "hardware": {
+      "architecture": "AMD64",
+      "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+      "platform": "Windows",
+      "acceleration": "CPU"
+    },
+    "runtime": {
+      "python": "3.14.5",
+      "pillow": "12.3.0",
+      "pydantic": "2.13.5"
+    },
+    "confidence_version": "evidence-minimum-ocr-abstain-1.1.0",
+    "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48",
+    "rules_version": "label-rules-1.0.0",
+    "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+    "performance": {
+      "wall_seconds": 70.4176824,
+      "mean_seconds": 0.7750433333333333,
+      "p95_nearest_rank_seconds": 0.8756,
+      "max_seconds": 0.9584,
+      "max_processed_pixels": 2907000,
+      "tokens_checked": 4564,
+      "timeout_documents": 0,
+      "rss_bytes": null
+    },
+    "report_sha256": "81249d2106b96bb6ec6ca2202aaca243927f9aca2adf7796947cc44ca435ddf4",
+    "predictions_sha256": "c81bff4b41af1b5eac6c587e404fc0561bf895c5d3da8ca7b39b8da177950e39",
+    "metrics": {
+      "present": 530,
+      "correct": 514,
+      "fp": 16,
+      "fn": 16,
+      "absent": 6,
+      "extra_fill": 0,
+      "unreadable": 4,
+      "unreadable_abstained": 4
+    },
+    "fields": {
+      "currency": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "invoice_date": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "invoice_number": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "seller_name": {
+        "present": 40,
+        "correct": 40,
+        "fp": 0,
+        "fn": 0,
+        "absent": 3,
+        "extra_fill": 0,
+        "unreadable": 2,
+        "unreadable_abstained": 2
+      },
+      "total_amount": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "class_name": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "date_of_birth": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "faculty": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "full_name": {
+        "present": 45,
+        "correct": 31,
+        "fp": 14,
+        "fn": 14,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "request_content": {
+        "present": 45,
+        "correct": 43,
+        "fp": 2,
+        "fn": 2,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "request_date": {
+        "present": 45,
+        "correct": 45,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "student_id": {
+        "present": 40,
+        "correct": 40,
+        "fp": 0,
+        "fn": 0,
+        "absent": 3,
+        "extra_fill": 0,
+        "unreadable": 2,
+        "unreadable_abstained": 2
+      }
+    },
+    "by_document_type": {
+      "don_de_nghi": {
+        "present": 310,
+        "correct": 294,
+        "fp": 16,
+        "fn": 16,
+        "absent": 3,
+        "extra_fill": 0,
+        "unreadable": 2,
+        "unreadable_abstained": 2
+      },
+      "hoa_don": {
+        "present": 220,
+        "correct": 220,
+        "fp": 0,
+        "fn": 0,
+        "absent": 3,
+        "extra_fill": 0,
+        "unreadable": 2,
+        "unreadable_abstained": 2
+      }
+    },
+    "document_exact_match": {
+      "correct": 66,
+      "support": 80,
+      "accuracy": 0.825,
+      "exclusions": {
+        "required_field_absent_or_unreadable": 10
+      }
+    }
+  },
+  "paired_docs_with_identical_token_hash": 0,
+  "target_fixes": [
+    {
+      "sample_id": "hoa_don_012",
+      "field": "seller_name"
+    },
+    {
+      "sample_id": "hoa_don_039",
+      "field": "seller_name"
+    },
+    {
+      "sample_id": "hoa_don_039",
+      "field": "total_amount"
+    },
+    {
+      "sample_id": "don_de_nghi_002",
+      "field": "faculty"
+    },
+    {
+      "sample_id": "don_de_nghi_059",
+      "field": "faculty"
+    }
+  ],
+  "regressions_on_present_fields": [
+    {
+      "sample_id": "don_de_nghi_002",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_008",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_014",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_017",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_018",
+      "field": "request_content"
+    },
+    {
+      "sample_id": "don_de_nghi_023",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_029",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_032",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_038",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_047",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_053",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_057",
+      "field": "request_content"
+    },
+    {
+      "sample_id": "don_de_nghi_059",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_062",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_068",
+      "field": "full_name"
+    },
+    {
+      "sample_id": "don_de_nghi_074",
+      "field": "full_name"
+    }
+  ],
+  "new_non_readable_values": [],
+  "changes_and_targets": [
+    {
+      "sample_id": "hoa_don_012",
+      "doc_type": "hoa_don",
+      "field": "seller_name",
+      "gold_status": "present",
+      "expected": "Công ty Giả Lập 112",
+      "control": "Công ty Giả Lap 112",
+      "pilot": "Công ty Giả Lập 112",
+      "control_matches": false,
+      "pilot_matches": true,
+      "target": true,
+      "control_evidence_ids": [
+        "p0-w20",
+        "p0-w21",
+        "p0-w22",
+        "p0-w23",
+        "p0-w24",
+        "p0-w25",
+        "p0-w26",
+        "p0-w27",
+        "p0-w28"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w20",
+        "p0-w21",
+        "p0-w22",
+        "p0-w23",
+        "p0-w24",
+        "p0-w25",
+        "p0-w26",
+        "p0-w27",
+        "p0-w28"
+      ],
+      "control_tokens": [
+        {
+          "token_id": "p0-w20",
+          "line_id": "1-1-7",
+          "text": "Don",
+          "box": [
+            60.0,
+            482.0,
+            112.0,
+            502.0
+          ],
+          "confidence": 0.9343450900000001
+        },
+        {
+          "token_id": "p0-w21",
+          "line_id": "1-1-7",
+          "text": "vi",
+          "box": [
+            122.0,
+            482.0,
+            141.0,
+            506.0
+          ],
+          "confidence": 0.9582909399999999
+        },
+        {
+          "token_id": "p0-w22",
+          "line_id": "1-1-7",
+          "text": "ban",
+          "box": [
+            152.0,
+            482.0,
+            196.0,
+            502.0
+          ],
+          "confidence": 0.95929131
+        },
+        {
+          "token_id": "p0-w23",
+          "line_id": "1-1-7",
+          "text": "hang:",
+          "box": [
+            208.0,
+            482.0,
+            275.0,
+            508.0
+          ],
+          "confidence": 0.9651636499999999
+        },
+        {
+          "token_id": "p0-w24",
+          "line_id": "1-1-8",
+          "text": "Công",
+          "box": [
+            81.0,
+            526.0,
+            146.0,
+            552.0
+          ],
+          "confidence": 0.9649382
+        },
+        {
+          "token_id": "p0-w25",
+          "line_id": "1-1-8",
+          "text": "ty",
+          "box": [
+            156.0,
+            526.0,
+            178.0,
+            552.0
+          ],
+          "confidence": 0.9628572099999999
+        },
+        {
+          "token_id": "p0-w26",
+          "line_id": "1-1-8",
+          "text": "Giả",
+          "box": [
+            187.0,
+            524.0,
+            228.0,
+            546.0
+          ],
+          "confidence": 0.96602448
+        },
+        {
+          "token_id": "p0-w27",
+          "line_id": "1-1-8",
+          "text": "Lap",
+          "box": [
+            240.0,
+            526.0,
+            285.0,
+            552.0
+          ],
+          "confidence": 0.96267464
+        },
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-8",
+          "text": "112",
+          "box": [
+            297.0,
+            526.0,
+            340.0,
+            546.0
+          ],
+          "confidence": 0.96267464
+        }
+      ],
+      "pilot_tokens": [
+        {
+          "token_id": "p0-w20",
+          "line_id": "1-1-7",
+          "text": "Đơn",
+          "box": [
+            60.0,
+            482.2755417956656,
+            112.0,
+            502.2703818369453
+          ],
+          "confidence": 0.90640259
+        },
+        {
+          "token_id": "p0-w21",
+          "line_id": "1-1-7",
+          "text": "vị",
+          "box": [
+            122.4,
+            482.2755417956656,
+            140.8,
+            506.26934984520125
+          ],
+          "confidence": 0.96591415
+        },
+        {
+          "token_id": "p0-w22",
+          "line_id": "1-1-7",
+          "text": "bán",
+          "box": [
+            152.0,
+            482.2755417956656,
+            196.0,
+            502.2703818369453
+          ],
+          "confidence": 0.9606427
+        },
+        {
+          "token_id": "p0-w23",
+          "line_id": "1-1-7",
+          "text": "hàng:",
+          "box": [
+            208.0,
+            482.2755417956656,
+            275.2,
+            507.8689370485036
+          ],
+          "confidence": 0.9615211499999999
+        },
+        {
+          "token_id": "p0-w24",
+          "line_id": "1-1-8",
+          "text": "Công",
+          "box": [
+            80.8,
+            526.264189886481,
+            145.6,
+            551.8575851393189
+          ],
+          "confidence": 0.9691503899999999
+        },
+        {
+          "token_id": "p0-w25",
+          "line_id": "1-1-8",
+          "text": "ty",
+          "box": [
+            156.0,
+            526.264189886481,
+            177.6,
+            551.8575851393189
+          ],
+          "confidence": 0.96605759
+        },
+        {
+          "token_id": "p0-w26",
+          "line_id": "1-1-8",
+          "text": "Giả",
+          "box": [
+            187.2,
+            523.8648090815274,
+            228.0,
+            546.2590299277606
+          ],
+          "confidence": 0.9655171199999999
+        },
+        {
+          "token_id": "p0-w27",
+          "line_id": "1-1-8",
+          "text": "Lập",
+          "box": [
+            240.0,
+            526.264189886481,
+            284.8,
+            551.8575851393189
+          ],
+          "confidence": 0.9656918299999999
+        },
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-8",
+          "text": "112",
+          "box": [
+            296.8,
+            526.264189886481,
+            340.0,
+            546.2590299277606
+          ],
+          "confidence": 0.96892204
+        }
+      ]
+    },
+    {
+      "sample_id": "hoa_don_039",
+      "doc_type": "hoa_don",
+      "field": "seller_name",
+      "gold_status": "present",
+      "expected": "Công ty Giả Lập 139",
+      "control": "Công ty Giả Lap 139",
+      "pilot": "Công ty Giả Lập 139",
+      "control_matches": false,
+      "pilot_matches": true,
+      "target": true,
+      "control_evidence_ids": [
+        "p0-w20",
+        "p0-w21",
+        "p0-w22",
+        "p0-w23",
+        "p0-w24",
+        "p0-w25",
+        "p0-w26",
+        "p0-w27",
+        "p0-w28"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w20",
+        "p0-w21",
+        "p0-w22",
+        "p0-w23",
+        "p0-w24",
+        "p0-w25",
+        "p0-w26",
+        "p0-w27",
+        "p0-w28"
+      ],
+      "control_tokens": [
+        {
+          "token_id": "p0-w20",
+          "line_id": "1-1-7",
+          "text": "Don",
+          "box": [
+            60.0,
+            482.0,
+            112.0,
+            502.0
+          ],
+          "confidence": 0.9343450900000001
+        },
+        {
+          "token_id": "p0-w21",
+          "line_id": "1-1-7",
+          "text": "vi",
+          "box": [
+            122.0,
+            482.0,
+            141.0,
+            506.0
+          ],
+          "confidence": 0.9582909399999999
+        },
+        {
+          "token_id": "p0-w22",
+          "line_id": "1-1-7",
+          "text": "ban",
+          "box": [
+            152.0,
+            482.0,
+            196.0,
+            502.0
+          ],
+          "confidence": 0.95929131
+        },
+        {
+          "token_id": "p0-w23",
+          "line_id": "1-1-7",
+          "text": "hang:",
+          "box": [
+            208.0,
+            482.0,
+            275.0,
+            508.0
+          ],
+          "confidence": 0.9651636499999999
+        },
+        {
+          "token_id": "p0-w24",
+          "line_id": "1-1-8",
+          "text": "Công",
+          "box": [
+            81.0,
+            526.0,
+            146.0,
+            552.0
+          ],
+          "confidence": 0.96458725
+        },
+        {
+          "token_id": "p0-w25",
+          "line_id": "1-1-8",
+          "text": "ty",
+          "box": [
+            156.0,
+            526.0,
+            178.0,
+            552.0
+          ],
+          "confidence": 0.9656304900000001
+        },
+        {
+          "token_id": "p0-w26",
+          "line_id": "1-1-8",
+          "text": "Giả",
+          "box": [
+            187.0,
+            524.0,
+            228.0,
+            546.0
+          ],
+          "confidence": 0.9680629000000001
+        },
+        {
+          "token_id": "p0-w27",
+          "line_id": "1-1-8",
+          "text": "Lap",
+          "box": [
+            240.0,
+            526.0,
+            285.0,
+            552.0
+          ],
+          "confidence": 0.9642742900000001
+        },
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-8",
+          "text": "139",
+          "box": [
+            297.0,
+            526.0,
+            340.0,
+            546.0
+          ],
+          "confidence": 0.96893875
+        }
+      ],
+      "pilot_tokens": [
+        {
+          "token_id": "p0-w20",
+          "line_id": "1-1-7",
+          "text": "Đơn",
+          "box": [
+            60.0,
+            482.2755417956656,
+            112.0,
+            502.2703818369453
+          ],
+          "confidence": 0.90698143
+        },
+        {
+          "token_id": "p0-w21",
+          "line_id": "1-1-7",
+          "text": "vị",
+          "box": [
+            122.4,
+            482.2755417956656,
+            140.8,
+            506.26934984520125
+          ],
+          "confidence": 0.96769119
+        },
+        {
+          "token_id": "p0-w22",
+          "line_id": "1-1-7",
+          "text": "bán",
+          "box": [
+            152.0,
+            481.47574819401444,
+            196.0,
+            502.2703818369453
+          ],
+          "confidence": 0.9692527
+        },
+        {
+          "token_id": "p0-w23",
+          "line_id": "1-1-7",
+          "text": "hàng:",
+          "box": [
+            208.0,
+            481.47574819401444,
+            275.2,
+            507.8689370485036
+          ],
+          "confidence": 0.96428322
+        },
+        {
+          "token_id": "p0-w24",
+          "line_id": "1-1-8",
+          "text": "Công",
+          "box": [
+            80.8,
+            526.264189886481,
+            145.6,
+            551.8575851393189
+          ],
+          "confidence": 0.96764435
+        },
+        {
+          "token_id": "p0-w25",
+          "line_id": "1-1-8",
+          "text": "ty",
+          "box": [
+            156.0,
+            526.264189886481,
+            177.6,
+            551.8575851393189
+          ],
+          "confidence": 0.96680138
+        },
+        {
+          "token_id": "p0-w26",
+          "line_id": "1-1-8",
+          "text": "Giả",
+          "box": [
+            187.2,
+            523.8648090815274,
+            228.0,
+            546.2590299277606
+          ],
+          "confidence": 0.96676285
+        },
+        {
+          "token_id": "p0-w27",
+          "line_id": "1-1-8",
+          "text": "Lập",
+          "box": [
+            240.0,
+            526.264189886481,
+            284.8,
+            551.8575851393189
+          ],
+          "confidence": 0.9638648999999999
+        },
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-8",
+          "text": "139",
+          "box": [
+            296.8,
+            526.264189886481,
+            340.8,
+            546.2590299277606
+          ],
+          "confidence": 0.9691107200000001
+        }
+      ]
+    },
+    {
+      "sample_id": "hoa_don_039",
+      "doc_type": "hoa_don",
+      "field": "total_amount",
+      "gold_status": "present",
+      "expected": 5000000,
+      "control": null,
+      "pilot": 5000000,
+      "control_matches": false,
+      "pilot_matches": true,
+      "target": true,
+      "control_evidence_ids": [],
+      "pilot_evidence_ids": [
+        "p0-w29",
+        "p0-w30",
+        "p0-w31",
+        "p0-w32"
+      ],
+      "control_tokens": [
+        {
+          "token_id": "p0-w29",
+          "line_id": "1-1-9",
+          "text": "Téng",
+          "box": [
+            61.0,
+            599.0,
+            123.0,
+            631.0
+          ],
+          "confidence": 0.90110947
+        },
+        {
+          "token_id": "p0-w30",
+          "line_id": "1-1-9",
+          "text": "thanh",
+          "box": [
+            133.0,
+            605.0,
+            203.0,
+            625.0
+          ],
+          "confidence": 0.93013237
+        },
+        {
+          "token_id": "p0-w31",
+          "line_id": "1-1-9",
+          "text": "toan:",
+          "box": [
+            213.0,
+            605.0,
+            274.0,
+            625.0
+          ],
+          "confidence": 0.88154739
+        },
+        {
+          "token_id": "p0-w32",
+          "line_id": "1-1-10",
+          "text": "5.000.000",
+          "box": [
+            81.0,
+            649.0,
+            206.0,
+            669.0
+          ],
+          "confidence": 0.95693481
+        }
+      ],
+      "pilot_tokens": [
+        {
+          "token_id": "p0-w29",
+          "line_id": "1-1-9",
+          "text": "Tổng",
+          "box": [
+            60.8,
+            599.0454076367389,
+            123.2,
+            631.0371517027863
+          ],
+          "confidence": 0.96884567
+        },
+        {
+          "token_id": "p0-w30",
+          "line_id": "1-1-9",
+          "text": "thanh",
+          "box": [
+            133.6,
+            604.6439628482972,
+            203.2,
+            625.438596491228
+          ],
+          "confidence": 0.96965813
+        },
+        {
+          "token_id": "p0-w31",
+          "line_id": "1-1-9",
+          "text": "toán:",
+          "box": [
+            213.6,
+            604.6439628482972,
+            274.4,
+            625.438596491228
+          ],
+          "confidence": 0.9659986899999999
+        },
+        {
+          "token_id": "p0-w32",
+          "line_id": "1-1-10",
+          "text": "5.000.000",
+          "box": [
+            80.8,
+            648.6326109391125,
+            206.4,
+            669.4272445820434
+          ],
+          "confidence": 0.9603808600000001
+        }
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_002",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 102",
+      "control": "Nguyễn Minh An 102",
+      "pilot": "Nguyén Minh An 102",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_002",
+      "doc_type": "don_de_nghi",
+      "field": "faculty",
+      "gold_status": "present",
+      "expected": "Công nghệ thông tin",
+      "control": "Céng nghé théng tin",
+      "pilot": "Công nghệ thông tin",
+      "control_matches": false,
+      "pilot_matches": true,
+      "target": true,
+      "control_evidence_ids": [
+        "p0-w28",
+        "p0-w29",
+        "p0-w30",
+        "p0-w31",
+        "p0-w32"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w28",
+        "p0-w29",
+        "p0-w30",
+        "p0-w31",
+        "p0-w32"
+      ],
+      "control_tokens": [
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-11",
+          "text": "Khoa:",
+          "box": [
+            112.0,
+            760.0,
+            191.0,
+            783.0
+          ],
+          "confidence": 0.96773178
+        },
+        {
+          "token_id": "p0-w29",
+          "line_id": "1-1-12",
+          "text": "Céng",
+          "box": [
+            132.0,
+            804.0,
+            205.0,
+            833.0
+          ],
+          "confidence": 0.89452179
+        },
+        {
+          "token_id": "p0-w30",
+          "line_id": "1-1-12",
+          "text": "nghé",
+          "box": [
+            218.0,
+            804.0,
+            287.0,
+            833.0
+          ],
+          "confidence": 0.90956734
+        },
+        {
+          "token_id": "p0-w31",
+          "line_id": "1-1-12",
+          "text": "théng",
+          "box": [
+            297.0,
+            804.0,
+            376.0,
+            833.0
+          ],
+          "confidence": 0.88866806
+        },
+        {
+          "token_id": "p0-w32",
+          "line_id": "1-1-12",
+          "text": "tin",
+          "box": [
+            387.0,
+            804.0,
+            419.0,
+            827.0
+          ],
+          "confidence": 0.96119804
+        }
+      ],
+      "pilot_tokens": [
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-11",
+          "text": "Khoa:",
+          "box": [
+            112.0,
+            759.8039215686274,
+            191.2,
+            782.9979360165119
+          ],
+          "confidence": 0.96883911
+        },
+        {
+          "token_id": "p0-w29",
+          "line_id": "1-1-12",
+          "text": "Công",
+          "box": [
+            131.2,
+            803.7925696594427,
+            204.8,
+            833.3849329205366
+          ],
+          "confidence": 0.96462158
+        },
+        {
+          "token_id": "p0-w30",
+          "line_id": "1-1-12",
+          "text": "nghệ",
+          "box": [
+            217.6,
+            803.7925696594427,
+            286.4,
+            833.3849329205366
+          ],
+          "confidence": 0.96727699
+        },
+        {
+          "token_id": "p0-w31",
+          "line_id": "1-1-12",
+          "text": "thông",
+          "box": [
+            297.6,
+            803.7925696594427,
+            376.0,
+            833.3849329205366
+          ],
+          "confidence": 0.96298431
+        },
+        {
+          "token_id": "p0-w32",
+          "line_id": "1-1-12",
+          "text": "tin",
+          "box": [
+            387.2,
+            803.7925696594427,
+            419.2,
+            826.9865841073272
+          ],
+          "confidence": 0.96789352
+        }
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_008",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 108",
+      "control": "Nguyễn Minh An 108",
+      "pilot": "Nguyén Minh An 108",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_014",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 114",
+      "control": "Nguyễn Minh An 114",
+      "pilot": "Nguyén Minh An 114",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_017",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 117",
+      "control": "Nguyễn Minh An 117",
+      "pilot": "Nguyén Minh An 117",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_018",
+      "doc_type": "don_de_nghi",
+      "field": "request_content",
+      "gold_status": "present",
+      "expected": "Đề nghị cấp giấy xác nhận đang theo học. Mã hồ sơ mẫu 118.",
+      "control": "Đề nghị cấp giấy xác nhận đang theo học. Mã hồ sơ mẫu 118.",
+      "pilot": "Đề nghị cấp giấy xác nhận dang theo hoc. Mã hồ sơ mẫu 118.",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w33",
+        "p0-w34",
+        "p0-w35",
+        "p0-w36",
+        "p0-w37",
+        "p0-w38",
+        "p0-w39",
+        "p0-w40",
+        "p0-w41",
+        "p0-w42",
+        "p0-w43",
+        "p0-w44",
+        "p0-w45",
+        "p0-w46",
+        "p0-w47",
+        "p0-w48",
+        "p0-w49",
+        "p0-w50"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w33",
+        "p0-w34",
+        "p0-w35",
+        "p0-w36",
+        "p0-w37",
+        "p0-w38",
+        "p0-w39",
+        "p0-w40",
+        "p0-w41",
+        "p0-w42",
+        "p0-w43",
+        "p0-w44",
+        "p0-w45",
+        "p0-w46",
+        "p0-w47",
+        "p0-w48",
+        "p0-w49",
+        "p0-w50"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_023",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 123",
+      "control": "Nguyễn Minh An 123",
+      "pilot": "Nguyén Minh An 123",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_029",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 129",
+      "control": "Nguyễn Minh An 129",
+      "pilot": "Nguyén Minh An 129",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_032",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 132",
+      "control": "Nguyễn Minh An 132",
+      "pilot": "Nguyén Minh An 132",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_038",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 138",
+      "control": "Nguyễn Minh An 138",
+      "pilot": "Nguyén Minh An 138",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_047",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 147",
+      "control": "Nguyễn Minh An 147",
+      "pilot": "Nguyén Minh An 147",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_053",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 153",
+      "control": "Nguyễn Minh An 153",
+      "pilot": "Nguyén Minh An 153",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_057",
+      "doc_type": "don_de_nghi",
+      "field": "request_content",
+      "gold_status": "present",
+      "expected": "Đề nghị cấp giấy xác nhận đang theo học. Mã hồ sơ mẫu 157.",
+      "control": "Đề nghị cấp giấy xác nhận đang theo học. Mã hồ sơ mẫu 157.",
+      "pilot": "Đề nghị cấp giấy xác nhận dang theo hoc. Mã hồ sơ mẫu 157.",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w33",
+        "p0-w34",
+        "p0-w35",
+        "p0-w36",
+        "p0-w37",
+        "p0-w38",
+        "p0-w39",
+        "p0-w40",
+        "p0-w41",
+        "p0-w42",
+        "p0-w43",
+        "p0-w44",
+        "p0-w45",
+        "p0-w46",
+        "p0-w47",
+        "p0-w48",
+        "p0-w49",
+        "p0-w50"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w33",
+        "p0-w34",
+        "p0-w35",
+        "p0-w36",
+        "p0-w37",
+        "p0-w38",
+        "p0-w39",
+        "p0-w40",
+        "p0-w41",
+        "p0-w42",
+        "p0-w43",
+        "p0-w44",
+        "p0-w45",
+        "p0-w46",
+        "p0-w47",
+        "p0-w48",
+        "p0-w49",
+        "p0-w50"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_059",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 159",
+      "control": "Nguyễn Minh An 159",
+      "pilot": "Nguyén Minh An 159",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_059",
+      "doc_type": "don_de_nghi",
+      "field": "faculty",
+      "gold_status": "present",
+      "expected": "Công nghệ thông tin",
+      "control": "Céng nghé théng tin",
+      "pilot": "Công nghệ thông tin",
+      "control_matches": false,
+      "pilot_matches": true,
+      "target": true,
+      "control_evidence_ids": [
+        "p0-w28",
+        "p0-w29",
+        "p0-w30",
+        "p0-w31",
+        "p0-w32"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w28",
+        "p0-w29",
+        "p0-w30",
+        "p0-w31",
+        "p0-w32"
+      ],
+      "control_tokens": [
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-11",
+          "text": "Khoa:",
+          "box": [
+            112.0,
+            760.0,
+            191.0,
+            783.0
+          ],
+          "confidence": 0.96773178
+        },
+        {
+          "token_id": "p0-w29",
+          "line_id": "1-1-12",
+          "text": "Céng",
+          "box": [
+            132.0,
+            804.0,
+            205.0,
+            833.0
+          ],
+          "confidence": 0.89452179
+        },
+        {
+          "token_id": "p0-w30",
+          "line_id": "1-1-12",
+          "text": "nghé",
+          "box": [
+            218.0,
+            804.0,
+            287.0,
+            833.0
+          ],
+          "confidence": 0.90956734
+        },
+        {
+          "token_id": "p0-w31",
+          "line_id": "1-1-12",
+          "text": "théng",
+          "box": [
+            297.0,
+            804.0,
+            376.0,
+            833.0
+          ],
+          "confidence": 0.88866806
+        },
+        {
+          "token_id": "p0-w32",
+          "line_id": "1-1-12",
+          "text": "tin",
+          "box": [
+            387.0,
+            804.0,
+            419.0,
+            827.0
+          ],
+          "confidence": 0.96119804
+        }
+      ],
+      "pilot_tokens": [
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-11",
+          "text": "Khoa:",
+          "box": [
+            112.0,
+            759.8039215686274,
+            191.2,
+            782.9979360165119
+          ],
+          "confidence": 0.96883911
+        },
+        {
+          "token_id": "p0-w29",
+          "line_id": "1-1-12",
+          "text": "Công",
+          "box": [
+            131.2,
+            803.7925696594427,
+            204.8,
+            833.3849329205366
+          ],
+          "confidence": 0.96462158
+        },
+        {
+          "token_id": "p0-w30",
+          "line_id": "1-1-12",
+          "text": "nghệ",
+          "box": [
+            217.6,
+            803.7925696594427,
+            286.4,
+            833.3849329205366
+          ],
+          "confidence": 0.96727699
+        },
+        {
+          "token_id": "p0-w31",
+          "line_id": "1-1-12",
+          "text": "thông",
+          "box": [
+            297.6,
+            803.7925696594427,
+            376.0,
+            833.3849329205366
+          ],
+          "confidence": 0.96298431
+        },
+        {
+          "token_id": "p0-w32",
+          "line_id": "1-1-12",
+          "text": "tin",
+          "box": [
+            387.2,
+            803.7925696594427,
+            419.2,
+            826.9865841073272
+          ],
+          "confidence": 0.96789352
+        }
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_062",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 162",
+      "control": "Nguyễn Minh An 162",
+      "pilot": "Nguyén Minh An 162",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_068",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 168",
+      "control": "Nguyễn Minh An 168",
+      "pilot": "Nguyén Minh An 168",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    },
+    {
+      "sample_id": "don_de_nghi_074",
+      "doc_type": "don_de_nghi",
+      "field": "full_name",
+      "gold_status": "present",
+      "expected": "Nguyễn Minh An 174",
+      "control": "Nguyễn Minh An 174",
+      "pilot": "Nguyén Minh An 174",
+      "control_matches": true,
+      "pilot_matches": false,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w12",
+        "p0-w13",
+        "p0-w14",
+        "p0-w15",
+        "p0-w16",
+        "p0-w17",
+        "p0-w18"
+      ]
+    }
+  ],
+  "recommend_continue_to_validation": false,
+  "validation_executed": false,
+  "test_holdout_executed": false,
+  "production_default_changed": false,
+  "decision_proposal": "reject_scale_1_25_on_development_and_retain_scale_1_0_pending_review",
+  "geometry_checks": {
+    "every_token_box_in_source_frame": true,
+    "every_non_null_has_existing_evidence_ids": true,
+    "source_frame": "exif_normalized_pixels_top_left",
+    "max_image_pixels": 16000000,
+    "scope": "native paired development outputs"
+  }
+}

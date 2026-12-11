@@ -1,5 +1,27 @@
 # Product traceability trên nhatquang — 24/10/2026
 
+## Mở rộng PRODUCT_MVP export — thiết kế EX-01, 09/12/2026
+
+Theo [scope](scope.md) và [ADR0013](../decisions/0013-confirmed-document-export-formats.md),
+[#129](https://github.com/teamfuturetime/document-inteligence/issues/129) chỉ bổ sung
+đặc tả. Các hàng sau không thay trạng thái evidence lịch sử, không tuyên bố bốn
+định dạng đã implemented/verified hoặc mở gate nghiệm thu cuối #85.
+EX-01..EX-13 là mã công việc trong #128, I/A/B/H/S là case IDs, không requirement IDs mới.
+
+| Requirement giữ nguyên | Mở rộng theo owner | Thiết kế / ca input → output | Kiểm / bàn giao dự kiến | Trạng thái |
+| --- | --- | --- | --- | --- |
+| MVP-06 | Một file XLSX/DOCX/PNG/PPTX cho mỗi hoa_don/don_de_nghi confirmed; giữ JSON | [5/7 field mappings, layout và metadata](../product/export-formats.md); [I-01..08, A-01..08, B-01..05](../testing/export-acceptance.md) | Domain-input/mapping và docs links ở #129; render/roundtrip/visual ở #132/#134/#136/#138, native/browser #140 | Specified; renderer acceptance pending |
+| MVP-06 | API additive và MIME/attachment/no-store; latest snapshot và exported event có format | [H-01..06, S-01..07](../product/export-api.md) | Snapshot/JSON regression #130; HTTP/contracts tại các issue backend; web helper #131 | Specified; runtime contract giữ nguyên tới implementation |
+| MVP-04 | Review persisted; dirty form không được xuất, explicit null không fallback prediction | [A-07/A-08](../testing/export-acceptance.md), [S-02/S-03](../product/export-api.md) | Guard/concurrency tests trên SQLite thật #130 và #140 | Existing behavior preserved by design; new-format tests pending |
+| MVP-05 | Final validation, Unicode/ID/date/integer0/giới hạn tiền, chặn dữ liệu sai | [I-01..08/A-01..06](../testing/export-acceptance.md), [mapping](../product/export-formats.md) | Domain/example checks #129, negative/API/typed-cell regression khi triển khai | Specified; không đổi validators |
+| DATA-01 | Synthetic/sample và provenance đúng; Noto Sans có nguồn/license/hash khi bundle | [mẫu synthetic và B-05](../testing/export-acceptance.md), [font spec](../product/export-formats.md) | Chỉ input thiết kế ở #129; font manifest/visual evidence #136/#140; runbook #141 | Specified; không thêm dữ liệu thật/font binary ở EX-01 |
+
+Nguồn hiện hành khi viết spec: main `f10b35a`, DEFINITIONS/FinalInvoiceData/
+FinalApplicationData/ProductExportArtifact, service và route JSON. PR EX-01 báo lệnh
+thực chạy/HEAD/CI; các case renderer chưa chạy không gán PASS hoặc dùng làm benchmark.
+
+## Snapshot evidence lịch sử của candidate 0.2.0
+
 Trạng thái dưới đây dành cho candidate local 0.2.0, không thay bảng foundation lịch sử hoặc xác nhận giảng viên/nhóm đã nghiệm thu. Verified chỉ áp dụng checks/evidence đã chỉ ra; remote CI/Docker và review nhãn bởi nhóm còn pending.
 
 | requirement_id | description | source | module | implementation_status | test_or_check | evidence_path | backlog_id |
