@@ -2,6 +2,8 @@ package vn.edu.docintel.android.acceptance
 
 import android.app.Application
 import android.content.ContentValues
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Rect
@@ -272,5 +274,32 @@ class PostIntegrationPickerTest {
         assertEquals(SelectionState.Empty, state())
         assertEquals(firstRevision + 2, revision())
         capture("clear-after-recreation")
+    }
+
+    @Test fun actualSelectionSurvivesPortraitLandscapeAndRecreation() {
+        initialize()
+        val jpeg = seed(jpeg = true)
+        select(jpeg, "rotation-original")
+        val image = (state() as SelectionState.Ready).value.image
+        val selectedRevision = revision()
+        val previous = compose.activity.requestedOrientation
+        try {
+            for ((orientation, expected, label) in listOf(
+                Triple(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE, "landscape"),
+                Triple(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, Configuration.ORIENTATION_PORTRAIT, "portrait"),
+            )) {
+                compose.runOnUiThread { compose.activity.requestedOrientation = orientation }
+                compose.waitUntil(15_000) { compose.activity.resources.configuration.orientation == expected && state() is SelectionState.Ready }
+                assertReady(jpeg)
+                assertEquals(image, (state() as SelectionState.Ready).value.image)
+                assertEquals(selectedRevision, revision())
+                capture("rotation-$label")
+            }
+            compose.activityRule.scenario.recreate()
+            assertReady(jpeg)
+            assertEquals(image, (state() as SelectionState.Ready).value.image)
+            assertEquals(selectedRevision, revision())
+            capture("rotation-recreated")
+        } finally { compose.runOnUiThread { compose.activity.requestedOrientation = previous } }
     }
 }
