@@ -89,3 +89,37 @@
     width: 100%;
   }
 }
+
+.hero-preview {
+  padding: 20px;
+  background: #eff6ff;
+  text-align: left;
+}
+.hero-preview-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e40af;
+}
+.preview-page {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 400;
+}
+.hero-paper {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  box-shadow: 0 12px 28px rgb(15 23 42 / 9%);
+  overflow: hidden;
+}
+.hero-paper img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 440px;
+  object-fit: contain;
+}

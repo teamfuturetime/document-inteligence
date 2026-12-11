@@ -26,9 +26,21 @@ export function Introduction({
           </p>
         </div>
         <div className="hero-preview">
-          <Icon name="document" size={64} />
-          <h2>Đối chiếu trước khi xác nhận</h2>
-          <p>Hóa đơn 5 trường · đơn đề nghị 7 trường.</p>
+          <div className="hero-preview-heading">
+            <Icon name="document" />
+            <span>Ảnh hóa đơn synthetic</span>
+            <span className="preview-page">1 trang</span>
+          </div>
+          <div className="hero-paper">
+            <img
+              src="/samples/invoice-synthetic.png"
+              width={1200}
+              height={1550}
+              alt="Hóa đơn synthetic minh họa; không phải kết quả OCR"
+              fetchPriority="high"
+              decoding="async"
+            />
+          </div>
         </div>
       </section>
       <section className="section intro-status">
