@@ -149,11 +149,12 @@ export function ReviewPanel({
   const conflictRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLButtonElement>(null);
   const confirmFocusOrigin = useRef<Element | null>(null);
+  const exportFocusOrigin = useRef<Element | null>(null);
   const [editorFocus, setEditorFocus] = useState<{ origin: Element | null } | null>(null);
-  function mayRestoreFocus(origin: Element | null) {
+  function mayRestoreFocus(origin: Element | null, wasDisabled = false) {
     if (!origin) return false;
     const active = window.document.activeElement;
-    const lostOrigin = !origin.isConnected || origin.matches(':disabled');
+    const lostOrigin = wasDisabled || !origin.isConnected || origin.matches(':disabled');
     return active === origin || (active === window.document.body && lostOrigin);
   }
   function focusEditor(origin = window.document.activeElement) {
@@ -213,6 +214,18 @@ export function ReviewPanel({
     if (getSessionSnapshot().revision === sessionRevision && mayRestoreFocus(origin))
       exportRef.current?.focus();
   }, [busy, review?.review_status, sessionRevision]);
+  useEffect(() => {
+    if (busy || actionKind !== 'export') return;
+    const origin = exportFocusOrigin.current;
+    exportFocusOrigin.current = null;
+    if (
+      backendReady &&
+      !error &&
+      getSessionSnapshot().revision === sessionRevision &&
+      mayRestoreFocus(origin, true)
+    )
+      exportRef.current?.focus();
+  }, [busy, actionKind, error, backendReady, sessionRevision]);
   const editable = base.is_latest_run && !!review && !busy;
   useEffect(() => {
     if (
@@ -286,6 +299,8 @@ export function ReviewPanel({
     )
       return;
     void act(async (signal) => {
+      exportFocusOrigin.current =
+        window.document.activeElement === exportRef.current ? exportRef.current : null;
       await downloadExport(base, signal, format);
       signal.throwIfAborted();
       setMessage('Đã gửi tệp xuất từ bản xác nhận đến trình duyệt.');
@@ -313,6 +328,7 @@ export function ReviewPanel({
     const snapshot = changesRef.current;
     inFlight.current = true;
     setSaving(true);
+    setActionKind('other');
     setError(null);
     try {
       const result = await jsonRequest<DocumentDetail>(

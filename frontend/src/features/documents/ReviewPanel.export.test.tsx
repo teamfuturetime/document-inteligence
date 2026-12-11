@@ -76,6 +76,76 @@ afterEach(() => {
 });
 
 describe('Export controls in persisted review', () => {
+  it('labels a subsequent save failure as review feedback after an export failure', async () => {
+    const fetch = vi.fn(async () =>
+      Response.json(
+        {
+          error: {
+            code: 'FAILED',
+            message: 'Thao tác thất bại.',
+          },
+        },
+        { status: 500 },
+      ),
+    );
+    vi.stubGlobal('fetch', fetch);
+    render(editor());
+    await act(async () => {
+      fireEvent.click(exportButton());
+    });
+    expect(screen.getByRole('alert', { name: 'Lỗi xuất tệp' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Đơn vị bán hàng *'), {
+      target: { value: 'Chỉnh sửa mới' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+    });
+    expect(screen.getByRole('alert', { name: 'Lỗi lưu bản rà soát' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert', { name: 'Lỗi xuất tệp' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Trạng thái lưu' })).toHaveTextContent(
+      'Lưu thất bại.',
+    );
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([false, true])(
+    'restores export focus without overriding a focus move (%s)',
+    async (move) => {
+      let finish!: (blob: Blob) => void;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => ({
+          ok: true,
+          status: 200,
+          blob: () => new Promise<Blob>((done) => (finish = done)),
+        })),
+      );
+      render(
+        <>
+          <button>Điểm đến khác</button>
+          {editor()}
+        </>,
+      );
+      const button = exportButton();
+      await act(async () => {
+        button.focus();
+        fireEvent.click(button);
+      });
+      expect(screen.getByRole('group', { name: 'Xuất tệp' })).toHaveAttribute('aria-busy', 'true');
+      const other = screen.getByRole('button', { name: 'Điểm đến khác' });
+      // Browsers drop focus when an active button becomes disabled; emulate that explicitly.
+      act(() => {
+        if (move) other.focus();
+        else button.blur();
+      });
+      await act(async () => {
+        finish(new Blob(['{}']));
+      });
+      expect(move ? other : exportButton()).toHaveFocus();
+      expect(screen.getByRole('group', { name: 'Xuất tệp' })).toHaveAttribute('aria-busy', 'false');
+    },
+  );
+
   it('offers only JSON and keeps the existing endpoint, run/revision, Blob and filename', async () => {
     const artifact = {
       document_id: '000131',

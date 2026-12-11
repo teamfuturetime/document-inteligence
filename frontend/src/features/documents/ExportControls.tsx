@@ -20,7 +20,7 @@ export function ExportControls({
   const [format, setFormat] = useState<ExportFormat>('json');
   const label = exportFormats.find((item) => item.value === format)!.label;
   return (
-    <div className="export-controls">
+    <div className="export-controls" role="group" aria-label="Xuất tệp" aria-busy={downloading}>
       <label htmlFor={id}>Định dạng xuất</label>
       <select
         id={id}
