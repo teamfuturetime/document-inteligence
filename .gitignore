@@ -26,6 +26,8 @@ artifacts/
 Thumbs.db
 
 # Browser verification and local reports
+.vite/
+.taste-skill/
 playwright-report/
 test-results/
 test-results-auth/
