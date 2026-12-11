@@ -271,6 +271,34 @@ def test_ambiguous_or_nonstandard_json_is_rejected(tmp_path, encoded):
         checker.read_json(path)
 
 
+@pytest.mark.parametrize(
+    "encoded",
+    [
+        '{"extra_metadata":1e9999}',
+        '{"extra_metadata":-1e9999}',
+        '{"extra_metadata":{"values":[1E+9999]}}',
+        '{"extra_metadata":{"values":[-1E+9999]}}',
+    ],
+)
+def test_exponent_overflow_in_metadata_is_rejected(tmp_path, encoded):
+    path = tmp_path / "overflow.json"
+    path.write_text(encoded)
+    with pytest.raises(ValueError, match="Non-finite JSON number"):
+        checker.read_json(path)
+
+
+def test_finite_numbers_and_exact_integer_metadata_remain_supported(tmp_path):
+    path = tmp_path / "finite.json"
+    path.write_text(
+        '{"extra_metadata":[1e308,-1e308,1.25,-0.0,1e-9999],"counter":9007199254740993}'
+    )
+    value = checker.read_json(path)
+    assert value["extra_metadata"] == [1e308, -1e308, 1.25, -0.0, 0.0]
+    assert type(value["counter"]) is int
+    assert value["counter"] == 9007199254740993
+    json.dumps(value, allow_nan=False)
+
+
 def test_json_budget_limits_bytes_read(tmp_path, monkeypatch):
     path = tmp_path / "large.json"
     path.write_text('{"padding":"' + "x" * 100 + '"}')

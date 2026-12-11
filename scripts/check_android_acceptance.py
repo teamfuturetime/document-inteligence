@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -33,6 +34,13 @@ def reject_nonfinite(_value: str) -> None:
     raise ValueError("Non-finite JSON number")
 
 
+def finite_float(encoded: str) -> float:
+    value = float(encoded)
+    if not math.isfinite(value):
+        raise ValueError("Non-finite JSON number")
+    return value
+
+
 def read_json(path: Path) -> dict:
     if not path.is_file():
         raise ValueError("JSON input must be a regular file")
@@ -44,6 +52,7 @@ def read_json(path: Path) -> dict:
         encoded.decode("utf-8"),
         object_pairs_hook=json_object,
         parse_constant=reject_nonfinite,
+        parse_float=finite_float,
     )
     if not isinstance(value, dict):
         raise TypeError("Expected a JSON object")
