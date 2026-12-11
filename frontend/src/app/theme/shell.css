@@ -254,3 +254,25 @@ body:has(.navigation-drawer[open]) {
     z-index: 20;
   }
 }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-weight: 650;
+}
+.brand > span:last-child {
+  min-width: 0;
+}
+.brand small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  color: white;
+  flex-shrink: 0;
+}
