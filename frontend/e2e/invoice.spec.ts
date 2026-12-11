@@ -1,3 +1,4 @@
+import { openWorkspace } from './navigation';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
     const inputPath =
       kind === 'pdf' ? '../../pipeline/tests/fixtures/pdf/' : '../../data/product/images/';
     await page.goto('/');
-    await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+    await openWorkspace(page);
     if (kind === 'jpeg') {
       // Transport-format regression derived from the permitted development PNG;
       // this is neither a new evaluation dataset nor an accuracy measurement.
@@ -74,7 +75,7 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
     expect(detail.review.effective_data.seller_name).toBeNull();
     const staleRevision = detail.review.revision;
     await page.reload();
-    await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+    await openWorkspace(page);
     await page
       .getByRole('row')
       .filter({ hasText: filename })
