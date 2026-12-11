@@ -472,25 +472,37 @@ export function Workspace({
         ) : (
           <>
             <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Tài liệu</th>
-                    <th>Loại</th>
-                    <th>Trạng thái</th>
-                    <th>Bản lưu</th>
-                    <th>Thao tác</th>
+              <table role="table" aria-label="Danh sách tài liệu">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">
+                      Tài liệu
+                    </th>
+                    <th scope="col" role="columnheader">
+                      Loại
+                    </th>
+                    <th scope="col" role="columnheader">
+                      Trạng thái
+                    </th>
+                    <th scope="col" role="columnheader">
+                      Bản lưu
+                    </th>
+                    <th scope="col" role="columnheader">
+                      Thao tác
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {list.items.map((item) => (
                     <tr
+                      role="row"
+                      aria-selected={item.document_id === document?.document_id}
                       key={item.document_id}
                       className={
                         item.document_id === document?.document_id ? 'selected-document' : ''
                       }
                     >
-                      <td>
+                      <td role="cell" data-label="Tài liệu">
                         <div className="document-filename">
                           <span className="document-file-icon">
                             <Icon name="document" />
@@ -501,18 +513,20 @@ export function Workspace({
                           </span>
                         </div>
                       </td>
-                      <td>{item.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}</td>
-                      <td>
+                      <td role="cell" data-label="Loại">
+                        {item.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}
+                      </td>
+                      <td role="cell" data-label="Trạng thái">
                         <StatusPill tone={statusTone(item.status)}>
                           {statusLabels[item.status]}
                         </StatusPill>
                       </td>
-                      <td>
+                      <td role="cell" data-label="Bản lưu">
                         <StatusPill tone={statusTone(item.review_status)}>
                           {item.review_status ? statusLabels[item.review_status] : 'Chưa có'}
                         </StatusPill>
                       </td>
-                      <td>
+                      <td role="cell" data-label="Thao tác">
                         <button
                           disabled={!backendReady || busy}
                           onClick={() => void selectDocument(item.document_id)}

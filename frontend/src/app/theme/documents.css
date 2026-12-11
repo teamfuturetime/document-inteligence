@@ -99,3 +99,79 @@
   min-width: 160px;
   font-size: 14px;
 }
+
+@media (max-width: 1050px) {
+  .document-list .table-scroll {
+    border: 0;
+    overflow: visible;
+  }
+  .document-list table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .document-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .document-list tbody {
+    display: grid;
+    gap: 12px;
+  }
+  .document-list tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px;
+    gap: 8px;
+  }
+  .document-list td {
+    display: block;
+    border: 0;
+    padding: 8px;
+    min-width: 0;
+  }
+  .document-list td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .document-list td:first-child,
+  .document-list td:last-child {
+    grid-column: 1 / -1;
+  }
+  .document-list td:first-child::before,
+  .document-list td:last-child::before {
+    display: none;
+  }
+  .document-list td:last-child button {
+    width: 100%;
+  }
+  .document-list .selected-document {
+    border-color: #93c5fd;
+    box-shadow: inset 3px 0 var(--accent);
+  }
+}
+@media (max-width: 480px) {
+  .pagination button {
+    flex: 1;
+  }
+  .pagination [role='status'] {
+    flex-basis: 100%;
+    order: -1;
+    text-align: center;
+  }
+  .document-list > .panel-heading label {
+    width: 100%;
+  }
+  .document-list > .panel-heading select {
+    flex: 1;
+    min-width: 0;
+  }
+}
