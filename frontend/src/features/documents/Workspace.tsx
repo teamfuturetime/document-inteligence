@@ -475,8 +475,15 @@ export function Workspace({
                       }
                     >
                       <td>
-                        {item.filename}
-                        <small>{new Date(item.created_at).toLocaleString('vi-VN')}</small>
+                        <div className="document-filename">
+                          <span className="document-file-icon">
+                            <Icon name="document" />
+                          </span>
+                          <span>
+                            <strong>{item.filename}</strong>
+                            <small>{new Date(item.created_at).toLocaleString('vi-VN')}</small>
+                          </span>
+                        </div>
                       </td>
                       <td>{item.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}</td>
                       <td>{statusLabels[item.status]}</td>
