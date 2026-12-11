@@ -422,7 +422,7 @@ export function Workspace({
           một trang · {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy.
         </p>
         {!capabilities?.ocr_ready && (
-          <p role="status">
+          <p role="status" className="upload-unavailable">
             OCR chưa sẵn sàng. Xem hướng dẫn thiết lập Tesseract/model trong README; không có kết
             quả giả thay thế.
           </p>
