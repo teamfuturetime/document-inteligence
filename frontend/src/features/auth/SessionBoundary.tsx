@@ -51,7 +51,10 @@ export function SessionBoundary({
 
   if (!ready || !session) {
     return (
-      <section className="section" aria-label="Phiên đăng nhập">
+      <section className="section auth-state" aria-label="Phiên đăng nhập" aria-busy={!error}>
+        <div className="auth-mark">
+          <Icon name="lock" size={26} />
+        </div>
         {error ? (
           <>
             <p role="alert">{error}</p>
@@ -74,7 +77,11 @@ export function SessionBoundary({
         <p>
           Mỗi tài khoản chỉ truy cập tài liệu của mình. Liên hệ người quản lý để được cấp tài khoản.
         </p>
-        {(error || actionError) && <p role="alert">{actionError || error}</p>}
+        {(error || actionError) && (
+          <p role="alert" className="notice">
+            {actionError || error}
+          </p>
+        )}
         <form
           onSubmit={(event) => {
             event.preventDefault();

@@ -47,3 +47,27 @@
     margin: 28px auto;
   }
 }
+
+.auth-state {
+  max-width: 680px;
+  margin: 40px auto;
+  text-align: center;
+}
+.auth-state .auth-mark {
+  margin: 0 auto 24px;
+}
+.auth-state p {
+  color: var(--muted);
+}
+.auth-state [role='alert'],
+.auth-panel [role='alert'] {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: #fecaca;
+}
+.auth-panel input:disabled {
+  cursor: wait;
+}
+.auth-panel button:disabled {
+  cursor: wait;
+}
