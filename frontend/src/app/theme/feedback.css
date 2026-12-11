@@ -1,0 +1,61 @@
+.pill,
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  color: var(--muted);
+  background: var(--surface-soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: normal;
+}
+.status-pill.tone-info {
+  color: #1e40af;
+  border-color: #bfdbfe;
+  background: var(--accent-soft);
+}
+.status-pill.tone-success {
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: #bbf7d0;
+}
+.status-pill.tone-warning {
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-color: #fde68a;
+}
+.status-pill.tone-danger {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: #fecaca;
+}
+.notice {
+  border: 1px solid #fcd34d;
+  border-radius: 10px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  padding: 16px 20px;
+}
+div.notice {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.notice p {
+  flex: 1;
+  min-width: min(100%, 200px);
+  margin: 0;
+}
+.fixture-banner {
+  background: var(--accent-soft);
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  color: #1e40af;
+  padding: 16px 20px;
+}
