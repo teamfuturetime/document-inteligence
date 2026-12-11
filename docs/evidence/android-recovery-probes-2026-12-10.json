@@ -1,0 +1,279 @@
+{
+  "issue": 121,
+  "recorded_date": "2026-12-10",
+  "evidence_type": "feature_branch_native_probe_preflight",
+  "owner": "congtri2103",
+  "assisted_by": "Codex",
+  "independent_review": "PENDING",
+  "source_commit": "539a01c35201c7c4389f0ed098916011582f1822",
+  "backend_source_commit": "37408b3e33d38808287ecde40fbff80d43d48db4",
+  "production_source_identical_to_main": true,
+  "main_acceptance_status": "BLOCKED_NOT_RUN",
+  "environment": {
+    "jdk": "Oracle21.0.1",
+    "gradle": "8.13",
+    "agp": "8.13.2",
+    "platform_api": 36,
+    "build_tools": "35.0.0",
+    "system_image_revision": 2,
+    "abi": "arm64-v8a",
+    "emulator": "37.3.10.0",
+    "tesseract": "5.5.2",
+    "backend_app": "0.6.0",
+    "sqlite_schema": 2
+  },
+  "input_sha256": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969",
+  "model_sha256": {
+    "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  "executions": [
+    {
+      "kind": "initial_compilation",
+      "status": "FAILED",
+      "reason": "suspend ContentImageReader.read called from non-suspend fixture constructor; corrected with suspend factory",
+      "log": "preparation-build-1.log"
+    },
+    {
+      "kind": "build_debug_unsigned_release_lint_jvm",
+      "status": "PASS",
+      "jvm_tests": 78,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "log": "preparation-build-2.log"
+    },
+    {
+      "kind": "five_new_native_probes",
+      "status": "PASS",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "note": "Initial known-document failure injected; superseded by real-network probe below."
+    },
+    {
+      "kind": "full_native_regression",
+      "source_commit": "68fac9dfc4f6a59e9595627c873650d4cc4f9bd8",
+      "git_clean": true,
+      "status": "PASS",
+      "tests": 90,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "log": "preparation-full-native.log"
+    },
+    {
+      "kind": "actual_network_windows",
+      "source_commit": "539a01c35201c7c4389f0ed098916011582f1822",
+      "precommit_tree_identical": true,
+      "status": "PASS",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "log": "known-document-real-network.log"
+    }
+  ],
+  "overlap_policy": "5new probes are included in90; later2network cases are reruns of2methods, not92unique tests;8Java core groups overlap78JVM.",
+  "probes_sha256": {
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeRecoveryFixture.kt": "d615c740c8c21161d2aa152f2a33b9dde9d6f8a09dfec19d711c3f35202c6618",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeLostAcknowledgementTest.kt": "4c1a4a60aab272248d1504713c21e9e0bf324fe90f39851d0594f09dbaea9db1",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeKnownDocumentRecoveryTest.kt": "3b5a01745e65bcf141b00283942ee45c88b5064cd3cc4c89c2711d40f54cc4eb",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativePreUploadOfflineTest.kt": "d67996919db57ef22992a22a10c44b86c055041713918d18b55044683c880fa6",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeLateOwnerAcknowledgementTest.kt": "f6ce99e50ae58a9148b5f05a64f6b56f51e81cc485e0f468b69d8c77eb22da92",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeStaleUnauthorizedTest.kt": "e89c94e2301bd44f6ef3e8d41dad95744d01480ceca774cfd21b351975f2fe3a"
+  },
+  "main_gate": {
+    "report_version": 1,
+    "issue": 121,
+    "evidence_type": "integration_readiness_only",
+    "recorded_at_utc": "2026-12-09T19:00:01.115537+00:00",
+    "repository": "teamfuturetime/document-inteligence",
+    "subject_ref": "refs/remotes/origin/main",
+    "subject_commit": "37408b3e33d38808287ecde40fbff80d43d48db4",
+    "checkout_commit": "37408b3e33d38808287ecde40fbff80d43d48db4",
+    "git_clean": true,
+    "origin_verified": true,
+    "plan_sha256": "1c704b0a6b7b04e796c11e7dbad00bb12280c00e7ca22000f11f416f5c8d541e",
+    "tool_sha256": "cf8c085b4af37f4cbaae4b795a81f8b0ea1f9350314961dd651e70bbd65de9dd",
+    "dependency_checks": [
+      {
+        "pr": 106,
+        "sha": "ccaa5d9ffa6e5a0aea0fbb0338db1a5bfb8abe36",
+        "state": "reachable"
+      },
+      {
+        "pr": 107,
+        "sha": "d88dbe7cfa1637d97b140541351c2ae1c0c5c6a1",
+        "state": "reachable"
+      },
+      {
+        "pr": 110,
+        "sha": "8becf2673438b0c619d95289a869e39fafc64344",
+        "state": "reachable"
+      },
+      {
+        "pr": 108,
+        "sha": "8f3e7f93a9d088e566d1fbd06bd1e28a89f901ef",
+        "state": "not_on_main"
+      },
+      {
+        "pr": 124,
+        "sha": "539a01c35201c7c4389f0ed098916011582f1822",
+        "state": "not_on_main"
+      }
+    ],
+    "unavailable_paths": [
+      "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeOfflineRecoveryTest.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/AcceptanceTestRunner.kt",
+      "android/tools/verify_process_death.py",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeLostAcknowledgementTest.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeKnownDocumentRecoveryTest.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativePreUploadOfflineTest.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeLateOwnerAcknowledgementTest.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeStaleUnauthorizedTest.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeRecoveryFixture.kt"
+    ],
+    "blockers": [
+      "dependency_108_not_on_main",
+      "dependency_124_not_on_main",
+      "required_source_missing_or_not_regular"
+    ],
+    "readiness": "BLOCKED",
+    "acceptance_status": "NOT_RUN",
+    "android_executed": false,
+    "model_inference_executed": false
+  },
+  "artifact_root": "private local task output; paths are relative to that root unless repository paths",
+  "artifacts": [
+    {
+      "path": "preparation-build-1.log",
+      "sha256": "d2ee0db3b37007968d74de9ae4fee144daf96a95252461531e9b03e8d168bf26"
+    },
+    {
+      "path": "preparation-build-2.log",
+      "sha256": "37d66f271b3a80bf6cfa811741146784730b0bd94d5f3968a317ff70d3415b1d"
+    },
+    {
+      "path": "new-native-probes-1.log",
+      "sha256": "09097206bd057d70a98ec0e960c737faf8ba9f1c5efadda875b8da1d3e4eb337"
+    },
+    {
+      "path": "preparation-full-native.log",
+      "sha256": "125822a79ad9536556e241c63a5daf6428097133f3cfefafa744bf6769784ded"
+    },
+    {
+      "path": "known-document-real-network.log",
+      "sha256": "98e6c085332bfffe459b0494ce62f01b6d10874db6698ae55cebaf728c014300"
+    },
+    {
+      "path": "java-core.json",
+      "sha256": "855d5a31b3fb493629956811aa6374b301f82f0d88ffbe3beab0ddbc5d6d4d8b"
+    },
+    {
+      "path": "main-gate-before.json",
+      "sha256": "a5bcd27b59fe0703129688b6bb2ba576396747b9420f75ab42dda7b3b7d857e6"
+    },
+    {
+      "path": "main-gate-final.json",
+      "sha256": "dd125cb0cd8e16dc30f73cbb5580597dab5e0d87d104d267aaaa0fa8eb4d94f4"
+    },
+    {
+      "path": "full-native-68fac9d/receipt.json",
+      "sha256": "d3bbddf6564e59b922ae10f819208bf2e75b1e754179a4001c42d35f86c2a5b2"
+    },
+    {
+      "path": "network-probes-final/receipt.json",
+      "sha256": "6ab4407df033ad111c947d11f89e05f6ac2c668ef6162124f04a58622201eada"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.AppVersionTest.xml",
+      "sha256": "184b1cae10efba873cc5ce31a9bd0e046bec0578888dca5a6cc51be2a0158073"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.ConnectionSettingsTest.xml",
+      "sha256": "8eac3eff67aecf07bd74a91db6f60fa0cff1dd5e41d47c8612f307335b653cfb"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.SessionCoreTest.xml",
+      "sha256": "16f8bf1648cff975c4341c587ef03605ca74f085dc841bdd3e77e1343dea2e23"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.SessionViewModelTest.xml",
+      "sha256": "868fa153a44cd9ff00c17da51ad9188e2b022a559c8ee4e8c121d37f2552c45c"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.review.ReviewExportResultTest.xml",
+      "sha256": "e7fc242ebdd2a8525bf828d41e0e13d410f203bb524a09c76f350f317d85a228"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.review.ReviewExportsTest.xml",
+      "sha256": "3e6278d59337529b0271c729366f7d23ca76c167b615ca8d3a2210a640ef0c0b"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.review.ReviewHttpTest.xml",
+      "sha256": "4a9a2f3b85a694fea74abfca31a2d99cdd2ff708eec051625da8903de751993a"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.review.ReviewIoTest.xml",
+      "sha256": "339cae085369c4fa8e2805ca846e4c7c4b4cc24edd4fb70f3d593adf6e973838"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.review.ReviewLifecycleTest.xml",
+      "sha256": "2cad6c264c294ae182338dcb90f760b46b3b34e47d080750dbff6a3f2b2640c5"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.review.ReviewMappingTest.xml",
+      "sha256": "0791b03fff1eb27fb0f37b3f4c298b5c7a4a138285f29f471e900a6e7e06e8bc"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.review.ReviewModelsTest.xml",
+      "sha256": "4827cd27f54ea58894909d52e4b1e217efcd3c36f64d87881bfe37aa4a377c2d"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.review.ReviewRequestsTest.xml",
+      "sha256": "19907a8a00905d0d252d2c1733e4632b636820ee933f0083f23900e365c26a5d"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.review.ReviewViewModelTest.xml",
+      "sha256": "234b4c614a1d3f8b7791b87f8eb4274a01eaf1506cdc9582979c7b0520810fad"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.selection.BoundedImageBytesTest.xml",
+      "sha256": "1ecafecf280ee7d87bfd0d4747bf97daf7d7ed06883ccf1bf17dbeba76d22a33"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.selection.ImageRulesTest.xml",
+      "sha256": "65d76762167f2fc41582d1a39581f637ee9fdbe912860e87e50c9ab4029bfa00"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.selection.PngIntegrityTest.xml",
+      "sha256": "0a65b0c6beba4a6ade09a3385fd2daf5670569306c18b524a58a69b791d84a1c"
+    },
+    {
+      "path": "android/app/build/test-results/testDebugUnitTest/TEST-vn.edu.docintel.android.selection.SelectionMachineTest.xml",
+      "sha256": "8919e766bc1626438fc17bc1b1e06cfc032b2765316e07fc621b64990e2effad"
+    },
+    {
+      "path": "android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+      "sha256": "1cd84a9980db5bd81c90f8c222ddf2d31572f6e6ada42979398dc6e36482d8b0"
+    },
+    {
+      "path": "android/app/build/outputs/apk/debug/app-debug.apk",
+      "sha256": "74bf9fc063d3a56615548e3e27af82537c8346082abab9ee59ba8e4e6c193552"
+    },
+    {
+      "path": "android/app/build/outputs/apk/release/app-release-unsigned.apk",
+      "sha256": "5834fe9e44bf5e3eb3607afc0d93ab966a1b0aa0946c892c8b575298e7a80f52"
+    }
+  ],
+  "limits": [
+    "No main121 or UI122 acceptance",
+    "No packet capture: upload counters observe gateway boundary plus backend counts",
+    "LostACK is deliberate delivery loss after real accepted response, not observed spontaneous TCP fault",
+    "No OCR quality/gold/holdout benchmark",
+    "No new human/manual sign-off, physical device/API24/TalkBack/production signing/HTTPS claim",
+    "No changes to production timeouts/auth/schema/models or test assertions weakening"
+  ]
+}
