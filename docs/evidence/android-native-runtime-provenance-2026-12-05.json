@@ -1,0 +1,33 @@
+{
+  "backend_production_tree_sha1": "8a6d3a82eac582c18c68372f4f7822dc3290129b",
+  "pipeline_production_tree_sha1": "4a7a14d4d74b88ae7945bddb6f203f4fa3bf693f",
+  "backend_lock_sha256": "a8f1acdcb3cd9c91e9ab3f65129154b11d42f8f864e3cc7ebce610d832cf68f1",
+  "pipeline_config_source_sha256": "d81f740524e0dbdad280e01d47b95e50f4ccc98080ef25bce0034f5dc94f6242",
+  "model_sha256": {
+    "vie.traineddata": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+    "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  "tesseract_executable_sha256": "d4965a3e2b128a457e88ad28980510fc45b4e4c6a1dbc3ef23bc0eeacbcf2b31",
+  "emulator_properties": {
+    "Pkg.UserSrc": "false",
+    "Pkg.Revision": "37.3.10",
+    "Pkg.Path": "emulator",
+    "Pkg.Desc": "Android Emulator",
+    "Pkg.BuildId": "16970787"
+  },
+  "system_image_properties": {
+    "Pkg.Desc": "Android SDK System Image",
+    "Pkg.UserSrc": "false",
+    "Pkg.Revision": "2",
+    "Pkg.Dependencies": "emulator#35.4.9",
+    "AndroidVersion.ApiLevel": "36",
+    "AndroidVersion.ExtensionLevel": "17",
+    "AndroidVersion.IsBaseSdk": "true",
+    "SystemImage.Abi": "arm64-v8a",
+    "SystemImage.GpuSupport": "true",
+    "SystemImage.TagId": "default",
+    "SystemImage.TagDisplay": "Default Android System Image"
+  },
+  "debug_apk_sha256": "5421fd99558b29d7c45d49e521889365861df2a0557d8b634772dad1eb1966b6",
+  "unsigned_release_apk_sha256": "2ebe7d253c73d3e77dbf8e7b0e603be7667e7eb6624abc678dc09c414f23a243"
+}
