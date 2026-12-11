@@ -1,0 +1,448 @@
+{
+  "source_commit": "8aeddbf24fde48deaa6a8171cbaf70bb40ab7f0f",
+  "source_git_clean_at_execution": true,
+  "checks": {
+    "jvm": {
+      "tests": 78,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "native": {
+      "tests": 88,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "xml_sha256": {
+    "jvm-0.xml": "c895dc1b56a4045df83802d2139367f3b73999bbf949a0d8b80e4154bd37c6ed",
+    "jvm-1.xml": "bab0261ef5f2aa958407d02e9de94495a56c58393201c3a3a07b87c035ec70d4",
+    "jvm-2.xml": "60077cb420ae254dc3da663790742612e02d1cdb949abee382dd89c7020e6ac0",
+    "jvm-3.xml": "56692f66f8c2a9efec9983ef836b3be0e29ae9abd0ef4174f9d5792c74b53e16",
+    "jvm-4.xml": "98300cb333d20261563b2d9328ba0ab41c3cc98ff55041d16700a329a1c87693",
+    "jvm-5.xml": "98e0127cedc07677e031efa4b693619262b17d80cc5abc62515a37615942a356",
+    "jvm-6.xml": "3ee960141a0f2b1fcef0ae1140eaef1f3f1ff4b16fb1d697771605a0aeca3bc3",
+    "jvm-7.xml": "26e2a475f398a0b33371f60171690d028e59ab0bcae87802cac8e624f1d2f65b",
+    "jvm-8.xml": "63a1a2093a819a895fb3202299b8358c30475f4eb870c97c1d268e62c7078c3e",
+    "jvm-9.xml": "b377f2584b99f1377c7bd2605df3073a958b5791f946b56ccb517460e771ea19",
+    "jvm-10.xml": "36889513399c3660f955d321029c25225d02bdb1db539208eab5168cb2439d77",
+    "jvm-11.xml": "9c14f9aca7794271ff9cd1fd0006c8d3e30df9ea8c10b5e00e5b42ebf1f849f8",
+    "jvm-12.xml": "3beb62b00deea144b6871e24a18607d76d98b6513810d0f5ceee4da398e26331",
+    "jvm-13.xml": "d5536e8f511852f293692f6cc14ce9bd47ebbe12839384b91e39ced0b634831f",
+    "jvm-14.xml": "2b71f572b93cdae3304528f03b419427259a0d41efab6e7a2cde83b70107baea",
+    "jvm-15.xml": "9a0e4a3a776757aef99ddc8a4bc3724a01126ede90d318e9315d5b223f672be2",
+    "jvm-16.xml": "43a5424df2aa4e6d7849e92bec6e0dc755938e83a160e3c7a125147e775c218a",
+    "native-0.xml": "a384d30217aa6fc716383ca62072a2cad2f809dec4c0e1cac880ab772b81c8aa"
+  },
+  "issue": 100,
+  "pr": 108,
+  "author": "congtri2103 with Codex assistance",
+  "dependencies": {
+    "main105": "e48b1ce",
+    "session106": "ccaa5d9ffa6e5a0aea0fbb0338db1a5bfb8abe36",
+    "upload107": "d88dbe7cfa1637d97b140541351c2ae1c0c5c6a1",
+    "review110": "ff8ffa0cbf730abbdfe1afc2335042cd01e19eaf",
+    "export_result114": "132ae862f24e3725fa1246e5526ac8b914d9c79a"
+  },
+  "environment": {
+    "host": "macOS ARM64 / Oracle JDK21.0.1 / Gradle8.13 / SDK36",
+    "device": "Dedicated AOSP API36 ARM64 docintel96 emulator",
+    "backend": "Disposable loopback session18096/native18098, real SQLite and Tesseract5.5.2"
+  },
+  "models": {
+    "repository": "https://github.com/tesseract-ocr/tessdata_fast",
+    "revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "license": "Apache-2.0",
+    "models": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    }
+  },
+  "input_sha256": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969",
+  "apk_inspection": {
+    "debug": {
+      "sha256": "c344a5c98f2e01556c6fcc4b1f10602b1a091870301c36f856d35c683293cedc",
+      "internet": true,
+      "broad_storage": false,
+      "test_artifacts_in_main_apk": false,
+      "network_config": "E: network-security-config (line=2)\n  E: base-config (line=3)\n    A: cleartextTrafficPermitted=(type 0x12)0x0\n  E: domain-config (line=4)\n    A: cleartextTrafficPermitted=(type 0x12)0xffffffff\n    E: domain (line=5)\n      A: includeSubdomains=(type 0x12)0x0\n      C: \"10.0.2.2\"\n    E: domain (line=6)\n      A: includeSubdomains=(type 0x12)0x0\n      C: \"127.0.0.1\"\n    E: domain (line=7)\n      A: includeSubdomains=(type 0x12)0x0\n      C: \"localhost\"\n    E: domain (line=8)\n      A: includeSubdomains=(type 0x12)0x0\n      C: \"::1\"\n"
+    },
+    "release": {
+      "sha256": "5834fe9e44bf5e3eb3607afc0d93ab966a1b0aa0946c892c8b575298e7a80f52",
+      "internet": true,
+      "broad_storage": false,
+      "test_artifacts_in_main_apk": false,
+      "network_config": "E: network-security-config (line=2)\n  E: base-config (line=3)\n    A: cleartextTrafficPermitted=(type 0x12)0x0\n"
+    },
+    "model_lock": {
+      "repository": "https://github.com/tesseract-ocr/tessdata_fast",
+      "revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+      "license": "Apache-2.0",
+      "models": {
+        "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+        "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+      }
+    },
+    "tesseract": "tesseract 5.5.2"
+  },
+  "extra_checks": {
+    "portable_java8_groups": 8,
+    "contracts_generated": 29,
+    "font130": {
+      "source_commit": "8aeddbf24fde48deaa6a8171cbaf70bb40ab7f0f",
+      "font_scale": 1.3,
+      "original_font_scale": "1.0",
+      "previous_invocation": "Wrong fully qualified test package caused class-loading initializationError before running test methods; log preserved separately; corrected class names, no source/assertion/deadline change.",
+      "returncode": 0,
+      "junit": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "restored_font_scale": "1.0"
+    }
+  },
+  "stress": {
+    "source_commit": "8aeddbf24fde48deaa6a8171cbaf70bb40ab7f0f",
+    "tracked_dirty": false,
+    "requested_iterations": 10,
+    "completed": [
+      {
+        "iteration": 1,
+        "returncode": 0,
+        "junit": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "log_sha256": "cd8d158fcb1d041fac6f07fefd346e018bde06fc4eedf59c109b4fd2a4b1b2aa"
+      },
+      {
+        "iteration": 2,
+        "returncode": 0,
+        "junit": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "log_sha256": "d74c3d280e273e1ece952153957eb73f5ade1ac622d79e378c6d3509d87d025f"
+      },
+      {
+        "iteration": 3,
+        "returncode": 0,
+        "junit": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "log_sha256": "d74c3d280e273e1ece952153957eb73f5ade1ac622d79e378c6d3509d87d025f"
+      },
+      {
+        "iteration": 4,
+        "returncode": 0,
+        "junit": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "log_sha256": "23c418aa9eeb0fcd0060683441ac9ddd8acd76f22aa954d8c0f990595c58218f"
+      },
+      {
+        "iteration": 5,
+        "returncode": 0,
+        "junit": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "log_sha256": "cf9c66aac5d4fd88cb070311e6c7c77bddb04807394750d994f617afa3d3c2c5"
+      },
+      {
+        "iteration": 6,
+        "returncode": 0,
+        "junit": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "log_sha256": "cd8d158fcb1d041fac6f07fefd346e018bde06fc4eedf59c109b4fd2a4b1b2aa"
+      },
+      {
+        "iteration": 7,
+        "returncode": 0,
+        "junit": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "log_sha256": "595d126919a82d32d46c52c389882de2e784085af16daf4c31fe745e1f27babe"
+      },
+      {
+        "iteration": 8,
+        "returncode": 0,
+        "junit": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "log_sha256": "23c418aa9eeb0fcd0060683441ac9ddd8acd76f22aa954d8c0f990595c58218f"
+      },
+      {
+        "iteration": 9,
+        "returncode": 0,
+        "junit": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "log_sha256": "d74c3d280e273e1ece952153957eb73f5ade1ac622d79e378c6d3509d87d025f"
+      },
+      {
+        "iteration": 10,
+        "returncode": 0,
+        "junit": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "log_sha256": "d74c3d280e273e1ece952153957eb73f5ade1ac622d79e378c6d3509d87d025f"
+      }
+    ],
+    "failures": 0,
+    "retry_on_failure": false,
+    "classes": [
+      "AppShellTest",
+      "NativeDocumentsUiTest",
+      "NativeExportResultTest"
+    ],
+    "xml_timestamps": [
+      "2026-12-05T21:37:06",
+      "2026-12-05T21:37:43",
+      "2026-12-05T21:38:20",
+      "2026-12-05T21:38:56",
+      "2026-12-05T21:39:36",
+      "2026-12-05T21:40:13",
+      "2026-12-05T21:40:52",
+      "2026-12-05T21:41:28",
+      "2026-12-05T21:42:05",
+      "2026-12-05T21:42:41"
+    ]
+  },
+  "process_death": {
+    "source_commit": "6730ca5c331c544d37a54186d6b602eeab785ed6",
+    "apk_built_from": "8aeddbf24fde48deaa6a8171cbaf70bb40ab7f0f",
+    "difference": "Two documentation files only; stable second probe starts/ends on6730ca5, identical Android/backend/pipeline blobs to8aeddbf. Earlier PASS spanned this docs merge and is retained separately, not used as stable source proof.",
+    "tracked_dirty": false,
+    "different_pid": true,
+    "verified": {
+      "stage": "VERIFIED",
+      "session_cleared": true,
+      "selection_cleared": true,
+      "upload_cleared": true,
+      "review_draft_cleared": true,
+      "export_unavailable": true
+    },
+    "before": {
+      "counts": {
+        "documents": 44,
+        "runs": 44,
+        "revisions": 106,
+        "events": 221
+      },
+      "document_state_sha256": "68ad3bc5b8988e5aa8f2153692f3872ef2da4cab4b10c71114bc80f4b3fa0dcf"
+    },
+    "after": {
+      "counts": {
+        "documents": 44,
+        "runs": 44,
+        "revisions": 106,
+        "events": 221
+      },
+      "document_state_sha256": "68ad3bc5b8988e5aa8f2153692f3872ef2da4cab4b10c71114bc80f4b3fa0dcf"
+    },
+    "no_write_replay": true,
+    "prepare_runner_intentionally_killed": true,
+    "server_session_revocation_claim": false,
+    "counted_in_junit": false
+  },
+  "source_sha256": {
+    "android/app/build.gradle.kts": "0cc8b412c353d82057e27f70020797bd9e9499b08f80d44049f7f0159350bee2",
+    "android/app/src/androidTest/AndroidManifest.xml": "e22b344388c70e02e24fccf4e42b52f42623bdb8fa4c8c7971ad56ebe7210d72",
+    "android/app/src/androidTest/assets/README.md": "6af2a77f1c7e3f3129252b44b180ef0309ad152f224855b7d0921cdab63f7d82",
+    "android/app/src/androidTest/assets/synthetic-invoice.png": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/AppShellTest.kt": "02cda4daf66b0dc76813558dc4d931a5ea54d17617ce7c224e37f0ef95fb7c1c",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/AcceptanceTestRunner.kt": "1951d3f82009284539905b4f37c5e928bfa6810ef482b2092f0ddd37c85b2d94",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeDocumentsUiTest.kt": "0d4829ce6705fe673b67568ec09e7884e9f9c8907871134ea09db7cc76970bd7",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeExportResultTest.kt": "e3b912f4152d3b45cdc4e948aaa902c0e0eeb8e33a9f2456f51edfa6eb7ca6b1",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeOfflineRecoveryTest.kt": "10a73f1633fa9d09c248717c2377824e21093318b7e44ad6a87e5fc9c2188544",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeReviewExportTest.kt": "20f63029c5109679e2628c3819e8d13b960b10c5166868cde5e60007b8c8be48",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeSystemPickerTest.kt": "1deb8c1dd663c5e522365605740bd7deb4f0e1b3f1de7c0847f3755749b946f2",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeWorkflowApi.kt": "a12e08924016cc544f750fa13de42a6909f8273a8cf53086e1a1e0c51c6e743f",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/review/ExportDestinationTest.kt": "4ed639872389abeb951482bdba3fc95dabc78afe4866afac957558a53717efc0",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/review/ExportTestProvider.java": "07664d830e834df63f8a895f34734c252e1cc6bcedaa1ce77f01f71c9e6554a6",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/review/NativeReviewProofTest.kt": "91ec8fbe47d6893183266b36ae828de6c5cf1085258b1091272bc5e501ea5d34",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/review/NativeReviewUiTest.kt": "8a125c2ff0284bc17b5a80f3b9b45325682381d4fc451a09d831185e008cca6c",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/review/ReviewJsonTest.kt": "415aeb33760cd4e682d035a37d26c5e7f92129db29079b4b49fc44ad834cfaa7",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/review/ReviewPanelTest.kt": "f777fba2aaa569c0349aa2fdc10988cf260543eef7ac0aca5c79eeb4a6b6ba64",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/selection/ContentImageReaderTest.kt": "e3ef4b85effc40aa0d04aaa25f4d572b15a00dd1f9f46f5b234efd5201b63006",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/selection/SelectionUiTest.kt": "2519ef2e7f12c61568fae40d677c04f8491a66d3956af3e36a3ddbc341d4eed4",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/selection/SelectionViewModelTest.kt": "15166b1c03128a475604df6f94d831f166020e724796e958b10ceefffca21e82",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/selection/SyntheticImageProvider.java": "52ec7c8b22b583a6ace27050623ab020acb992e48f3e1ab6bc8729584658d727",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/BackendProbeTest.kt": "6a22fdc7da0c3fda650b5d81a8626f187844872476bd5df99947dc634c99dfef",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeLogoutCancellationTest.kt": "9c82820ecb0582b98984660e1033ebd21225d7be1374a226226c2284f9325b46",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeSessionProofTest.kt": "5524fb54883261809bb6bff54e7ee6d3b8dde02d82f5645bbf1a8256642ba6bb",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeSessionUiTest.kt": "60b1a75296bb72e31cce6fc9609fe6fc02e190bb85dc4f2ad6fc60013be33cc8",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/SessionGatewayTest.kt": "e049c3d1ce10b4c6003dd050f88e0aaf1ce43d79531fb849d7dfe149d2b0779a",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/SessionJsonTest.kt": "2d9f304b5706873401ce456a7e8226ea17cda1c9405987b89cc1dfe244d60581",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/session/SessionPanelTest.kt": "6a7b2a873fa9c61d1b46447b39af5ecb97e9738153e6cc6870065a712e50dfe5",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeUploadDeadlineTest.kt": "be6fda39ab6e0e0564c1a17d82ae27cf285e320776e80cc666af9ad2b27ab935",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeUploadProofTest.kt": "98bed55de91eb89463afb9769f08327716092cfdf77b3f7f69ad4738a3e91674",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeUploadUiTest.kt": "47a336077ad3ac0d1b937164fef7dd7f1914f40375bfe5a312e7c37a04f57e75",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/ProductHttpTest.kt": "30046eae6c7362699cd66a4eacef1eb80e3f2c6a1e61858152583b11202e7c49",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/ProductJsonTest.kt": "86bd6890eb3a2d7562e932cd89eca65d4a9c83af929d746087552ca8f99b7ef6",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/UploadGateProvider.java": "219b3856ed8bfafcb84748de9667f7200dd3a8b788bd5830dde7055ebd9466d1",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/UploadInputCancellationTest.kt": "618607f26849b56934d2e612a772dffb8c07e82fc16a831f78b1a8c4ca72e12d",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/UploadInputTest.kt": "17cbaf25bc2bfd39ef17db83773fb4262edfaac93511561501f4071d0c6788d0",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/UploadPanelTest.kt": "d5f185f4e6bea419c5f9d1f64a423f72226f79223ec989fe361a38db50bc1401",
+    "android/app/src/androidTest/java/vn/edu/docintel/android/upload/UploadViewModelTest.kt": "eea705636f23306a1d6a48460d833edb422bc6be448384c12f76251940b7b851",
+    "android/app/src/debug/res/xml/network_security_config.xml": "874d1176daf540ef186e787ca1ea26d373e8dd3f8cff67dbf368fa54a357b5da",
+    "android/app/src/main/AndroidManifest.xml": "c9c5ac03fcc367aa2ff821e98943af29fd734da0dd3e57484091e11dc627cd11",
+    "android/app/src/main/java/org/docintel/client/ApiTransport.java": "f6ca583996fcd0707b2a6c31032b3a801b786450b314c806aef8d58041ec3470",
+    "android/app/src/main/java/org/docintel/client/BackendEndpoint.java": "08e9a636f8259cf063c5b11cded9c471c469d8a3d635053e991e1dd2bfaa5e4b",
+    "android/app/src/main/java/org/docintel/client/CallCancellation.java": "58b3eb82bab771982e57d4ef1996df5ce7a4235f0bb4994208198d7c787f33f4",
+    "android/app/src/main/java/org/docintel/client/HttpUrlConnectionTransport.java": "cbf57b80d571fc74d1912eeba1b7a042bb143a66da548d623079153eb658966b",
+    "android/app/src/main/java/org/docintel/client/SessionClient.java": "764f963d68f6bf34fd54bcfad330005f651c58f666a4d09166a0338885ba00d4",
+    "android/app/src/main/java/org/docintel/client/SessionCodec.java": "4ad567e95d285aa6b87fe860791c4ecd7663cd7d6c5928f626dd9e0882bd970a",
+    "android/app/src/main/java/org/docintel/client/SessionCookies.java": "5dbdb6cacf210d90eb8faad71e4b1b56ded24cd2d9e78ff67c2366b9ad5da60e",
+    "android/app/src/main/java/org/docintel/client/SessionScope.java": "22c4e14ca759248cb7df545d1ae20f8608428e15a9d5830c4aa30bff8ee17001",
+    "android/app/src/main/java/vn/edu/docintel/android/AppVersion.kt": "23e37eafbf497e2f27662c68a22f92ef1f3cc8d301b10fb068e38db4c89fe601",
+    "android/app/src/main/java/vn/edu/docintel/android/MainActivity.kt": "698f8d8b74f268bf21a683243833718bb3cc9b1ed11ea5555a13f6df9d899e5e",
+    "android/app/src/main/java/vn/edu/docintel/android/review/AndroidExportDestination.kt": "ffe3f9f9b86839bd20c8156dc2a6b2b6fdcd02360fe76cb35b4535db6be58686",
+    "android/app/src/main/java/vn/edu/docintel/android/review/AndroidReviewGateway.kt": "78b8489c6eff4f2fcc0b7f082144540010d81d787920cf65d39576837289d4a0",
+    "android/app/src/main/java/vn/edu/docintel/android/review/ReviewExports.kt": "2e5229c5d1835d61ca378a906bd5305052e13a4aa859fc01580d8a993f92f47d",
+    "android/app/src/main/java/vn/edu/docintel/android/review/ReviewHttp.kt": "bb2c3dfebf7203eb37a422ef96545329d7150ddfdac33005f7470ca104f99ded",
+    "android/app/src/main/java/vn/edu/docintel/android/review/ReviewIo.kt": "85a4a25bf37c53439c635ae4519a698dc24105e4a61a78a525d37418fb594f2d",
+    "android/app/src/main/java/vn/edu/docintel/android/review/ReviewJson.kt": "f629de44ae192ed4f238f93bd2a3d3195d8013de73a5995bd1c3336420e26463",
+    "android/app/src/main/java/vn/edu/docintel/android/review/ReviewMapping.kt": "ea20739765eda1a60c2898c24b5062da35e76c2bf53047d64883d9605479b58e",
+    "android/app/src/main/java/vn/edu/docintel/android/review/ReviewModels.kt": "48d19f7a65fd08fa68f23517be0542be8f56cab07a78f1176a0c770a3bc5c5d2",
+    "android/app/src/main/java/vn/edu/docintel/android/review/ReviewRequests.kt": "9d630d6b8fc54f8d258b5a82971166a3e8e1256636f3c9f5d474d0de066e0118",
+    "android/app/src/main/java/vn/edu/docintel/android/review/ReviewViewModel.kt": "63a155e238d9348fd06a151a391d3bd0ff7fa7eeb0a412550320fba6391988be",
+    "android/app/src/main/java/vn/edu/docintel/android/selection/BoundedImageBytes.kt": "d9ceadf9edcc1f9c118c2b2efdb0b02213bb96d4b420dee443b515658239f6c9",
+    "android/app/src/main/java/vn/edu/docintel/android/selection/ContentImageReader.kt": "b821a4fd1f9e9d82f74a1e64cae837e9eb310e31024952bfdd5a0bcb8c812b93",
+    "android/app/src/main/java/vn/edu/docintel/android/selection/ContentMetadata.kt": "6ae68bf6b0985486e369d1f9766326a70fa35510db090af2750395538cc39cdd",
+    "android/app/src/main/java/vn/edu/docintel/android/selection/ImageIssue.kt": "b0cc636a33075441254f05a7045dbe5598902326de1c6a6fce844c3084f75092",
+    "android/app/src/main/java/vn/edu/docintel/android/selection/ImagePreview.kt": "98723b37908a87cfe11d0cd7d2b798226cdd3c187bb0a2592acddb4500614c10",
+    "android/app/src/main/java/vn/edu/docintel/android/selection/ImageRules.kt": "02ce414330e7219ab406db78cea33f08e169616c1feb4956870f90e8afad1aea",
+    "android/app/src/main/java/vn/edu/docintel/android/selection/PngIntegrity.kt": "4eb077a6b004094cb6a2c99de8ab035c6d7fc766bb12326313a65744dd6977d2",
+    "android/app/src/main/java/vn/edu/docintel/android/selection/PreviewDecoder.kt": "710d9249c354f6db34697c5590931e8f9090e884c92e32f51450cea3c27e0061",
+    "android/app/src/main/java/vn/edu/docintel/android/selection/SelectedImage.kt": "dd46ae3c2eb2c50290f94000bf2475fd636c704cb0030ae1995c3fe0f162bb43",
+    "android/app/src/main/java/vn/edu/docintel/android/selection/SelectionMachine.kt": "8283438b7ef42a6365013c2f06fa049879c736d9822a03f45f8f5d5f5dae28c4",
+    "android/app/src/main/java/vn/edu/docintel/android/selection/SelectionViewModel.kt": "2a224833cad2dec6cac9e97e55c84318116ffd849023878bd7adc79dd99dc3d8",
+    "android/app/src/main/java/vn/edu/docintel/android/session/BackendProbe.kt": "c6ce5514101cf6da84a3fc4254b042b2a35c36787523df3d3138ed9b74dec962",
+    "android/app/src/main/java/vn/edu/docintel/android/session/ConnectionSettings.kt": "2a08d90ce4c455e91ab0bcc5b96b8afab8458443767f689c8bed714cae738a47",
+    "android/app/src/main/java/vn/edu/docintel/android/session/SessionGateway.kt": "98e1d966f239927a5412eb8df62c2335feca02549d6871ff21fcce4f6ab35f43",
+    "android/app/src/main/java/vn/edu/docintel/android/session/SessionJson.kt": "30a5757f32b60ca47cfea6ea34330b86e9c3b27ed0238077412988e3a4c7d969",
+    "android/app/src/main/java/vn/edu/docintel/android/session/SessionViewModel.kt": "fbb3456d5343e001bfa6ab42cea52194f44c7c6b5865314a987879427b0e511f",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/AppShell.kt": "7b91a3169acc10a88e2f2ed95c667f5ebf2eff0cd2c18e05b1da2a4d86a48eaf",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/DocumentIntelligenceTheme.kt": "d005c9f8e18e526411926908d003c21e826f760609954d058187ef6d0269220d",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/ImageSelectionPanel.kt": "ff9ff821537c86f7bb9d2ead016ff264ba30b2c1999533386c4870fc5d6760eb",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/ReviewComparisonPanel.kt": "ea3422c0d8fbe1662d28ab1aea4c9ed8e32d712e64e58e1d90b703605e33ec92",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/ReviewPanel.kt": "0ba996f0eda755c7bfbe069f3e572b05e7ce00efdd2b6ece61ab54d2ed7c9eb4",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/ReviewWorkspace.kt": "91708f34d9692924c62269d78809fffd9dd6186b7ef5078fb6d5049cc8a9b861",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/SessionPanel.kt": "b32240b6b0b210b491ea50f275c6f3cae17bf8afe0c06384981b9d01d016db0c",
+    "android/app/src/main/java/vn/edu/docintel/android/ui/UploadWorkspace.kt": "2108cd3bd12d6dba16c8677fba60d6a5dbd45304046a209b370c4149bc3df32f",
+    "android/app/src/main/java/vn/edu/docintel/android/upload/InputReadWork.kt": "9c26c4dba6b7331e39b9e7905bb8de427a260236fc6cf72423c1929c95121b64",
+    "android/app/src/main/java/vn/edu/docintel/android/upload/ProductHttp.kt": "2b112365e681da572b788c507f7f4c742bd74a9ba0bac0e27d4ff1f4b8621131",
+    "android/app/src/main/java/vn/edu/docintel/android/upload/ProductJson.kt": "0965e3b87519dfde5969625abe8f12c6754bd4d2d062c0981d2367db611e6483",
+    "android/app/src/main/java/vn/edu/docintel/android/upload/UploadGateway.kt": "869e630b1e44f1c12213b1466b6199cd9990335a84bb7c7ea0de96b432c0c3fb",
+    "android/app/src/main/java/vn/edu/docintel/android/upload/UploadInput.kt": "1ced56b7f76557d2d9bf34c88387072253c74c12eb620d1cd094263cf47ceebb",
+    "android/app/src/main/java/vn/edu/docintel/android/upload/UploadOperation.kt": "4d9bdc64d3b76f0554dda3e0ad07636649efef427128c104b3f568a95f27bbe9",
+    "android/app/src/main/java/vn/edu/docintel/android/upload/UploadViewModel.kt": "1ea953af92c1cf52a9f9a68adc71a557e8a5e71be27315d98e675a18f4268cda",
+    "android/app/src/main/res/drawable/ic_document.xml": "5882e09688f07fe166cb57490a3f6fa1ff465243e83639a4ca5cde061a390c06",
+    "android/app/src/main/res/values/review_strings.xml": "149df7708c7612a62aec27781ab5ff84777c0e8fa8b03d68fa50153ef3f38808",
+    "android/app/src/main/res/values/strings.xml": "5fcb57543d5ccf70d70172d6d9616dffa85d4aadfad898956a539183d80cc3dc",
+    "android/app/src/main/res/values/styles.xml": "6a4a4c78b1615c4e7de398e766e77ecae1f1a915118ccf3351f5fec142896c17",
+    "android/app/src/main/res/xml/backup_rules.xml": "865cae97840e81b9950d70457a05c5c1125a68364b0a83f44cd3daa030bc7e96",
+    "android/app/src/main/res/xml/data_extraction_rules.xml": "cb029b35db0e976c087100424e16e14a6256b46962398887520e51508c3b5842",
+    "android/app/src/main/res/xml/network_security_config.xml": "dea35ebed76536c24c13f74036f02dc874f944147cb3a49c2ad0550f71e3e0c7",
+    "android/app/src/test/java/org/docintel/client/BackendEndpointTest.java": "038e42595bf87312dc66bf4d46b4594b00947ac29d1eeafd03aa2f93d699de97",
+    "android/app/src/test/java/org/docintel/client/HttpUrlConnectionTransportTest.java": "0b715482972ae8012dab1ab4b90ff6c5954238969b60bb164f6ec56724021b26",
+    "android/app/src/test/java/org/docintel/client/SessionClientRaceTest.java": "4176799747f55c1e51e60bf1bfe01424bf9457ddeb2efb5c934acd69d605b663",
+    "android/app/src/test/java/org/docintel/client/SessionClientTest.java": "bc09727d091b0e3fbc56072dc13948214b7b34747e9f04cfd30a8da261565cbf",
+    "android/app/src/test/java/org/docintel/client/SessionCookiesTest.java": "d794cc3d9fba3360d4d9cc234e9b71ddc4c9afeab0844ab584c3997b84b34654",
+    "android/app/src/test/java/org/docintel/client/SessionLeaseTest.java": "2498f7886b0606a6371119811f8f961487a2bb028b1c48e3d6943d5ae06adaa4",
+    "android/app/src/test/java/org/docintel/client/SessionLogoutTest.java": "ab5a086f626d2ad8d89ea2c2a2d1feaa0b7846bcfc20fcc8d6dc98b2b4285622",
+    "android/app/src/test/java/org/docintel/client/SessionScopeTest.java": "c33eeec689ece376e9d0ad16fdcb47f5c745f36d250e58c9eb7a2a34f84f01d1",
+    "android/app/src/test/java/vn/edu/docintel/android/AppVersionTest.kt": "9ab8464815cc3de695907369e572ef3bf6a09df45b15f2156b4bcacc2251781c",
+    "android/app/src/test/java/vn/edu/docintel/android/ConnectionSettingsTest.kt": "278b97c075de60dadbef6c035dab116fd1c3ebc6f417eb19110b6dc3a93c6f02",
+    "android/app/src/test/java/vn/edu/docintel/android/SessionCoreTest.kt": "0c53a20eb02aa27f35c716aba8f1846c67f99bc36ac801adf00c35a38d19e0d3",
+    "android/app/src/test/java/vn/edu/docintel/android/SessionViewModelTest.kt": "4249174b4f9345776838f15852a7093a1a1f441b30677fcd2f62a372491df480",
+    "android/app/src/test/java/vn/edu/docintel/android/review/ReviewExportResultTest.kt": "8dbf49f833e62670e01278bf854d18f2db69f2b5ee20f5b474e73a5d357e59a2",
+    "android/app/src/test/java/vn/edu/docintel/android/review/ReviewExportsTest.kt": "c9e49ccd3f208423191e46d658fb5f867a90b983f51182a5d12e31466a1da317",
+    "android/app/src/test/java/vn/edu/docintel/android/review/ReviewHttpTest.kt": "067882e068e53ae3917698e1ffdd694ff04c8584b6d9c782d751d9d4e51e3fce",
+    "android/app/src/test/java/vn/edu/docintel/android/review/ReviewIoTest.kt": "53dbc5e187f53308c3a13f0ce3e4725f839f5f2222f5e97fb191431f49393fbc",
+    "android/app/src/test/java/vn/edu/docintel/android/review/ReviewLifecycleTest.kt": "eef85624b0bc5bb8351c1f800767206f64a121b7aa637ebe4614709f834bc3ee",
+    "android/app/src/test/java/vn/edu/docintel/android/review/ReviewMappingTest.kt": "e1a95c39e0e241b4a78e2ed6beedc65aab97ce98ee0022f8a6ea28867aa233a4",
+    "android/app/src/test/java/vn/edu/docintel/android/review/ReviewModelsTest.kt": "0a9f7a89d57a25fc2d5cc0ee73e1d18dfd50eeecf4a4cfc868d89ff9c8c2e296",
+    "android/app/src/test/java/vn/edu/docintel/android/review/ReviewRequestsTest.kt": "01ab31a9770e73d896ccf9680ed2f802810bc36097d2e64587b805667b0d5f35",
+    "android/app/src/test/java/vn/edu/docintel/android/review/ReviewViewModelTest.kt": "c5deb5d226fe666d81413600790d37a18d6e6b2f4a2255099e2e8634d43ad5a4",
+    "android/app/src/test/java/vn/edu/docintel/android/selection/BoundedImageBytesTest.kt": "b27327f704ab06eda086c6e00e0f6899cb510f349be4eaa42066ea4507792cf3",
+    "android/app/src/test/java/vn/edu/docintel/android/selection/ImageRulesTest.kt": "e1eaeea59d74b4b69106cc8f7a01250c21407f5ca2dab9a4a8020c6bc36db036",
+    "android/app/src/test/java/vn/edu/docintel/android/selection/PngIntegrityTest.kt": "16bf5dbd244082c8894240691c94a964304a6e39f69131d416f8acb1502d72f9",
+    "android/app/src/test/java/vn/edu/docintel/android/selection/SelectionMachineTest.kt": "4e6d58028262853fc9791c013f4234cf5edfe1c75f27f6a1ce1d329ff86efc35",
+    "android/tools/verify_process_death.py": "537b45a17138a0985202099add7495ae1679f0def3d5a2b8023376609c0c3688"
+  },
+  "artifact_sha256": {
+    "export-acceptance-build-full.log": "91183b41db07ed24b3b4b456c2f229f3fe61c120bcdb03ac88747111b722bcb9",
+    "export-acceptance-native-full.log": "6141c5606acc608f3c801d2875c2615e6c523add4f0d4a94e30fd11022b535ff",
+    "export-acceptance-font130.log": "9532ea9903560fcbc88b466491e8d6a6ba3f9460c8422cc450ae9371132a0c46",
+    "export-acceptance-font130-harness-error.log": "b7eb4e118da619e4c42252631412f8aedaad513fc3404a1178bb5efa5bc36c7e",
+    "export-acceptance-process-death.log": "c5168a264fe0ba23f9ebdc5f08259a61455d50c9f538a06402822332ce43242d",
+    "export-acceptance-process-death.json": "fffd6a993a673a6e6abe097a210b6c717ca897082bebcfa1c61a719211ec3fa3",
+    "export-acceptance-process-death-during-doc-merge.json": "8d049f0a29b95b6a289e384309bdd53715560609531c0342abdcc24dabf6c010",
+    "export-acceptance-core-contracts.log": "86ba4af57073a34663474664ee7b89212421a93ea6b3a0c86363c0afa13c134e",
+    "export-acceptance-core.json": "e887fc8bf811617eac75848489919d58e9cd65340b399f7b57143b1349c20e1d",
+    "export-acceptance-stress-1.log": "cd8d158fcb1d041fac6f07fefd346e018bde06fc4eedf59c109b4fd2a4b1b2aa",
+    "export-acceptance-stress-2.log": "d74c3d280e273e1ece952153957eb73f5ade1ac622d79e378c6d3509d87d025f",
+    "export-acceptance-stress-3.log": "d74c3d280e273e1ece952153957eb73f5ade1ac622d79e378c6d3509d87d025f",
+    "export-acceptance-stress-4.log": "23c418aa9eeb0fcd0060683441ac9ddd8acd76f22aa954d8c0f990595c58218f",
+    "export-acceptance-stress-5.log": "cf9c66aac5d4fd88cb070311e6c7c77bddb04807394750d994f617afa3d3c2c5",
+    "export-acceptance-stress-6.log": "cd8d158fcb1d041fac6f07fefd346e018bde06fc4eedf59c109b4fd2a4b1b2aa",
+    "export-acceptance-stress-7.log": "595d126919a82d32d46c52c389882de2e784085af16daf4c31fe745e1f27babe",
+    "export-acceptance-stress-8.log": "23c418aa9eeb0fcd0060683441ac9ddd8acd76f22aa954d8c0f990595c58218f",
+    "export-acceptance-stress-9.log": "d74c3d280e273e1ece952153957eb73f5ade1ac622d79e378c6d3509d87d025f",
+    "export-acceptance-stress-10.log": "d74c3d280e273e1ece952153957eb73f5ade1ac622d79e378c6d3509d87d025f",
+    "export-acceptance-stress-1-0.xml": "3ce072713349cc52937d83fbb6f6be9d612f6dd14a846c186697fac2d9a63d0f",
+    "export-acceptance-stress-2-0.xml": "20b9d70007fe2676701410b4ea8837b4f717b5db5b12c8be009a0151655bee65",
+    "export-acceptance-stress-3-0.xml": "e78bb253cc6d6f1af087547b160449556908d2e8464c06c3ac921437940ba3d3",
+    "export-acceptance-stress-4-0.xml": "9d5257fa7d6aee63201ecd751862779df6e92230289e09ae84276bf2a5d5455a",
+    "export-acceptance-stress-5-0.xml": "59ea48f0f52cc58436db605547068835e479e1f05fc843a05e0a1b8017c93346",
+    "export-acceptance-stress-6-0.xml": "2c57a466b9870f17bc88b2cec94ebc1ba0682a18a86b5119ca2e9f0c3cc3f001",
+    "export-acceptance-stress-7-0.xml": "28374bd6647f985894af3ebd63fef74e5623f519815d0a54dabff130b62bb80f",
+    "export-acceptance-stress-8-0.xml": "8cf41326ef1891c5a94912e08e72dde1a782152f44a58c64ac3246aa15fcb369",
+    "export-acceptance-stress-9-0.xml": "dc158dc1072d89f6cfaf70acb700dbc61338b789612991940aa3358aab0d6b53",
+    "export-acceptance-stress-10-0.xml": "f854ddbe04eefce2334e21ac782515dbfdcb0d978fef1aa3f79b710231f25340"
+  },
+  "limits": [
+    "Historical timeout20s had no event trace; structural ordering defect reproduced and corrected, not proof of sole historical cause or elimination of all intermittence. Separate historical SystemUI ANR not fixed by application patch.",
+    "10x6 executions are a finite repeated subset, not60additional unique tests or a measured reliability guarantee.",
+    "Font first invocation selected wrong package and failed class loading before any test method; corrected class names pass2, both logs retained.",
+    "Core initial invocation omitted required --output; corrected8groups pass. Optional pytest command named nonexistent test_contracts.py (no tests ran); not counted as a PASS. Generated contracts --check passes29.",
+    "Controlled result URI/VM setup is separate from actual DocumentsUI and system Photo Picker proofs; none is human/manual QA.",
+    "No gold/annotation/holdout/tuning/accuracy, API24/real device/TalkBack/productionHTTPS/signing/deployment claim.",
+    "CI compiles instrumentation; local88native execution is separate. Exact final-head CI belongs in PR body.",
+    "Tuấn independent reviews106/107/108/114 and actual-new-head110 re-review; Leader main integration remain external gates."
+  ]
+}
