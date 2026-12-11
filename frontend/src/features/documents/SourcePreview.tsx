@@ -43,6 +43,12 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
           </button>
         </div>
       </div>
+      <div className="evidence-focus">
+        <span className="evidence-swatch" aria-hidden="true" />
+        <span>
+          Đang đối chiếu: <strong>{label}</strong>
+        </span>
+      </div>
       {imageError && (
         <div role="alert">
           <p>Không tải được ảnh nguồn.</p>
