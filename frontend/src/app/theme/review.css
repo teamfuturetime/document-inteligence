@@ -54,3 +54,32 @@
 .product-field textarea {
   font-size: 16px;
 }
+
+.field-help {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.machine-value {
+  display: block;
+  border-left: 2px solid #cbd5e1;
+  padding-left: 10px;
+  overflow-wrap: anywhere;
+}
+.evidence-score {
+  display: block;
+  font-size: 13px;
+}
+.confidence-note {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}

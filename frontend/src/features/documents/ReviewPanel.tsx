@@ -1,3 +1,4 @@
+import { PredictionValue } from '../../components/PredictionValue';
 import { Icon } from '../../components/Icon';
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ReviewIdentityContext, reviewDraftPrefix } from '../../lib/reviewDrafts';
@@ -507,8 +508,11 @@ export function ReviewPanel({
                 />
               )}
               <div id={`help-${key}`} className="field-help">
-                <span>Máy: {String(prediction?.normalized_value ?? 'Không trích xuất được')}</span>
-                <span>
+                <PredictionValue value={prediction?.normalized_value} />
+                <span
+                  className="evidence-score"
+                  data-score={score == null ? 'unknown' : 'measured'}
+                >
                   {score == null
                     ? 'Chưa có điểm OCR'
                     : `OCR nhỏ nhất: ${(score * 100).toFixed(0)}/100`}
