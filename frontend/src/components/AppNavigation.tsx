@@ -1,3 +1,4 @@
+import { useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { StatusPill } from './StatusPill';
 export type AppPage = 'intro' | 'workspace' | 'demo';
@@ -48,18 +49,55 @@ function MenuContent({ active, onNavigate }: Props) {
   );
 }
 export function AppNavigation(props: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const dialogId = useId();
+  const [open, setOpen] = useState(false);
+  const close = () => {
+    dialog.current?.close();
+    setOpen(false);
+  };
   return (
     <>
       <aside className="app-sidebar">
         <MenuContent {...props} />
       </aside>
       <header className="app-header">
+        <button
+          className="menu-trigger"
+          aria-label="Mở điều hướng"
+          aria-expanded={open}
+          aria-controls={dialogId}
+          onClick={() => {
+            dialog.current?.showModal();
+            setOpen(true);
+          }}
+        >
+          <Icon name="menu" />
+        </button>
         <span className="header-location">
           Workspace <span aria-hidden="true">/</span>{' '}
           <strong>{items.find((item) => item.page === props.active)?.label}</strong>
         </span>
         <StatusPill tone="info">Local · 0.6.0</StatusPill>
       </header>
+      <dialog
+        ref={dialog}
+        id={dialogId}
+        className="navigation-drawer"
+        aria-label="Điều hướng di động"
+        onClose={() => setOpen(false)}
+      >
+        <button className="drawer-close" autoFocus onClick={close} aria-label="Đóng điều hướng">
+          <Icon name="close" />
+        </button>
+        <MenuContent
+          active={props.active}
+          onNavigate={(page) => {
+            props.onNavigate(page);
+            close();
+          }}
+        />
+      </dialog>
     </>
   );
 }
