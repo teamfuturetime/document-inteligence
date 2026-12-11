@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { useId, useRef, useState } from 'react';
 import type { DocumentDetail } from './api';
 
@@ -23,7 +24,9 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
     >
       <div className="panel-heading">
         <div>
-          <h2>Ảnh nguồn</h2>
+          <h2>
+            <Icon name="eye" /> Ảnh nguồn
+          </h2>
           <p className="subtle">Chọn một trường để xem bằng chứng OCR.</p>
         </div>
         <label>
