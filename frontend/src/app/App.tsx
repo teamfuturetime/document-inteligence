@@ -1,5 +1,5 @@
 import { BackendStatus } from '../components/BackendStatus';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FixtureViewer } from '../features/FixtureViewer';
 import { AppNavigation } from '../components/AppNavigation';
 import { Workspace } from '../features/documents/Workspace';
@@ -8,6 +8,13 @@ import { useLiveReadiness } from '../lib/readiness';
 
 export function App() {
   const [page, setPage] = useState<'intro' | 'demo' | 'workspace'>('intro');
+  const previousPage = useRef(page);
+  useEffect(() => {
+    if (previousPage.current !== page) {
+      window.document.getElementById('main-content')?.focus();
+      previousPage.current = page;
+    }
+  }, [page]);
   const [unsaved, setUnsaved] = useState(false);
   const [navigationError, setNavigationError] = useState('');
   const resetSession = useCallback(() => {
@@ -17,10 +24,11 @@ export function App() {
   function navigate(next: 'intro' | 'demo' | 'workspace') {
     if (unsaved && next !== page) {
       setNavigationError('Hãy lưu nháp hoặc bỏ chỉnh sửa trước khi chuyển trang.');
-      return;
+      return false;
     }
     setNavigationError('');
     setPage(next);
+    return true;
   }
   const connection = useLiveReadiness();
   const { capabilities } = connection;
@@ -29,7 +37,7 @@ export function App() {
       <a className="skip-link" href="#main-content">
         Đi đến nội dung
       </a>
-      <AppNavigation active={page} onNavigate={navigate} />
+      <AppNavigation active={page} onNavigate={navigate} blockedMessage={navigationError} />
       <main id="main-content" tabIndex={-1}>
         {navigationError && (
           <div role="alert" className="notice">

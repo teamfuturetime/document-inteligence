@@ -7,7 +7,7 @@ const items = [
   { page: 'workspace', label: 'Xử lý tài liệu', icon: 'document' },
   { page: 'demo', label: 'Mẫu minh họa', icon: 'sample' },
 ] as const;
-type Props = { active: AppPage; onNavigate: (page: AppPage) => void };
+type Props = { active: AppPage; onNavigate: (page: AppPage) => boolean; blockedMessage?: string };
 function MenuContent({ active, onNavigate }: Props) {
   return (
     <>
@@ -93,10 +93,16 @@ export function AppNavigation(props: Props) {
         <MenuContent
           active={props.active}
           onNavigate={(page) => {
-            props.onNavigate(page);
-            close();
+            const accepted = props.onNavigate(page);
+            if (accepted) close();
+            return accepted;
           }}
         />
+        {props.blockedMessage && (
+          <p role="alert" className="notice">
+            {props.blockedMessage}
+          </p>
+        )}
       </dialog>
     </>
   );
