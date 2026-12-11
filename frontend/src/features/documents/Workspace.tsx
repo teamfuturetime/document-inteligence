@@ -450,9 +450,25 @@ export function Workspace({
           </label>
         </div>
         {!list ? (
-          <p role="status">Đang tải danh sách…</p>
+          <div className="list-state" role="status">
+            <span className="activity-indicator" aria-hidden="true" />
+            <p>Đang tải danh sách…</p>
+          </div>
         ) : !list.items.length ? (
-          <p>Chưa có tài liệu phù hợp. Hãy tải ảnh sample đầu tiên.</p>
+          <div className="list-state empty-documents">
+            <Icon name="document" size={32} />
+            <p>Chưa có tài liệu phù hợp. Hãy tải ảnh sample đầu tiên.</p>
+            {filter && (
+              <button
+                onClick={() => {
+                  setFilter('');
+                  setOffset(0);
+                }}
+              >
+                Xóa bộ lọc trạng thái
+              </button>
+            )}
+          </div>
         ) : (
           <>
             <div className="table-scroll">
