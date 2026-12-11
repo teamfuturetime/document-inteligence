@@ -525,17 +525,17 @@ export function Workspace({
                 </tbody>
               </table>
             </div>
-            <div className="pagination">
+            <nav className="pagination" aria-label="Phân trang tài liệu">
               <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 10))}>
                 Trang trước
               </button>
-              <span>
+              <span role="status" aria-label="Trang tài liệu" aria-live="polite">
                 {offset + 1}–{Math.min(offset + 10, list.total)} / {list.total}
               </span>
               <button disabled={offset + 10 >= list.total} onClick={() => setOffset(offset + 10)}>
                 Trang sau
               </button>
-            </div>
+            </nav>
           </>
         )}
       </Panel>

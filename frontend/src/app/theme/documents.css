@@ -72,3 +72,30 @@
 .empty-documents .ui-icon {
   color: var(--accent);
 }
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pagination button {
+  font-size: 13px;
+}
+.document-list > .panel-heading label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.document-list > .panel-heading select {
+  width: auto;
+  min-width: 160px;
+  font-size: 14px;
+}
