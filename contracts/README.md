@@ -1,5 +1,11 @@
 # Nguồn chuẩn hợp đồng
 
+Thiết kế mở rộng export XLSX/DOCX/PNG/PPTX ở [EX-01 API/snapshot spec](../docs/product/export-api.md)
+và [ADR0013](../docs/decisions/0013-confirmed-document-export-formats.md) **chưa phải API
+đang có trong generated OpenAPI**. JSON export hiện hành giữ nguyên; lúc triển khai
+endpoint binary mới phải tăng app version và sinh đồng bộ contracts/types/examples/tests.
+EX-01 / Issue #129 chỉ đặc tả, không sửa generated hoặc tăng product/export schema1.0.0/DB schema2.
+
 App **0.5.0** bổ sung `GET /api/v1/readiness` từ backend domain `Readiness`:
 HTTP200/status ready hoặc HTTP503/status not_ready dùng cùng response schema. Health liveness
 giữ tương thích; readiness chỉ trả lifecycle/DB/worker/provider/profile, không data/counts/paths.
