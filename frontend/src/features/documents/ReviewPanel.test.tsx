@@ -167,7 +167,7 @@ describe('Keyboard focus and announcements', () => {
       });
       const exportButton = screen.getByRole('button', { name: 'Xuất JSON đã xác nhận' });
       expect(screen.getByRole('status', { name: 'Trạng thái lưu' })).toHaveTextContent(
-        'Đã xác nhận bản lưu. Có thể xuất JSON.',
+        'Đã xác nhận bản lưu. Có thể xuất tệp.',
       );
       expect(exportButton).toBeEnabled();
       expect(moveFocus ? other : exportButton).toHaveFocus();
