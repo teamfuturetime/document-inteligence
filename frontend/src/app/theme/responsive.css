@@ -59,3 +59,50 @@
   position: relative;
   z-index: 21;
 }
+
+.connection-banner button,
+.field-label-row button {
+  min-height: 44px;
+  font-size: 13px;
+}
+.header-location,
+.brand,
+.document-filename,
+.selected-file {
+  min-width: 0;
+}
+.source-facts > div {
+  min-width: 0;
+}
+.field-value textarea {
+  min-height: 104px;
+}
+.field-reset-actions > button {
+  flex: 1 1 140px;
+}
+@media (max-width: 380px) {
+  .app-header {
+    gap: 8px;
+  }
+  .header-location {
+    font-size: 13px;
+  }
+  .insight-grid {
+    grid-template-columns: 1fr;
+  }
+  .source-facts {
+    grid-template-columns: 1fr;
+  }
+  .source-panel .panel-heading {
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-hero {
+    animation: none;
+  }
+  .ui-button,
+  button {
+    transition: none;
+  }
+}
