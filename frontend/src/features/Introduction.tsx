@@ -4,6 +4,7 @@ import { StatusPill } from '../components/StatusPill';
 import { Icon } from '../components/Icon';
 export function Introduction({
   onStart,
+  onDemo,
   capabilities,
 }: {
   onStart: () => void;
@@ -102,8 +103,28 @@ export function Introduction({
         </p>
       </section>
       <section className="section intro-samples">
-        <h2>Mẫu minh họa</h2>
-        <p>Chỉ sử dụng dữ liệu synthetic/sample có nguồn gốc rõ.</p>
+        <div>
+          <p className="eyebrow">Làm quen với các trường dữ liệu</p>
+          <h2>Mẫu minh họa có nguồn gốc rõ</h2>
+          <p>
+            Khám phá giao diện bằng ảnh và dự đoán synthetic. Mẫu có lỗi chủ ý để kiểm tra UI; không
+            phải phép đo chất lượng AI.
+          </p>
+          <Button onClick={onDemo}>
+            Xem mẫu minh họa <Icon name="arrow" />
+          </Button>
+        </div>
+        <div className="scope-note">
+          <strong>Phạm vi hiện hành</strong>
+          <p>
+            Hóa đơn 5 trường và đơn đề nghị 7 trường, một trang đánh máy. Chưa hỗ trợ chữ viết tay
+            hoặc triển khai công khai.
+          </p>
+          <span className="subtle">
+            Các định dạng xuất bổ sung được triển khai theo từng issue; giao diện hiện chỉ cung cấp
+            JSON đã xác nhận.
+          </span>
+        </div>
       </section>
     </>
   );
