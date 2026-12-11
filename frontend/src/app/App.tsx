@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { FixtureViewer } from '../features/FixtureViewer';
+import { StatusPill } from '../components/StatusPill';
 import { Workspace } from '../features/documents/Workspace';
 import { SessionBoundary } from '../features/auth/SessionBoundary';
 import { useLiveReadiness } from '../lib/readiness';
@@ -61,7 +62,7 @@ export function App() {
             Mẫu minh họa
           </button>
         </nav>
-        <span className="pill">LOCAL · 0.6.0</span>
+        <StatusPill tone="info">Local · 0.6.0</StatusPill>
       </header>
       <main id="main-content" tabIndex={-1}>
         {navigationError && (

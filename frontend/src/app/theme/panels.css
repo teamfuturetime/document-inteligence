@@ -1,0 +1,73 @@
+.ui-panel,
+.upload-panel,
+.document-list,
+.source-panel,
+.review-panel,
+.history-panel,
+.run-metadata {
+  background: var(--surface);
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.ui-panel {
+  margin-block: 24px;
+  padding: 24px;
+}
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.panel-heading h2 {
+  margin: 0;
+}
+.table-scroll {
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th {
+  color: var(--muted);
+  background: var(--surface-soft);
+  font-weight: 600;
+  text-align: left;
+}
+th,
+td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+
+.ui-toolbar,
+.inline-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ui-toolbar > * {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .ui-panel {
+    padding: 20px 16px;
+  }
+  .ui-toolbar {
+    width: 100%;
+  }
+  .ui-toolbar button {
+    flex: 1 1 160px;
+  }
+}
