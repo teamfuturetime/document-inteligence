@@ -1,3 +1,4 @@
+import { Toolbar } from '../../components/Toolbar';
 import { Panel } from '../../components/Panel';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Capabilities } from '../../lib/api';
@@ -493,7 +494,7 @@ export function Workspace({
                 {document.input_sha256.slice(0, 12)}
               </p>
             </div>
-            <div className="inline-actions">
+            <Toolbar className="inline-actions">
               <button
                 disabled={!backendReady || busy || dirty}
                 onClick={() => void selectDocument(document.document_id)}
@@ -513,7 +514,7 @@ export function Workspace({
               >
                 Chạy OCR lại
               </button>
-            </div>
+            </Toolbar>
           </div>
           {processing && (
             <p className="processing-state" role="status">
