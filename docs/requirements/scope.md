@@ -8,6 +8,27 @@ PR cần review phạm vi và nghiệm thu trước tích hợp, không tự m�
 
 # Phạm vi và nguồn yêu cầu
 
+## PRODUCT_MVP — mở rộng export theo owner, EX-01
+
+Cập nhật 09/12/2026: [#128](https://github.com/teamfuturetime/document-inteligence/issues/128)
+và [#129](https://github.com/teamfuturetime/document-inteligence/issues/129) ghi nhận
+mở rộng xuất từng hóa đơn/đơn đề nghị đã xác nhận sang XLSX/DOCX/PNG/PPTX.
+[ADR0013](../decisions/0013-confirmed-document-export-formats.md),
+[đặc tả file](../product/export-formats.md), [API/snapshot](../product/export-api.md)
+và [ca synthetic](../testing/export-acceptance.md) là thiết kế, chưa là feature đã triển khai.
+
+Giữ nguyên MVP-06 (backend xuất bản persisted confirmed hợp lệ), MVP-04 (review/null),
+MVP-05 (validation), DATA-01 (synthetic/sample) và JSON hiện hành. Bốn định dạng mới
+là **PRODUCT_MVP do owner giao**, không yêu cầu bắt buộc mới của môn học hoặc thay
+rubric COURSE_REQUIRED. Mẫu báo cáo cố định, không batch, custom templates, line items,
+ảnh nguồn/phục dựng bố cục gốc hoặc Android export UI. Auth/owner/run/revision gates
+giữ nguyên; nghiệm thu cuối #85 vẫn có dependency/gate riêng.
+
+EX-01 chỉ đặc tả, không renderer/API/frontend mới, dependency/font binary hoặc đổi
+export schema/DB. Tình trạng và bàn giao nằm ở [product traceability](product-traceability.md).
+
+## Nguồn và lịch sử nền
+
 **Cập nhật 24/10/2026:** người dùng yêu cầu triển khai cả sản phẩm trên nhatquang. Phần foundation-only bên dưới là phạm vi lịch sử của lượt khởi tạo. Phạm vi mới ở [ADR 0007](../adr/0007-product-on-nhatquang.md), [kiến trúc](../product/architecture.md) và README; không phải xác nhận nhóm đã chọn nền chung hoặc thay rubric.
 
 Nguồn giao việc: `AI02_CODEX_REPOSITORY_FOUNDATION.md`, phiên bản 1.0, ngày 05/10/2026, do người dùng cung cấp. Repository ban đầu chỉ có README và Git; giữ lịch sử, remote `teamfuturetime/document-inteligence`, nhánh `nhatquang` và không có thay đổi chưa commit. Không có AGENTS.md hiện hữu được tìm thấy trong repository/các thư mục cha đã kiểm tra.

@@ -11,6 +11,7 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Android song song | [Client](../android/README.md), [phân công/review chéo](team/android-delivery.md), [ADR0012](decisions/0012-parallel-android-client.md) |
 | Session Android #96 | [Contract/core preparation](../android/docs/session-api.md), [kiểm chứng và pending](reports/android-session-preparation-2026-12-04.md) |
 | Kiến trúc sản phẩm | [product/architecture](product/architecture.md), [contracts](../contracts/README.md) |
+| Thiết kế export XLSX/DOCX/PNG/PPTX — EX-01, chưa có renderer | [Layout/field mapping](product/export-formats.md), [API/snapshot/event](product/export-api.md), [synthetic acceptance](testing/export-acceptance.md), [ADR0013](decisions/0013-confirmed-document-export-formats.md) |
 | OCR/evidence/metrics | [source lineage](ml/source-lineage.md), [protocol](ml/evaluation-protocol.md), [dataset](../data/product/README.md) |
 | Baseline local #78, đo ngày 02/12/2026 | [Native development/validation, provenance và bàn giao #79](reports/ocr-baseline-2026-12-02/README.md) — phép đo, không candidate/quality approval |
 | Triage dependency frontend | [Tooling advisory và audit snapshot](operations/frontend-tooling-security.md) |

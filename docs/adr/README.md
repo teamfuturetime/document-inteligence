@@ -2,6 +2,11 @@
 
 # ADR và decision log
 
+Thiết kế PRODUCT_MVP export đa định dạng theo #128/#129 được ghi riêng tại
+[ADR0013](../decisions/0013-confirmed-document-export-formats.md); trạng thái là đặc tả
+chờ review/tích hợp, không thay các lựa chọn scaffold lịch sử dưới đây hoặc xác nhận
+renderer đã triển khai. Bốn định dạng mới không là yêu cầu COURSE_REQUIRED bổ sung.
+
 ADR ghi context, options, decision, consequences, status và revisit conditions. Trạng thái các quyết định dưới đây: **đã áp dụng cho scaffold; PROVISIONAL cho sản phẩm cuối**, không tuyên bố nhóm đã duyệt. [Template](template.md).
 
 | Quyết định | Hiện tại/loại | ADR hoặc công việc xác nhận |
