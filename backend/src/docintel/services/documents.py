@@ -482,14 +482,23 @@ class DocumentService:
         return model.model_validate(values)
 
     def export(self, document_id: str, request: RevisionRequest) -> ProductExportArtifact:
+        artifact = self.export_snapshot(document_id, request)
         with self.repository.transaction(write=True) as connection:
+            event(
+                connection, artifact.document_id, artifact.run_id, artifact.revision, "exported", {}
+            )
+        return artifact
+
+    def export_snapshot(self, document_id: str, request: RevisionRequest) -> ProductExportArtifact:
+        """Capture one checked persisted revision without recording a successful export."""
+        with self.repository.transaction() as connection:
             document, run, row = self.checked_revision(connection, document_id, request)
             review = revision_view(row, run, document["document_type"])
             if review.review_status != "confirmed":
                 raise ProductError(409, "NOT_CONFIRMED", "Cần xác nhận bản đã lưu trước khi xuất.")
             if review.validation_issues:
                 raise ProductError(422, "VALIDATION_FAILED", "Bản lưu không đạt validation.")
-            artifact = ProductExportArtifact(
+            return ProductExportArtifact(
                 document_type=document["document_type"],
                 document_id=document_id,
                 run_id=run.run_id,
@@ -500,8 +509,6 @@ class DocumentService:
                 ),
                 exported_at=datetime.fromisoformat(now()),
             )
-            event(connection, document_id, run.run_id, review.revision, "exported", {})
-        return artifact
 
     def history(self, document_id: str) -> DocumentHistory:
         with self.repository.transaction() as connection:
