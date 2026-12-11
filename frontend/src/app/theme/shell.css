@@ -149,3 +149,40 @@
     padding: 24px 16px;
   }
 }
+
+.connection-banner {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 32px;
+  border-bottom: 1px solid #e2e8f0;
+  background: white;
+  color: var(--muted);
+}
+.connection-banner p {
+  margin: 0;
+  flex: 1;
+  font-size: 13px;
+}
+.connection-ready {
+  color: var(--success);
+  background: #fafffc;
+}
+.connection-not_ready,
+.connection-reconnecting {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+.connection-banner button {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .connection-banner {
+    padding: 12px 16px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}

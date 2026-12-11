@@ -1,3 +1,4 @@
+import { BackendStatus } from '../components/BackendStatus';
 import { useCallback, useState } from 'react';
 import { FixtureViewer } from '../features/FixtureViewer';
 import { AppNavigation } from '../components/AppNavigation';
@@ -35,16 +36,7 @@ export function App() {
             {navigationError}
           </div>
         )}
-        <section className="notice" aria-label="Kết nối backend">
-          <p role="status" aria-label="Trạng thái backend" aria-live="polite" aria-atomic="true">
-            {connection.status === 'ready'
-              ? 'Sẵn sàng — backend đã kết nối.'
-              : connection.status === 'not_ready'
-                ? 'Chưa sẵn sàng — backend đang trả lời nhưng chưa thể nhận dạng.'
-                : 'Đang kết nối lại backend. Bản nháp được giữ; không tự gửi lại thao tác.'}
-          </p>
-          {connection.status !== 'ready' && <button onClick={connection.retry}>Thử lại</button>}
-        </section>
+        <BackendStatus connection={connection} />
         {page === 'intro' ? (
           <>
             <section className="hero">
