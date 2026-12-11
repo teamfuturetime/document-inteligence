@@ -1,6 +1,7 @@
 import type { components } from '../../lib/api.generated';
 import { assertCurrentSession, getSessionSnapshot, sessionFetch } from '../../lib/session';
 import { readAPIError } from './apiError';
+import { downloadFile } from './download';
 
 export { APIError } from './apiError';
 
@@ -50,31 +51,17 @@ export async function downloadExport(
   document: DocumentDetail,
   signal?: AbortSignal,
 ): Promise<void> {
-  const { revision, requestEpoch } = getSessionSnapshot();
   signal?.throwIfAborted();
   if (!document.review) throw new Error('Chưa có bản review.');
   const query = new URLSearchParams({
     run_id: document.run.run_id,
     revision: String(document.review.revision),
   });
-  const response = await sessionFetch(`/api/v1/documents/${document.document_id}/export?${query}`, {
+  return downloadFile(
+    `/documents/${document.document_id}/export?${query}`,
+    `document-${document.document_id}-r${document.review.revision}.json`,
     signal,
-  });
-  if (!response.ok) {
-    const error = await readAPIError(response, 'EXPORT_FAILED', 'Không xuất được tệp.');
-    signal?.throwIfAborted();
-    if (response.status !== 401) assertCurrentSession(revision, requestEpoch);
-    throw error;
-  }
-  const blob = await response.blob();
-  signal?.throwIfAborted();
-  assertCurrentSession(revision, requestEpoch);
-  const url = URL.createObjectURL(blob);
-  const anchor = window.document.createElement('a');
-  anchor.href = url;
-  anchor.download = `document-${document.document_id}-r${document.review.revision}.json`;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  );
 }
 
 export const statusLabels: Record<string, string> = {
