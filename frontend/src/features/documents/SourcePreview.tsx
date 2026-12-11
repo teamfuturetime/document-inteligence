@@ -29,14 +29,19 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
           </h2>
           <p className="subtle">Chọn một trường để xem bằng chứng OCR.</p>
         </div>
-        <label>
-          Thu phóng{' '}
-          <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
-            <option value={1}>100%</option>
-            <option value={1.5}>150%</option>
-            <option value={2}>200%</option>
-          </select>
-        </label>
+        <div className="source-tools">
+          <label className="zoom-control">
+            Thu phóng{' '}
+            <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
+              <option value={1}>100%</option>
+              <option value={1.5}>150%</option>
+              <option value={2}>200%</option>
+            </select>
+          </label>
+          <button className="text-button" onClick={() => setZoom(1)}>
+            Về 100%
+          </button>
+        </div>
       </div>
       {imageError && (
         <div role="alert">
