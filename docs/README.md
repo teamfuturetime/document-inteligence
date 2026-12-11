@@ -13,6 +13,7 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Kiến trúc sản phẩm | [product/architecture](product/architecture.md), [contracts](../contracts/README.md) |
 | Thiết kế export XLSX/DOCX/PNG/PPTX — EX-01, chưa có renderer | [Layout/field mapping](product/export-formats.md), [API/snapshot/event](product/export-api.md), [synthetic acceptance](testing/export-acceptance.md), [ADR0013](decisions/0013-confirmed-document-export-formats.md) |
 | OCR/evidence/metrics | [source lineage](ml/source-lineage.md), [protocol](ml/evaluation-protocol.md), [dataset](../data/product/README.md) |
+| Bàn giao candidate cho extraction #82 | [Packet và dependencies](ml/extraction-evidence-handoff.md), [template JSON](ml/extraction-candidate-packet.json) |
 | Baseline local #78, đo ngày 02/12/2026 | [Native development/validation, provenance và bàn giao #79](reports/ocr-baseline-2026-12-02/README.md) — phép đo, không candidate/quality approval |
 | Triage dependency frontend | [Tooling advisory và audit snapshot](operations/frontend-tooling-security.md) |
 | Demo/backup | [runbook](product/runbook.md) |

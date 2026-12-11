@@ -1,0 +1,72 @@
+{
+  "issue": 82,
+  "template_only": true,
+  "eligible_for_fix_acceptance": false,
+  "gates": {
+    "scope_76": {
+      "status": "accepted",
+      "issue": "https://github.com/teamfuturetime/document-inteligence/issues/76"
+    },
+    "baseline_78": {
+      "status": "accepted",
+      "issue": "https://github.com/teamfuturetime/document-inteligence/issues/78",
+      "packet": "docs/evidence/ocr-baseline-2026-12-02/packet.json"
+    },
+    "root_cause_triage_79": {
+      "status": "accepted",
+      "receipt": "https://github.com/teamfuturetime/document-inteligence/issues/79#issuecomment-7516500337",
+      "merge_commit": "ae7a6627dbf4318691d04627aa8bf44aafe1b53c"
+    },
+    "preprocessing_decision_80": {
+      "status": "decision_recorded_integration_pending",
+      "receipt": "https://github.com/teamfuturetime/document-inteligence/issues/80#issuecomment-7516502127",
+      "decision": "reject scale 1.25; retain 1.0",
+      "pull_request": "https://github.com/teamfuturetime/document-inteligence/pull/93"
+    },
+    "frozen_recognition_candidate_81": null
+  },
+  "provenance": {
+    "source_commit": null,
+    "engine_version": null,
+    "model_revision_and_hashes": null,
+    "preprocessing_config_and_hash": null,
+    "recognition_config_and_hash": null,
+    "rules_version_and_hash": null,
+    "normalization_version_and_hash": null
+  },
+  "case": {
+    "document_id": null,
+    "document_type": null,
+    "split": null,
+    "source_image_or_pdf_sha256": null,
+    "source_frame_and_geometry": null,
+    "triage_reference": null,
+    "root_cause_classification": null,
+    "label_value_and_continuation_evidence": null,
+    "frozen_tokens_sha256": null,
+    "tokens": [],
+    "expected_prediction_with_independent_evidence": null,
+    "current_prediction": null,
+    "red_regression_reproduction": null
+  },
+  "paired_validation": {
+    "before_extraction_source_and_rules": null,
+    "after_extraction_source_and_rules": null,
+    "development_counts_and_support": null,
+    "validation_counts_and_support": null,
+    "invoice_and_application_control_results": null,
+    "new_output_paths_no_overwrite": null,
+    "required_comparison": "same frozen tokens and OCR config",
+    "same_frozen_tokens_and_ocr_config_verified": null
+  },
+  "constraints": [
+    "All null values are missing prerequisites, not results or evidence.",
+    "Choose root causes using development; use validation to assess the frozen proposal, without tuning holdout.",
+    "Classify recognition versus extraction failure before proposing mapping changes.",
+    "Every non-null field must cite valid token IDs and supported candidate semantics.",
+    "Absent, unreadable and ambiguous cases need independent evidence; do not infer masked data or currency from locale.",
+    "Keep raw and normalized predictions separate from user reviewed values; preserve zeros, diacritics, date and integer VND semantics.",
+    "If no mapping cause remains, document evidence-backed no-change after gates open; synthetic controls alone do not justify this conclusion.",
+    "Do not change gold, model weights, confidence thresholds, backend validation, contracts or defaults without an approved reason."
+  ]
+}
