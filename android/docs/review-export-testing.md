@@ -40,7 +40,7 @@ uv run --project backend --locked python backend/tests/android_session_server.py
 ```
 
 Harness chỉ dành cho test; không thêm vào app production. Xác minh model hashes với
-`pipeline/resources/tessdata-lock.json`. Native instrumented tests mặc định dùng emulator
+[model lock](../../pipeline/src/document_pipeline/resources/tessdata-lock.json). Native instrumented tests mặc định dùng emulator
 `http://10.0.2.2:18098`, Origin `http://localhost:5173`; không đổi release HTTPS policy.
 Port18096 cần cho inherited session regressions; không phải OCR fixture. Không reuse DB cũ.
 

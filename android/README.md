@@ -1,17 +1,30 @@
 # Android client
 
-Nhánh #96 bổ sung kết nối/session thật: [runbook session và native proof](docs/session-native.md).
-Review chính của PR #96: Tuấn (`tuanqtb123-creator`). Trạng thái main/merge vẫn theo GitHub.
+**Đối chiếu GitHub ngày 10/12/2026:** upload/status [#107](https://github.com/teamfuturetime/document-inteligence/pull/107)
+và review/export [#110](https://github.com/teamfuturetime/document-inteligence/pull/110) đã merge vào main.
+Session và correction R106-01 được kế thừa qua lịch sử các PR này; [#106](https://github.com/teamfuturetime/document-inteligence/pull/106)
+còn mở để chốt lịch sử/review, không phải dấu hiệu main chưa có session.
+Native acceptance [#108](https://github.com/teamfuturetime/document-inteligence/pull/108)
+đã đồng bộ main `37408b3`, còn chờ review/tích hợp. Reviewer: **Tuấn (`tuanqtb123-creator`)**.
+
+Evidence lịch sử của source8aeddbf:78JVM/88native, system DocumentsUI/null/reload/409/confirm,
+10vòng subset6ca và font130%2ca PASS riêng, cùng host process-death probe; không cộng vào88ca.
+Đây không phải kết quả mới trên main. Packet session/recovery sau tích hợp theo
+[#121](https://github.com/teamfuturetime/document-inteligence/issues/121), packet UI của Tuấn theo
+[#122](https://github.com/teamfuturetime/document-inteligence/issues/122), tổng hợp tại #100.
+Không gọi local/branch PASS là nghiệm thu main hoặc issue100 Done.
+Runbooks: [session](docs/session-native.md), [upload/status](docs/upload-status.md),
+[native acceptance và phần pending](docs/native-acceptance.md). Các mốc bootstrap/picker bên dưới
+ghi phạm vi và evidence từng lát cắt; trạng thái merge thực tế vẫn theo GitHub.
 
 Khu vực Android trong monorepo theo yêu cầu owner04/12/2026. Web ở `frontend/`,
 backend/domain ở `backend/`, OCR ở `pipeline/`; API chuẩn ở [contracts](../contracts/README.md).
 Android là client gọi backend, không mang Tesseract/models hoặc gold vào APK.
 
 **Trạng thái:** bootstrap #95 đã tích hợp qua [#103](https://github.com/teamfuturetime/document-inteligence/pull/103).
-Lát cắt #97 thêm Photo Picker/preview PNG/JPEG, chưa kết nối backend/OCR/login/upload.
+Lát cắt #97 riêng thêm Photo Picker/preview PNG/JPEG; session/upload/review nằm ở các dependency sau đó.
 [Photo Picker và proposed handoff #98](PHOTO-PICKER.md) ghi rõ URI/stream ownership, limits và lifecycle.
-PR #105 đã được Trí approve và Tuấn merge vào main e48b1ce. Nhánh106 đồng bộ main,
-giữ session thật và local Photo Picker; upload/review vẫn thuộc107/110. Build không thay acceptance100.
+PR #105 của97 đã được congtri2103 approve và Tuấn merge05/12; build97 riêng không thay acceptance100.
 
 ## Làm việc song song
 
@@ -218,7 +231,8 @@ replace bằng JPEG, landscape/portrait giữ selection, clear và force-stop/re
 UI capture phải đợi root ổn định và kiểm dump thành công, không đọc XML cũ khi UiAutomator báo lỗi.
 CI Android vẫn build/lint/JVM và compile instrumented tests; không chạy emulator trên CI.
 Exact-head run/URLs và reviewer request ở [PR #105](https://github.com/teamfuturetime/document-inteligence/pull/105).
-Không claim API24 fallback/real device/screen-reader hoặc backend/OCR E2E đã nghiệm thu.
+Evidence riêng97 không claim API24 fallback/real device/screen-reader hoặc full backend/OCR E2E;
+xem [acceptance100](docs/native-acceptance.md) cho native workflow đã ghép.
 
 ## Review và persisted export #99
 
@@ -240,5 +254,8 @@ document bỏ context cũ. Process death mất draft/ticket xuất chưa hoàn t
 confirm hoặc file write khi resume. Không thêm permission, network exception hay dependency pin.
 
 Xem [contract, CAS và ownership](docs/review-export.md) và [native test runbook](docs/review-export-testing.md).
-PR #110 kế thừa unmerged105/106/107; R107-01 của upload vẫn là blocker riêng, không được sửa trong99.
+Correction112/114 đã theo PR110 vào main. Callback phải pause rồi refresh session, giữ
+destination pending và chỉ bind/read/export khi Activity RESUMED. PR114 có regression
+RED/GREEN lịch sử; approval/tích hợp không thay nghiệm thu main #121/#122/#100.
+Xem [report lịch sử](../docs/reports/android-acceptance-export-result-2026-12-06.md).
 Review approval của99 không cấp quyền merge trước dependency hoặc nghiệm thu Issue100.
