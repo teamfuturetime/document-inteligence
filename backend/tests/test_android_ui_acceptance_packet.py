@@ -78,9 +78,7 @@ def test_invalid_packet_rejected(packet, tmp_path, mutation):
     elif mutation == "bad_role":
         packet["cases"][0]["evidence"][0]["role"] = "human_QA"
     elif mutation == "absolute":
-        packet["cases"][0]["evidence"][0]["path"] = str(
-            (tmp_path / "receipt.txt").resolve()
-        )
+        packet["cases"][0]["evidence"][0]["path"] = str((tmp_path / "receipt.txt").resolve())
     elif mutation == "escape":
         packet["cases"][0]["evidence"][0]["path"] = "../outside.txt"
     elif mutation == "missing_file":
