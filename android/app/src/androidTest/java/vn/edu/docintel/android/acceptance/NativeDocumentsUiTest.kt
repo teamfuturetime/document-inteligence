@@ -17,11 +17,13 @@ import org.junit.rules.RuleChain
 import org.junit.rules.Timeout
 import vn.edu.docintel.android.MainActivity
 import vn.edu.docintel.android.review.ReviewUiState
+import vn.edu.docintel.android.review.ReviewNotice
 import vn.edu.docintel.android.review.ReviewViewModel
 import vn.edu.docintel.android.selection.SelectionState
 import vn.edu.docintel.android.selection.SelectionViewModel
 import vn.edu.docintel.android.session.ConnectionSettings
 import vn.edu.docintel.android.session.SessionViewModel
+import vn.edu.docintel.android.upload.DocumentValue
 
 /** Automated real DocumentsUI acceptance on a disposable AVD, not a human/manual QA claim. */
 class NativeDocumentsUiTest {
@@ -49,9 +51,23 @@ class NativeDocumentsUiTest {
         compose.waitUntil(15_000) { var ready = false; models { _, _, selection -> ready = selection.state is SelectionState.Ready }; ready }
         compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().performClick()
         compose.waitUntil(90_000) { state().snapshot != null && !state().busy }
-        compose.onNodeWithTag("review-edit-total_amount").performScrollTo().performTextReplacement("0")
+        val machine = state().snapshot!!.machine
+        compose.onNodeWithTag("review-null-seller_name").performScrollTo().performClick()
+        compose.onNodeWithTag("review-dialog-accept").performClick()
         compose.onNodeWithTag("review-save").performScrollTo().performClick()
         compose.waitUntil(15_000) { state().snapshot?.revision == 2L && !state().busy }
+        compose.onNodeWithTag("review-reload").performScrollTo().performClick()
+        compose.waitUntil(15_000) { state().notice == ReviewNotice.LOADED && !state().busy }
+        assertTrue(state().snapshot!!.decisions.getValue("seller_name").isReviewed)
+        assertEquals(DocumentValue.Missing, state().snapshot!!.effective["seller_name"])
+        assertEquals(machine, state().snapshot!!.machine)
+        compose.onNodeWithTag("review-confirm").performScrollTo().assertIsNotEnabled()
+        // Restore an explicit review from the machine text only after OCR; no gold input.
+        val seller = (machine.getValue("seller_name") as DocumentValue.Text).text
+        compose.onNodeWithTag("review-edit-seller_name").performScrollTo().performTextReplacement(seller)
+        compose.onNodeWithTag("review-edit-total_amount").performScrollTo().performTextReplacement("0")
+        compose.onNodeWithTag("review-save").performScrollTo().performClick()
+        compose.waitUntil(15_000) { state().snapshot?.revision == 3L && !state().busy }
         compose.onNodeWithTag("review-confirm").performScrollTo().performClick()
         compose.onNodeWithTag("review-dialog-accept").performClick()
         compose.waitUntil(15_000) { state().snapshot?.confirmed == true && !state().busy }
@@ -103,7 +119,17 @@ class NativeDocumentsUiTest {
                 if (!saved) SystemClock.sleep(100)
             }
             assertTrue("DocumentsUI Save action missing", saved)
-            compose.waitUntil(20_000) { state().exported != null && !state().busy }
+            try {
+                compose.waitUntil(20_000) { state().exported != null && !state().busy }
+            } catch (failure: Throwable) {
+                var details = ""
+                models { session, review, _ ->
+                    details = "verified=${session.state.verified},owner=${session.state.ownerId != null},sessionBusy=${session.state.busy}," +
+                        "reviewActivity=${review.state.activity},access=${review.state.accessVerified},issue=${review.state.issue}," +
+                        "comparison=${review.state.needsComparison},lifecycle=${compose.activity.lifecycle.currentState}"
+                }
+                throw AssertionError("After Save: $details; active=${automation.rootInActiveWindow?.packageName}", failure)
+            }
             val receipt = state().exported!!
             val bytes = shell("cat /sdcard/Download/$filename")
             assertEquals(receipt.sizeBytes, bytes.size)

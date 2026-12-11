@@ -1,0 +1,156 @@
+{
+  "issue": 100,
+  "related_issues": [
+    111,
+    121,
+    122
+  ],
+  "date": "2026-12-10",
+  "owner": "congtri2103",
+  "assisted_by": "Codex",
+  "evidence_type": "feature_branch_fresh_native_regression_and_host_process_death",
+  "source_commit": "c0d7bc8cebcb7f2e7e34553eba83329045badef7",
+  "git_clean_at_native_execution": true,
+  "backend_source_commit": "37408b3e33d38808287ecde40fbff80d43d48db4",
+  "production_source_identical_to_main": true,
+  "build_debug_unsigned_release_lint": "PASS",
+  "jvm": {
+    "tests": 78,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native": {
+    "tests": 88,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "host_process_death": {
+    "evidence_type": "automated_host_force_stop_and_native_process_probe",
+    "source_commit": "c0d7bc8cebcb7f2e7e34553eba83329045badef7",
+    "tracked_dirty": false,
+    "avd": "docintel20261210",
+    "api": 36,
+    "prepared": {
+      "stage": "READY",
+      "pid": 4187,
+      "document_id": "24c74b16caa64f4793aa69eab8d165a0",
+      "run_id": "703936b3d4b7409e83b11b30dd8a41ff",
+      "revision": 1,
+      "status": "draft",
+      "unsaved_draft": true,
+      "selected_uri_in_ram": true,
+      "authenticated": true
+    },
+    "verified": {
+      "stage": "VERIFIED",
+      "previous_pid": 4187,
+      "pid": 4278,
+      "session_cleared": true,
+      "selection_cleared": true,
+      "upload_cleared": true,
+      "review_draft_cleared": true,
+      "export_unavailable": true
+    },
+    "before": {
+      "counts": {
+        "documents": 27,
+        "runs": 27,
+        "revisions": 52,
+        "events": 98
+      },
+      "document_state_sha256": "4aa9ce3eb58d85e8db32ed7beebd75d617593c82a28dcb30ca8ee2cc98e47359"
+    },
+    "after": {
+      "counts": {
+        "documents": 27,
+        "runs": 27,
+        "revisions": 52,
+        "events": 98
+      },
+      "document_state_sha256": "4aa9ce3eb58d85e8db32ed7beebd75d617593c82a28dcb30ca8ee2cc98e47359"
+    },
+    "no_write_replay": true,
+    "prepare_runner_intentionally_killed": true,
+    "prepare_runner_reported_death": true,
+    "server_session_revocation_claim": false,
+    "human_manual_qa": false
+  },
+  "setup_failure_retained": {
+    "log": "process-death.log",
+    "reason": "After Gradle connected cleanup the package was absent; reinstalled exact source debug/test APKs per runbook before successful probe. No source/test assertion changed."
+  },
+  "environment": {
+    "jdk": "Oracle21.0.1",
+    "gradle": "8.13",
+    "agp": "8.13.2",
+    "sdk": 36,
+    "build_tools": "35.0.0",
+    "system_image_revision": 2,
+    "abi": "arm64-v8a",
+    "emulator": "37.3.10.0",
+    "tesseract": "5.5.2"
+  },
+  "models_sha256": {
+    "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  "input_sha256": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969",
+  "artifacts": [
+    {
+      "path": "acceptance-build.log",
+      "sha256": "15f9910b0c97a820f34be99caa806afc4631f211bb739a5ee599ae8cfd5b59e9"
+    },
+    {
+      "path": "acceptance-build.log.receipt.json",
+      "sha256": "25c3a1c9b72c588481c99e434924e839df399ac19f1c6439aeeca5c42ba212bb"
+    },
+    {
+      "path": "acceptance-full-native.log",
+      "sha256": "fcc0911ac2df6bf0c5424fa99f2434460fc700c8ca6ae16080829f2468b3fcd4"
+    },
+    {
+      "path": "acceptance-full-native.log.receipt.json",
+      "sha256": "05a7debd554a6befd036a0265338f2438f0ee835ccc7ae43efb430433d6e570d"
+    },
+    {
+      "path": "acceptance-native-xml/receipt.json",
+      "sha256": "9bb49f3835b49cfab44713097ca816bd0d85d7e50e5f85247edd7761a2926c6a"
+    },
+    {
+      "path": "process-death.log",
+      "sha256": "0604603bd9a06c2bce065d390dc5e0e1cb990ac430db213f65fd992f32c27614"
+    },
+    {
+      "path": "process-death-2.log",
+      "sha256": "9d24dec01376ee4a5c72dd0fa6b82878e4bd3de76db2b5da0b0b2a736541a537"
+    },
+    {
+      "path": "process-death-2.json",
+      "sha256": "e9de41a60acc99bda6dcf611b1d30eeac3a13277224afd2814f74bdfa43267e9"
+    },
+    {
+      "path": "android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+      "sha256": "923db6ae2d601d69dc21ff138239a543f89c99dff9f029dcb005fe5b07794f9f"
+    },
+    {
+      "path": "android/app/build/outputs/apk/debug/app-debug.apk",
+      "sha256": "74bf9fc063d3a56615548e3e27af82537c8346082abab9ee59ba8e4e6c193552"
+    },
+    {
+      "path": "android/app/build/outputs/apk/release/app-release-unsigned.apk",
+      "sha256": "5834fe9e44bf5e3eb3607afc0d93ab966a1b0aa0946c892c8b575298e7a80f52"
+    }
+  ],
+  "artifact_root": "private local task output unless repository path",
+  "independent_review": "PENDING",
+  "main_acceptance": "BLOCKED_NOT_RUN",
+  "limits": [
+    "88native tests and process-death probe are separate; no extra JUnit count",
+    "No current stress/font rerun; historical results keep original attribution",
+    "No integrated-main121/UI122 acceptance or human/manual sign-off",
+    "No OCR quality/gold/holdout benchmark or physical-device/API24/TalkBack/production HTTPS/signing claim",
+    "No self-approval, merge or issue closure"
+  ]
+}
