@@ -6,26 +6,18 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
-import android.os.Handler
-import android.os.Looper
 import android.provider.MediaStore
-import android.util.Xml
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.PixelCopy
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.security.MessageDigest
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -169,51 +161,15 @@ class PostIntegrationPickerTest {
         // A screenshot may precede the rendered scroll frame even after a semantics assertion.
         // Synchronize UI/event queues; do not use a fixed sleep or retry a failed assertion.
         compose.waitForIdle()
-        instrumentation.waitForIdleSync()
-        automation.waitForIdle(100, 5_000)
-        val directory = File(app.cacheDir, "issue122").apply { mkdirs() }
-        val root = checkNotNull(automation.rootInActiveWindow)
-        val screenshot = if (root.packageName?.toString() == app.packageName) {
-            val frame = CountDownLatch(1)
-            compose.runOnUiThread {
-                val view = compose.activity.window.decorView
-                view.viewTreeObserver.registerFrameCommitCallback { frame.countDown() }
-                view.postInvalidateOnAnimation()
-            }
-            assertTrue("App rendered frame was not committed", frame.await(5, TimeUnit.SECONDS))
-            val copied = CountDownLatch(1)
-            var result = -1
-            val view = compose.activity.window.decorView
-            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            PixelCopy.request(compose.activity.window, bitmap, { value -> result = value; copied.countDown() }, Handler(Looper.getMainLooper()))
-            assertTrue("App frame PixelCopy did not complete", copied.await(5, TimeUnit.SECONDS))
-            assertEquals(PixelCopy.SUCCESS, result)
-            bitmap
-        } else checkNotNull(automation.takeScreenshot())
-        try { File(directory, "$label.png").outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-        finally { screenshot.recycle() }
-        File(directory, "$label.xml").writer(Charsets.UTF_8).use { writer ->
-            val xml = Xml.newSerializer(); xml.setOutput(writer); xml.startDocument("UTF-8", true)
-            fun node(n: AccessibilityNodeInfo) {
-                val bounds = Rect(); n.getBoundsInScreen(bounds)
-                xml.startTag(null, "node")
-                for ((key, value) in mapOf("package" to n.packageName, "text" to n.text, "content-desc" to n.contentDescription,
-                    "resource-id" to n.viewIdResourceName, "bounds" to bounds.toShortString())) xml.attribute(null, key, value?.toString().orEmpty())
-                for (i in 0 until n.childCount) n.getChild(i)?.let(::node)
-                xml.endTag(null, "node")
-            }
-            node(root); xml.endDocument()
-        }
         val value = state()
-        val record = JSONObject().put("stage", label).put("system_package", root.packageName)
-            .put("captured_at_ms", System.currentTimeMillis())
+        val record = JSONObject().put("stage", label)
             .put("selection_revision", revision()).put("state", value.javaClass.simpleName)
             .put("font_scale", compose.activity.resources.configuration.fontScale.toDouble())
             .put("orientation", compose.activity.resources.configuration.orientation)
         if (value is SelectionState.Ready) record.put("sha256", value.value.image.sha256)
             .put("mime", value.value.image.mimeType).put("bytes", value.value.image.sizeBytes)
             .put("preview_width", value.value.bitmap.width).put("preview_height", value.value.bitmap.height)
-        File(directory, "$label.json").writeText(record.toString(2), Charsets.UTF_8)
+        UiAcceptanceArtifacts.capture(compose.activity, label, record)
     }
     @After fun removeOnlyCreatedMediaRows() {
         for (uri in created) assertEquals("Only this test's MediaStore row is removed", 1, app.contentResolver.delete(uri, null, null))
