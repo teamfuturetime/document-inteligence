@@ -8,9 +8,12 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.util.Xml
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.PixelCopy
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -19,6 +22,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -159,11 +164,32 @@ class PostIntegrationPickerTest {
         compose.onNodeWithContentDescription(text(R.string.image_preview_description)).performScrollTo().assertIsDisplayed()
     }
     private fun capture(label: String) {
+        // A screenshot may precede the rendered scroll frame even after a semantics assertion.
+        // Synchronize UI/event queues; do not use a fixed sleep or retry a failed assertion.
+        compose.waitForIdle()
+        instrumentation.waitForIdleSync()
+        automation.waitForIdle(100, 5_000)
         val directory = File(app.cacheDir, "issue122").apply { mkdirs() }
-        val screenshot = checkNotNull(automation.takeScreenshot())
+        val root = checkNotNull(automation.rootInActiveWindow)
+        val screenshot = if (root.packageName?.toString() == app.packageName) {
+            val frame = CountDownLatch(1)
+            compose.runOnUiThread {
+                val view = compose.activity.window.decorView
+                view.viewTreeObserver.registerFrameCommitCallback { frame.countDown() }
+                view.postInvalidateOnAnimation()
+            }
+            assertTrue("App rendered frame was not committed", frame.await(5, TimeUnit.SECONDS))
+            val copied = CountDownLatch(1)
+            var result = -1
+            val view = compose.activity.window.decorView
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            PixelCopy.request(compose.activity.window, bitmap, { value -> result = value; copied.countDown() }, Handler(Looper.getMainLooper()))
+            assertTrue("App frame PixelCopy did not complete", copied.await(5, TimeUnit.SECONDS))
+            assertEquals(PixelCopy.SUCCESS, result)
+            bitmap
+        } else checkNotNull(automation.takeScreenshot())
         try { File(directory, "$label.png").outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         finally { screenshot.recycle() }
-        val root = checkNotNull(automation.rootInActiveWindow)
         File(directory, "$label.xml").writer(Charsets.UTF_8).use { writer ->
             val xml = Xml.newSerializer(); xml.setOutput(writer); xml.startDocument("UTF-8", true)
             fun node(n: AccessibilityNodeInfo) {
@@ -178,6 +204,7 @@ class PostIntegrationPickerTest {
         }
         val value = state()
         val record = JSONObject().put("stage", label).put("system_package", root.packageName)
+            .put("captured_at_ms", System.currentTimeMillis())
             .put("selection_revision", revision()).put("state", value.javaClass.simpleName)
             .put("font_scale", compose.activity.resources.configuration.fontScale.toDouble())
             .put("orientation", compose.activity.resources.configuration.orientation)
