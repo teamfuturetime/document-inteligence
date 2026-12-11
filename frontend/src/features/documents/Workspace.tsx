@@ -365,8 +365,11 @@ export function Workspace({
               <option value="sample">Sample có quyền sử dụng</option>
             </select>
           </label>
-          <label>
-            {uploadLabel}
+          <label className="file-picker">
+            <span className="file-picker-title">
+              <Icon name="upload" />
+              {uploadLabel}
+            </span>
             <input
               ref={fileInput}
               type="file"

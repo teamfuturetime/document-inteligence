@@ -29,3 +29,53 @@
     gap: 16px;
   }
 }
+
+.upload-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.upload-heading h2 .ui-icon {
+  color: var(--accent);
+}
+.upload-grid .file-picker {
+  grid-column: 1 / -1;
+  border: 1.5px dashed #94a3b8;
+  border-radius: 12px;
+  padding: 24px;
+  background: #f8fbff;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.file-picker:focus-within {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.file-picker-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.file-picker input[type='file'] {
+  background: white;
+  border: 0;
+  box-shadow: none;
+  padding: 8px;
+  font-size: 14px;
+}
+.file-picker input::file-selector-button {
+  min-height: 40px;
+  margin-right: 12px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
