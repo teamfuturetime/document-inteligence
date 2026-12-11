@@ -136,3 +136,28 @@ Gate còn21 WARN (không block). Chi tiết từng width trong report consistenc
 - 390px **section-gaps** — `main#main-content > section.intro-hero / main#main-content > section.section.intro-status`: 59px between these sections, -27% against the median 81px
 
 Giữ WARN copy vì lời điều hướng tiếng Việt và thông báo kỹ thuật của app; WARN assets là API404 của server static, pinned là sidebar chủ đích. Các WARN khác giữ mở cho review, không tuyên bố đã sửa/waive.
+
+## Sửa review R160-01 — 12/12/2026
+
+Reviewer Trí phát hiện intro dùng capabilities cache để báo OCR sẵn sàng sau readiness503/offline.
+Commit04d0e40 trên PR160 truyền connection.status vào Introduction, chỉ báo xanh khi live ready
+và capability OCR ready; phân biệt not_ready/reconnecting. Footer cũng dùng live status.
+Không sửa cache capabilities, API/schema, hook polling hoặc write guards.
+
+Hai browser regressions (HTTP doubles) trên head0e2f39e trước sửa:2/2 FAIL đúng stale green,
+artifacts local `/private/tmp/ocr-r160/frontend/test-results/r160-red`. Sau sửa04d0e40:2/2 PASS,
+retries0; kiểm provider metadata vẫn còn/capabilities không refetch khi mất readiness,
+không upload/review write, recovery về ready. Các assertions giữ nguyên qua RED/GREEN.
+
+Đã merge fix theo dependency vào PR161–168, không rebase/forcepush. Head tích hợp kiểm
+`c35f491d61a5b0168211f50b91e5b4fd6bc03c0c`:6/6 browser readiness PASS (4 ca draft/no-replay/
+owner/cancel cũ +2 regressions mới),113/113 unit, contracts/typecheck/lint/format/build PASS.
+PR160 riêng cũng đạt106/106 unit và cùng checks frontend. Bộ browser dùng Vite local15176
+với HTTP/session/inference doubles explicit và Playwright clock; không native OCR và không
+benchmark. Runtime config ignored chỉ chọn testDir/outputDir/executable/Vite port; giữ
+assertions/timeouts/retries0. Artifacts final ở frontend/test-results/r160-final, không đưa Git.
+
+Không chạy lại native/auth/autosave ngoài các ca readiness trong lượt sửa này; kết quả native
+ở trên là evidence trước sửa, không gán cho SHA mới. Không chạy lại design gate; OPEN22 vẫn
+còn, không tự waiver/resolve hoặc coi đã nghiệm thu thiết kế. Đã sửa mã không thay approval
+của Trí; thread R160-01 chờ reviewer xác nhận và CI theo base main trước merge.
