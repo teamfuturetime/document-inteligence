@@ -1,6 +1,6 @@
 import { SelectedFile } from '../../components/SelectedFile';
 import { Icon } from '../../components/Icon';
-import { StatusPill } from '../../components/StatusPill';
+import { StatusPill, statusTone } from '../../components/StatusPill';
 import { Toolbar } from '../../components/Toolbar';
 import { Panel } from '../../components/Panel';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -450,38 +450,83 @@ export function Workspace({
           </label>
         </div>
         {!list ? (
-          <p role="status">Đang tải danh sách…</p>
+          <div className="list-state" role="status">
+            <span className="activity-indicator" aria-hidden="true" />
+            <p>Đang tải danh sách…</p>
+          </div>
         ) : !list.items.length ? (
-          <p>Chưa có tài liệu phù hợp. Hãy tải ảnh sample đầu tiên.</p>
+          <div className="list-state empty-documents">
+            <Icon name="document" size={32} />
+            <p>Chưa có tài liệu phù hợp. Hãy tải ảnh sample đầu tiên.</p>
+            {filter && (
+              <button
+                onClick={() => {
+                  setFilter('');
+                  setOffset(0);
+                }}
+              >
+                Xóa bộ lọc trạng thái
+              </button>
+            )}
+          </div>
         ) : (
           <>
             <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Tài liệu</th>
-                    <th>Loại</th>
-                    <th>Trạng thái</th>
-                    <th>Bản lưu</th>
-                    <th>Thao tác</th>
+              <table role="table" aria-label="Danh sách tài liệu">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">
+                      Tài liệu
+                    </th>
+                    <th scope="col" role="columnheader">
+                      Loại
+                    </th>
+                    <th scope="col" role="columnheader">
+                      Trạng thái
+                    </th>
+                    <th scope="col" role="columnheader">
+                      Bản lưu
+                    </th>
+                    <th scope="col" role="columnheader">
+                      Thao tác
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {list.items.map((item) => (
                     <tr
+                      role="row"
+                      aria-selected={item.document_id === document?.document_id}
                       key={item.document_id}
                       className={
                         item.document_id === document?.document_id ? 'selected-document' : ''
                       }
                     >
-                      <td>
-                        {item.filename}
-                        <small>{new Date(item.created_at).toLocaleString('vi-VN')}</small>
+                      <td role="cell" data-label="Tài liệu">
+                        <div className="document-filename">
+                          <span className="document-file-icon">
+                            <Icon name="document" />
+                          </span>
+                          <span>
+                            <strong>{item.filename}</strong>
+                            <small>{new Date(item.created_at).toLocaleString('vi-VN')}</small>
+                          </span>
+                        </div>
                       </td>
-                      <td>{item.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}</td>
-                      <td>{statusLabels[item.status]}</td>
-                      <td>{item.review_status ? statusLabels[item.review_status] : 'Chưa có'}</td>
-                      <td>
+                      <td role="cell" data-label="Loại">
+                        {item.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}
+                      </td>
+                      <td role="cell" data-label="Trạng thái">
+                        <StatusPill tone={statusTone(item.status)}>
+                          {statusLabels[item.status]}
+                        </StatusPill>
+                      </td>
+                      <td role="cell" data-label="Bản lưu">
+                        <StatusPill tone={statusTone(item.review_status)}>
+                          {item.review_status ? statusLabels[item.review_status] : 'Chưa có'}
+                        </StatusPill>
+                      </td>
+                      <td role="cell" data-label="Thao tác">
                         <button
                           disabled={!backendReady || busy}
                           onClick={() => void selectDocument(item.document_id)}
@@ -494,17 +539,17 @@ export function Workspace({
                 </tbody>
               </table>
             </div>
-            <div className="pagination">
+            <nav className="pagination" aria-label="Phân trang tài liệu">
               <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 10))}>
                 Trang trước
               </button>
-              <span>
+              <span role="status" aria-label="Trang tài liệu" aria-live="polite">
                 {offset + 1}–{Math.min(offset + 10, list.total)} / {list.total}
               </span>
               <button disabled={offset + 10 >= list.total} onClick={() => setOffset(offset + 10)}>
                 Trang sau
               </button>
-            </div>
+            </nav>
           </>
         )}
       </Panel>
