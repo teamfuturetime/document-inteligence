@@ -1,3 +1,4 @@
+import { openWorkspace } from './navigation';
 import { expect, test, type Page } from '@playwright/test';
 import ready from '../../contracts/examples/readiness-ready.json' with { type: 'json' };
 import notReady from '../../contracts/examples/readiness-not-ready.json' with { type: 'json' };
@@ -201,7 +202,7 @@ for (const width of [1280, 390])
     await installPausedClock(page);
     await page.goto('/');
     await initialStatus(page, 'Chưa sẵn sàng');
-    await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+    await openWorkspace(page);
     await expect(page.getByRole('region', { name: 'Tài khoản hiện tại' })).toContainText('alpha');
     await page.getByLabel('PNG/JPG/PDF một trang').setInputFiles({
       name: 'synthetic.png',
@@ -280,7 +281,7 @@ test('late owner response cannot repopulate workspace; verified 401 clears only 
   api.phase('ready');
   await page.goto('/');
   await expect(status(page)).toContainText('Sẵn sàng —');
-  await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+  await openWorkspace(page);
   await open(page);
   await page.getByLabel('Đơn vị bán hàng *').fill('Alpha private pending');
   await expect
@@ -360,7 +361,7 @@ test('cancel delayed confirm/export on disconnect; require explicit reload and d
   await installPausedClock(page);
   await page.goto('/');
   await initialStatus(page, 'Sẵn sàng —');
-  await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+  await openWorkspace(page);
   await open(page);
   await page.getByRole('button', { name: 'Xác nhận bản lưu', exact: true }).click();
   await expect.poll(() => !!finishConfirm).toBe(true);
