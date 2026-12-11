@@ -224,4 +224,26 @@ class PostIntegrationPickerTest {
         assertEquals(selectedRevision, revision())
         capture("cancel-ready-preserved")
     }
+
+    @Test fun actualPickerReplacementAndClearDoNotRestoreOldImage() {
+        initialize()
+        val png = seed(jpeg = false)
+        select(png, "replace-original-png")
+        val firstRevision = revision()
+        val firstUri = (state() as SelectionState.Ready).value.image.uri
+        val jpeg = seed(jpeg = true)
+        assertNotEquals(png.sha, jpeg.sha)
+        select(jpeg, "replace-new-jpeg")
+        assertNotEquals(firstUri, (state() as SelectionState.Ready).value.image.uri)
+        assertEquals(firstRevision + 1, revision())
+        compose.onNodeWithText(text(R.string.image_clear)).performScrollTo().performClick()
+        assertEquals(SelectionState.Empty, state())
+        assertEquals(firstRevision + 2, revision())
+        compose.onNodeWithContentDescription(text(R.string.image_preview_description)).assertDoesNotExist()
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+        assertEquals(SelectionState.Empty, state())
+        assertEquals(firstRevision + 2, revision())
+        capture("clear-after-recreation")
+    }
 }
