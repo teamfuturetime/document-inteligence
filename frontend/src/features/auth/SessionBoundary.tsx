@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { TextInput } from '../../components/FormControl';
@@ -65,6 +66,10 @@ export function SessionBoundary({
   if (session.mode === 'session' && !session.user) {
     return (
       <section className="section auth-panel" aria-label="Đăng nhập">
+        <div className="auth-mark">
+          <Icon name="lock" size={26} />
+        </div>
+        <p className="eyebrow">Không gian riêng của bạn</p>
         <h1>Đăng nhập để xử lý tài liệu</h1>
         <p>
           Mỗi tài khoản chỉ truy cập tài liệu của mình. Liên hệ người quản lý để được cấp tài khoản.
