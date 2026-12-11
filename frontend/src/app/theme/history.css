@@ -1,0 +1,43 @@
+.history-panel,
+.run-metadata {
+  margin: 24px 0 0;
+  padding: 20px 24px;
+}
+.history-panel summary,
+.run-metadata summary {
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.history-panel summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+}
+.history-panel summary::-webkit-details-marker {
+  display: none;
+}
+.history-panel summary::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 22px;
+}
+.history-panel[open] summary::after {
+  content: '−';
+}
+.history-panel summary .ui-icon {
+  color: var(--accent);
+}
+.history-panel[open] summary {
+  margin-bottom: 20px;
+}
+.history-panel .table-scroll {
+  margin-bottom: 24px;
+}
+.history-panel td code {
+  font-size: 13px;
+}

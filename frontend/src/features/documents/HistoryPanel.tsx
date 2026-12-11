@@ -1,3 +1,5 @@
+import { Icon } from '../../components/Icon';
+import { StatusPill, statusTone } from '../../components/StatusPill';
 import { useEffect, useState } from 'react';
 import { request, statusLabels } from './api';
 import type { DocumentDetail, DocumentHistory } from './api';
@@ -45,12 +47,14 @@ export function HistoryPanel({
         }
       }}
     >
-      <summary>Lịch sử xử lý và thay đổi</summary>
+      <summary>
+        <Icon name="history" /> <span>Lịch sử xử lý và thay đổi</span>
+      </summary>
       {error && <p role="alert">{error}</p>}
       {history && (
         <>
           <div className="table-scroll">
-            <table>
+            <table aria-label="Các lần xử lý của tài liệu">
               <thead>
                 <tr>
                   <th>Lần xử lý</th>
@@ -66,7 +70,11 @@ export function HistoryPanel({
                       <code>{run.run_id.slice(0, 10)}</code>
                       {run.run_id === document.latest_run_id ? ' · mới nhất' : ''}
                     </td>
-                    <td>{statusLabels[run.status]}</td>
+                    <td>
+                      <StatusPill tone={statusTone(run.status)}>
+                        {statusLabels[run.status]}
+                      </StatusPill>
+                    </td>
                     <td>{new Date(run.created_at).toLocaleString('vi-VN')}</td>
                     <td>
                       <button
