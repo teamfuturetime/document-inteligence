@@ -92,9 +92,11 @@ export function HistoryPanel({
           <ol className="event-list">
             {history.events.map((event, index) => (
               <li key={`${event.occurred_at}-${index}`}>
-                <strong>{actions[event.action] ?? event.action}</strong> ·{' '}
-                {new Date(event.occurred_at).toLocaleString('vi-VN')}
-                {event.revision != null ? ` · revision ${event.revision}` : ''}
+                <strong>{actions[event.action] ?? event.action}</strong>
+                <time dateTime={event.occurred_at}>
+                  {new Date(event.occurred_at).toLocaleString('vi-VN')}
+                  {event.revision != null ? ` · revision ${event.revision}` : ''}
+                </time>
               </li>
             ))}
           </ol>

@@ -41,3 +41,37 @@
 .history-panel td code {
   font-size: 13px;
 }
+
+.event-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 8px;
+}
+.event-list li {
+  position: relative;
+  padding: 0 0 24px 24px;
+  border-left: 1px solid #cbd5e1;
+  font-size: 14px;
+}
+.event-list li::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px #93c5fd;
+}
+.event-list li:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+.event-list time {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
