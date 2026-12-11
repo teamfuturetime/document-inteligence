@@ -481,14 +481,6 @@ class DocumentService:
         model = FinalInvoiceData if document_type == "hoa_don" else FinalApplicationData
         return model.model_validate(values)
 
-    def export(self, document_id: str, request: RevisionRequest) -> ProductExportArtifact:
-        artifact = self.export_snapshot(document_id, request)
-        with self.repository.transaction(write=True) as connection:
-            event(
-                connection, artifact.document_id, artifact.run_id, artifact.revision, "exported", {}
-            )
-        return artifact
-
     def export_snapshot(self, document_id: str, request: RevisionRequest) -> ProductExportArtifact:
         """Capture one checked persisted revision without recording a successful export."""
         with self.repository.transaction() as connection:
@@ -508,6 +500,28 @@ class DocumentService:
                     data_origin=document["data_origin"], prediction_source="model"
                 ),
                 exported_at=datetime.fromisoformat(now()),
+            )
+
+    def record_export(self, artifact: ProductExportArtifact, format: str) -> None:
+        """Record fully encoded output, not client delivery, against the accepted snapshot.
+
+        Call only after rendering succeeds. Do not recheck latest run/revision here:
+        edits after snapshot acceptance must not relabel or invalidate that output.
+        """
+        with self.repository.transaction(write=True) as connection:
+            require(
+                connection.execute(
+                    "SELECT 1 FROM documents WHERE document_id=? AND owner_id=?",
+                    (artifact.document_id, self.owner_id),
+                ).fetchone()
+            )
+            event(
+                connection,
+                artifact.document_id,
+                artifact.run_id,
+                artifact.revision,
+                "exported",
+                {"format": format},
             )
 
     def history(self, document_id: str) -> DocumentHistory:
