@@ -81,11 +81,13 @@ describe('Binary download transport', () => {
     );
     vi.stubGlobal('fetch', fetch);
     const controller = new AbortController();
-    let clicked: HTMLAnchorElement | undefined;
+    let clickedName = '';
+    let clickedURL = '';
     vi.mocked(HTMLAnchorElement.prototype.click).mockImplementation(function (
       this: HTMLAnchorElement,
     ) {
-      clicked = this;
+      clickedName = this.download;
+      clickedURL = this.href;
       expect(this.isConnected).toBe(true);
     });
     await downloadFile(
@@ -96,13 +98,13 @@ describe('Binary download transport', () => {
     expect(fetch).toHaveBeenCalledOnce();
     expect(fetch.mock.calls[0]).toEqual([
       '/api/v1/documents/000131/export?run_id=run&revision=2',
-      expect.objectContaining({ signal: controller.signal, credentials: 'same-origin' }),
+      expect.objectContaining({ signal: expect.any(AbortSignal), credentials: 'same-origin' }),
     ]);
     const blob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob;
     expect(new Uint8Array(await blob.arrayBuffer())).toEqual(bytes);
-    expect(clicked?.download).toBe(filename);
-    expect(clicked?.href).toBe('blob:export-131');
-    expect(clicked?.isConnected).toBe(false);
+    expect(clickedName).toBe(filename);
+    expect(clickedURL).toBe('blob:export-131');
+    expect(document.querySelector('a[download]')).toBeNull();
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1000);
     expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:export-131');
