@@ -323,7 +323,12 @@ export function ReviewPanel({
     }
   }
   return (
-    <section ref={panelRef} className="review-panel" aria-label="Kiểm tra và sửa kết quả">
+    <section
+      ref={panelRef}
+      className="review-panel"
+      data-review-state={saving ? 'saving' : dirty ? 'dirty' : (review?.review_status ?? 'pending')}
+      aria-label="Kiểm tra và sửa kết quả"
+    >
       <div className="panel-heading">
         <div>
           <h2 ref={titleRef} tabIndex={-1} id={headingId}>
@@ -457,7 +462,9 @@ export function ReviewPanel({
           aria-label="Kiểm tra tính hợp lệ"
           aria-atomic="true"
         >
-          <strong>{issues.length} trường cần kiểm tra</strong>
+          <strong>
+            <Icon name="alert" size={16} /> {issues.length} trường cần kiểm tra
+          </strong>
           <p>Bản nháp được phép lưu khi còn thiếu hoặc sai. Cần sửa các lỗi trước khi xác nhận.</p>
         </div>
       )}
