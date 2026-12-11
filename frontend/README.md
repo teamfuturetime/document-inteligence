@@ -12,3 +12,6 @@ Browser chính bao gồm PNG/JPEG/PDF hóa đơn và đơn đề nghị native;
 vào test-results cho reviewer. JPEG được tạo trong bộ nhớ từ PNG synthetic hiện có;
 scripted review/export không phải benchmark prediction. Các config auth/autosave,
 readiness/errors/keyboard chạy riêng, tuần tự theo README root và acceptance matrix.
+
+Theme và quy ước component: [web design system](../docs/team/web-design-system.md).
+Kết quả redesign: [web theme verification](../docs/testing/web-theme-verification.md).

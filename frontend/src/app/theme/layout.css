@@ -24,7 +24,7 @@ body {
 }
 .section,
 .product-workspace {
-  padding: 32px clamp(16px, 3vw, 48px);
+  padding: 32px var(--content-gutter);
   min-width: 0;
 }
 .panel-heading,

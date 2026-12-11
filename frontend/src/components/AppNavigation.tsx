@@ -13,7 +13,7 @@ function MenuContent({ active, onNavigate }: Props) {
     <>
       <a
         className="brand"
-        href="#"
+        href="#main-content"
         onClick={(event) => {
           event.preventDefault();
           onNavigate('intro');

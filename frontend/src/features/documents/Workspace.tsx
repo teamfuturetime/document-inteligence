@@ -371,8 +371,11 @@ export function Workspace({
               <Icon name="upload" />
               {uploadLabel}
             </span>
+            <span className="file-select-action">{file ? 'Chọn tệp khác' : 'Chọn tệp từ máy'}</span>
             <input
               ref={fileInput}
+              className="native-file-input"
+              aria-label={uploadLabel}
               type="file"
               accept={
                 pdfEnabled ? 'image/png,image/jpeg,application/pdf,.pdf' : 'image/png,image/jpeg'
