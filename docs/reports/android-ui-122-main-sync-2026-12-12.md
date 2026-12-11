@@ -8,13 +8,13 @@ Leader acceptance remain PENDING.** No self-approval, PR merge or issue closure.
 
 - Original frozen main `cca2a658ee3cfcb362bc49351a17a98ea188ec91`; original test execution
   `d6e7ee0abd064103ddfb2dfb5cc79ff229e95371`; original pushed head `2426941a03f31bcd07189a4f9eee647a458d0cd1`.
-- Synchronized main **`583a11fb1fd49804ce092928e3a4fb592ef187bb`**; clean integration/native execution
+- Initial synchronized/runtime main **`583a11fb1fd49804ce092928e3a4fb592ef187bb`**; clean integration/native execution
   **`42aa08085e875e48f30612ca49b73c78b03ebdac`**. A later documentation-only receipt commit preserves
   every tested production/test/tool blob; its final SHA and exact-head CI are recorded on PR143.
 - Merge parents: original2426941 + main583a11f. No conflicts; computed merge tree
   `42b237088976dd3866e4586bbfdbf72f95f8942a` matches committed tree. Original15milestones
-  and14feature blobs remain reachable/identical. New task work:1merge commit and1atomic
-  report/receipt/impact commit;17task commits total.54incoming main-history commits are
+  and14feature blobs remain reachable/identical. New task work:2merge commits and1atomic
+  report/receipt/impact commit;18task commits total.61incoming main-history commits are
   inherited, not new Tuấn milestones. No rebase/squash/force-push or manufactured commits.
 
 ## Incoming delta and impact
@@ -99,3 +99,22 @@ Tuấn pushes non-force after remote/head checks; PR143 description/comment reta
 exact Product/Android CI receipts and reviewer request. Trí reviews source preservation, full100
 isolation/counters/actual-vs-controlled UI,37row applicability, artifact hashes and cleanup.
 Leader retains integration/final acceptance;122/100 stay open, no self-approval.
+
+## Concurrent main update and new reviewer input
+
+Before push, main advanced to **`07b04a50e9b3eedd2e8efe17864901ccee6045b8`** via PR157.
+Nine frontend-only paths and seven inherited commits were audited. Android/backend/pipeline/
+contracts/scripts/data/config/workflow trees are unchanged from583a11f. A second merge has
+parents documentation head51fbdada +main07b04a5 and includes this provenance refresh; no
+production resolution. The native100/backend673 execution remains at42aa080 and applies by
+source identity, not by claiming a new run on the final head. Total incoming delta is42paths
+(33initial +9web); no Android rerun required for the web-only follow-up.
+
+Tr?'s new [COMMENTED review6302952440](https://github.com/teamfuturetime/document-inteligence/pull/143#pullrequestreview-6302952440)
+verified source and14checker controls but could not access the original raw packet. No
+production defect was reported and no approval inferred. **RAW_EVIDENCE_HANDOFF =
+PENDING_AUTHORIZED_CHANNEL**: a separate local bundle preserves original paths/manifests,
+checks hashes and scans for sensitive data; no raw evidence in Git or external upload.
+Owner will confirm an authorized channel with Tr?/Leader. Synchronization/CI may complete
+while final independent evidence acceptance remains pending. Original review authority,
+source attribution and the15milestone commits remain intact.

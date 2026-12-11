@@ -4,7 +4,7 @@
   "original_frozen_main": "cca2a658ee3cfcb362bc49351a17a98ea188ec91",
   "original_head": "2426941a03f31bcd07189a4f9eee647a458d0cd1",
   "historical_execution": "d6e7ee0abd064103ddfb2dfb5cc79ff229e95371",
-  "synchronized_main": "583a11fb1fd49804ce092928e3a4fb592ef187bb",
+  "synchronized_main": "07b04a50e9b3eedd2e8efe17864901ccee6045b8",
   "execution_commit": "42aa08085e875e48f30612ca49b73c78b03ebdac",
   "production_tree": "ca6d8ce99a311b37143c109ac2cf1511a955f85c",
   "original_manifest_sha256": "dd0ad02bf92b21ee78d76b91447d6bc262b36d898749da5cec95953ae5aa8653",
@@ -81,5 +81,22 @@
     "packet-checker.json": "97c9c4c284e3602d7e66366275eb8fda89785b1b9596b6ca81d0045d594968b3",
     "cleanup.json": "aba267d0d43bce131df348609233bd9d892b800daa9a3b1136244a596013d158",
     "historical-preservation-before.json": "5b3c1434b431ee9ea2d6adcf0ef8c55c4d7e07f9fb49b9dbd22f5d0c4fce168f"
+  },
+  "runtime_baseline_main": "583a11fb1fd49804ce092928e3a4fb592ef187bb",
+  "followup_main_delta": {
+    "previous_main": "583a11fb1fd49804ce092928e3a4fb592ef187bb",
+    "current_main": "07b04a50e9b3eedd2e8efe17864901ccee6045b8",
+    "paths": 9,
+    "inherited_commits": 7,
+    "scope": "web frontend only",
+    "Android_backend_pipeline_contracts_scripts_config_workflow_identity": true,
+    "native_rerun_required": false
+  },
+  "RAW_EVIDENCE_HANDOFF": "PENDING_AUTHORIZED_CHANNEL",
+  "reviewer_input": {
+    "review_id": 6302952440,
+    "state": "COMMENTED",
+    "source_findings": "no production defect reported",
+    "remaining": "raw artifact access; local verified bundle being prepared, no external upload authorized"
   }
 }

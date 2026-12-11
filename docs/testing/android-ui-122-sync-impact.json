@@ -2,7 +2,7 @@
   "version": 1,
   "issue": 122,
   "original_frozen_main": "cca2a658ee3cfcb362bc49351a17a98ea188ec91",
-  "synchronized_main": "583a11fb1fd49804ce092928e3a4fb592ef187bb",
+  "synchronized_main": "07b04a50e9b3eedd2e8efe17864901ccee6045b8",
   "execution_commit": "42aa08085e875e48f30612ca49b73c78b03ebdac",
   "preserve_original37_ids": true,
   "cases": [
@@ -554,5 +554,7 @@
       "fresh_execution_head": "42aa08085e875e48f30612ca49b73c78b03ebdac",
       "fresh_result": "PASS"
     }
-  ]
+  ],
+  "runtime_baseline_main": "583a11fb1fd49804ce092928e3a4fb592ef187bb",
+  "followup_web_delta": "9frontend-only paths, all Android/backend/runner/model/test dependencies unchanged; full native100 remains applicable"
 }
