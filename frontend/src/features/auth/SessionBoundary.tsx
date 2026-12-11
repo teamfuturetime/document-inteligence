@@ -133,12 +133,16 @@ export function SessionBoundary({
     <ReviewIdentityContext.Provider key={revision} value={session.user?.id ?? 'local'}>
       <div>
         {error && (
-          <p role="status" aria-label="Xác minh phiên">
+          <p role="status" className="session-verification" aria-label="Xác minh phiên">
             Chưa xác minh lại được phiên. Bản nháp vẫn được giữ; đang chờ kết nối.
           </p>
         )}
         {session.mode === 'session' && session.user && (
-          <section className="session-bar" aria-label="Tài khoản hiện tại">
+          <section
+            className="session-bar"
+            aria-label="Tài khoản hiện tại"
+            data-session-state={uncertain ? 'verifying' : 'active'}
+          >
             <div className="account-identity">
               <span className="account-avatar" aria-hidden="true">
                 {session.user.username.charAt(0).toUpperCase()}
@@ -160,8 +164,14 @@ export function SessionBoundary({
             >
               Đăng xuất
             </button>
-            {unsaved && <span>Hãy lưu hoặc bỏ chỉnh sửa trước khi đăng xuất.</span>}
-            {actionError && <p role="alert">{actionError}</p>}
+            {unsaved && (
+              <span className="session-hint">Hãy lưu hoặc bỏ chỉnh sửa trước khi đăng xuất.</span>
+            )}
+            {actionError && (
+              <p role="alert" className="notice">
+                {actionError}
+              </p>
+            )}
           </section>
         )}
         {children}
