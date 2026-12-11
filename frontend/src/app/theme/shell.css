@@ -51,7 +51,7 @@
 }
 .brand small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 450;
 }
 .brand-mark {
@@ -62,7 +62,7 @@
 }
 .nav-caption {
   margin: 40px 12px 12px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .app-sidebar nav {
@@ -100,7 +100,7 @@
 .sidebar-note small {
   display: block;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .header-location {
   color: var(--muted);
