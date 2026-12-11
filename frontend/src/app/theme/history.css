@@ -75,3 +75,43 @@
   font-size: 13px;
   color: var(--muted);
 }
+
+.history-readonly {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  background: var(--surface-soft);
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.history-panel[data-view-state='archived'] {
+  border-color: #94a3b8;
+}
+.run-metadata pre {
+  overflow: auto;
+  padding: 16px;
+  background: var(--surface-soft);
+  border-radius: 8px;
+  max-height: 360px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.history-panel [role='alert'] {
+  color: var(--danger);
+  padding: 12px;
+  border: 1px solid #fecaca;
+  background: var(--danger-soft);
+  border-radius: 8px;
+}
+@media (max-width: 640px) {
+  .history-panel,
+  .run-metadata {
+    padding: 16px;
+  }
+  .history-panel table {
+    min-width: 480px;
+  }
+}

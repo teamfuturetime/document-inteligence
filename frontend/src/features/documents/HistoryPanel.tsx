@@ -38,6 +38,7 @@ export function HistoryPanel({
   return (
     <details
       className="history-panel"
+      data-view-state={document.is_latest_run ? 'latest' : 'archived'}
       onToggle={(event) => {
         if (event.currentTarget.open) {
           setError('');
@@ -53,6 +54,12 @@ export function HistoryPanel({
       {error && <p role="alert">{error}</p>}
       {history && (
         <>
+          {!document.is_latest_run && (
+            <p className="history-readonly">
+              <Icon name="lock" size={16} /> Đang đối chiếu một lần xử lý cũ; mở lần mới nhất để
+              chỉnh sửa.
+            </p>
+          )}
           <div className="table-scroll">
             <table aria-label="Các lần xử lý của tài liệu">
               <thead>
@@ -101,7 +108,7 @@ export function HistoryPanel({
             ))}
           </ol>
           <p className="subtle">
-            Không có tài khoản đăng nhập; hệ thống không tự gán danh tính người sửa.
+            Các sự kiện được đọc từ bản lưu máy chủ. Lần xử lý cũ chỉ dùng để đối chiếu.
           </p>
         </>
       )}
