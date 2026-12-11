@@ -1,0 +1,44 @@
+.app-sidebar {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.navigation-drawer {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: calc(24px + env(safe-area-inset-top));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+@media (max-width: 640px) {
+  .app-header {
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+  .app-layout > footer {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .product-workspace,
+  .demo-section {
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
+  }
+  .document-detail > .panel-heading .inline-actions {
+    width: 100%;
+  }
+  .document-detail > .panel-heading .inline-actions button {
+    flex: 1 1 140px;
+  }
+  .insight-grid {
+    gap: 12px;
+  }
+  .insight-grid article {
+    padding: 16px;
+  }
+  .insight-grid strong {
+    font-size: 24px;
+  }
+  .sample-toolbar select {
+    width: 100%;
+  }
+  .fields-panel {
+    padding: 20px 16px;
+  }
+}
