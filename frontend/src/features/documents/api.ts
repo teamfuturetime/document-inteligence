@@ -1,5 +1,8 @@
 import type { components } from '../../lib/api.generated';
 import { assertCurrentSession, getSessionSnapshot, sessionFetch } from '../../lib/session';
+import { readAPIError } from './apiError';
+
+export { APIError } from './apiError';
 
 export type DocumentDetail = components['schemas']['DocumentDetail'];
 export type DocumentList = components['schemas']['DocumentList'];
@@ -9,31 +12,19 @@ export type ProductInsights = components['schemas']['ProductInsights'];
 export type ReviewRequest = components['schemas']['ReviewRequest'];
 export type ProductFieldId = components['schemas']['FieldDefinition']['field_id'];
 
-export class APIError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-    public requestId?: string,
-  ) {
-    super(message);
-  }
-}
-
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   options.signal?.throwIfAborted();
   const { revision, requestEpoch } = getSessionSnapshot();
   const response = await sessionFetch(`/api/v1${path}`, options);
   if (!response.ok) {
-    const payload = await response.json().catch(() => null);
+    const error = await readAPIError(
+      response,
+      'NETWORK_ERROR',
+      `Yêu cầu thất bại (HTTP ${response.status}).`,
+    );
     options.signal?.throwIfAborted();
     if (response.status !== 401) assertCurrentSession(revision, requestEpoch);
-    throw new APIError(
-      response.status,
-      payload?.error?.code ?? 'NETWORK_ERROR',
-      payload?.error?.message ?? `Yêu cầu thất bại (HTTP ${response.status}).`,
-      payload?.error?.request_id,
-    );
+    throw error;
   }
   const result = (await response.json()) as T;
   options.signal?.throwIfAborted();
@@ -70,14 +61,10 @@ export async function downloadExport(
     signal,
   });
   if (!response.ok) {
-    const payload = await response.json().catch(() => null);
+    const error = await readAPIError(response, 'EXPORT_FAILED', 'Không xuất được tệp.');
     signal?.throwIfAborted();
     if (response.status !== 401) assertCurrentSession(revision, requestEpoch);
-    throw new APIError(
-      response.status,
-      payload?.error?.code ?? 'EXPORT_FAILED',
-      payload?.error?.message ?? 'Không xuất được JSON.',
-    );
+    throw error;
   }
   const blob = await response.blob();
   signal?.throwIfAborted();
