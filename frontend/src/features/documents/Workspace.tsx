@@ -1,3 +1,6 @@
+import { SelectedFile } from '../../components/SelectedFile';
+import { Icon } from '../../components/Icon';
+import { StatusPill } from '../../components/StatusPill';
 import { Toolbar } from '../../components/Toolbar';
 import { Panel } from '../../components/Panel';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -319,10 +322,18 @@ export function Workspace({
           <p className="subtle">{insights.notice}</p>
         </section>
       )}
-      <Panel className="upload-panel" aria-label="Tải tài liệu">
-        <h2>Thêm tài liệu</h2>
+      <Panel className="upload-panel" aria-label="Tải tài liệu" aria-busy={busy}>
+        <div className="panel-heading upload-heading">
+          <div>
+            <p className="eyebrow">Bước 01 · Tài liệu đầu vào</p>
+            <h2>
+              <Icon name="upload" /> Thêm tài liệu
+            </h2>
+          </div>
+          <StatusPill tone="info">{pdfEnabled ? 'PNG · JPEG · PDF' : 'PNG · JPEG'}</StatusPill>
+        </div>
         <div className="upload-grid">
-          <label>
+          <label className="upload-type">
             Loại tài liệu
             <select
               value={type}
@@ -355,8 +366,11 @@ export function Workspace({
               <option value="sample">Sample có quyền sử dụng</option>
             </select>
           </label>
-          <label>
-            {uploadLabel}
+          <label className="file-picker">
+            <span className="file-picker-title">
+              <Icon name="upload" />
+              {uploadLabel}
+            </span>
             <input
               ref={fileInput}
               type="file"
@@ -378,6 +392,17 @@ export function Workspace({
             {busy ? 'Đang gửi…' : uploadError?.retryable ? 'Thử tải lại' : 'Tải lên và nhận dạng'}
           </button>
         </div>
+        {file && (
+          <SelectedFile
+            file={file}
+            disabled={busy}
+            onClear={() => {
+              setFile(null);
+              setUploadError(null);
+              if (fileInput.current) fileInput.current.value = '';
+            }}
+          />
+        )}
         {uploadError && (
           <p className="notice" role="alert">
             {uploadError.message}
@@ -397,7 +422,7 @@ export function Workspace({
           một trang · {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy.
         </p>
         {!capabilities?.ocr_ready && (
-          <p role="status">
+          <p role="status" className="upload-unavailable">
             OCR chưa sẵn sàng. Xem hướng dẫn thiết lập Tesseract/model trong README; không có kết
             quả giả thay thế.
           </p>
@@ -517,7 +542,8 @@ export function Workspace({
             </Toolbar>
           </div>
           {processing && (
-            <p className="processing-state" role="status">
+            <p className="processing-state" role="status" data-processing={document.run.status}>
+              <span className="activity-indicator" aria-hidden="true" />
               {document.run.status === 'queued'
                 ? 'Tài liệu đang chờ xử lý.'
                 : 'OCR đang nhận dạng tài liệu.'}{' '}
