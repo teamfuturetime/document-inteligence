@@ -24,6 +24,9 @@ export function App() {
   const { capabilities } = connection;
   return (
     <div className="shell">
+      <a className="skip-link" href="#main-content">
+        Đi đến nội dung
+      </a>
       <header className="topbar">
         <a
           href="#"
@@ -60,7 +63,7 @@ export function App() {
         </nav>
         <span className="pill">LOCAL · 0.6.0</span>
       </header>
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {navigationError && (
           <div role="alert" className="notice">
             {navigationError}
