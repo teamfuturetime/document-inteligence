@@ -80,13 +80,26 @@ export function Introduction({
         </p>
       </section>
       <section className="section intro-journey">
-        <h2>Mỗi bước đều có thể kiểm tra</h2>
+        <p className="eyebrow">Một luồng làm việc rõ ràng</p>
+        <h2>Từ ảnh nguồn đến bản đã kiểm tra</h2>
         <ol>
-          <li>Tải tài liệu</li>
-          <li>Nhận dạng</li>
-          <li>Đối chiếu và sửa</li>
-          <li>Xác nhận và xuất</li>
+          {[
+            { title: 'Tải tài liệu', text: 'Chọn ảnh/PDF và xác nhận nguồn dữ liệu hợp lệ.' },
+            { title: 'Nhận dạng', text: 'Theo dõi trạng thái xử lý từ backend.' },
+            { title: 'Đối chiếu và sửa', text: 'Kiểm tra ảnh, sửa từng trường và lưu nháp.' },
+            { title: 'Xác nhận và xuất', text: 'Xác nhận bản lưu hợp lệ trước khi tải JSON.' },
+          ].map((step, index) => (
+            <li key={step.title}>
+              <span className="step-number">{String(index + 1).padStart(2, '0')}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
         </ol>
+        <p className="subtle">
+          Confidence là heuristic chưa hiệu chỉnh; validation hợp lệ chưa chứng minh dữ liệu khớp
+          ảnh.
+        </p>
       </section>
       <section className="section intro-samples">
         <h2>Mẫu minh họa</h2>
