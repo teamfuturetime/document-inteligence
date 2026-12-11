@@ -398,3 +398,41 @@ test('cancel delayed confirm/export on disconnect; require explicit reload and d
   expect(exports).toBe(2);
   expect(downloads).toBe(1);
 });
+
+for (const failure of ['not_ready', 'offline'] as const)
+  test(`intro readiness follows ready to ${failure} and recovery without stale green (HTTP doubles)`, async ({
+    page,
+  }) => {
+    const api = await backend(page);
+    api.phase('ready');
+    await installPausedClock(page);
+    await page.goto('/');
+    await initialStatus(page, 'Sẵn sàng');
+    const pill = page.locator('.intro-status .status-pill');
+    await expect(pill).toHaveText('OCR sẵn sàng');
+    await expect(pill).toHaveClass(/tone-success/);
+    const capabilityReads = api.stats.capabilities;
+    api.phase(failure);
+    await page.clock.runFor(15001);
+    await initialStatus(page, failure === 'not_ready' ? 'Chưa sẵn sàng' : 'Đang kết nối lại');
+    await expect(pill).toHaveText(
+      failure === 'not_ready' ? 'OCR chưa sẵn sàng' : 'Đang kết nối lại OCR',
+    );
+    await expect(pill).toHaveClass(/tone-warning/);
+    await expect(page.locator('footer')).toContainText(
+      failure === 'not_ready' ? 'OCR thật: chưa sẵn sàng' : 'OCR thật: đang kết nối lại',
+    );
+    // The cached capabilities remain true: the fix must use live status, not clear metadata.
+    await expect(page.locator('.intro-status')).toContainText('Provider hiện tại: tesseract.');
+    expect(api.stats.capabilities).toBe(capabilityReads);
+    expect(api.stats.uploads).toBe(0);
+    expect(api.stats.reviews).toBe(0);
+    api.phase('ready');
+    await page.clock.runFor(30001);
+    await initialStatus(page, 'Sẵn sàng');
+    await expect(pill).toHaveText('OCR sẵn sàng');
+    await expect(pill).toHaveClass(/tone-success/);
+    await expect(page.locator('footer')).toContainText('OCR thật: sẵn sàng');
+    expect(api.stats.uploads).toBe(0);
+    expect(api.stats.reviews).toBe(0);
+  });

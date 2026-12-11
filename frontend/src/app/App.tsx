@@ -49,6 +49,7 @@ export function App() {
         {page === 'intro' ? (
           <Introduction
             capabilities={capabilities}
+            connectionStatus={connection.status}
             onStart={() => navigate('workspace')}
             onDemo={() => navigate('demo')}
           />
@@ -79,8 +80,13 @@ export function App() {
       <footer>
         <span>AI-02 · Document Intelligence</span>
         <span>
-          OCR thật: {capabilities?.ocr_ready ? 'sẵn sàng' : 'chưa sẵn sàng'} · Confidence chưa hiệu
-          chỉnh
+          OCR thật:{' '}
+          {connection.status === 'reconnecting'
+            ? 'đang kết nối lại'
+            : connection.status === 'ready' && capabilities?.ocr_ready
+              ? 'sẵn sàng'
+              : 'chưa sẵn sàng'}{' '}
+          · Confidence chưa hiệu chỉnh
           {capabilities ? ` · Provider: ${capabilities.provider_mode}` : ''}
         </span>
       </footer>
