@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { useId, useRef, useState } from 'react';
 import type { DocumentDetail } from './api';
 
@@ -23,20 +24,33 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
     >
       <div className="panel-heading">
         <div>
-          <h2>Ảnh nguồn</h2>
+          <h2>
+            <Icon name="eye" /> Ảnh nguồn
+          </h2>
           <p className="subtle">Chọn một trường để xem bằng chứng OCR.</p>
         </div>
-        <label>
-          Thu phóng{' '}
-          <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
-            <option value={1}>100%</option>
-            <option value={1.5}>150%</option>
-            <option value={2}>200%</option>
-          </select>
-        </label>
+        <div className="source-tools">
+          <label className="zoom-control">
+            Thu phóng{' '}
+            <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
+              <option value={1}>100%</option>
+              <option value={1.5}>150%</option>
+              <option value={2}>200%</option>
+            </select>
+          </label>
+          <button className="text-button" onClick={() => setZoom(1)}>
+            Về 100%
+          </button>
+        </div>
+      </div>
+      <div className="evidence-focus">
+        <span className="evidence-swatch" aria-hidden="true" />
+        <span>
+          Đang đối chiếu: <strong>{label}</strong>
+        </span>
       </div>
       {imageError && (
-        <div role="alert">
+        <div role="alert" className="source-error">
           <p>Không tải được ảnh nguồn.</p>
           <button
             onClick={() => {
@@ -49,7 +63,13 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
           </button>
         </div>
       )}
-      <div className="source-scroll">
+      <div
+        className="source-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Vùng cuộn ảnh nguồn"
+        aria-describedby={descriptionId}
+      >
         <div className="source-canvas" style={{ width: `${zoom * 100}%` }}>
           <img
             src={`${document.image_url}?retry=${attempt}`}
@@ -75,7 +95,19 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
           </svg>
         </div>
       </div>
-      <p id={descriptionId} className="subtle">
+      <dl className="source-facts">
+        <div>
+          <dt>Kích thước nguồn</dt>
+          <dd>
+            {document.image_width} × {document.image_height} px
+          </dd>
+        </div>
+        <div>
+          <dt>Tệp</dt>
+          <dd>{document.filename}</dd>
+        </div>
+      </dl>
+      <p id={descriptionId} className="subtle evidence-description">
         {evidence.length
           ? `${evidence.length} vùng chữ được dùng làm bằng chứng.`
           : 'Trường này chưa có bằng chứng nguồn; hãy đối chiếu trực tiếp.'}
