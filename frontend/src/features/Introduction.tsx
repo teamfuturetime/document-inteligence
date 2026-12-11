@@ -1,3 +1,4 @@
+import type { useLiveReadiness } from '../lib/readiness';
 import type { Capabilities } from '../lib/api';
 import { Button } from '../components/Button';
 import { StatusPill } from '../components/StatusPill';
@@ -6,10 +7,12 @@ export function Introduction({
   onStart,
   onDemo,
   capabilities,
+  connectionStatus,
 }: {
   onStart: () => void;
   onDemo: () => void;
   capabilities: Capabilities | null;
+  connectionStatus: ReturnType<typeof useLiveReadiness>['status'];
 }) {
   return (
     <>
@@ -52,8 +55,14 @@ export function Introduction({
             <p className="eyebrow">Hệ thống trên máy của bạn</p>
             <h2>Trạng thái hiện tại</h2>
           </div>
-          <StatusPill tone={capabilities?.ocr_ready ? 'success' : 'warning'}>
-            {capabilities?.ocr_ready ? 'OCR sẵn sàng' : 'OCR chưa sẵn sàng'}
+          <StatusPill
+            tone={connectionStatus === 'ready' && capabilities?.ocr_ready ? 'success' : 'warning'}
+          >
+            {connectionStatus === 'reconnecting'
+              ? 'Đang kết nối lại OCR'
+              : connectionStatus === 'ready' && capabilities?.ocr_ready
+                ? 'OCR sẵn sàng'
+                : 'OCR chưa sẵn sàng'}
           </StatusPill>
         </div>
         <div className="intro-capabilities">
