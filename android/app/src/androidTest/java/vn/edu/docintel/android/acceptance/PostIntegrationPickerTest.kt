@@ -197,4 +197,31 @@ class PostIntegrationPickerTest {
         assertEquals(0xd8, jpeg.bytes[1].toInt() and 0xff)
         select(jpeg, "jpeg")
     }
+
+    private fun cancelPicker(label: String) {
+        launchPicker(label)
+        automation.executeShellCommand("input keyevent BACK").use { descriptor ->
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+        }
+        compose.waitUntil(10_000) { automation.rootInActiveWindow?.packageName?.toString() == app.packageName }
+        compose.waitUntil(15_000) { state() !is SelectionState.Reading }
+    }
+
+    @Test fun actualPickerCancelPreservesEmptyAndPreviousSelection() {
+        initialize()
+        val jpeg = seed(jpeg = true)
+        val emptyRevision = revision()
+        cancelPicker("cancel-empty")
+        assertEquals(SelectionState.Empty, state())
+        assertEquals(emptyRevision, revision())
+        compose.onNodeWithContentDescription(text(R.string.image_preview_description)).assertDoesNotExist()
+        select(jpeg, "before-cancel-ready")
+        val selected = (state() as SelectionState.Ready).value.image
+        val selectedRevision = revision()
+        cancelPicker("cancel-ready")
+        assertReady(jpeg)
+        assertEquals(selected, (state() as SelectionState.Ready).value.image)
+        assertEquals(selectedRevision, revision())
+        capture("cancel-ready-preserved")
+    }
 }
