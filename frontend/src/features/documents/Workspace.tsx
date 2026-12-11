@@ -322,7 +322,7 @@ export function Workspace({
           <p className="subtle">{insights.notice}</p>
         </section>
       )}
-      <Panel className="upload-panel" aria-label="Tải tài liệu">
+      <Panel className="upload-panel" aria-label="Tải tài liệu" aria-busy={busy}>
         <div className="panel-heading upload-heading">
           <div>
             <p className="eyebrow">Bước 01 · Tài liệu đầu vào</p>
@@ -542,7 +542,8 @@ export function Workspace({
             </Toolbar>
           </div>
           {processing && (
-            <p className="processing-state" role="status">
+            <p className="processing-state" role="status" data-processing={document.run.status}>
+              <span className="activity-indicator" aria-hidden="true" />
               {document.run.status === 'queued'
                 ? 'Tài liệu đang chờ xử lý.'
                 : 'OCR đang nhận dạng tài liệu.'}{' '}
