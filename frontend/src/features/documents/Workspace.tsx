@@ -1,3 +1,4 @@
+import { SelectedFile } from '../../components/SelectedFile';
 import { Icon } from '../../components/Icon';
 import { StatusPill } from '../../components/StatusPill';
 import { Toolbar } from '../../components/Toolbar';
@@ -391,6 +392,17 @@ export function Workspace({
             {busy ? 'Đang gửi…' : uploadError?.retryable ? 'Thử tải lại' : 'Tải lên và nhận dạng'}
           </button>
         </div>
+        {file && (
+          <SelectedFile
+            file={file}
+            disabled={busy}
+            onClear={() => {
+              setFile(null);
+              setUploadError(null);
+              if (fileInput.current) fileInput.current.value = '';
+            }}
+          />
+        )}
         {uploadError && (
           <p className="notice" role="alert">
             {uploadError.message}
