@@ -548,16 +548,23 @@ export function ReviewPanel({
                     />
                     Đã đối chiếu trường này
                   </label>
-                  <button type="button" disabled={!editable} onClick={() => change(key, null)}>
-                    Xóa giá trị
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!editable}
-                    onClick={() => change(key, null, false)}
-                  >
-                    Dùng dự đoán máy
-                  </button>
+                  <div className="field-reset-actions">
+                    <button
+                      className="clear-field"
+                      type="button"
+                      disabled={!editable}
+                      onClick={() => change(key, null)}
+                    >
+                      Xóa giá trị
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!editable}
+                      onClick={() => change(key, null, false)}
+                    >
+                      Dùng dự đoán máy
+                    </button>
+                  </div>
                 </div>
               )}
             </article>
