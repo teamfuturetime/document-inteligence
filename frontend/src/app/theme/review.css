@@ -165,3 +165,65 @@
 .review-panel [role='alert'] {
   color: var(--danger);
 }
+
+.conflict-box {
+  padding: 20px;
+  border: 1px solid #fcd34d;
+  border-left: 4px solid #d97706;
+  border-radius: 10px;
+  background: #fffdf5;
+  margin: 20px 0;
+}
+.conflict-box h3 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+.conflict-box p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.conflict-box .table-scroll {
+  margin-bottom: 16px;
+  background: white;
+}
+.conflict-box button {
+  margin: 4px 8px 4px 0;
+}
+.review-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px;
+  margin: 24px 0 0;
+  background: var(--surface-soft);
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+.review-actions button {
+  white-space: normal;
+  min-height: 48px;
+  font-size: 13px;
+  padding: 10px;
+}
+.review-actions button.export-action:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+@media (max-width: 640px) {
+  .review-panel {
+    padding: 20px 16px;
+  }
+  .product-field {
+    padding: 14px;
+  }
+  .review-actions {
+    padding: 12px;
+    gap: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .review-actions {
+    grid-template-columns: 1fr;
+  }
+}

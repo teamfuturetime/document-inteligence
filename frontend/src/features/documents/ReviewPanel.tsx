@@ -578,7 +578,7 @@ export function ReviewPanel({
           );
         })}
       </div>
-      <div className="review-actions">
+      <div className="review-actions" role="group" aria-label="Lưu xác nhận và xuất">
         <button
           className="primary"
           disabled={
@@ -634,6 +634,7 @@ export function ReviewPanel({
         </button>
         <button
           ref={exportRef}
+          className="export-action"
           disabled={
             !backendReady || !editable || saving || dirty || review?.review_status !== 'confirmed'
           }
