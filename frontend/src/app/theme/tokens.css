@@ -27,10 +27,17 @@
   --shadow: 0 4px 24px rgb(15 23 42 / 5%);
   --sidebar: 240px;
   --control: 44px;
+  --content-gutter: clamp(16px, 3vw, 48px);
   color: var(--ink);
   background: var(--bg);
 }
 body {
   color: var(--ink);
   background: var(--bg);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --content-gutter: 16px;
+  }
 }

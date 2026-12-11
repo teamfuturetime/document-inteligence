@@ -25,7 +25,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 32px;
+  padding: 16px var(--content-gutter);
   border-bottom: 1px solid #e2e8f0;
   background: white;
 }
@@ -38,7 +38,7 @@
   grid-row: 3;
   background: transparent;
   border-top: 1px solid #e2e8f0;
-  padding: 24px 32px;
+  padding: 24px var(--content-gutter);
   color: var(--muted);
   font-size: 13px;
   flex-wrap: wrap;
@@ -122,7 +122,7 @@
     padding: 24px 12px;
   }
   .app-header {
-    padding: 16px 24px;
+    padding: 16px var(--content-gutter);
   }
 }
 @media (max-width: 640px) {
@@ -154,7 +154,7 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 10px 32px;
+  padding: 10px var(--content-gutter);
   border-bottom: 1px solid #e2e8f0;
   background: white;
   color: var(--muted);

@@ -23,6 +23,15 @@ test('theme layout and actual file-picker handshake across six widths (presentat
       expect(text).not.toBeNull();
       expect(text!.x).toBeGreaterThanOrEqual(mark!.x + mark!.width + 8);
     }
+    const heroTitle = await page
+      .getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })
+      .boundingBox();
+    const statusTitle = await page
+      .getByRole('heading', { name: 'Trạng thái hiện tại' })
+      .boundingBox();
+    expect(heroTitle).not.toBeNull();
+    expect(statusTitle).not.toBeNull();
+    expect(Math.abs(heroTitle!.x - statusTitle!.x)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: testInfo.outputPath(`intro-${width}.png`), fullPage: true });
     await openWorkspace(page);
     await expect(page.getByRole('heading', { name: 'Thêm tài liệu' })).toBeVisible();
