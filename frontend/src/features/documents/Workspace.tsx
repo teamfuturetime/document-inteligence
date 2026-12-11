@@ -1,6 +1,6 @@
 import { SelectedFile } from '../../components/SelectedFile';
 import { Icon } from '../../components/Icon';
-import { StatusPill } from '../../components/StatusPill';
+import { StatusPill, statusTone } from '../../components/StatusPill';
 import { Toolbar } from '../../components/Toolbar';
 import { Panel } from '../../components/Panel';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -486,8 +486,16 @@ export function Workspace({
                         </div>
                       </td>
                       <td>{item.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}</td>
-                      <td>{statusLabels[item.status]}</td>
-                      <td>{item.review_status ? statusLabels[item.review_status] : 'Chưa có'}</td>
+                      <td>
+                        <StatusPill tone={statusTone(item.status)}>
+                          {statusLabels[item.status]}
+                        </StatusPill>
+                      </td>
+                      <td>
+                        <StatusPill tone={statusTone(item.review_status)}>
+                          {item.review_status ? statusLabels[item.review_status] : 'Chưa có'}
+                        </StatusPill>
+                      </td>
                       <td>
                         <button
                           disabled={!backendReady || busy}
