@@ -3,6 +3,7 @@
 import json
 
 import pytest
+import test_product as workflow
 from test_product import INVOICE, processed, revision_request
 from test_product import product as product
 
@@ -72,6 +73,48 @@ def test_json_keeps_reviewed_unicode_ids_zero_and_headers(product):
         f'attachment; filename="document-{document["document_id"]}-r2.json"'
     )
     assert response.headers["x-request-id"]
+
+
+def test_application_snapshot_exports_all_seven_fields_from_persisted_review(product, monkeypatch):
+    api, _ = product
+    values = {
+        "full_name": "Nguyễn Thị Ánh",
+        "student_id": "0000123",
+        "date_of_birth": "2005-03-12",
+        "class_name": "SE-01",
+        "faculty": "Công nghệ thông tin",
+        "request_content": "Đề nghị cấp giấy xác nhận sinh viên",
+        "request_date": "2026-12-11",
+    }
+    monkeypatch.setattr(workflow, "INVOICE", values)
+    document = api.post(
+        "/api/v1/documents",
+        params={"document_type": "don_de_nghi", "data_origin": "synthetic"},
+        content=workflow.image_bytes(),
+    ).json()
+    service = api.app.state.documents
+    assert service.process_next()
+    path = "/api/v1/documents/" + document["document_id"]
+    document = api.get(path).json()
+    saved = api.put(
+        path + "/review",
+        json={
+            **revision_request(document),
+            "fields": {
+                "request_content": {"is_reviewed": True, "reviewed_value": "Đề nghị đã sửa"}
+            },
+        },
+    ).json()
+    assert api.post(path + "/confirm", json=revision_request(saved)).status_code == 200
+    response = api.get(path + "/export", params={"run_id": saved["run"]["run_id"], "revision": 2})
+    assert response.status_code == 200
+    assert response.json()["document_type"] == "don_de_nghi"
+    assert response.json()["data"] == {**values, "request_content": "Đề nghị đã sửa"}
+    assert response.json()["provenance"] == {
+        "data_origin": "synthetic",
+        "prediction_source": "model",
+    }
+    assert exports(service, document["document_id"])[0].revision == 2
 
 
 @pytest.mark.parametrize(
