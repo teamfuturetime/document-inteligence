@@ -139,10 +139,16 @@ export function SessionBoundary({
         )}
         {session.mode === 'session' && session.user && (
           <section className="session-bar" aria-label="Tài khoản hiện tại">
-            <span>
-              Đang đăng nhập: <strong>{session.user.username}</strong>
-            </span>
+            <div className="account-identity">
+              <span className="account-avatar" aria-hidden="true">
+                {session.user.username.charAt(0).toUpperCase()}
+              </span>
+              <span>
+                Đang đăng nhập: <strong>{session.user.username}</strong>
+              </span>
+            </div>
             <button
+              className="session-logout"
               disabled={busy || unsaved || uncertain}
               onClick={() => {
                 setBusy(true);
