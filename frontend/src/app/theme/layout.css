@@ -1,0 +1,47 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+body {
+  min-width: 0;
+}
+.shell {
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+.shell main {
+  min-width: 0;
+}
+.section,
+.product-workspace {
+  padding: 32px clamp(16px, 3vw, 48px);
+  min-width: 0;
+}
+.panel-heading,
+.workspace-heading {
+  gap: 16px;
+}
+.panel-heading > *,
+.workspace-heading > * {
+  min-width: 0;
+}
+.review-workspace,
+.review-grid {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .section,
+  .product-workspace {
+    padding: 24px 16px;
+  }
+}
