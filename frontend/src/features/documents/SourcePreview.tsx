@@ -50,7 +50,7 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
         </span>
       </div>
       {imageError && (
-        <div role="alert">
+        <div role="alert" className="source-error">
           <p>Không tải được ảnh nguồn.</p>
           <button
             onClick={() => {
@@ -95,7 +95,19 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
           </svg>
         </div>
       </div>
-      <p id={descriptionId} className="subtle">
+      <dl className="source-facts">
+        <div>
+          <dt>Kích thước nguồn</dt>
+          <dd>
+            {document.image_width} × {document.image_height} px
+          </dd>
+        </div>
+        <div>
+          <dt>Tệp</dt>
+          <dd>{document.filename}</dd>
+        </div>
+      </dl>
+      <p id={descriptionId} className="subtle evidence-description">
         {evidence.length
           ? `${evidence.length} vùng chữ được dùng làm bằng chứng.`
           : 'Trường này chưa có bằng chứng nguồn; hãy đối chiếu trực tiếp.'}
