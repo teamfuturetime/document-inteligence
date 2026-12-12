@@ -14,19 +14,27 @@ export async function downloadFile(path: string, filename: string, signal?: Abor
   const { revision, requestEpoch } = getSessionSnapshot();
   const sessionController = new AbortController();
   const requestSignal = AbortSignal.any([sessionController.signal, ...(signal ? [signal] : [])]);
+  let ownUnauthorizedPublication = false;
   const unsubscribe = subscribeSession(() => {
+    if (ownUnauthorizedPublication) {
+      // Keep only this rejected response's error stream readable. Session expiry
+      // is still published immediately; any later session change aborts normally.
+      ownUnauthorizedPublication = false;
+      return;
+    }
     const current = getSessionSnapshot();
     if (current.revision !== revision || current.requestEpoch !== requestEpoch || current.uncertain)
       sessionController.abort();
   });
   try {
-    const response = await sessionFetch(`/api/v1${path}`, { signal: requestSignal });
+    const response = await sessionFetch(`/api/v1${path}`, { signal: requestSignal }, () => {
+      ownUnauthorizedPublication = true;
+    });
     if (!response.ok) {
       const error = await readAPIError(response, 'EXPORT_FAILED', 'Không xuất được tệp.');
-      signal?.throwIfAborted();
+      requestSignal.throwIfAborted();
       // sessionFetch publishes an authoritative 401 itself; preserve that API error.
       if (response.status !== 401) {
-        requestSignal.throwIfAborted();
         assertCurrentSession(revision, requestEpoch);
       }
       throw error;

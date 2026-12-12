@@ -207,7 +207,11 @@ export function assertCurrentSession(revision: number, requestEpoch = snapshot.r
   }
 }
 
-export async function sessionFetch(path: string, options: RequestInit = {}) {
+export async function sessionFetch(
+  path: string,
+  options: RequestInit = {},
+  beforeUnauthorizedPublish?: () => void,
+) {
   const { revision, requestEpoch } = snapshot;
   options.signal?.throwIfAborted();
   assertCurrentSession(revision, requestEpoch);
@@ -222,11 +226,17 @@ export async function sessionFetch(path: string, options: RequestInit = {}) {
   if (revision !== snapshot.revision) assertCurrentSession(revision, requestEpoch);
   if (response.status === 401) {
     invalidateSessionRequests();
-    publish(
-      { mode: 'session', user: null, csrf_token: null },
-      'Phiên đã hết hạn. Vui lòng đăng nhập lại.',
-    );
-    notifyOtherTabs();
+    try {
+      // The accepted current-identity 401 may still have a streaming error body.
+      // Let its caller distinguish this publication from unrelated invalidations.
+      beforeUnauthorizedPublish?.();
+    } finally {
+      publish(
+        { mode: 'session', user: null, csrf_token: null },
+        'Phiên đã hết hạn. Vui lòng đăng nhập lại.',
+      );
+      notifyOtherTabs();
+    }
   } else {
     assertCurrentSession(revision, requestEpoch);
     if (response.status === 403 && snapshot.session?.mode === 'session') {

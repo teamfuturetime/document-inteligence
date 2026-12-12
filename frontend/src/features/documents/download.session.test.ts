@@ -143,6 +143,48 @@ describe('Download cancellation and session isolation', () => {
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 
+  it('preserves a streaming HTTP401 envelope attached to the transport AbortSignal', async () => {
+    const headers = deferred<void>();
+    let body!: ReadableStreamDefaultController<Uint8Array>;
+    let transport!: AbortSignal;
+    const fetch = vi.fn(async (_path: string, options: RequestInit) => {
+      transport = options.signal!;
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          body = controller;
+          transport.addEventListener('abort', () => controller.error(transport.reason), {
+            once: true,
+          });
+        },
+      });
+      headers.resolve();
+      return new Response(stream, { status: 401 });
+    });
+    vi.stubGlobal('fetch', fetch);
+    const pending = downloadFile('/export', 'file.json');
+    const outcome = pending.catch((error: unknown) => error);
+    await headers.promise;
+    // Let sessionFetch process the headers before the remaining body arrives.
+    await Promise.resolve();
+    expect(getSessionSnapshot().session?.user).toBeNull();
+    if (!transport.aborted) {
+      body.enqueue(new TextEncoder().encode('{"error":{"code":"AUTH_REQUIRED",'));
+      body.enqueue(
+        new TextEncoder().encode('"message":"Phiên đã hết hạn.","request_id":"streaming-401"}}'),
+      );
+      body.close();
+    }
+    expect(await outcome).toMatchObject({
+      status: 401,
+      code: 'AUTH_REQUIRED',
+      requestId: 'streaming-401',
+    });
+    expect(getSessionSnapshot().session?.user).toBeNull();
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+  });
+
   it('unsubscribes after completion while URL cleanup still runs', async () => {
     let transport!: AbortSignal;
     vi.stubGlobal(
