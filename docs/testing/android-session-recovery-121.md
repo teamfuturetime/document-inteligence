@@ -1,7 +1,7 @@
-# Android session/upload/recovery — chuẩn bị #121
+# Android session/upload/recovery — #121
 
 Owner **congtri2103**, reviewer **tuanqtb123-creator**; cha #100, UI packet riêng #122.
-Đây là kế hoạch, công cụ chuẩn bị và native fault probes. **Chưa có kết quả nghiệm thu sau tích hợp.**
+Kế hoạch, công cụ và native fault probes được giữ bên dưới. Đã có [execution trên main6f9ffb3](../reports/android-main-121-2026-12-12.md) ngày12/12/2026; independent evidence review của Tuấn và Leader acceptance còn PENDING.
 `READY_TO_TEST` chỉ mở điều kiện chạy; không phải native PASS hoặc quyết định nghiệm thu.
 
 ## Source và ranh giới
@@ -60,7 +60,7 @@ production HTTPS/signing/deployment và OCR quality thuộc scope khác.
 
 ## Quy trình chạy sau khi main đủ source
 
-Các lệnh dưới đây là runbook, **chưa chạy native cho #121**. Dùng Python3.14 và dependencies
+Các lệnh dưới đây là runbook cho lượt đo mới; kết quả lượt12/12/2026 được ghi riêng trong report ở trên. Dùng Python3.14 và dependencies
 đã pin của backend. `prep` là checkout có công cụ này; `subject` là checkout sạch cần kiểm,
 không lấy SHA của nhánh chuẩn bị làm SHA app. Điền đường dẫn mới của máy, không reuse runtime.
 

@@ -1,6 +1,6 @@
 # Fault probes và phương pháp đo — #121
 
-Đây là thiết kế phép đo cho U03/N01/O01/S03; **chưa có execution receipt trên main**.
+Đây là thiết kế phép đo cho U03/N01/O01/S03. Đã có [main6f9ffb3 execution](../reports/android-main-121-2026-12-12.md), assertion-backed observations và raw packet; independent review còn PENDING, không tự coi trace granularity đã được reviewer chấp nhận.
 Probes U03/N01/O01 đã có tại #124/source539a01c và được chạy preflight trên nhánh.
 Nghiệm thu main vẫn cần [source gate](android-session-recovery-121.md) và review nguồn/phép đo.
 Inventory hoặc branch PASS không tự điền PASS vào template main.

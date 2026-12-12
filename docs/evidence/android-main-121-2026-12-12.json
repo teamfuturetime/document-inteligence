@@ -1,0 +1,266 @@
+{
+  "receipt_version": "android-main-121-20261212-1",
+  "issue": 121,
+  "owner": "congtri2103",
+  "assistance": "Codex",
+  "reviewer": "tuanqtb123-creator",
+  "independent_review": "PENDING",
+  "subject": {
+    "ref": "refs/remotes/origin/main",
+    "commit": "6f9ffb3d0649d64d325d3e3e4c6ac6c7cc57ad96",
+    "git_clean": true
+  },
+  "environment": {
+    "android_api": 36,
+    "abi": "arm64-v8a",
+    "jdk": "Oracle JDK21.0.1",
+    "sdk": "AndroidSDK36 / BuildTools35.0.0 / Gradle8.13",
+    "backend_schema": "api/v1 schema1.0.0 app0.6.0",
+    "tesseract": "5.5.2",
+    "models_sha256": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    "fixture_png_sha256": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969"
+  },
+  "fresh_counts": {
+    "JVM": 78,
+    "native": 100,
+    "backend_pipeline": 673,
+    "native_failures": 0,
+    "native_errors": 0,
+    "native_skipped": 0
+  },
+  "separate_host_probes": {
+    "process_death": "VERIFIED",
+    "JPEG_actual_picker_UI_native_upload": "PASS"
+  },
+  "model_runs": {
+    "full_native": 16,
+    "process_death": 1,
+    "JPEG_UI": 1,
+    "total": 18
+  },
+  "case_claims": [
+    {
+      "id": "B01",
+      "status": "PASS",
+      "evidence_type": "host_compilation",
+      "observations": {
+        "debug_build": true,
+        "unsigned_release_build": true,
+        "lint_pass": true,
+        "jvm_no_failures": true
+      }
+    },
+    {
+      "id": "S01",
+      "status": "PASS",
+      "evidence_type": "native_backend",
+      "observations": {
+        "session_roundtrip": true,
+        "expiry_revocation_denied": true,
+        "foreign_owner_denied": true
+      }
+    },
+    {
+      "id": "S02",
+      "status": "PASS",
+      "evidence_type": "native_backend_and_apk_inspection",
+      "observations": {
+        "csrf_origin_requested_with_enforced": true,
+        "release_cleartext_disabled": true
+      }
+    },
+    {
+      "id": "S03",
+      "status": "PASS",
+      "evidence_type": "native_backend_with_scheduler_control",
+      "observations": {
+        "local_clear_before_dispatch": true,
+        "new_owner_survives_late_cleanup": true,
+        "unsent_logout_revocation_claim": false
+      }
+    },
+    {
+      "id": "U01",
+      "status": "PASS",
+      "evidence_type": "native_backend",
+      "observations": {
+        "raw_hash_matches": true,
+        "same_operation_one_document": true,
+        "invalid_input_rejected_before_post": true
+      }
+    },
+    {
+      "id": "U02",
+      "status": "PASS",
+      "evidence_type": "controlled_provider_with_native_backend",
+      "observations": {
+        "timeout_before_release": true,
+        "no_late_post": true,
+        "slots_retained_until_cleanup": true
+      }
+    },
+    {
+      "id": "U03",
+      "status": "PASS",
+      "evidence_type": "native_backend_with_transport_faults",
+      "observations": {
+        "post_count_before_explicit_retry": 1,
+        "post_count_after_explicit_retry": 2,
+        "document_delta": 1,
+        "recovered_same_document": true,
+        "automatic_replays": 0
+      }
+    },
+    {
+      "id": "N01",
+      "status": "PASS",
+      "evidence_type": "native_network_cut",
+      "observations": {
+        "prepost_document_delta": 0,
+        "known_document_get_only": true,
+        "no_automatic_post_on_reconnect": true,
+        "network_settings_restored": true
+      }
+    },
+    {
+      "id": "O01",
+      "status": "PASS",
+      "evidence_type": "native_backend_with_transport_faults",
+      "observations": {
+        "old_ack_discarded_after_owner_change": true,
+        "stale_401_preserves_new_owner": true,
+        "foreign_document_denied": true
+      }
+    },
+    {
+      "id": "P01",
+      "status": "PASS",
+      "evidence_type": "host_process_death",
+      "observations": {
+        "pid_changed": true,
+        "ram_cleared": true,
+        "backend_fingerprint_unchanged": true,
+        "write_replay_count": 0,
+        "server_session_revocation_claim": false
+      }
+    }
+  ],
+  "validator_status": "EVIDENCE_COMPLETE_REVIEW_REQUIRED",
+  "fault_observation_basis": "Committed passing native assertions/source plus raw backend/JUnit logs; standalone internal callback event telemetry NOT_CAPTURED. This is not TCP packet capture.",
+  "process_death": {
+    "before_pid": 3231,
+    "after_pid": 3308,
+    "backend_counts_before": {
+      "documents": 17,
+      "runs": 17,
+      "revisions": 38,
+      "events": 68
+    },
+    "backend_counts_after": {
+      "documents": 17,
+      "runs": 17,
+      "revisions": 38,
+      "events": 68
+    },
+    "fingerprint_before": "f87e4abacab5f959a06163b7c668676ba551ed1e6958ba92763d2e4f42429df6",
+    "fingerprint_after": "f87e4abacab5f959a06163b7c668676ba551ed1e6958ba92763d2e4f42429df6",
+    "no_write_replay": true,
+    "server_session_revocation_claim": false
+  },
+  "JPEG_upload": {
+    "document_id": "794640e3a4f04fc98c2e767d1ecbb032",
+    "run_id": "d498d24c92104fb5bd3cae14e879c5de",
+    "input_sha256": "90dbcf4f8550d085ac952d2ff93a2e77cd0689465ad309f5e901b87f62c53802",
+    "encoded_jpeg_bytes": 105970,
+    "document_before": 17,
+    "document_after": 18,
+    "document_delta": 1,
+    "server_stored_encoded_bytes_matches": true
+  },
+  "raw_bundle": {
+    "zip_name": "android-121-main-6f9ffb3-20261212.zip",
+    "zip_bytes": 4468815,
+    "zip_sha256": "f5ec7e618621461a511e8e164fc56f0bcd011f17d3e007fa330d88c3f19a8c7d",
+    "artifacts": 271,
+    "manifest_sha256": "8dae843283bff11562268b009a3a38f865b3eca5f19d2910efa75eae1fbc67a8",
+    "raw_public_upload": false,
+    "reviewer": "tuanqtb123-creator",
+    "raw_handoff": "LOCAL_BUNDLE_READY_NOT_YET_RECEIVED_BY_REVIEWER"
+  },
+  "selected_artifacts": [
+    {
+      "path": "source-gate-before.json",
+      "sha256": "fc1514a8a1518496f2cbcaec3f8b1d3a331e7a89bb2c773e10ec4521a3589b94"
+    },
+    {
+      "path": "source-gate-after.json",
+      "sha256": "6a60d8d1227e264d7a9cc67697465e58c228233dc35874ac2bb8e27ed25109fd"
+    },
+    {
+      "path": "build.log.receipt.json",
+      "sha256": "5e1518d562ace12ae3dda432b3e1e41951f3f870da662be39a62b6eb9d852f0d"
+    },
+    {
+      "path": "native-full.log.receipt.json",
+      "sha256": "c2538f4a69f8c1ade02996fd7650221b6b647c0ae3da48bb21e4a7e9a5cb9fc3"
+    },
+    {
+      "path": "native-summary.json",
+      "sha256": "9bda0af4c5e54f3271a817b2f72b0fcd6da673447d8447f451f3b7784e9c7498"
+    },
+    {
+      "path": "backend-regression.log.receipt.json",
+      "sha256": "028e97ebdd3379c14512d1008c3eb85526ff963e9f15313912a4423cd4072b29"
+    },
+    {
+      "path": "host-checks.log.receipt.json",
+      "sha256": "0115ccef0aa3335c5dedcc4475d4102b05e38c7377fe30922a3e66894eedde14"
+    },
+    {
+      "path": "process-death.json",
+      "sha256": "a7b388b9a4a4a3a9608adce6a96a200d0281faae187fcc65f29e88b6356e4b5b"
+    },
+    {
+      "path": "jpeg-upload-observations.json",
+      "sha256": "d3ae5769a8aa4688be7e291f9d0d7275da47eddd7f7a5873c137b5b1bdeb5ef0"
+    },
+    {
+      "path": "native-provenance-final.json",
+      "sha256": "bf75f72241438b961f73468b0fda3b826af990ebae1e9d1005f2ad8e9b26a3a4"
+    },
+    {
+      "path": "assertion-evidence-map.json",
+      "sha256": "5fa55eec6f789119b912861a771a0f253a8b7d187a3a9bd5632d258cc0452ea7"
+    },
+    {
+      "path": "packet-validation.json",
+      "sha256": "8c3d059524b4f2a08e87cef19443866a798a415e6c024c72cb88309ddb44a310"
+    },
+    {
+      "path": "packet122-source-reconciliation.json",
+      "sha256": "97e999037893a46abe9fe7256dd668c56d653650fa6579f3a1e743519d8f12b7"
+    },
+    {
+      "path": "cleanup.json",
+      "sha256": "70910baf07737e38eee02cdce001fcd1bdc3b7878fcfa2f3a92ca57ba28b16f6"
+    },
+    {
+      "path": "setup-notes.json",
+      "sha256": "243ca4fd7bbf6bf93fa76b3cfce9ff933a7e09807dd0e0b67b924910f3f4cf83"
+    }
+  ],
+  "packet122_reconciliation": "Android/backend/pipeline/generated/data/config source trees match42aa080; environment and binaries differ, independent agreementPENDING",
+  "raw_public_upload": false,
+  "final_100_121_acceptance": false,
+  "limitations": [
+    "Assertion-backed matrix evidence, independent review PENDING; no tool/owner decision closes121/100.",
+    "U03/N01/O01 seam counters/ordering evidenced by pinned passing native assertions/source and raw backend/JUnit logs, not a standalone internal callback telemetry stream or TCP packet capture.",
+    "100native is one full suite (includesUI122);78JVM and673backend are separate. P01 and oneJPEG_UI supplement are not added toJUnitcounts.",
+    "API36ARM64 emulator; automatedUI screenshot subset, not API24/real-device/TalkBack/humanQA/OCRquality/productionrelease.",
+    "Port18096 auth/queued seed is explicit fixture;18098 is nativeOCR. Fault seams/controlled providers remain labelled.",
+    "No fresh font130% run;122 historical font evidence retains d6e7ee0 attribution."
+  ]
+}
