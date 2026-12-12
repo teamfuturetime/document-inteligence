@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { TextInput } from '../../components/FormControl';
@@ -50,7 +51,10 @@ export function SessionBoundary({
 
   if (!ready || !session) {
     return (
-      <section className="section" aria-label="Phiên đăng nhập">
+      <section className="section auth-state" aria-label="Phiên đăng nhập" aria-busy={!error}>
+        <div className="auth-mark">
+          <Icon name="lock" size={26} />
+        </div>
         {error ? (
           <>
             <p role="alert">{error}</p>
@@ -65,11 +69,19 @@ export function SessionBoundary({
   if (session.mode === 'session' && !session.user) {
     return (
       <section className="section auth-panel" aria-label="Đăng nhập">
+        <div className="auth-mark">
+          <Icon name="lock" size={26} />
+        </div>
+        <p className="eyebrow">Không gian riêng của bạn</p>
         <h1>Đăng nhập để xử lý tài liệu</h1>
         <p>
           Mỗi tài khoản chỉ truy cập tài liệu của mình. Liên hệ người quản lý để được cấp tài khoản.
         </p>
-        {(error || actionError) && <p role="alert">{actionError || error}</p>}
+        {(error || actionError) && (
+          <p role="alert" className="notice">
+            {actionError || error}
+          </p>
+        )}
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -121,16 +133,26 @@ export function SessionBoundary({
     <ReviewIdentityContext.Provider key={revision} value={session.user?.id ?? 'local'}>
       <div>
         {error && (
-          <p role="status" aria-label="Xác minh phiên">
+          <p role="status" className="session-verification" aria-label="Xác minh phiên">
             Chưa xác minh lại được phiên. Bản nháp vẫn được giữ; đang chờ kết nối.
           </p>
         )}
         {session.mode === 'session' && session.user && (
-          <section className="session-bar" aria-label="Tài khoản hiện tại">
-            <span>
-              Đang đăng nhập: <strong>{session.user.username}</strong>
-            </span>
+          <section
+            className="session-bar"
+            aria-label="Tài khoản hiện tại"
+            data-session-state={uncertain ? 'verifying' : 'active'}
+          >
+            <div className="account-identity">
+              <span className="account-avatar" aria-hidden="true">
+                {session.user.username.charAt(0).toUpperCase()}
+              </span>
+              <span>
+                Đang đăng nhập: <strong>{session.user.username}</strong>
+              </span>
+            </div>
             <button
+              className="session-logout"
               disabled={busy || unsaved || uncertain}
               onClick={() => {
                 setBusy(true);
@@ -142,8 +164,14 @@ export function SessionBoundary({
             >
               Đăng xuất
             </button>
-            {unsaved && <span>Hãy lưu hoặc bỏ chỉnh sửa trước khi đăng xuất.</span>}
-            {actionError && <p role="alert">{actionError}</p>}
+            {unsaved && (
+              <span className="session-hint">Hãy lưu hoặc bỏ chỉnh sửa trước khi đăng xuất.</span>
+            )}
+            {actionError && (
+              <p role="alert" className="notice">
+                {actionError}
+              </p>
+            )}
           </section>
         )}
         {children}
