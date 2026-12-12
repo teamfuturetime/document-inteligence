@@ -1,0 +1,49 @@
+import { useId, useState } from 'react';
+import type { Ref } from 'react';
+import { exportFormats } from './exportFormats';
+import type { ExportFormat } from './exportFormats';
+
+export function ExportControls({
+  buttonRef,
+  disabled,
+  downloading,
+  failed,
+  onExport,
+}: {
+  buttonRef: Ref<HTMLButtonElement>;
+  disabled: boolean;
+  downloading: boolean;
+  failed: boolean;
+  onExport: (format: ExportFormat) => void;
+}) {
+  const id = useId();
+  const [format, setFormat] = useState<ExportFormat>('json');
+  const label = exportFormats.find((item) => item.value === format)!.label;
+  return (
+    <div className="export-controls" role="group" aria-label="Xuất tệp" aria-busy={downloading}>
+      <label htmlFor={id}>Định dạng xuất</label>
+      <select
+        id={id}
+        value={format}
+        disabled={disabled || downloading}
+        onChange={(event) => {
+          const selected = exportFormats.find((item) => item.value === event.target.value);
+          if (selected) setFormat(selected.value);
+        }}
+      >
+        {exportFormats.map((item) => (
+          <option key={item.value} value={item.value}>
+            {item.label}
+          </option>
+        ))}
+      </select>
+      <button ref={buttonRef} disabled={disabled || downloading} onClick={() => onExport(format)}>
+        {downloading
+          ? 'Đang tải tệp…'
+          : failed
+            ? `Thử xuất lại ${label}`
+            : `Xuất ${label} đã xác nhận`}
+      </button>
+    </div>
+  );
+}

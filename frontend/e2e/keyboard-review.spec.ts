@@ -62,6 +62,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     let finishConfirm: (() => void) | undefined;
     let nullSaved = false;
     let writes = 0;
+    let exportRequests = 0;
     await page.route('**/keyboard-image?*', (route) =>
       route.fulfill({
         contentType: 'image/svg+xml',
@@ -144,6 +145,18 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
         await new Promise<void>((resolve) => (finishConfirm = resolve));
         value = current;
       } else if (path.endsWith('/export')) {
+        exportRequests++;
+        if (exportRequests === 1)
+          return route.fulfill({
+            status: 500,
+            json: {
+              error: {
+                code: 'EXPORT_FAILED',
+                message: 'Không tạo được tệp. Hãy thử xuất lại.',
+                request_id: 'keyboard-export-131',
+              },
+            },
+          });
         const query = new URL(route.request().url()).searchParams;
         expect(query.get('run_id')).toBe('run');
         expect(query.get('revision')).toBe(String(current.review!.revision));
@@ -153,6 +166,12 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
           revision: current.review!.revision,
           data: current.review!.effective_data,
         };
+        return route.fulfill({
+          json: value,
+          headers: {
+            'Content-Disposition': 'attachment; filename="../../wrong-revision.docx"',
+          },
+        });
       }
       await route.fulfill({ json: value });
     });
@@ -239,13 +258,34 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     );
     await expect(button('Xuất JSON đã xác nhận')).toBeEnabled();
     await expect(moveFocus ? source : button('Xuất JSON đã xác nhận')).toBeFocused();
-    if (moveFocus) await tabTo(page, button('Xuất JSON đã xác nhận'));
-    const downloadEvent = page.waitForEvent('download');
+    const format = page.getByRole('combobox', { name: 'Định dạng xuất' });
+    await tabTo(page, format);
+    expect(await format.locator('option').allTextContents()).toEqual(['JSON']);
+    await page.keyboard.press('Home');
+    await expect(format).toHaveValue('json');
+    await page.keyboard.press('Tab');
+    await expect(button('Xuất JSON đã xác nhận')).toBeFocused();
+    const downloads: string[] = [];
+    page.on('download', (download) => downloads.push(download.suggestedFilename()));
     await page.keyboard.press('Space');
-    const stream = await (await downloadEvent).createReadStream();
+    const exportError = page.getByRole('alert', { name: 'Lỗi xuất tệp' });
+    await expect(exportError).toBeFocused();
+    await expect(exportError).toContainText('keyboard-export-131');
+    expect(exportRequests).toBe(1);
+    expect(downloads).toEqual([]);
+    const downloadEvent = page.waitForEvent('download');
+    await activate('Thử xuất lại JSON', 'Enter');
+    const download = await downloadEvent;
+    expect(download.suggestedFilename()).toBe(
+      `document-keyboard-r${current.review!.revision}.json`,
+    );
+    const stream = await download.createReadStream();
     let json = '';
     for await (const chunk of stream!) json += chunk.toString();
     expect(JSON.parse(json).data.seller_name).toBe('Recovered pending pending');
+    expect(exportRequests).toBe(2);
+    expect(downloads).toEqual([download.suggestedFilename()]);
+    await expect(button('Xuất JSON đã xác nhận')).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(button('Xuất JSON đã xác nhận')).not.toBeFocused();
     await expect(

@@ -139,7 +139,8 @@
 }
 .pagination,
 .inline-actions,
-.review-actions {
+.review-actions,
+.export-controls {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -265,6 +266,9 @@
 .review-actions button {
   font-size: 12px;
   padding: 10px;
+}
+.export-controls label {
+  font-size: 12px;
 }
 .save-status {
   font-size: 12px;

@@ -3,6 +3,8 @@ import { ReviewIdentityContext, reviewDraftPrefix } from '../../lib/reviewDrafts
 import { getSessionSnapshot } from '../../lib/session';
 import { APIError, downloadExport, jsonRequest, request, statusLabels } from './api';
 import type { DocumentDetail, ProductFieldId, ReviewRequest } from './api';
+import { ExportControls } from './ExportControls';
+import type { ExportFormat } from './exportFormats';
 
 type Changes = ReviewRequest['fields'];
 
@@ -112,6 +114,8 @@ export function ReviewPanel({
     }
   }
   const [busy, setBusy] = useState(false);
+  const actionLock = useRef(false);
+  const [actionKind, setActionKind] = useState<'other' | 'export'>('other');
   const [message, setMessage] = useState('');
   const [error, setError] = useState<Error | null>(() =>
     Object.keys(changes).length
@@ -130,6 +134,7 @@ export function ReviewPanel({
     operations.current = controller;
     ++operationRevision.current;
     inFlight.current = false;
+    actionLock.current = false;
     setSaving(false);
     setBusy(false);
     return () => {
@@ -144,11 +149,12 @@ export function ReviewPanel({
   const conflictRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLButtonElement>(null);
   const confirmFocusOrigin = useRef<Element | null>(null);
+  const exportFocusOrigin = useRef<Element | null>(null);
   const [editorFocus, setEditorFocus] = useState<{ origin: Element | null } | null>(null);
-  function mayRestoreFocus(origin: Element | null) {
+  function mayRestoreFocus(origin: Element | null, wasDisabled = false) {
     if (!origin) return false;
     const active = window.document.activeElement;
-    const lostOrigin = !origin.isConnected || origin.matches(':disabled');
+    const lostOrigin = wasDisabled || !origin.isConnected || origin.matches(':disabled');
     return active === origin || (active === window.document.body && lostOrigin);
   }
   function focusEditor(origin = window.document.activeElement) {
@@ -208,6 +214,18 @@ export function ReviewPanel({
     if (getSessionSnapshot().revision === sessionRevision && mayRestoreFocus(origin))
       exportRef.current?.focus();
   }, [busy, review?.review_status, sessionRevision]);
+  useEffect(() => {
+    if (busy || actionKind !== 'export') return;
+    const origin = exportFocusOrigin.current;
+    exportFocusOrigin.current = null;
+    if (
+      backendReady &&
+      !error &&
+      getSessionSnapshot().revision === sessionRevision &&
+      mayRestoreFocus(origin, true)
+    )
+      exportRef.current?.focus();
+  }, [busy, actionKind, error, backendReady, sessionRevision]);
   const editable = base.is_latest_run && !!review && !busy;
   useEffect(() => {
     if (
@@ -243,12 +261,17 @@ export function ReviewPanel({
     setMessage('Có thay đổi chưa lưu.');
     // Failed/ambiguous requests require explicit retry; 409 requires comparison.
   }
-  async function act(operation: (signal: AbortSignal) => Promise<void>) {
-    if (!backendReady || busy || saving) return;
+  async function act(
+    operation: (signal: AbortSignal) => Promise<void>,
+    kind: 'other' | 'export' = 'other',
+  ) {
+    if (!backendReady || busy || saving || actionLock.current) return;
+    actionLock.current = true;
     const sequence = ++operationRevision.current;
     const signal = AbortSignal.any([operations.current.signal, AbortSignal.timeout(15000)]);
     const current = () => mounted.current && sequence === operationRevision.current;
     setBusy(true);
+    setActionKind(kind);
     setMessage('');
     try {
       await operation(signal);
@@ -259,8 +282,29 @@ export function ReviewPanel({
       if (current() && !(error instanceof APIError && error.status === 409))
         setError(reason as Error);
     } finally {
-      if (current()) setBusy(false);
+      if (current()) {
+        actionLock.current = false;
+        setBusy(false);
+      }
     }
+  }
+  function exportFile(format: ExportFormat) {
+    if (
+      !base.is_latest_run ||
+      base.run.status !== 'succeeded' ||
+      !review ||
+      review.review_status !== 'confirmed' ||
+      dirty ||
+      issues.length > 0
+    )
+      return;
+    void act(async (signal) => {
+      exportFocusOrigin.current =
+        window.document.activeElement === exportRef.current ? exportRef.current : null;
+      await downloadExport(base, signal, format);
+      signal.throwIfAborted();
+      setMessage('Đã gửi tệp xuất từ bản xác nhận đến trình duyệt.');
+    }, 'export');
   }
   async function save(manual = false) {
     if (
@@ -284,6 +328,7 @@ export function ReviewPanel({
     const snapshot = changesRef.current;
     inFlight.current = true;
     setSaving(true);
+    setActionKind('other');
     setError(null);
     try {
       const result = await jsonRequest<DocumentDetail>(
@@ -349,7 +394,7 @@ export function ReviewPanel({
           ref={errorRef}
           tabIndex={-1}
           role="alert"
-          aria-label="Lỗi lưu bản rà soát"
+          aria-label={actionKind === 'export' ? 'Lỗi xuất tệp' : 'Lỗi lưu bản rà soát'}
           aria-atomic="true"
           className="notice"
         >
@@ -601,27 +646,27 @@ export function ReviewPanel({
               signal.throwIfAborted();
               confirmFocusOrigin.current = focusOrigin;
               onUpdated(result);
-              setMessage('Đã xác nhận bản lưu. Có thể xuất JSON.');
+              setMessage('Đã xác nhận bản lưu. Có thể xuất tệp.');
             });
           }}
         >
           Xác nhận bản lưu
         </button>
-        <button
-          ref={exportRef}
+        <ExportControls
+          buttonRef={exportRef}
           disabled={
-            !backendReady || !editable || saving || dirty || review?.review_status !== 'confirmed'
+            !backendReady ||
+            !editable ||
+            saving ||
+            dirty ||
+            issues.length > 0 ||
+            base.run.status !== 'succeeded' ||
+            review?.review_status !== 'confirmed'
           }
-          onClick={() =>
-            void act(async (signal) => {
-              await downloadExport(base, signal);
-              signal.throwIfAborted();
-              setMessage('Đã tải JSON từ bản xác nhận trên máy chủ.');
-            })
-          }
-        >
-          Xuất JSON đã xác nhận
-        </button>
+          downloading={busy && actionKind === 'export'}
+          failed={!!error && actionKind === 'export'}
+          onExport={exportFile}
+        />
       </div>
       <p
         role="status"
@@ -637,7 +682,9 @@ export function ReviewPanel({
             : saving
               ? 'Đang lưu nháp…'
               : error
-                ? 'Lưu thất bại. Chỉnh sửa được giữ; hãy thử Lưu nháp hoặc đối chiếu khi xung đột.'
+                ? actionKind === 'export'
+                  ? 'Xuất tệp thất bại. Hãy thử xuất lại hoặc đối chiếu bản mới khi xung đột.'
+                  : 'Lưu thất bại. Chỉnh sửa được giữ; hãy thử Lưu nháp hoặc đối chiếu khi xung đột.'
                 : busy
                   ? 'Đang trao đổi với máy chủ…'
                   : dirty
