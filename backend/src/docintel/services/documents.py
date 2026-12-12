@@ -481,15 +481,16 @@ class DocumentService:
         model = FinalInvoiceData if document_type == "hoa_don" else FinalApplicationData
         return model.model_validate(values)
 
-    def export(self, document_id: str, request: RevisionRequest) -> ProductExportArtifact:
-        with self.repository.transaction(write=True) as connection:
+    def export_snapshot(self, document_id: str, request: RevisionRequest) -> ProductExportArtifact:
+        """Capture one checked persisted revision without recording a successful export."""
+        with self.repository.transaction() as connection:
             document, run, row = self.checked_revision(connection, document_id, request)
             review = revision_view(row, run, document["document_type"])
             if review.review_status != "confirmed":
                 raise ProductError(409, "NOT_CONFIRMED", "Cần xác nhận bản đã lưu trước khi xuất.")
             if review.validation_issues:
                 raise ProductError(422, "VALIDATION_FAILED", "Bản lưu không đạt validation.")
-            artifact = ProductExportArtifact(
+            return ProductExportArtifact(
                 document_type=document["document_type"],
                 document_id=document_id,
                 run_id=run.run_id,
@@ -500,8 +501,28 @@ class DocumentService:
                 ),
                 exported_at=datetime.fromisoformat(now()),
             )
-            event(connection, document_id, run.run_id, review.revision, "exported", {})
-        return artifact
+
+    def record_export(self, artifact: ProductExportArtifact, format: str) -> None:
+        """Record fully encoded output, not client delivery, against the accepted snapshot.
+
+        Call only after rendering succeeds. Do not recheck latest run/revision here:
+        edits after snapshot acceptance must not relabel or invalidate that output.
+        """
+        with self.repository.transaction(write=True) as connection:
+            require(
+                connection.execute(
+                    "SELECT 1 FROM documents WHERE document_id=? AND owner_id=?",
+                    (artifact.document_id, self.owner_id),
+                ).fetchone()
+            )
+            event(
+                connection,
+                artifact.document_id,
+                artifact.run_id,
+                artifact.revision,
+                "exported",
+                {"format": format},
+            )
 
     def history(self, document_id: str) -> DocumentHistory:
         with self.repository.transaction() as connection:

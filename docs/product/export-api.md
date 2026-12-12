@@ -108,11 +108,16 @@ H-01..H-06 là test-case IDs, không requirement IDs hoặc kết quả đã ch�
 
 ## Snapshot persisted và thời điểm kiểm tra
 
-Baseline hiện tại `DocumentService.export` tạo artifact và ghi `exported` với changes
-`{}` trong một write transaction; route serialize JSON sau khi service trả về.
-[#130](https://github.com/teamfuturetime/document-inteligence/issues/130) sẽ tách snapshot
-và receipt để JSON lẫn bốn renderer dùng chung guard. Các semantics bên dưới là
-**thiết kế đích**, không mô tả mã mới đã có trên main.
+EX-02 [#130](https://github.com/teamfuturetime/document-inteligence/issues/130) tách
+`DocumentService.export_snapshot` (read transaction) và `record_export` (write transaction
+ngắn sau encode). Route JSON đồng bộ chạy trong threadpool: chụp snapshot → tạo
+`JSONResponse` đã encode đầy đủ → ghi receipt format `json` → trả response. Không còn
+service `export` gộp việc lấy dữ liệu với ghi thành công trước serialize.
+
+JSON dùng luồng này; bốn renderer/endpoint mới vẫn thuộc các issue sau. Khi thêm chúng,
+chỉ truyền snapshot vào renderer, gọi `record_export(snapshot, format)` sau khi có đủ
+bytes và trước khi trả attachment. Không gọi receipt từ `finally` hoặc background task.
+Không tăng version/API/schema/DB cho refactor giữ nguyên contract JSON này.
 
 1. Bind identity một lần từ request: owner `local` trong local mode hoặc user ID lấy
    từ session DB. Không mutate singleton principal, không tin query/header owner.
@@ -176,4 +181,17 @@ không xóa source/persisted revision. Chưa có yêu cầu lưu artifact lâu d
 | S-06 | Success ở json/xlsx/docx/png/pptx; sau đó client disconnect hoặc retry | Mỗi lần tạo thành công ghi format đúng; event không nói saved/downloaded; retry có thể thêm event |
 | S-07 | Render bị hold trong khi request khác cần DB/event loop | Không giữ write transaction hoặc block event loop suốt render; các request độc lập tiến triển trong giới hạn runtime |
 
-S-01..S-07 bổ sung H/I/A/B cases; chưa thực chạy implementation mới.
+S-01..S-07 bổ sung H/I/A/B cases. Coverage EX-02 cho JSON:
+
+- [Snapshot/guards](../../backend/tests/test_export_snapshot.py): persisted confirmed,
+  reviewed-null không fallback, Unicode/ID/tiền 0, hai loại tài liệu và headers JSON.
+- [Receipt/fault injection](../../backend/tests/test_export_receipts.py): serialize,
+  encode, insert, rollback trước commit và lost-ACK sau commit; giữ source/revision,
+  error envelope, không attachment lỗi; retry có thể thêm receipt.
+- [Concurrency](../../backend/tests/test_export_concurrency.py): barrier giữ encoder,
+  kiểm connection snapshot đã đóng, health và save/confirm hoặc reprocess tiến triển;
+  bytes/filename/event giữ run/revision cũ, request mới stale bị từ chối.
+
+Đây là workflow tests với inference double, không native OCR/benchmark, không kiểm
+renderer bốn định dạng, pixel overflow hoặc chứng minh client lưu file. Giữ các ca
+đó cho issue renderer và nghiệm thu #140; kết quả lệnh/CI đúng SHA ghi trên PR của #130.
