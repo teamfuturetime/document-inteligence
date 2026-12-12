@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
+import { TextInput } from '../../components/FormControl';
 import { ReviewIdentityContext } from '../../lib/reviewDrafts';
 import {
   getSessionSnapshot,
@@ -84,7 +85,7 @@ export function SessionBoundary({
         >
           <label>
             Tên đăng nhập
-            <input
+            <TextInput
               name="username"
               autoComplete="username"
               required
@@ -97,7 +98,7 @@ export function SessionBoundary({
           </label>
           <label>
             Mật khẩu
-            <input
+            <TextInput
               name="password"
               type="password"
               autoComplete="current-password"

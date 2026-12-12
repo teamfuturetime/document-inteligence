@@ -1,3 +1,5 @@
+import { Toolbar } from '../../components/Toolbar';
+import { Panel } from '../../components/Panel';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Capabilities } from '../../lib/api';
 import { HistoryPanel } from './HistoryPanel';
@@ -317,7 +319,7 @@ export function Workspace({
           <p className="subtle">{insights.notice}</p>
         </section>
       )}
-      <section className="upload-panel" aria-label="Tải tài liệu">
+      <Panel className="upload-panel" aria-label="Tải tài liệu">
         <h2>Thêm tài liệu</h2>
         <div className="upload-grid">
           <label>
@@ -400,8 +402,8 @@ export function Workspace({
             quả giả thay thế.
           </p>
         )}
-      </section>
-      <section className="document-list">
+      </Panel>
+      <Panel className="document-list">
         <div className="panel-heading">
           <h2>Tài liệu trong không gian của bạn</h2>
           <label>
@@ -480,7 +482,7 @@ export function Workspace({
             </div>
           </>
         )}
-      </section>
+      </Panel>
       {document && (
         <section className="document-detail">
           <div className="panel-heading">
@@ -492,7 +494,7 @@ export function Workspace({
                 {document.input_sha256.slice(0, 12)}
               </p>
             </div>
-            <div className="inline-actions">
+            <Toolbar className="inline-actions">
               <button
                 disabled={!backendReady || busy || dirty}
                 onClick={() => void selectDocument(document.document_id)}
@@ -512,7 +514,7 @@ export function Workspace({
               >
                 Chạy OCR lại
               </button>
-            </div>
+            </Toolbar>
           </div>
           {processing && (
             <p className="processing-state" role="status">
