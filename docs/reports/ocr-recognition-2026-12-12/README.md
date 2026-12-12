@@ -6,7 +6,18 @@
 
 Đã chạy tuần tự PSM 6 rồi PSM 4 theo [giao thức đã tích hợp](../../ml/ocr-experiments/issue81-recognition.md) từ cây Git sạch tại `16809b35a4c2f4cf5e5c36523fd6abd618172e05`. Dùng Tesseract 5.5.0.20241111, OEM 1, hai model `vie+eng` có hash khớp #79, scale 1,0 theo #80 và cùng rules, ngân sách xử lý, thứ tự và tập development. Hai cấu hình đã resolve chỉ khác PSM và mã phiên bản dùng để truy vết.
 
-[Receipt JSON](../../evidence/ocr-recognition-2026-12-12/development.json) ghi run ID, cấu hình và hash, source, executable, model, rules, manifest, report/predictions và các ca thay đổi. Đã đối chiếu bytes ảnh/annotation, thứ tự 90 cặp, tính lại từng report từ prediction, kiểm ID token, liên kết evidence, hộp trên ảnh nguồn và ngân sách trên 180 lượt xử lý. Hai report đầy đủ và dự đoán gốc được giữ trong runtime của lượt đo để đối chiếu qua hash.
+[Receipt JSON](../../evidence/ocr-recognition-2026-12-12/development.json) ghi run ID, cấu hình và hash, source, executable, model, rules, manifest, report/predictions và các ca thay đổi. Đã đối chiếu bytes ảnh/annotation, thứ tự 90 cặp, tính lại từng report từ prediction, kiểm ID token, liên kết evidence, hộp trên ảnh nguồn và ngân sách trên 180 lượt xử lý.
+
+### Đối chiếu file gốc
+
+Mỗi thư mục dưới đây chứa đúng hai file cần đối chiếu, `report.json` và `predictions.json`. Đường dẫn tính từ gốc checkout đã chạy pilot.
+
+| Cấu hình | Thư mục output |
+| --- | --- |
+| PSM 6 (control) | `runtime/evaluation/issue81-20261212T103755691Z/psm6` |
+| PSM 4 | `runtime/evaluation/issue81-20261212T103755691Z/psm4` |
+
+Khi bàn giao cho reviewer, đóng gói đúng bốn file JSON synthetic, giữ cấu trúc hai thư mục và gửi qua kênh nội bộ đã được nhóm cho phép. Đối chiếu SHA-256 từng file với receipt trước khi dùng hàm `docintel.evaluation.product.evaluate` trên mỗi `predictions.json` để tính lại các chỉ số trong `report.json`. Archive, dữ liệu runtime, executable và model không đưa vào Git.
 
 ## Kết quả ghép cặp
 

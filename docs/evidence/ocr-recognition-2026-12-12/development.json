@@ -66,6 +66,7 @@
       "timeout_documents": 0,
       "rss_bytes": null
     },
+    "raw_output_dir": "runtime/evaluation/issue81-20261212T103755691Z/psm6",
     "report_sha256": "ebc76d25a47cc4c29de2a511761560f79dfd4b179176da93555595f2c850fb13",
     "predictions_sha256": "b515c51598b734dbebd865cf951a1a1eae851e71d34215f44db2ca79558fd8ac",
     "metrics": {
@@ -278,6 +279,7 @@
       "timeout_documents": 0,
       "rss_bytes": null
     },
+    "raw_output_dir": "runtime/evaluation/issue81-20261212T103755691Z/psm4",
     "report_sha256": "2cef06785dae28caa679dc4d0e14fc9bff742b6e8f941437b048fdb18143b0df",
     "predictions_sha256": "b6d76895643f8bc658f143aa95fb78ac88503684df5fda0c1fcd48dedb27898e",
     "metrics": {
