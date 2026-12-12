@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSessionSnapshot, login, logout, refreshSession } from '../../lib/session';
+import {
+  getSessionSnapshot,
+  login,
+  logout,
+  refreshSession,
+  subscribeSession,
+} from '../../lib/session';
 import { downloadFile } from './download';
 
 const alpha = {
@@ -201,4 +207,57 @@ describe('Download cancellation and session isolation', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:session-131');
   });
+
+  it.each(['abort', 'logout', 'switch', 'verify', 'reconnect'])(
+    'still cancels a streaming 401 body after a separate %s without replay',
+    async (interruption) => {
+      const expired = deferred<void>();
+      const unsubscribe = subscribeSession(() => {
+        if (getSessionSnapshot().session?.user === null) expired.resolve();
+      });
+      const controller = new AbortController();
+      let transport!: AbortSignal;
+      let exports = 0;
+      const fetch = vi.fn(async (path: string, options?: RequestInit) => {
+        if (path.endsWith('/auth/logout')) return new Response('{}');
+        if (path.endsWith('/auth/login')) return Response.json(beta);
+        if (path.endsWith('/auth/session')) return Response.json(alpha);
+        exports++;
+        transport = options!.signal!;
+        return new Response(
+          new ReadableStream<Uint8Array>({
+            start(body) {
+              body.enqueue(new TextEncoder().encode('{"error":'));
+              transport.addEventListener('abort', () => body.error(transport.reason), {
+                once: true,
+              });
+            },
+          }),
+          { status: 401 },
+        );
+      });
+      vi.stubGlobal('fetch', fetch);
+      const pending = downloadFile('/export', 'file.json', controller.signal);
+      const outcome = pending.catch((error: unknown) => error);
+      try {
+        await expired.promise;
+        expect(transport.aborted).toBe(false);
+        if (interruption === 'abort') controller.abort();
+        else if (interruption === 'logout') await logout();
+        else if (interruption === 'switch') await login('beta', 'synthetic-password');
+        else if (interruption === 'reconnect') {
+          fetch.mockRejectedValueOnce(new TypeError('offline'));
+          await refreshSession();
+          await refreshSession();
+        } else await refreshSession();
+        expect(await outcome).toMatchObject({ name: 'AbortError' });
+        expect(transport.aborted).toBe(true);
+        expect(exports).toBe(1);
+        expect(URL.createObjectURL).not.toHaveBeenCalled();
+        expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+      } finally {
+        unsubscribe();
+      }
+    },
+  );
 });
