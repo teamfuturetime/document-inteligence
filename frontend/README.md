@@ -39,6 +39,12 @@ Sau tải, focus trở lại nút khởi tạo nếu người dùng chưa chuy�
   khi đọc Blob để chặn response muộn dù transport không tuân abort. ReviewPanel hủy
   request khi unmount hoặc mất kết nối; logout/401/đổi phiên không replay request cũ.
   Reconnect không tự tải lại, người dùng phải kích hoạt mới.
+- Với HTTP401 đã được `sessionFetch` xác minh thuộc phiên hiện hành, session hết hạn
+  được publish ngay khi nhận headers. Download chỉ bỏ qua đúng notification này để
+  đọc xong error envelope đang streaming, giữ code/request ID khi body hợp lệ;
+  không đọc response lỗi thành Blob. Abort từ caller/unmount hoặc một thay đổi
+  session tiếp theo vẫn hủy body và thắng error cũ. Response401 của phiên cũ không
+  được expire phiên mới; không trì hoãn logout để đợi body hoặc tự replay request.
 - Anchor tạm luôn bị gỡ; object URL được revoke sau 1 giây, cả khi click lỗi hoặc
   component đã unmount sau tải. Trước khi Blob hoàn tất/guard đạt thì chưa tạo URL.
   Thông báo gửi file đến trình duyệt không khẳng định người dùng đã lưu file.
@@ -49,3 +55,10 @@ doubles để kiểm Tab/Space/Enter, JSON-only selector, error/manual retry, fi
 download bytes và focus ở desktop/mobile. Native invoice/application/session tests
 tiếp tục kiểm JSON export thật. Không dùng doubles làm evidence OCR hoặc thay final
 acceptance #85/#140; kết quả chạy và CI đúng HEAD nằm trên PR của #131.
+
+P3 streaming401 có regression `ReadableStream` gắn request AbortSignal trong
+`download.session.test.ts`, gồm abort/logout/đổi owner/revalidate/reconnect khi body
+còn mở. `e2e/download-stream.spec.ts` dùng server HTTP synthetic cùng origin, flush
+headers401 rồi giữ body chưa hoàn tất; Chromium dùng Fetch thật để kiểm anonymous
+được publish trước khi trả body, giữ `AUTH_REQUIRED`/`request_id`, không download
+hoặc replay. Server này không là evidence auth backend/native OCR.
