@@ -115,7 +115,7 @@ export function ReviewPanel({
   }
   const [busy, setBusy] = useState(false);
   const actionLock = useRef(false);
-  const [actionKind, setActionKind] = useState<'other' | 'export'>('other');
+  const [actionKind, setActionKind] = useState<'other' | 'export' | 'compare'>('other');
   const [message, setMessage] = useState('');
   const [error, setError] = useState<Error | null>(() =>
     Object.keys(changes).length
@@ -263,7 +263,7 @@ export function ReviewPanel({
   }
   async function act(
     operation: (signal: AbortSignal) => Promise<void>,
-    kind: 'other' | 'export' = 'other',
+    kind: 'other' | 'export' | 'compare' = 'other',
   ) {
     if (!backendReady || busy || saving || actionLock.current) return;
     actionLock.current = true;
@@ -279,7 +279,7 @@ export function ReviewPanel({
     } catch (reason) {
       // A failed/canceled comparison never grants permission to save a
       // recovered/conflicted draft before the user actually compares it.
-      if (current() && !(error instanceof APIError && error.status === 409))
+      if (current() && !(kind === 'compare' && error instanceof APIError && error.status === 409))
         setError(reason as Error);
     } finally {
       if (current()) {
@@ -415,7 +415,7 @@ export function ReviewPanel({
                   });
                   signal.throwIfAborted();
                   setConflict(result);
-                })
+                }, 'compare')
               }
             >
               Đối chiếu bản mới
