@@ -962,6 +962,65 @@ describe('Review product data', () => {
     expect(body.fields.seller_name.reviewed_value).toBe('Bản của tôi');
   });
 
+  it('preserves a review conflict when comparison fails and blocks saving until compared', async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            error: {
+              code: 'REVISION_CONFLICT',
+              message: 'Review conflict.',
+              request_id: 'review-A',
+            },
+          },
+          { status: 409 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            error: {
+              code: 'NETWORK_ERROR',
+              message: 'Comparison failed.',
+              request_id: 'compare-B',
+            },
+          },
+          { status: 500 },
+        ),
+      );
+    vi.stubGlobal('fetch', fetch);
+    render(
+      <ReviewPanel
+        document={document()}
+        onUpdated={vi.fn()}
+        onDirtyChange={vi.fn()}
+        onFieldChange={vi.fn()}
+      />,
+    );
+    const input = screen.getByLabelText('Đơn vị bán hàng *');
+    fireEvent.change(input, { target: { value: 'Keep my edits' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Đối chiếu bản mới' }));
+    });
+    const error = screen.getByRole('alert', { name: 'Lỗi lưu bản rà soát' });
+    expect(error).toHaveTextContent('REVISION_CONFLICT');
+    expect(error).toHaveTextContent('review-A');
+    expect(error).not.toHaveTextContent('compare-B');
+    expect(input).toHaveValue('Keep my edits');
+    expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Đối chiếu bản mới' })).toBeEnabled();
+    fireEvent.change(input, { target: { value: 'More edits' } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it('old runs are read-only and cannot export or overwrite current review', () => {
     render(
       <ReviewPanel
