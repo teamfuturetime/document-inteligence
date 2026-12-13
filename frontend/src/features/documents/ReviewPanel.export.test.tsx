@@ -276,6 +276,63 @@ describe('Export controls in persisted review', () => {
     expect(exportButton()).toBeEnabled();
   });
 
+  it('announces the latest export error and request ID when retrying after a conflict', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            error: {
+              code: 'REVISION_CONFLICT',
+              message: 'Revision conflict.',
+              request_id: 'request-A',
+            },
+          },
+          { status: 409 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            error: {
+              code: 'EXPORT_FAILED',
+              message: 'Export failed.',
+              request_id: 'request-B',
+            },
+          },
+          { status: 500 },
+        ),
+      );
+    vi.stubGlobal('fetch', fetch);
+    render(editor());
+    await act(async () => {
+      fireEvent.click(exportButton());
+    });
+    const firstError = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
+    expect(firstError).toHaveTextContent('REVISION_CONFLICT');
+    expect(firstError).toHaveTextContent('request-A');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(fetch).toHaveBeenCalledOnce();
+    await act(async () => {
+      const retry = screen.getByRole('button', { name: 'Thử xuất lại JSON' });
+      retry.focus();
+      fireEvent.click(retry);
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const latestError = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
+    expect(latestError).toHaveTextContent('EXPORT_FAILED');
+    expect(latestError).toHaveTextContent('Export failed.');
+    expect(latestError).toHaveTextContent('request-B');
+    expect(latestError).not.toHaveTextContent('REVISION_CONFLICT');
+    expect(latestError).not.toHaveTextContent('request-A');
+    expect(latestError).toHaveAttribute('aria-atomic', 'true');
+    expect(latestError).toHaveFocus();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+  });
+
   it('aborts a pending export on disconnect and never replays it after reconnect', async () => {
     let finish!: (blob: Blob) => void;
     let signal!: AbortSignal;
