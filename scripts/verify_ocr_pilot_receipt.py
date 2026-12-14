@@ -11,6 +11,17 @@ from docintel.config import ROOT
 from docintel.evaluation.product import evaluate
 from document_pipeline.config import PipelineConfig
 
+COUNT_KEYS = (
+    "present",
+    "correct",
+    "fp",
+    "fn",
+    "absent",
+    "extra_fill",
+    "unreadable",
+    "unreadable_abstained",
+)
+
 
 def expect(actual, expected, label: str) -> None:
     if actual != expected:
@@ -25,6 +36,37 @@ def read_checked(path: Path, sha256: str):
         f"{path.parent.name}/{path.name} SHA-256",
     )
     return json.loads(content)
+
+
+def counts(metrics: dict) -> dict:
+    return {key: metrics[key] for key in COUNT_KEYS}
+
+
+def verify_metrics(report: dict, records: list[dict], arm: dict, name: str) -> None:
+    recomputed = evaluate(records)
+    groups: dict[str, list[dict]] = {}
+    for record in records:
+        groups.setdefault(record["document_type"], []).append(record)
+    by_type = {kind: evaluate(group) for kind, group in groups.items()}
+    for key, value in recomputed.items():
+        expect(report[key], value, f"{name} recomputed {key}")
+    expect(report["by_document_type"], by_type, f"{name} raw by_document_type")
+    expect(arm["metrics"], counts(recomputed["micro"]), f"{name} receipt metrics")
+    expect(
+        arm["fields"],
+        {field: counts(metrics) for field, metrics in recomputed["fields"].items()},
+        f"{name} receipt fields",
+    )
+    expect(
+        arm["by_document_type"],
+        {kind: counts(metrics["micro"]) for kind, metrics in by_type.items()},
+        f"{name} receipt by_document_type",
+    )
+    expect(
+        arm["document_exact_match"],
+        recomputed["document_exact_match"],
+        f"{name} document match",
+    )
 
 
 def verify_arm(root: Path, receipt: dict, name: str, psm: int) -> list[dict]:
@@ -44,15 +86,7 @@ def verify_arm(root: Path, receipt: dict, name: str, psm: int) -> list[dict]:
         ("documents", receipt["unique_documents"]),
     ):
         expect(report[key], expected, f"{name} report {key}")
-    for key, value in evaluate(records).items():
-        expect(report[key], value, f"{name} recomputed {key}")
-    for key, value in arm["metrics"].items():
-        expect(report["micro"][key], value, f"{name} receipt {key}")
-    expect(
-        report["document_exact_match"],
-        arm["document_exact_match"],
-        f"{name} document match",
-    )
+    verify_metrics(report, records, arm, name)
 
     timings = []
     for record in records:
