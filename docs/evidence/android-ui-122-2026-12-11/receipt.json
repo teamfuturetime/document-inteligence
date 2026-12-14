@@ -1,0 +1,294 @@
+{
+  "receipt_version": "android-ui-122-postintegration-1",
+  "owner": "tuanqtb123-creator",
+  "assistance": "Codex",
+  "reviewer": "congtri2103",
+  "independent_review": "PENDING",
+  "issue": 122,
+  "frozen_main": "cca2a658ee3cfcb362bc49351a17a98ea188ec91",
+  "execution_commit": "d6e7ee0abd064103ddfb2dfb5cc79ff229e95371",
+  "production_identity": {
+    "android/app/src/main": {
+      "main_tree": "ca6d8ce99a311b37143c109ac2cf1511a955f85c",
+      "test_tree": "ca6d8ce99a311b37143c109ac2cf1511a955f85c",
+      "identical": true
+    },
+    "android/app/src/debug": {
+      "main_tree": "ac6a2c5fbdaa5e8ad8c1bb6d8837b4ac16351d28",
+      "test_tree": "ac6a2c5fbdaa5e8ad8c1bb6d8837b4ac16351d28",
+      "identical": true
+    },
+    "android/app/src/release": {
+      "main_tree": null,
+      "test_tree": null,
+      "identical": true
+    },
+    "android/gradle": {
+      "main_tree": "140284815610654e0cf4f444c47785dfc75fed63",
+      "test_tree": "140284815610654e0cf4f444c47785dfc75fed63",
+      "identical": true
+    },
+    "backend/src": {
+      "main_tree": "8a6d3a82eac582c18c68372f4f7822dc3290129b",
+      "test_tree": "8a6d3a82eac582c18c68372f4f7822dc3290129b",
+      "identical": true
+    },
+    "pipeline": {
+      "main_tree": "3d1e4971dae16d701ddd9ed80878b1f530a8f4e0",
+      "test_tree": "3d1e4971dae16d701ddd9ed80878b1f530a8f4e0",
+      "identical": true
+    },
+    "contracts": {
+      "main_tree": "e387b730d0e8de878b1399050d56880a802ef251",
+      "test_tree": "e387b730d0e8de878b1399050d56880a802ef251",
+      "identical": true
+    },
+    ".github": {
+      "main_tree": "99c85bc8684435ca8898b3d0b03b6d00862c6169",
+      "test_tree": "99c85bc8684435ca8898b3d0b03b6d00862c6169",
+      "identical": true
+    },
+    "data": {
+      "main_tree": "36d78cd5c5c40c15caa7af6c64be95c5801a0430",
+      "test_tree": "36d78cd5c5c40c15caa7af6c64be95c5801a0430",
+      "identical": true
+    },
+    "configs": {
+      "main_tree": "1384c056d117d563a9718a68c5c482dfd1979d3a",
+      "test_tree": "1384c056d117d563a9718a68c5c482dfd1979d3a",
+      "identical": true
+    },
+    "models": {
+      "main_tree": null,
+      "test_tree": null,
+      "identical": true
+    }
+  },
+  "source_serialization": "Git blob LF and Windows working-copy bytes are recorded separately; production tree identity is authoritative.",
+  "acceptance_counts": {
+    "PASS": 37,
+    "FAIL": 0,
+    "PENDING": 0,
+    "NOT_RUN": 0
+  },
+  "counts_scope": "Original37 mapped cases only; not37 native tests or final100 acceptance. Review/Leader decisions remain pending.",
+  "JVM": {
+    "tests": 78,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native_full": {
+    "tests": 95,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native_full_attempt": 2,
+  "font_subset_overlaps_full": {
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "backend_pipeline": {
+    "tests": 602,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "packet_controls_subset_of_backend": 14,
+  "portable_groups_overlap_JVM": 8,
+  "portable_additional_host_probes": 2,
+  "toolchain": {
+    "OS": "Windows11",
+    "JBR": "21.0.10",
+    "Gradle": "8.13",
+    "SDK": 36,
+    "build_tools": "35.0.0",
+    "emulator": "36.5.11",
+    "API": 36,
+    "ABI": "x86_64",
+    "acceleration": "WHPX",
+    "Tesseract": "5.5.0.20241111"
+  },
+  "models": {
+    "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+  "pipeline_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48",
+  "config": {
+    "version": "inference-config-1.1.0",
+    "max_upload_bytes": 5242880,
+    "max_image_pixels": 16000000,
+    "timeout_seconds": 30.0,
+    "psm": 6,
+    "rotation": 0,
+    "scale": 1.0,
+    "autocontrast": false,
+    "minimum_field_ocr_score": 0.5
+  },
+  "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+  "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+  "saved_export": {
+    "sha256": "8daf8e75c9ce1095754d126d80921db55ac66f3c42f9fd2930c8d0a17191505a",
+    "size_bytes": 438,
+    "document_id": "24812b966750423a801fc0c8e0925a10",
+    "run_id": "856ccf756c554ce0bd484fd498c95400",
+    "revision": 2,
+    "review_status": "confirmed",
+    "integer_zero": true,
+    "logout_file_retained": true
+  },
+  "source_files": {
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/PostIntegrationCasEvidenceTest.kt": {
+      "git_blob_oid": "edb87a03d66cd5e9b0d3bc026cb73f53f6443165",
+      "git_blob_sha256": "0dddca3e45fd989cf25f84ac1a61f3f323998ee5d3a81dbea6df886ce6e4ac99",
+      "working_copy_sha256": "0dddca3e45fd989cf25f84ac1a61f3f323998ee5d3a81dbea6df886ce6e4ac99"
+    },
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/PostIntegrationPickerTest.kt": {
+      "git_blob_oid": "cb869118860930b45592962d5af5913771481a71",
+      "git_blob_sha256": "ff8f4748cea1775a873e9402c79e87b6ca50f15248768c0991d9ac0b9e0bd3b0",
+      "working_copy_sha256": "d38c80a939f3b1f1fdcf081ff34a523eee0dd6095eb4c9945a9aa5eb6a01b4ec"
+    },
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/PostIntegrationReviewValuesTest.kt": {
+      "git_blob_oid": "a3378aeb421b8654dfe37b06e36df6d29dbaddbf",
+      "git_blob_sha256": "268b154df4019add8da86b9ebe0ef3375b22044647fad5b90510e4046b0098d5",
+      "working_copy_sha256": "268b154df4019add8da86b9ebe0ef3375b22044647fad5b90510e4046b0098d5"
+    },
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/PostIntegrationUiSmokeTest.kt": {
+      "git_blob_oid": "eae72713690b2afe1a6a83399d8e94e5dcf26e66",
+      "git_blob_sha256": "5341ca0e31bf6520df3a08fa0ed707befb506dc08a0470e82f7bc3e1e768fdfb",
+      "working_copy_sha256": "37e940ba5ca75bf8ef3aed97007026fb8a0b643f50e5ad8ce84943295ab6a76a"
+    },
+    "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/UiAcceptanceArtifacts.kt": {
+      "git_blob_oid": "de315515f0968bec1d7d89115e77c515d9044d64",
+      "git_blob_sha256": "64ff53c16e391fd2fc9770454763418c405b05798b0b5658e6c6b05fe9e84b65",
+      "working_copy_sha256": "c5d89fe15f507d952e964cf70363504778dd53b06c5e6354cba0b0f0b5268ff1"
+    },
+    "backend/tests/test_android_ui_acceptance_packet.py": {
+      "git_blob_oid": "d33d4338f91ae43c109bf7f7b86db5e53cdfd678",
+      "git_blob_sha256": "038ddc17082faa08c3e9c56ffcccc42adb2861c34a6e74b69a1b5d5d51dfcdee",
+      "working_copy_sha256": "038ddc17082faa08c3e9c56ffcccc42adb2861c34a6e74b69a1b5d5d51dfcdee"
+    },
+    "scripts/check_ui_acceptance_packet.py": {
+      "git_blob_oid": "31b52d566821e37219601b8c3cfd39f7b3ac5e75",
+      "git_blob_sha256": "8aae956be379a63591cc3d9381c043505b4d083b71a9b7658d11a21de66ae94d",
+      "working_copy_sha256": "8aae956be379a63591cc3d9381c043505b4d083b71a9b7658d11a21de66ae94d"
+    }
+  },
+  "runtime_artifacts": [
+    {
+      "runtime_path": "integration-gate.json",
+      "sha256": "b6f72d8234e3540ba6c2bee4eb0ddafdbfe5b9b908cbd125662166a291bf7f03",
+      "bytes": 7564
+    },
+    {
+      "runtime_path": "production-identity.json",
+      "sha256": "f6a0c718f4c56f567e0593277cd497c2a09aacd31d8ae52ee6f693ad4aeadb0f",
+      "bytes": 2945
+    },
+    {
+      "runtime_path": "runtime-readiness-final.json",
+      "sha256": "225d63725f8da1a5c104119d3005d8d719d4951928745f299b195c64503dc0c0",
+      "bytes": 1130
+    },
+    {
+      "runtime_path": "host-inventory-fresh.json",
+      "sha256": "b485f0b32ece2a44f9353e467affaa90b877b14db1665cf40e0e42bea7389ce6",
+      "bytes": 562
+    },
+    {
+      "runtime_path": "acceptance-results.json",
+      "sha256": "0a9c978a04f6e673f865bc56c1d0fed091ddd6dacc7779214849df946d0215cf",
+      "bytes": 70152
+    },
+    {
+      "runtime_path": "final-clean95-captured-execution.json",
+      "sha256": "68c4caaa3a7b57159b4ea0b21044f2c6eaa1b6e0165117d1ea683a63fee0b987",
+      "bytes": 1111
+    },
+    {
+      "runtime_path": "font130-six-execution.json",
+      "sha256": "94fd46f15c7df4915307fa433d1a8c6a99270d9afb2837d5c7bc211189978b04",
+      "bytes": 1319
+    },
+    {
+      "runtime_path": "font-restoration.json",
+      "sha256": "6e54a28b312fa7ef40f77747c8ad8991407cb8a5db16dd4cced9aa25fbe7a6bf",
+      "bytes": 975
+    },
+    {
+      "runtime_path": "native-provenance.json",
+      "sha256": "d9b4786ddd2062e943ce13a53a31e9542a2475e928c5b27a050406231cd657e6",
+      "bytes": 97763
+    },
+    {
+      "runtime_path": "apk-inspection.json",
+      "sha256": "a5390de7a7dcc62b34ebd14d14be9fb899efce4b3848c494440adea2d7b5115f",
+      "bytes": 1355
+    },
+    {
+      "runtime_path": "cleanup.json",
+      "sha256": "aa9a0f85799d63e9edbae2f15615ad070e604896e690928c6a94f7d3c90ffe56",
+      "bytes": 1600
+    },
+    {
+      "runtime_path": "results-summary.json",
+      "sha256": "83d001ba1a9dea63f28f1109dff676fcd73b2ce6a6d6643a6b8cc0da0101a314",
+      "bytes": 1110
+    },
+    {
+      "runtime_path": "visual-inspection.json",
+      "sha256": "ecf4ed39cb1f5643766e783b56f6fafdda1988ca266c006ab56200bf1ba1d36d",
+      "bytes": 1729
+    },
+    {
+      "runtime_path": "final95-attempt1-collection-failure.json",
+      "sha256": "7caa5e0544a9dda58d4afae124e26a876f33bb086e42fb86757f1bf3fc73164f",
+      "bytes": 680
+    },
+    {
+      "runtime_path": "ARTIFACT-SHA256.json",
+      "sha256": "487aa690136d17eb26a8ebfc439356c84d720b76755e1e3e46daa6e4d6baddaa",
+      "bytes": 257650
+    },
+    {
+      "runtime_path": "logs/backend-pipeline-all.xml",
+      "sha256": "50d81ac2557d75f24081b59d8349680577cce94464758e50f2b67ba1690c081a",
+      "bytes": 90580
+    },
+    {
+      "runtime_path": "logs/packet-checker-final.xml",
+      "sha256": "ee92e2c4e842e2fd40b150c8f412f7c92ee74c42f5e26fecad0721b70f85043c",
+      "bytes": 2033
+    },
+    {
+      "runtime_path": "logs/final-clean95-captured/artifacts/issue122/cas-history-observations.json",
+      "sha256": "ec423a0741ab78ba73ff04487b6c6e6a34780de9335a09788de03166979c0439",
+      "bytes": 129823
+    },
+    {
+      "runtime_path": "logs/final-clean95-captured/artifacts/issue122/persisted-value-distinctions.json",
+      "sha256": "8698666072ded60ade4bac7943bb07e80801ac8f3553cf22c3d04819b556a036",
+      "bytes": 4917
+    },
+    {
+      "runtime_path": "logs/final-clean95-captured/artifacts/issue122/smoke-export-receipt.json",
+      "sha256": "24aba26b83664cba6f581c0831f555b798fba5b8923b57b9752544396ca60785",
+      "bytes": 309
+    },
+    {
+      "runtime_path": "logs/final-clean95-captured/artifacts/issue122/smoke-exported-server.json",
+      "sha256": "8daf8e75c9ce1095754d126d80921db55ac66f3c42f9fd2930c8d0a17191505a",
+      "bytes": 438
+    }
+  ],
+  "runtime_packet": "runtime/issue122-postintegration-20261211/execution-cca2a65/",
+  "raw_artifacts_publicly_hosted": false,
+  "remote_CI": "Read exact final-head PR checks after push; Android CI compiles instrumentation, does not run native.",
+  "production_changed": false,
+  "current_task_host_process_death": "NOT_RUN; Issue121 scope",
+  "final_100_acceptance": false
+}
