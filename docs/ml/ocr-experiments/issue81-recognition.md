@@ -75,4 +75,4 @@ Giải nén bốn JSON synthetic đã nhận từ người chạy vào thư mụ
 uv run --project backend --locked python scripts/verify_ocr_pilot_receipt.py $receiptPath $outputRoot
 ```
 
-Công cụ đối chiếu hash của manifest và bốn JSON, kiểm provenance được ghi trong prediction, tính lại chỉ số và latency từ prediction, rồi đối chiếu các cặp mẫu để đếm lỗi được sửa, lỗi phát sinh và trường trống hoặc không đọc được bị điền thêm. Lệnh chỉ đọc file và trả mã lỗi khác 0 khi có sai lệch. Kiểm tra này không chạy OCR hoặc thay cho quyết định nghiệm thu.
+Công cụ ràng buộc từng bản ghi với đúng split, loại tài liệu, hash ảnh và annotation trong manifest. Sau đó công cụ đối chiếu hash của bốn JSON, kiểm provenance, tính lại chỉ số theo trường và loại tài liệu, latency và các thay đổi giữa hai cấu hình. Lệnh chỉ đọc file và trả mã lỗi khác 0 khi có sai lệch. Gold chỉ dùng cho kiểm chứng offline. Kiểm tra này không chạy OCR hoặc thay cho quyết định nghiệm thu.

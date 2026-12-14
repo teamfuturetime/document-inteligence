@@ -8,7 +8,7 @@ import statistics
 from pathlib import Path
 
 from docintel.config import ROOT
-from docintel.evaluation.product import evaluate
+from docintel.evaluation.product import evaluate, safe_file
 from document_pipeline.config import PipelineConfig
 
 COUNT_KEYS = (
@@ -28,14 +28,59 @@ def expect(actual, expected, label: str) -> None:
         raise ValueError(f"Mismatch: {label}")
 
 
-def read_checked(path: Path, sha256: str):
+def checked_bytes(path: Path, sha256: str) -> bytes:
     content = path.read_bytes()
     expect(
         hashlib.sha256(content).hexdigest(),
         sha256,
         f"{path.parent.name}/{path.name} SHA-256",
     )
-    return json.loads(content)
+    return content
+
+
+def read_checked(path: Path, sha256: str):
+    return json.loads(checked_bytes(path, sha256))
+
+
+def load_split(root: Path, manifest: dict, receipt: dict) -> dict:
+    expect(manifest["purpose"], "model_benchmark", "manifest purpose")
+    expect(manifest["dataset_version"], receipt["dataset"], "manifest dataset version")
+    expected = {}
+    for sample in manifest["samples"]:
+        if sample["split"] != receipt["split"]:
+            continue
+        sample_id = sample["sample_id"]
+        if sample_id in expected:
+            raise ValueError(f"Duplicate manifest sample: {sample_id}")
+        expect(sample["data_origin"], "synthetic", f"{sample_id} data origin")
+        checked_bytes(safe_file(root, sample["input_path"]), sample["input_sha256"])
+        gold = read_checked(
+            safe_file(root, sample["annotation_path"]), sample["annotation_sha256"]
+        )
+        expect(gold["sample_id"], sample_id, f"{sample_id} annotation sample ID")
+        expected[sample_id] = (sample["document_type"], sample["input_sha256"], gold)
+    expect(len(expected), receipt["unique_documents"], "manifest split count")
+    return expected
+
+
+def verify_split(records: list[dict], expected: dict, name: str) -> None:
+    ids = [record["sample_id"] for record in records]
+    expect(set(ids), expected.keys(), f"{name} split membership")
+    expect(len(ids), len(expected), f"{name} split count")
+    for record in records:
+        sample = record["sample_id"]
+        kind, image_digest, gold = expected[sample]
+        expect(record["document_type"], kind, f"{name} {sample} manifest document type")
+        expect(
+            record["prediction"]["metadata"]["input_sha256"],
+            image_digest,
+            f"{name} {sample} manifest input SHA-256",
+        )
+        expect(
+            json.dumps(record["gold"], sort_keys=True),
+            json.dumps(gold, sort_keys=True),
+            f"{name} {sample} canonical gold",
+        )
 
 
 def counts(metrics: dict) -> dict:
@@ -69,11 +114,14 @@ def verify_metrics(report: dict, records: list[dict], arm: dict, name: str) -> N
     )
 
 
-def verify_arm(root: Path, receipt: dict, name: str, psm: int) -> list[dict]:
+def verify_arm(
+    root: Path, receipt: dict, name: str, psm: int, expected_samples: dict
+) -> list[dict]:
     arm = receipt[name]
     directory = root / f"psm{psm}"
     report = read_checked(directory / "report.json", arm["report_sha256"])
     records = read_checked(directory / "predictions.json", arm["predictions_sha256"])
+    verify_split(records, expected_samples, name)
     config = PipelineConfig.model_validate(arm["config"])
     expect(config.psm, psm, f"{name} PSM")
     expect(config.sha256, arm["config_sha256"], f"{name} resolved config")
@@ -124,9 +172,9 @@ def verify_arm(root: Path, receipt: dict, name: str, psm: int) -> list[dict]:
     return records
 
 
-def verify(receipt: dict, root: Path) -> None:
-    control = verify_arm(root, receipt, "control", 6)
-    pilot = verify_arm(root, receipt, "pilot", 4)
+def verify(receipt: dict, root: Path, expected: dict) -> None:
+    control = verify_arm(root, receipt, "control", 6, expected)
+    pilot = verify_arm(root, receipt, "pilot", 4, expected)
     before, after = receipt["control"], receipt["pilot"]
     differences = {
         key for key, value in before["config"].items() if value != after["config"][key]
@@ -141,8 +189,6 @@ def verify(receipt: dict, root: Path) -> None:
         "rules_sha256",
     ):
         expect(before[key], after[key], f"paired {key}")
-    sample_ids = {row["sample_id"] for row in control}
-    expect(len(sample_ids), receipt["unique_documents"], "unique paired documents")
     targets = {
         (case["sample_id"], case["field"])
         for case in receipt["changes_and_targets"]
@@ -152,13 +198,7 @@ def verify(receipt: dict, root: Path) -> None:
     target_fixes = regressions = new_unreadable_values = 0
     for left, right in zip(control, pilot, strict=True):
         sample = left["sample_id"]
-        for key in ("sample_id", "document_type", "gold"):
-            expect(left[key], right[key], f"paired {sample} {key}")
-        expect(
-            left["prediction"]["metadata"]["input_sha256"],
-            right["prediction"]["metadata"]["input_sha256"],
-            f"paired {sample} input SHA-256",
-        )
+        expect(right["sample_id"], sample, f"paired {sample} sample order")
         left_fields, right_fields = (
             {
                 field["field_id"]: field["normalized_value"]
@@ -198,9 +238,10 @@ def main() -> None:
     args = parser.parse_args()
     try:
         receipt = json.loads(args.receipt.read_bytes())
-        manifest = ROOT / "data/manifests/product.json"
-        read_checked(manifest, receipt["manifest_sha256"])
-        verify(receipt, args.output_root)
+        manifest = read_checked(
+            ROOT / "data/manifests/product.json", receipt["manifest_sha256"]
+        )
+        verify(receipt, args.output_root, load_split(ROOT, manifest, receipt))
     except (KeyError, OSError, TypeError, ValueError) as error:
         parser.exit(1, f"OCR receipt verification failed: {error}\n")
     print(

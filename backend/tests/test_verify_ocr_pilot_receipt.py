@@ -1,5 +1,7 @@
 import copy
+import hashlib
 import importlib.util
+import json
 
 import pytest
 
@@ -59,3 +61,81 @@ def test_rejects_inaccurate_group_summaries(metrics_bundle, change):
         arm["by_document_type"]["unknown"] = {}
     with pytest.raises(ValueError, match="fields|by_document_type"):
         verifier.verify_metrics(report, records, arm, "control")
+
+
+@pytest.fixture
+def split_bundle(tmp_path):
+    def write(name, content):
+        (tmp_path / name).write_bytes(content)
+        return hashlib.sha256(content).hexdigest()
+
+    gold = {"sample_id": "dev-1", "fields": {"currency": {"status": "present", "value": "VND"}}}
+    image_hash = write("sample.png", b"synthetic test bytes")
+    label_hash = write("sample.json", json.dumps(gold).encode())
+    sample = {
+        "sample_id": "dev-1",
+        "split": "development",
+        "document_type": "hoa_don",
+        "data_origin": "synthetic",
+        "input_path": "sample.png",
+        "input_sha256": image_hash,
+        "annotation_path": "sample.json",
+        "annotation_sha256": label_hash,
+    }
+    manifest = {
+        "purpose": "model_benchmark",
+        "dataset_version": "fixture",
+        "samples": [sample, {**sample, "sample_id": "validation-1", "split": "validation"}],
+    }
+    receipt = {"split": "development", "dataset": "fixture", "unique_documents": 1}
+    record = {
+        "sample_id": "dev-1",
+        "document_type": "hoa_don",
+        "gold": gold,
+        "prediction": {"metadata": {"input_sha256": image_hash}},
+    }
+    return manifest, receipt, record
+
+
+def test_accepts_only_pinned_split_records(tmp_path, split_bundle):
+    manifest, receipt, record = split_bundle
+    expected = verifier.load_split(tmp_path, manifest, receipt)
+    verifier.verify_split([record], expected, "control")
+
+
+@pytest.mark.parametrize(
+    ("change", "label"),
+    [
+        ("unknown", "membership"),
+        ("wrong_split", "membership"),
+        ("image_hash", "manifest input SHA-256"),
+        ("gold", "canonical gold"),
+        ("document_type", "manifest document type"),
+        ("duplicate", "split count"),
+    ],
+)
+def test_rejects_equal_but_incorrect_arms(tmp_path, split_bundle, change, label):
+    manifest, receipt, record = split_bundle
+    expected = verifier.load_split(tmp_path, manifest, receipt)
+    if change == "unknown":
+        record["sample_id"] = "unknown"
+    elif change == "wrong_split":
+        record["sample_id"] = "validation-1"
+    elif change == "image_hash":
+        record["prediction"]["metadata"]["input_sha256"] = "0" * 64
+    elif change == "gold":
+        record["gold"]["fields"]["currency"]["value"] = "USD"
+    elif change == "document_type":
+        record["document_type"] = "don_de_nghi"
+    records = [record, copy.deepcopy(record)] if change == "duplicate" else [record]
+    for arm in ("control", "pilot"):
+        with pytest.raises(ValueError, match=label):
+            verifier.verify_split(copy.deepcopy(records), expected, arm)
+
+
+def test_rejects_changed_annotation_bytes(tmp_path, split_bundle):
+    manifest, receipt, _ = split_bundle
+    path = tmp_path / "sample.json"
+    path.write_bytes(path.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match=r"sample\.json SHA-256"):
+        verifier.load_split(tmp_path, manifest, receipt)
