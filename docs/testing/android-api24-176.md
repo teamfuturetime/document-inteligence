@@ -1,3 +1,16 @@
+# R179-01 media lifecycle update
+
+Use the host media driver only against the dedicated API24 emulator with a unique output directory. Supply `--stop-file <owned-path>`, create that file on host shutdown, wait for driver exit and inspect `media-cleanup.json`. Exit0 plus `verified=true` and actual owned file/row absence are required. Native success alone is insufficient. Do not TerminateProcess the driver as normal cleanup, ignore a failed finalizer, flush MediaStore or remove broad Downloads paths.
+
+The journal is written before mkdir/push mutation. Every run has a UUID directory; cleanup is constrained to exact recorded paths and row IDs with a path predicate. Do not reuse another run's output directory or silently accept an old `.cleanup` callback. Preserve stale requests, establish ownership from the original journal and URI, and only then remove proven owned test controls. Unknown ownership is an error. Run `python -m pytest backend/tests/test_android_api24_media.py -q` with the repository Python/PYTHONPATH;18 controls cover failure and isolation paths.
+
+Keep media preparation separate from transport fault phases where possible. An ADB255 error is a failed harness observation, never evidence that cleanup succeeded. Preserve the original error, cleanup diagnostics, result logs and exact source SHA. On the current correction packet, targeted picker6 passed with verified cleanup; the full native105 assertion pass has a failed wrapper, and fresh font execution is blocked. See the current matrix/report rather than treating the historical sections below as fresh PASS.
+
+Raw evidence remains local, pending owner restricted Drive sharing and reviewer verification. Do not publish logs, screenshots, ZIPs, cookies, databases, private keys or synthetic credential literals. Refs #176.
+
+<details>
+<summary>Original runbook and execution history</summary>
+
 # Android API24 picker, review and export compatibility
 
 Late-main update: PR162 merged while CI ran. Latest synchronized main is `3295f9cbe82ba6a498d98a45afaeb75c178a80d0` (frontend upload UI only, four paths); a second merge preserves all history. Android/backend/pipeline/contracts/scripts/data/workflow trees match clean execution `d2c1240abd97b3ac158b603a2d91c8c45a00f5b2` exactly. Runtime results remain attributed to the earlier execution, verified applicable here; they are not a new native run at latest main. Five source/inventory criteria are VERIFIED_FRESH;32 runtime criteria are VERIFIED_HISTORICAL_APPLICABLE to this late checkpoint. All37 per-criterion verdicts remain PASS, pending independent review.
@@ -149,3 +162,5 @@ and saved-file retention separately from the host's byte comparison.
 Old frozen main8ed424c; synchronized mainc67a15540ad6805aaba19fdebca3f18468540247; clean executiond2c1240abd97b3ac158b603a2d91c8c45a00f5b2. Main includes PR178/#177 and R178-01. Keep original12commits and historical1934-artifact manifest. Fresh source/model/runtime metadata, raw native status output, JVM/backendXML, server/saved byte comparisons and final artifact hashes live in runtime/pr179-main-sync-20261216. See the report/matrix for per-criterion states; final branch head, workflowattempt andsynthetic merge provenance come from publicationreadback, not the previous head'sCI.
 
 Quiesce the owned app before restoring an originally unset font override. Android may normalize it to1.0 while settling; retain that mismatch and independently verify the final raw/effective values without rerunning behavioral assertions. Preserve every failed-attempt log. A37-row technical PASS mapping does not imply independent approval, a single green fullsuite, Leader acceptance or final issueclosure. Do not upload raw publicly or reuse another task's Drive permissions.
+
+</details>

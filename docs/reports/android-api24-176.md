@@ -1,3 +1,38 @@
+# R179-01 correction and restricted evidence handoff
+
+Owner Tuấn (tuanqtb123-creator), Codex assisted. Reviewer Trí (congtri2103). Refs #176.
+
+## Current status
+
+R179-01 is addressed in host tooling and regression controls, pending independent re-review. EG179-01 remains PENDING_REVIEWER_ACCESS until the owner shares the prepared ZIP through restricted Drive and the reviewer receives it. No raw artifact is published or committed. Review is not re-requested before raw handoff completes. Issue176 remains OPEN / PARTIAL; no merge-ready claim.
+
+Old head `7b1ae076a39595e10521fba402e5d623e4eb58f3`, old main `3295f9cbe82ba6a498d98a45afaeb75c178a80d0`. Latest synchronized main `d192bb7d29933afa9ce1a78589745bc5bc9ba0bf`; concurrent remote merge93382c9 is preserved, as are all17 previous task commits. Incoming changes are frontend-only. Android production/native assertions, backend production, pipeline, contracts and data retain original blobs. Final head/CI are recorded by PR publication/readback, not a self-referential hash in this file.
+
+## Correction
+
+The old driver only removed media when native sent `.cleanup`, so scanner failure after push and duration expiry leaked fixtures. The new driver journals a unique run directory and exact fixture ownership before mutation. It refuses pre-existing files or media paths, checks exact media IDs plus `_data` in deletion, independently finalizes on failure/expiry/interruption/process exit, verifies file/row/directory absence, and preserves original exceptions separately from cleanup diagnostics. Unknown ADB output fails closed. A stop-file permits graceful shutdown; a Windows hard kill cannot execute Python finalizers. No broad Downloads/MediaStore deletion, permission expansion, Android production change, assertion relaxation, deadline change or write replay was introduced.
+
+Correction commits: d7f7148, c213995, ac9b3a5, e9b96d0,3100444. Two reviewer negative controls fail on the original source (RED2/2) and pass after correction. The final focused host suite has18 PASS, including original exception preservation, partial push, scanner failure, timeout, interruption, repeated cleanup, row-ID reuse, unrelated data preservation, pre-existing media path refusal and failed/ambiguous cleanup rejection. These18 are included in the backend total; do not add them again.
+
+## Execution attribution and retained failures
+
+- Clean Android build/debug/unsigned release/lint/JVM78/instrumentation compilation passed at c213995; Android source/build inputs are unchanged afterward. Full backend runs702 at c213995 and703 at ac9b3a5 passed; final-source backend/pipeline705/705 PASS (18 media controls included), with Ruff check/format, contracts, data and repository checks PASS. Exact-head CI is recorded in the PR handoff.
+- First full correction native attempt:73 completed PASS, then host ADB255 abort. Exactly32 unfinished methods passed in continuation:105 unique completed, not one green full run. No altered oracle/deadline/retry.
+- Confirmation at ac9b3a5: native105/105 PASS but wrapper FAIL because media finalizer could not verify an ADB shell response. This is not overall execution PASS. Original failure receipt retained.
+- Targeted actual API24 system picker at e9b96d0:6/6 PASS, driver exit0, cleanup verified. Covers PNG/JPEG/preview/cancel/replace/clear/rotation/recreation with actual DocumentsUI fallback, real backend and native Tesseract. Later raw-exec path verification change has18 host controls and read-only device transport checks; it is not another native6 execution.
+- Separate controlled host cache input + actual API24 force-stop probe: cleanup verified and unrelated sentinel file/media row preserved. This is not an additional native JUnit or actual picker test. Three preceding setup failures from Windows binary stdin truncation are retained.
+- Font attempts in the correction packet fail after ADB255 or stale native requests. The stale callback was refused by ownership guard, preserved, and only removed after journal/URI attribution. Latest font attempt verifies final cleanup but fails native assertions after owner-process inspection returned255. No hidden retry or false font PASS. Historical font6/6 remains historical; fresh G03 completion is BLOCKED.
+- Final device inspection verifies all journaled owned files/rows/directories absent and exact raw font/rotation restoration. Earlier cleanup failures remain failures even after subsequent inspection/repair.
+
+Current37-ID matrix:36 PASS /1 BLOCKED(G03), preserving every original ID and requirement. R179-01 regression controls, environmental font execution, reviewer evidence access and independent approval are separate gates. Original750 artifacts and original manifest SHA `c1a9e7df39b87cdaf1dc0d835027b784e45c41fe5784f8f64eee7dbb5a5a77f7` remain unchanged, including hostADB25576+29 identities, font restoration mismatch/repair and actual picker/export bytes. Correction artifacts live separately under `runtime/pr179-r179-01-correction-20261216/`.
+
+Private bundle contains original and correction manifests, raw status logs/XML/screenshots, saved/server JSON, failed attempts and cleanup receipts. Some artifacts contain synthetic fixture credentials, workstation paths and public attribution; restricted sharing only. No API24 physical-device/TalkBack/human-QA/OCR-quality/production-release certification. No claim that this completes #175/#100 or Leader acceptance.
+
+See [matrix](../testing/android-api24-176-matrix.md) and [runbook](../testing/android-api24-176.md).
+
+<details>
+<summary>Pre-correction report, historical attribution preserved</summary>
+
 # Android API24 compatibility — synchronized Issue176 / PR179
 
 Late-main update: PR162 merged while CI ran. Latest synchronized main is `3295f9cbe82ba6a498d98a45afaeb75c178a80d0` (frontend upload UI only, four paths); a second merge preserves all history. Android/backend/pipeline/contracts/scripts/data/workflow trees match clean execution `d2c1240abd97b3ac158b603a2d91c8c45a00f5b2` exactly. Runtime results remain attributed to the earlier execution, verified applicable here; they are not a new native run at latest main. Five source/inventory criteria are VERIFIED_FRESH;32 runtime criteria are VERIFIED_HISTORICAL_APPLICABLE to this late checkpoint. All37 per-criterion verdicts remain PASS, pending independent review.
@@ -93,5 +128,7 @@ Initial full native and integrated UI failures remain reported; focused subsets 
 Raw DB/session state, ADB private keys, debug keystore, AVD disks/APKs and credentials are not Git deliverables. Raw evidence is private local; no public upload or restricted sharing channel assumed from older tasks.
 
 See [the original37-ID mapping](../testing/android-api24-176-matrix.md) and [execution runbook](../testing/android-api24-176.md). Private raw XML/logs/screenshots/server-byte comparisons are retained under runtime/issue176-api24-ui-export; no raw evidence is committed. Refs #176.
+
+</details>
 
 </details>
