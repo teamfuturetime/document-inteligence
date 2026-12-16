@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useEffect, useState } from 'react';
 import { Notice } from '../components/Notice';
 import { getJson } from '../lib/api';
@@ -113,7 +114,9 @@ export function FixtureViewer({ mode }: { mode: 'fixture' | 'unconfigured' | 'te
           </article>
           <article className="fields-panel">
             <div className="panel-heading">
-              <h2>Dự đoán máy giả lập</h2>
+              <h2>
+                <Icon name="sample" /> Dự đoán máy giả lập
+              </h2>
               <span className="pill soft">CHỈ XEM</span>
             </div>
             <p className="subtle">
@@ -182,8 +185,8 @@ export function FixtureViewer({ mode }: { mode: 'fixture' | 'unconfigured' | 'te
               <button disabled>Xác nhận</button>
               <button disabled>Xuất JSON</button>
               <p>
-                Chưa triển khai sửa/lưu, xác nhận và export. JSON mẫu chỉ là ví dụ contract trong
-                repository.
+                Mẫu này chỉ đọc. Các nút bị khóa; JSON mẫu là ví dụ contract, không phải bản đã xác
+                nhận của người dùng.
               </p>
             </div>
           </article>
