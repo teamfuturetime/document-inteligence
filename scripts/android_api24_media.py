@@ -48,7 +48,10 @@ class OwnedMedia:
     def exists(self, path):
         # path is generated from UUID + the strict NAME grammar, never user shell text.
         result = self.adb(
-            "shell", f"if [ -e {path} ]; then echo PRESENT; else echo ABSENT; fi"
+            "exec-out",
+            "sh",
+            "-c",
+            f"if [ -e {path} ]; then echo PRESENT; else echo ABSENT; fi",
         )
         value = self.require(result, "cannot verify owned path").strip()
         if value not in {b"PRESENT", b"ABSENT"}:

@@ -104,8 +104,10 @@ class Device:
                 code = 1
             else:
                 self.directories.discard(p[-1])
-        elif len(p) == 2 and p[0] == "shell" and p[1].startswith("if [ -e "):
-            path = p[1].split()[3]
+        elif (len(p) == 2 and p[0] == "shell" and p[1].startswith("if [ -e ")) or (
+            p[:3] == ["exec-out", "sh", "-c"] and p[3].startswith("if [ -e ")
+        ):
+            path = p[-1].split()[3]
             out = b"PRESENT\n" if path in self.files or path in self.directories else b"ABSENT\n"
         else:
             raise AssertionError(p)
@@ -337,3 +339,21 @@ def test_cleanup_diagnostics_retain_adb_exit_and_both_output_streams(monkeypatch
     assert all(
         part in str(receipt["cleanup_errors"]) for part in ["exit=1", "STDOUT DIAG", "STDERR DIAG"]
     )
+
+
+def test_raw_exec_success_code_without_absence_marker_is_rejected(monkeypatch, tmp_path):
+    device = Device("expiry")
+    configure(monkeypatch, tmp_path, device)
+    original = device.run
+
+    def run(args, **kwargs):
+        if args[3:6] == ["exec-out", "sh", "-c"]:
+            return SimpleNamespace(returncode=0, stdout=b"sh: permission denied", stderr=b"")
+        return original(args, **kwargs)
+
+    monkeypatch.setattr(MEDIA.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="ambiguous owned-path verification"):
+        MEDIA.main()
+    assert not any(p[0] == "push" for p in device.calls)
+    assert device.files == {"/sdcard/Download/unrelated.png": b"KEEP"}
+    assert device.rows == {99: "/sdcard/Download/unrelated.png"}
