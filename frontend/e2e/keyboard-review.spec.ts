@@ -163,6 +163,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
       await page.keyboard.press(key);
     }
     async function open() {
+      if (await button('Mở điều hướng').isVisible()) await activate('Mở điều hướng');
       await activate('Xử lý tài liệu');
       await activate('Mở tài liệu');
     }
