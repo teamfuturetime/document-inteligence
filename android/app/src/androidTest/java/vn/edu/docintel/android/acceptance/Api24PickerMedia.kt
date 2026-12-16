@@ -86,6 +86,11 @@ internal object Api24PickerMedia {
     fun choose(root: AccessibilityNodeInfo, filename: String): Boolean {
         check(root.packageName?.toString() == "com.android.documentsui")
         val nodes = descendants(root).toList()
+        // CREATE_DOCUMENT and OPEN_DOCUMENT can share the last provider location.
+        // A shell-seeded MediaStore image is exposed by Recent, not necessarily
+        // by the DownloadManager root. Select the actual Recent drawer row first.
+        nodes.firstOrNull { it.text?.toString() == "Recent" && it.viewIdResourceName == "android:id/title" }
+            ?.let { click(it); return false }
         nodes.firstOrNull { it.text?.toString() == filename }?.let { name ->
             if (selectionTapCompleted(filename)) return true
             if (tapRequests[filename] == null) {
@@ -99,11 +104,7 @@ internal object Api24PickerMedia {
             }
             return false
         }
-        // Actual DocumentsUI navigation: choose the media root/album if Recent
-        // has not exposed the newly scanned image. Never synthesize a URI result.
-        for (label in listOf("Download", "Downloads", "Images")) {
-            nodes.firstOrNull { it.text?.toString() == label }?.let { if (click(it)) return false }
-        }
+        // Navigate the real system drawer rather than assuming an initial root.
         nodes.firstOrNull { it.contentDescription?.toString() == "Show roots" }?.let(::click)
         return false
     }

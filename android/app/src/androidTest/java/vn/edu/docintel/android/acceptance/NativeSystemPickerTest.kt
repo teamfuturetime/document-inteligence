@@ -88,10 +88,15 @@ class NativeSystemPickerTest {
             compose.onNodeWithText("Chọn ảnh PNG/JPEG").performScrollTo().performClick()
             val deadline = SystemClock.uptimeMillis() + 15_000
             var clicked = false
+            var capturedPicker = false
             while (!clicked && SystemClock.uptimeMillis() < deadline) {
                 if (legacy != null && Api24PickerMedia.selectionTapCompleted(legacy.filename)) clicked = true
                 val root = instrumentation.uiAutomation.rootInActiveWindow
                 if (root != null && legacy != null && root.packageName?.toString() == "com.android.documentsui") {
+                    if (!capturedPicker) {
+                        UiAcceptanceArtifacts.capture(compose.activity, "issue176-${if (jpeg) "jpeg" else "png"}-system-picker")
+                        capturedPicker = true
+                    }
                     clicked = Api24PickerMedia.choose(root, legacy.filename)
                 } else if (root != null && root.packageName?.toString()?.contains("providers.media") == true) {
                     val image = findImage(root)
@@ -123,9 +128,19 @@ class NativeSystemPickerTest {
             compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().performClick()
             compose.waitUntil(90_000) { var done = false; models { _, _, upload -> done = upload.state.phase in setOf(UploadPhase.SUCCEEDED, UploadPhase.ERROR, UploadPhase.FAILED) }; done }
             models { _, _, upload -> assertEquals(UploadPhase.SUCCEEDED, upload.state.phase) }
+            val observed = JSONObject()
+            models { _, _, upload ->
+                val result = checkNotNull(upload.state.result)
+                assertEquals(expectedHash, result.sha256)
+                assertEquals("succeeded", result.status)
+                observed.put("document_id", result.documentId).put("run_id", result.runId)
+                    .put("status", result.status).put("input_sha256", expectedHash)
+                File(app.cacheDir, "issue122/issue176-native-${if (jpeg) "jpeg" else "png"}-document.json")
+                    .writeText(JSONObject(result.payload).toString(2), Charsets.UTF_8)
+            }
             compose.onNodeWithText("OCR đã hoàn tất").performScrollTo().assertIsDisplayed()
             UiAcceptanceArtifacts.capture(compose.activity, "issue176-${if (jpeg) "jpeg" else "png"}-ocr-complete",
-                JSONObject().put("input_sha256", expectedHash).put("input_bytes", bytes.size).put("mime", mime))
+                observed.put("input_bytes", bytes.size).put("mime", mime))
             instrumentation.uiAutomation.takeScreenshot()?.let { bitmap ->
                 try { File(app.cacheDir, "issue100-system-picker-result.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
                 finally { bitmap.recycle() }
