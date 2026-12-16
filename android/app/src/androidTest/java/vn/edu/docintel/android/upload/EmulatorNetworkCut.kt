@@ -11,25 +11,16 @@ internal class EmulatorNetworkCut : AutoCloseable {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val packageName = context.packageName.also { check(it == "vn.edu.docintel.android") }
-    private val uid = context.applicationInfo.uid.also { check(it >= 10_000) }
-    private val marker = "docintel175-$uid"
-    private val rule = "-d 10.0.2.2/32 -p tcp --dport 18098 -m owner --uid-owner $uid -m comment --comment $marker -j REJECT"
+    private val host = if (api == 24) HostApi24NetworkControl() else null
     private var attempted = false
-    private val originalOutput: String
     private val originalChain: String
     private val originalPackage: String
 
     init {
         if (api == 24) {
-            check(shell("su 0 id").startsWith("uid=0(")) { "API24 disposable AOSP root control required" }
-            originalOutput = shell("su 0 iptables -S OUTPUT")
-            check(originalOutput.startsWith("-P OUTPUT ") && !originalOutput.contains(marker)) {
-                "Cannot establish clean, exclusively owned API24 firewall state"
-            }
             originalChain = ""
             originalPackage = ""
         } else {
-            originalOutput = ""
             originalChain = shell("cmd connectivity get-chain3-enabled")
             originalPackage = shell("cmd connectivity get-package-networking-enabled $packageName")
             chainBoolean(originalChain)
@@ -61,12 +52,7 @@ internal class EmulatorNetworkCut : AutoCloseable {
     fun block() {
         attempted = true
         if (api == 24) {
-            shell("su 0 iptables -I OUTPUT 1 $rule")
-            val owned = shell("su 0 iptables -S OUTPUT").lineSequence().filter { it.contains(marker) }.toList()
-            check(owned.size == 1 && owned.single().contains("--uid-owner $uid") &&
-                owned.single().contains("--dport 18098") && owned.single().contains("-j REJECT")) {
-                "Owned API24 deny rule was not installed"
-            }
+            checkNotNull(host).request("block")
         } else {
             shell("cmd connectivity set-chain3-enabled true")
             shell("cmd connectivity set-package-networking-enabled false $packageName")
@@ -77,12 +63,11 @@ internal class EmulatorNetworkCut : AutoCloseable {
 
     override fun close() {
         if (attempted) {
-            if (api == 24) shell("su 0 iptables -D OUTPUT $rule")
+            if (api == 24) checkNotNull(host).request("restore")
             else try { shell("cmd connectivity set-package-networking-enabled ${packageBoolean(originalPackage)} $packageName") }
             finally { shell("cmd connectivity set-chain3-enabled ${chainBoolean(originalChain)}") }
         }
-        if (api == 24) assertEquals(originalOutput, shell("su 0 iptables -S OUTPUT"))
-        else {
+        if (api == 36) {
             assertEquals(originalChain, shell("cmd connectivity get-chain3-enabled"))
             assertEquals(originalPackage, shell("cmd connectivity get-package-networking-enabled $packageName"))
         }
