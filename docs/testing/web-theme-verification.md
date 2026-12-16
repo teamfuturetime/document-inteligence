@@ -1,5 +1,54 @@
 # Nghiệm thu web theme — #156
 
+## Nghiệm thu giao diện ứng dụng ngày 17/12/2026
+
+Owner xác nhận giữ sidebar, drawer di động và bố cục của ứng dụng. Điều kiện nghiệm thu
+là sửa lỗi giao diện tái hiện được với backend chạy thật. Báo cáo `GATE: OPEN 22` ở
+phần lịch sử bên dưới ghi kết quả của bộ kiểm tra landing page ngày 11/12.
+
+### Kết quả kiểm lại
+
+- Source checkout sạch `f02090834f08aa7c7e3953fdc74651533ad997dc`. macOS ARM64,
+  Node 26.5.0, npm 11.17.0, Python 3.14.5, Tesseract 5.5.2, Playwright 1.64.1 và
+  Chromium 156.0.8078.4. Dùng dependencies khớp lockfiles, cài lại hai package
+  Python editable vào checkout kiểm thử và dùng models vie/eng hiện có.
+- `python3 scripts/dev.py frontend-check` đạt contracts, typecheck, lint, format,
+  build và 113 unit/component tests.
+- `npm --prefix frontend run test:e2e` đạt 17/17. Có 4 ca OCR native
+  (hóa đơn PNG/JPEG/PDF và đơn đề nghị), 11 ca HTTP/inference doubles và 2 ca
+  trình bày, file picker, bàn phím và reduced motion. Đã xem ảnh trang giới thiệu
+  và workspace tại 1440/1024/820/768/390/320 px. Giữ kiểm tra ảnh và vùng evidence
+  tại zoom 100/150/200%, cùng kiểm tra bản JSON đã xác nhận.
+- `uv run --project backend --locked python scripts/verify_product.py` đạt 20/20
+  kiểm tra native trong runtime dùng riêng. SHA-256 của báo cáo local là
+  `b67994330a5b25f6884f4eb6aeaa4b10635de16214ba7b64b7417b57b61d8e60`.
+- Playwright `playwright.auth.config.ts` đạt 9/9 trên backend session và OCR native,
+  với các ca giữ hoặc ngắt request có chủ đích. `playwright.autosave.config.ts`
+  đạt 11/11 với lưu trữ HTTP thật và inference double.
+- Một phép đo bổ sung dùng Chromium, Vite proxy và `scripts/e2e_backend.py`.
+  Đo sáu chiều rộng khi backend sẵn sàng và sau khi dừng tiến trình backend.
+  Khởi động lại backend và kiểm tra phục hồi bằng nút Thử lại ở 320 px.
+  Cả 13 quan sát giữ đúng chiều rộng, tiêu đề cùng mép nội dung, và ảnh mẫu tải được.
+  Lề nội dung hai bên bằng nhau trong vùng chính của app. Banner không cắt chữ
+  hoặc nút, tương phản chữ đo được 7,05:1 khi kết nối và 8,75:1 khi mất kết nối.
+  Nút Thử lại cao 44 px ở cả sáu chiều rộng. Browser không phát sinh request ghi
+  trong phép đo mất kết nối và phục hồi. SHA-256 của dữ liệu đo local là
+  `8ebcb9113ddee9552ad8739e9bdffe93a59f1d66959f9b1d92888b5eb397b56d`.
+
+### Đối chiếu 22 phát hiện lịch sử
+
+| Mục trong báo cáo | Kết quả theo tiêu chí đã chốt |
+| --- | --- |
+| 1, 9, 11–16 | Chấp nhận bố cục cuộn của ứng dụng. Trang cho phép nhiều phần hiện cùng lúc, và footer có chiều cao theo nội dung. |
+| 3 | Chấp nhận sidebar trên desktop và drawer ở màn hình hẹp. Browser đã kiểm mở, đóng và trả focus bằng bàn phím. |
+| 4–6, 8, 10 | Chấp nhận nội dung giới thiệu tập trung vào thao tác. Ảnh hóa đơn synthetic ở phần mở đầu tải được ở sáu chiều rộng. |
+| 2, 7, 21 | Đã kiểm banner mất kết nối bằng cách dừng backend thật. Khoảng đệm giữ chữ và nút trong banner. Nút Thử lại và thao tác chính có vai trò riêng. Biểu tượng đầu banner chiếm phần thụt đầu dòng. |
+| 17–20, 22 | Đã kiểm mép của vùng chính, lề hai bên và vị trí tiêu đề. Tại 1440 px, cột sidebar chiếm 240 px và phần chính có lề 43,2 px mỗi bên. Chấp nhận container hiện có và không yêu cầu tên lớp `.wrap`. |
+
+Không tái hiện lỗi cần sửa trong các ca trên. Các phép đo và ảnh chụp được lưu local.
+Kết quả áp dụng cho Chromium được ghi ở trên. Chưa đo Lighthouse hoặc kiểm trên thiết bị vật lý.
+Chờ Trí xác nhận kết quả nghiệm thu và Product checks trên head bàn giao trước khi merge.
+
 ## Phạm vi và nguồn
 
 Owner giao redesign ở #144; thực hiện bằng canhtungdz/Codex, reviewer owner chọn là
