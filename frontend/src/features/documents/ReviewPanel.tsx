@@ -1,3 +1,5 @@
+import { PredictionValue } from '../../components/PredictionValue';
+import { Icon } from '../../components/Icon';
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ReviewIdentityContext, reviewDraftPrefix } from '../../lib/reviewDrafts';
 import { getSessionSnapshot } from '../../lib/session';
@@ -321,11 +323,16 @@ export function ReviewPanel({
     }
   }
   return (
-    <section ref={panelRef} className="review-panel" aria-label="Kiểm tra và sửa kết quả">
+    <section
+      ref={panelRef}
+      className="review-panel"
+      data-review-state={saving ? 'saving' : dirty ? 'dirty' : (review?.review_status ?? 'pending')}
+      aria-label="Kiểm tra và sửa kết quả"
+    >
       <div className="panel-heading">
         <div>
           <h2 ref={titleRef} tabIndex={-1} id={headingId}>
-            Kiểm tra dữ liệu
+            <Icon name="check" /> Kiểm tra dữ liệu
           </h2>
           <p className="subtle">
             {review
@@ -455,7 +462,9 @@ export function ReviewPanel({
           aria-label="Kiểm tra tính hợp lệ"
           aria-atomic="true"
         >
-          <strong>{issues.length} trường cần kiểm tra</strong>
+          <strong>
+            <Icon name="alert" size={16} /> {issues.length} trường cần kiểm tra
+          </strong>
           <p>Bản nháp được phép lưu khi còn thiếu hoặc sai. Cần sửa các lỗi trước khi xác nhận.</p>
         </div>
       )}
@@ -466,7 +475,13 @@ export function ReviewPanel({
           const fieldIssues = issues.filter((issue) => issue.field_path === key);
           const score = prediction?.confidence.ocr_score;
           return (
-            <article key={key} className="product-field" onFocus={() => onFieldChange(key)}>
+            <article
+              key={key}
+              className="product-field"
+              data-field={key}
+              data-has-errors={fieldIssues.length > 0}
+              onFocus={() => onFieldChange(key)}
+            >
               <div className="field-label-row">
                 <label htmlFor={`field-${key}`}>{definition.label} *</label>
                 <button
@@ -500,8 +515,11 @@ export function ReviewPanel({
                 />
               )}
               <div id={`help-${key}`} className="field-help">
-                <span>Máy: {String(prediction?.normalized_value ?? 'Không trích xuất được')}</span>
-                <span>
+                <PredictionValue value={prediction?.normalized_value} />
+                <span
+                  className="evidence-score"
+                  data-score={score == null ? 'unknown' : 'measured'}
+                >
                   {score == null
                     ? 'Chưa có điểm OCR'
                     : `OCR nhỏ nhất: ${(score * 100).toFixed(0)}/100`}
@@ -537,23 +555,30 @@ export function ReviewPanel({
                     />
                     Đã đối chiếu trường này
                   </label>
-                  <button type="button" disabled={!editable} onClick={() => change(key, null)}>
-                    Xóa giá trị
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!editable}
-                    onClick={() => change(key, null, false)}
-                  >
-                    Dùng dự đoán máy
-                  </button>
+                  <div className="field-reset-actions">
+                    <button
+                      className="clear-field"
+                      type="button"
+                      disabled={!editable}
+                      onClick={() => change(key, null)}
+                    >
+                      Xóa giá trị
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!editable}
+                      onClick={() => change(key, null, false)}
+                    >
+                      Dùng dự đoán máy
+                    </button>
+                  </div>
                 </div>
               )}
             </article>
           );
         })}
       </div>
-      <div className="review-actions">
+      <div className="review-actions" role="group" aria-label="Lưu xác nhận và xuất">
         <button
           className="primary"
           disabled={
@@ -609,6 +634,7 @@ export function ReviewPanel({
         </button>
         <button
           ref={exportRef}
+          className="export-action"
           disabled={
             !backendReady || !editable || saving || dirty || review?.review_status !== 'confirmed'
           }
