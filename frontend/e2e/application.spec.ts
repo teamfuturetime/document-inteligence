@@ -1,3 +1,4 @@
+import { openWorkspace } from './navigation';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +10,7 @@ test('native application: seven fields, leading-zero ID, null reload and persist
 }, testInfo) => {
   const filename = 'fixture_001.png';
   await page.goto('/');
-  await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+  await openWorkspace(page);
   await page.getByLabel('Loại tài liệu').selectOption('don_de_nghi');
   await page
     .getByLabel('PNG/JPG/PDF một trang')
@@ -59,7 +60,7 @@ test('native application: seven fields, leading-zero ID, null reload and persist
     review.getByRole('button', { name: 'Xác nhận bản lưu', exact: true }),
   ).toBeDisabled();
   await page.reload();
-  await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+  await openWorkspace(page);
   await page
     .getByRole('row')
     .filter({ hasText: filename })

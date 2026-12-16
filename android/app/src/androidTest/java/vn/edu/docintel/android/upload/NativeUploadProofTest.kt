@@ -34,8 +34,17 @@ class NativeUploadProofTest {
     }
 
     @Test fun rawSyntheticUriReachesRealOcrAndSameOperationRetryCreatesOneDocument() = runBlocking<Unit> {
+        verifyRawUpload(uri, "image/png")
+    }
+
+    @Test fun rawSyntheticJpegUsesEncodedBytesAndSameOperationRetry() = runBlocking<Unit> {
+        verifyRawUpload(Uri.parse("content://vn.edu.docintel.android.test.images/invoice-jpeg"), "image/jpeg")
+    }
+
+    private suspend fun verifyRawUpload(uri: Uri, expectedMime: String) {
         val client = session(); val preview = ContentImageReader(resolver).read(uri)
         try {
+            assertEquals(expectedMime, preview.image.mimeType)
             val before = count(client)
             val operation = UploadOperation(client.lease(), preview.image, "hoa_don", "synthetic")
             val gateway = AndroidUploadGateway(resolver, endpoint, client)

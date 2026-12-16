@@ -35,7 +35,8 @@ class UploadInput(private val resolver: ContentResolver) {
         val stream = descriptor.createInputStream()
         work.own(stream)
         work.check()
-        val (mime, bytes) = BoundedImageBytes.read(stream, declaredMime, work::check)
+        val reader = api24PipeReads(stream, descriptor, work)
+        val (mime, bytes) = BoundedImageBytes.read(reader, declaredMime, work::check)
         try {
             val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
             if (mime != image.mimeType || bytes.size.toLong() != image.sizeBytes || digest != image.sha256) {
