@@ -72,3 +72,69 @@ contain only safe summaries, test tooling and provenance. Restricted sharing
 requires an authorized channel; independent review and Leader acceptance remain
 separate from implementation/test completion. No real-device, human QA,
 screen-reader, OCR quality or production-release acceptance is implied.
+
+## Reproduce the API24 test harness
+
+Use a dedicated emulator and verify its runtime SDK before installing APKs. The
+observed working image is `system-images;android-24;google_apis;x86_64`, revision27;
+the original AOSP default revision8 attempt had a zygote64/libc crash. Keep that
+distinction when evaluating a different image or host. This does not certify all
+API24 images, vendor builds or physical devices.
+
+Build using the pinned JDK21/Gradle8.13/SDK36/BuildTools35 toolchain from the
+Android README. Run the existing loopback session fixture on18096 and the native
+Tesseract fixture on18098, each with a new disposable runtime/database. The fixture
+initializes synthetic users and must not be restarted against an already initialized
+database. Verify readiness before instrumentation. Never reuse production state.
+
+Before running API24 picker tests, start the host media driver in another terminal:
+
+```powershell
+python scripts/android_api24_media.py --adb '<SDK>/platform-tools/adb.exe' `
+  --serial emulator-5594 --output '<private-new-directory>' --duration 1800
+```
+
+The serial is an example, not a device selector to copy blindly. The output
+directory must not exist. The driver rejects non-emulator/API24 targets, reads only
+pending synthetic fixture filenames from the debug app cache, validates image
+signatures/size and seeds the owned emulator through ADB/MediaScanner. Picker tests
+still navigate actual DocumentsUI; they do not inject a URI or ActivityResult.
+The driver checks foreground DocumentsUI and records actual system touch/keyboard
+events. Legacy keyboard focus/open is explicit, not a retried failed assertion.
+Returned raw bytes, SHA-256 and independently decoded preview pixels remain the
+test oracles. Cleanup requires one owned media row before deletion and none after,
+then acknowledges removal to the native test.
+
+Use the actual Recent drawer row when selecting MediaStore fixtures; export and
+picker can retain a previous provider location. For CREATE_DOCUMENT, API24 Recent
+is read-only and SAVE is disabled: navigate the real drawer to Downloads first.
+Do not enable storage permissions or replace these actions with callback injection.
+
+On an otherwise isolated ADB device set, run the existing native suite with the
+API36-only network-control class explicitly excluded:
+
+```powershell
+cd android
+.\gradlew.bat --offline --no-daemon --console=plain :app:connectedDebugAndroidTest `
+  -Pandroid.testInstrumentationRunnerArguments.notClass=vn.edu.docintel.android.acceptance.NativeOfflineRecoveryTest
+```
+
+That unchanged class requires API36 `cmd connectivity` controls and belongs to
+the separate recovery scope. Its exclusion is not an API24 PASS, nor a waiver of
+the original37 UI requirements. Keep it listed as NOT_RUN/out of this execution
+scope. Do not run the API36-only opt-in process-death stage runner as API24 proof.
+Check which devices Gradle will target; do not stop or instrument another owner's
+emulator. Record XML identities/counts and all failures rather than copying a
+historical suite total.
+
+For font130%, record original system values, set and read back `font_scale=1.3`,
+then run `PostIntegrationPickerTest`, `PostIntegrationUiSmokeTest` and
+`NativeDocumentsUiTest` as an explicitly overlapping subset. Restore an originally
+unset value by deleting the task-set override, not by silently replacing it with1.0.
+
+Retain the native cached input/document/export receipts and compare saved JSON
+with a passive capture of the actual server response body. A response capture
+must forward the unchanged app and payload, not synthesize successful HTTP/OCR.
+Keep hashes/byte counts, event deltas and document/run/revision/status identity.
+The native tests verify cancellation, explicit null, integer zero, owner rebind
+and saved-file retention separately from the host's byte comparison.
