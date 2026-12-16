@@ -87,13 +87,16 @@ class OwnedMedia:
         path = self.directory + "/" + name
         if self.exists(path):
             raise RuntimeError("refusing pre-existing fixture")
-        self.fixtures[name] = {
+        fixture = {
             "path": path,
             "mutation_attempted": True,
             "cleaned": False,
             "row_ids": [],
             "row_paths": {},
         }
+        if self.rows(fixture):
+            raise RuntimeError("refusing pre-existing media path before push")
+        self.fixtures[name] = fixture
         self.journal()  # Includes partial/failed push ownership before adb push starts.
         return path
 

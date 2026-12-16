@@ -273,7 +273,7 @@ def test_row_query_failure_does_not_skip_backing_file_removal(monkeypatch, tmp_p
     original = device.run
 
     def run(args, **kwargs):
-        if args[3:6] == ["shell", "content", "query"]:
+        if device.scanned and args[3:6] == ["shell", "content", "query"]:
             return SimpleNamespace(returncode=1, stdout=b"", stderr=b"query failed")
         return original(args, **kwargs)
 
@@ -302,3 +302,17 @@ def test_original_interrupt_preserved_when_cleanup_also_fails(monkeypatch, tmp_p
     assert error.value is device.primary
     assert any("cleanup" in note for note in error.value.__notes__)
     assert device.rows == {99: "/sdcard/Download/unrelated.png"}
+
+
+def test_absent_file_does_not_authorize_claiming_a_preexisting_media_row(monkeypatch, tmp_path):
+    device = Device("expiry")
+    configure(monkeypatch, tmp_path, device)
+    monkeypatch.setattr(MEDIA.uuid, "uuid4", lambda: SimpleNamespace(hex="a" * 32))
+    stale = "/sdcard/Download/issue176-host-" + "a" * 32 + "/" + NAME
+    device.rows[7] = stale
+    with pytest.raises(RuntimeError, match="pre-existing media path"):
+        MEDIA.main()
+    assert device.rows[7] == stale and device.rows[99] == "/sdcard/Download/unrelated.png"
+    assert not any(p[0] == "push" for p in device.calls)
+    assert device.files == {"/sdcard/Download/unrelated.png": b"KEEP"}
+    assert not device.directories
