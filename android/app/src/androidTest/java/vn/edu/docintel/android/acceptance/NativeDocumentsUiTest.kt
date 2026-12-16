@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import java.security.MessageDigest
+import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
@@ -140,6 +141,17 @@ class NativeDocumentsUiTest {
             assertEquals(confirmed.revision, json.getLong("revision"))
             assertEquals(0L, json.getJSONObject("data").getLong("total_amount"))
             assertEquals(confirmed, state().snapshot)
+            val artifacts = File(compose.activity.cacheDir, "issue122").apply { mkdirs() }
+            File(artifacts, "issue176-system-saved.json").writeBytes(bytes)
+            File(artifacts, "issue176-system-export-observations.json").writeText(
+                JSONObject().put("document_id", confirmed.target.documentId).put("run_id", confirmed.target.runId)
+                    .put("revision", confirmed.revision).put("bytes", bytes.size).put("sha256", receipt.sha256)
+                    .put("before_cancel", JSONObject(beforeCancel)).put("after_save", JSONObject(history())).toString(2),
+                Charsets.UTF_8,
+            )
+            UiAcceptanceArtifacts.capture(compose.activity, "issue176-system-export-saved", JSONObject()
+                .put("document_id", confirmed.target.documentId).put("run_id", confirmed.target.runId)
+                .put("revision", confirmed.revision).put("sha256", receipt.sha256))
             // The destination is a user-owned copy: logout must not delete it.
             compose.onNodeWithText("Đăng xuất").performScrollTo().performClick()
             compose.waitUntil(15_000) { state().snapshot == null }
@@ -152,7 +164,21 @@ class NativeDocumentsUiTest {
         val deadline = SystemClock.uptimeMillis() + 15_000
         while (SystemClock.uptimeMillis() < deadline) {
             val root = automation.rootInActiveWindow
-            if (root?.packageName?.toString() == "com.android.documentsui" && descendants(root).any { it.text?.toString() == filename }) return root
+            if (root?.packageName?.toString() == "com.android.documentsui" && descendants(root).any { it.text?.toString() == filename }) {
+                if (Build.VERSION.SDK_INT == 24 && descendants(root).none { it.isEnabled && it.text?.toString()?.lowercase() in listOf("save", "lưu") }) {
+                    // API24 initially opens the read-only Recent root. Navigate
+                    // the real system drawer to Downloads before Save or cancel.
+                    val nodes = descendants(root).toList()
+                    val destination = nodes.firstOrNull { it.text?.toString() == "Downloads" }
+                        ?: nodes.firstOrNull { it.contentDescription?.toString() == "Show roots" }
+                    var target = destination
+                    for (index in 0 until 4) {
+                        val node = target ?: break
+                        if (node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) break
+                        target = node.parent
+                    }
+                } else return root
+            }
             SystemClock.sleep(100)
         }
         error("Real DocumentsUI did not show the expected export filename")
