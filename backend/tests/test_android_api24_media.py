@@ -247,3 +247,58 @@ def test_preexisting_run_directory_is_never_claimed_or_removed(monkeypatch, tmp_
     assert device.files[path + "/unrelated.png"] == b"KEEP"
     assert path in device.directories
     assert not any(p[:2] in [["shell", "rmdir"], ["shell", "rm"]] for p in device.calls)
+
+
+def test_claim_journal_precedes_partial_push(monkeypatch, tmp_path):
+    device = Device("partial-push")
+    configure(monkeypatch, tmp_path, device)
+    original = device.run
+
+    def run(args, **kwargs):
+        if args[3] == "push":
+            journal = json.loads((tmp_path / "packet/media-ownership.json").read_text())
+            assert journal["fixtures"][NAME]["path"] == args[5]
+            assert journal["fixtures"][NAME]["mutation_attempted"] is True
+        return original(args, **kwargs)
+
+    monkeypatch.setattr(MEDIA.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="push"):
+        MEDIA.main()
+    assert device.files == {"/sdcard/Download/unrelated.png": b"KEEP"}
+
+
+def test_row_query_failure_does_not_skip_backing_file_removal(monkeypatch, tmp_path):
+    device = Device("expiry")
+    configure(monkeypatch, tmp_path, device)
+    original = device.run
+
+    def run(args, **kwargs):
+        if args[3:6] == ["shell", "content", "query"]:
+            return SimpleNamespace(returncode=1, stdout=b"", stderr=b"query failed")
+        return original(args, **kwargs)
+
+    monkeypatch.setattr(MEDIA.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="cleanup failures"):
+        MEDIA.main()
+    assert device.files == {"/sdcard/Download/unrelated.png": b"KEEP"}
+    assert device.rows[99] == "/sdcard/Download/unrelated.png"
+    receipt = json.loads((tmp_path / "packet/media-cleanup.json").read_text())
+    assert not receipt["verified"] and receipt["cleanup_errors"]
+
+
+def test_original_interrupt_preserved_when_cleanup_also_fails(monkeypatch, tmp_path):
+    device = Device("interrupt")
+    configure(monkeypatch, tmp_path, device)
+    original = device.run
+
+    def run(args, **kwargs):
+        if args[3:6] == ["shell", "rm", "-f"]:
+            return SimpleNamespace(returncode=1, stdout=b"", stderr=b"remove failed")
+        return original(args, **kwargs)
+
+    monkeypatch.setattr(MEDIA.subprocess, "run", run)
+    with pytest.raises(KeyboardInterrupt) as error:
+        MEDIA.main()
+    assert error.value is device.primary
+    assert any("cleanup" in note for note in error.value.__notes__)
+    assert device.rows == {99: "/sdcard/Download/unrelated.png"}
