@@ -1,0 +1,214 @@
+{
+  "receipt_version": 1,
+  "issue": 121,
+  "recorded_at_utc": "2026-12-08T11:36:29.052682+00:00",
+  "evidence_type": "preparation_only_not_native_acceptance",
+  "preparation_source_commit": "c04017ed4ceba7d07d9a2e7ba41eae431cde108d",
+  "subject_source": {
+    "report_version": 1,
+    "issue": 121,
+    "evidence_type": "integration_readiness_only",
+    "recorded_at_utc": "2026-12-08T11:35:02.162890+00:00",
+    "repository": "teamfuturetime/document-inteligence",
+    "subject_ref": "refs/remotes/origin/main",
+    "subject_commit": "f54e180393e65b187a5eec45d0dd62159b810b8d",
+    "checkout_commit": "f54e180393e65b187a5eec45d0dd62159b810b8d",
+    "git_clean": true,
+    "origin_verified": true,
+    "plan_sha256": "ef124b1fb9947dc2a94d42ce40c430df6daa4bb8eea99165df54c609f0b1eef7",
+    "tool_sha256": "cf8c085b4af37f4cbaae4b795a81f8b0ea1f9350314961dd651e70bbd65de9dd",
+    "dependency_checks": [
+      {
+        "pr": 106,
+        "sha": "ccaa5d9ffa6e5a0aea0fbb0338db1a5bfb8abe36",
+        "state": "not_on_main"
+      },
+      {
+        "pr": 107,
+        "sha": "d88dbe7cfa1637d97b140541351c2ae1c0c5c6a1",
+        "state": "not_on_main"
+      },
+      {
+        "pr": 110,
+        "sha": "8becf2673438b0c619d95289a869e39fafc64344",
+        "state": "not_on_main"
+      },
+      {
+        "pr": 108,
+        "sha": "8f3e7f93a9d088e566d1fbd06bd1e28a89f901ef",
+        "state": "not_on_main"
+      }
+    ],
+    "unavailable_paths": [
+      "android/app/src/main/java/org/docintel/client/SessionClient.java",
+      "android/app/src/main/java/vn/edu/docintel/android/session/SessionViewModel.kt",
+      "android/app/src/main/java/vn/edu/docintel/android/upload/InputReadWork.kt",
+      "android/app/src/main/java/vn/edu/docintel/android/ui/ReviewWorkspace.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeSessionProofTest.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeLogoutCancellationTest.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeUploadProofTest.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeUploadDeadlineTest.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeOfflineRecoveryTest.kt",
+      "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/AcceptanceTestRunner.kt",
+      "android/tools/verify_process_death.py",
+      "backend/tests/android_session_server.py"
+    ],
+    "blockers": [
+      "dependency_106_not_on_main",
+      "dependency_107_not_on_main",
+      "dependency_110_not_on_main",
+      "dependency_108_not_on_main",
+      "required_source_missing_or_not_regular"
+    ],
+    "readiness": "BLOCKED",
+    "acceptance_status": "NOT_RUN",
+    "android_executed": false,
+    "model_inference_executed": false
+  },
+  "template_validation": {
+    "report_version": 1,
+    "issue": 121,
+    "evidence_type": "packet_consistency_only",
+    "packet_sha256": "e159d33521ef5274960abd18cb2152de3c7dbaa0bff950cb1789a3dae432e7cb",
+    "source_gate": {
+      "report_version": 1,
+      "issue": 121,
+      "evidence_type": "integration_readiness_only",
+      "recorded_at_utc": "2026-12-08T11:35:02.811233+00:00",
+      "repository": "teamfuturetime/document-inteligence",
+      "subject_ref": "refs/remotes/origin/main",
+      "subject_commit": "f54e180393e65b187a5eec45d0dd62159b810b8d",
+      "checkout_commit": "f54e180393e65b187a5eec45d0dd62159b810b8d",
+      "git_clean": true,
+      "origin_verified": true,
+      "plan_sha256": "ef124b1fb9947dc2a94d42ce40c430df6daa4bb8eea99165df54c609f0b1eef7",
+      "tool_sha256": "cf8c085b4af37f4cbaae4b795a81f8b0ea1f9350314961dd651e70bbd65de9dd",
+      "dependency_checks": [
+        {
+          "pr": 106,
+          "sha": "ccaa5d9ffa6e5a0aea0fbb0338db1a5bfb8abe36",
+          "state": "not_on_main"
+        },
+        {
+          "pr": 107,
+          "sha": "d88dbe7cfa1637d97b140541351c2ae1c0c5c6a1",
+          "state": "not_on_main"
+        },
+        {
+          "pr": 110,
+          "sha": "8becf2673438b0c619d95289a869e39fafc64344",
+          "state": "not_on_main"
+        },
+        {
+          "pr": 108,
+          "sha": "8f3e7f93a9d088e566d1fbd06bd1e28a89f901ef",
+          "state": "not_on_main"
+        }
+      ],
+      "unavailable_paths": [
+        "android/app/src/main/java/org/docintel/client/SessionClient.java",
+        "android/app/src/main/java/vn/edu/docintel/android/session/SessionViewModel.kt",
+        "android/app/src/main/java/vn/edu/docintel/android/upload/InputReadWork.kt",
+        "android/app/src/main/java/vn/edu/docintel/android/ui/ReviewWorkspace.kt",
+        "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeSessionProofTest.kt",
+        "android/app/src/androidTest/java/vn/edu/docintel/android/session/NativeLogoutCancellationTest.kt",
+        "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeUploadProofTest.kt",
+        "android/app/src/androidTest/java/vn/edu/docintel/android/upload/NativeUploadDeadlineTest.kt",
+        "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/NativeOfflineRecoveryTest.kt",
+        "android/app/src/androidTest/java/vn/edu/docintel/android/acceptance/AcceptanceTestRunner.kt",
+        "android/tools/verify_process_death.py",
+        "backend/tests/android_session_server.py"
+      ],
+      "blockers": [
+        "dependency_106_not_on_main",
+        "dependency_107_not_on_main",
+        "dependency_110_not_on_main",
+        "dependency_108_not_on_main",
+        "required_source_missing_or_not_regular"
+      ],
+      "readiness": "BLOCKED",
+      "acceptance_status": "NOT_RUN",
+      "android_executed": false,
+      "model_inference_executed": false
+    },
+    "validation_status": "INCOMPLETE",
+    "acceptance_decision": "NOT_MADE_BY_TOOL",
+    "independent_review": "NOT_VERIFIED_BY_TOOL",
+    "passed_case_claims": [],
+    "incomplete_cases": [
+      "B01",
+      "S01",
+      "S02",
+      "S03",
+      "U01",
+      "U02",
+      "U03",
+      "N01",
+      "O01",
+      "P01"
+    ],
+    "verified_artifacts": [],
+    "blockers": [
+      "dependency_106_not_on_main",
+      "dependency_107_not_on_main",
+      "dependency_110_not_on_main",
+      "dependency_108_not_on_main",
+      "required_source_missing_or_not_regular",
+      "cases_not_passed",
+      "preparation_packet"
+    ],
+    "android_executed_by_tool": false,
+    "model_inference_executed_by_tool": false
+  },
+  "preparation_test_runs": [
+    {
+      "name": "focused66",
+      "evidence_type": "current_tool_tests",
+      "artifact_filename": "docintel-121-focused-diagnostic.xml",
+      "sha256": "62d2b9cd2f340e87654c3ec482e6f9ee9bedcf6bf78c1d631bee90a85d86895b",
+      "tests": 66,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "earlier_focused_setup_failure",
+      "evidence_type": "preserved_failed_setup",
+      "artifact_filename": "docintel-121-final-focused.xml",
+      "sha256": "67efc3f5f8b0b05241d375e5ecf7b208ad5a79d84d0b0856235e8f3eb8753e8e",
+      "tests": 66,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    {
+      "name": "backend_pipeline_sandbox",
+      "evidence_type": "sandbox_loopback_blocked",
+      "artifact_filename": "docintel-121-regression.xml",
+      "sha256": "53ac0cd13c975338b9424f6069384c910c9151273be2dec70c766b523f4500ab",
+      "tests": 598,
+      "failures": 9,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "worker_loopback_allowed",
+      "evidence_type": "allowed_loopback_rerun",
+      "artifact_filename": "docintel-121-worker-unsandboxed.xml",
+      "sha256": "f2f62df18cbd36824ce907d303896b8d65ac4494d798fa0824156e20f8f2189e",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "limitations": [
+    "No Android execution, native session/upload/recovery run or model inference was performed for issue121.",
+    "Git refs were fetched immediately before source inspection; the gate reads local refs and cannot certify GitHub ref freshness.",
+    "Full regression run:589passed,9loopback bind failures caused by sandbox. Worker module then passed10/10 with loopback permitted; these are overlapping runs, not599unique tests.",
+    "An intermediate focused run had65passed/1setup error: disposable git update-ref exited128. The same command subsequently succeeded on that fixture. The helper now preserves stderr and a15second limit; no automatic retries or assertion changes. Final focused run66passed.",
+    "XML/logs remain private outside Git. Receipt hashes identify exact retained artifacts; they do not independently authenticate measurements or review.",
+    "Receipt/report additions after preparation_source_commit are documentation only. CI at the final PR head is reported on GitHub separately.",
+    "Leader integration and independent Tuấn review remain pending; issue121 is open."
+  ]
+}

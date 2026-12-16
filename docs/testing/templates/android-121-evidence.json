@@ -1,0 +1,111 @@
+{
+  "packet_version": 1,
+  "issue": 121,
+  "preparation_only": true,
+  "acceptance_status": "NOT_RUN",
+  "subject": {
+    "ref": "refs/remotes/origin/main",
+    "commit": null,
+    "git_clean": null
+  },
+  "environment": {
+    "android_api": null,
+    "abi": null,
+    "jdk": null,
+    "sdk": null,
+    "backend_schema": null,
+    "tesseract": null,
+    "models_sha256": {},
+    "fixture_png_sha256": null
+  },
+  "cases": [
+    {
+      "id": "B01",
+      "status": "NOT_RUN",
+      "evidence_type": null,
+      "command": [],
+      "artifacts": [],
+      "observations": {}
+    },
+    {
+      "id": "S01",
+      "status": "NOT_RUN",
+      "evidence_type": null,
+      "command": [],
+      "artifacts": [],
+      "observations": {}
+    },
+    {
+      "id": "S02",
+      "status": "NOT_RUN",
+      "evidence_type": null,
+      "command": [],
+      "artifacts": [],
+      "observations": {}
+    },
+    {
+      "id": "S03",
+      "status": "NOT_RUN",
+      "evidence_type": null,
+      "command": [],
+      "artifacts": [],
+      "observations": {}
+    },
+    {
+      "id": "U01",
+      "status": "NOT_RUN",
+      "evidence_type": null,
+      "command": [],
+      "artifacts": [],
+      "observations": {}
+    },
+    {
+      "id": "U02",
+      "status": "NOT_RUN",
+      "evidence_type": null,
+      "command": [],
+      "artifacts": [],
+      "observations": {}
+    },
+    {
+      "id": "U03",
+      "status": "NOT_RUN",
+      "evidence_type": null,
+      "command": [],
+      "artifacts": [],
+      "observations": {}
+    },
+    {
+      "id": "N01",
+      "status": "NOT_RUN",
+      "evidence_type": null,
+      "command": [],
+      "artifacts": [],
+      "observations": {}
+    },
+    {
+      "id": "O01",
+      "status": "NOT_RUN",
+      "evidence_type": null,
+      "command": [],
+      "artifacts": [],
+      "observations": {}
+    },
+    {
+      "id": "P01",
+      "status": "NOT_RUN",
+      "evidence_type": null,
+      "command": [],
+      "artifacts": [],
+      "observations": {}
+    }
+  ],
+  "reviewer": {
+    "login": "tuanqtb123-creator",
+    "state": "PENDING"
+  },
+  "limitations": [
+    "Template only; no runtime execution, integrated-main acceptance or approval recorded.",
+    "Raw logs/XML/DB/APKs stay outside Git. Never include credentials or private payloads."
+  ]
+}
