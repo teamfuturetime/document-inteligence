@@ -38,7 +38,11 @@ class OwnedMedia:
 
     def require(self, result, message):
         if result.returncode:
-            raise RuntimeError(message)
+            stdout = result.stdout.decode("utf-8", errors="replace")[:4096]
+            stderr = result.stderr.decode("utf-8", errors="replace")[:4096]
+            raise RuntimeError(
+                f"{message}; exit={result.returncode}; stdout={stdout!r}; stderr={stderr!r}"
+            )
         return result.stdout
 
     def exists(self, path):

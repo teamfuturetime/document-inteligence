@@ -316,3 +316,24 @@ def test_absent_file_does_not_authorize_claiming_a_preexisting_media_row(monkeyp
     assert not any(p[0] == "push" for p in device.calls)
     assert device.files == {"/sdcard/Download/unrelated.png": b"KEEP"}
     assert not device.directories
+
+
+def test_cleanup_diagnostics_retain_adb_exit_and_both_output_streams(monkeypatch, tmp_path):
+    device = Device("expiry")
+    configure(monkeypatch, tmp_path, device)
+    original = device.run
+
+    def run(args, **kwargs):
+        if args[3:6] == ["shell", "rm", "-f"]:
+            return SimpleNamespace(returncode=1, stdout=b"STDOUT DIAG", stderr=b"STDERR DIAG")
+        return original(args, **kwargs)
+
+    monkeypatch.setattr(MEDIA.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="cleanup failures") as error:
+        MEDIA.main()
+    assert all(part in str(error.value) for part in ["exit=1", "STDOUT DIAG", "STDERR DIAG"])
+    receipt = json.loads((tmp_path / "packet/media-cleanup.json").read_text())
+    assert not receipt["verified"]
+    assert all(
+        part in str(receipt["cleanup_errors"]) for part in ["exit=1", "STDOUT DIAG", "STDERR DIAG"]
+    )
