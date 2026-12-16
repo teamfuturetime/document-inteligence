@@ -1,0 +1,102 @@
+{
+  "synchronization_version": 1,
+  "issue": 122,
+  "original_frozen_main": "cca2a658ee3cfcb362bc49351a17a98ea188ec91",
+  "original_head": "2426941a03f31bcd07189a4f9eee647a458d0cd1",
+  "historical_execution": "d6e7ee0abd064103ddfb2dfb5cc79ff229e95371",
+  "synchronized_main": "07b04a50e9b3eedd2e8efe17864901ccee6045b8",
+  "execution_commit": "42aa08085e875e48f30612ca49b73c78b03ebdac",
+  "production_tree": "ca6d8ce99a311b37143c109ac2cf1511a955f85c",
+  "original_manifest_sha256": "dd0ad02bf92b21ee78d76b91447d6bc262b36d898749da5cec95953ae5aa8653",
+  "historical_artifacts_unchanged": {
+    "manifest_sha256": "dd0ad02bf92b21ee78d76b91447d6bc262b36d898749da5cec95953ae5aa8653",
+    "entries": 1327,
+    "mismatch": []
+  },
+  "fresh_native": {
+    "tests": 100,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "fresh_JVM": {
+    "tests": 78,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "fresh_backend": {
+    "tests": 673,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "included_backend_groups": {
+    "test_android_acceptance": 71,
+    "test_android_ui_acceptance_packet": 14
+  },
+  "matrix": {
+    "ids": 37,
+    "applicable_pass": 37,
+    "fresh_or_static": 36,
+    "historical_font_applicability": 1,
+    "fail": 0,
+    "pending": 0,
+    "not_run": 0
+  },
+  "fresh_font130": "NOT_RUN_SOURCE_IDENTICAL",
+  "original15_preserved": true,
+  "original14_blobs_preserved": true,
+  "production_identical_to_synchronized_main": true,
+  "coordination121": "COORDINATION_PENDING",
+  "acceptance_decision": "INDEPENDENT_REVIEW_PENDING",
+  "saved_export": {
+    "sha256": "5f135f2f79fe2cdf19b8511bd944c727600b5ba2cb86b8dea78aee3f93601e8f",
+    "size_bytes": 438,
+    "document_id": "60b60f2d582248758ef2e2e7a9cb47a0",
+    "run_id": "77842942974d4990870aa83bdf623683",
+    "revision": 2,
+    "status": "confirmed",
+    "integer_zero": true,
+    "logout_retained": true
+  },
+  "cleanup_complete": true,
+  "limits": [
+    "PR integrated test branch execution, not native execution on final docs-only head or final acceptance100/121",
+    "Font130%6/6 belongs to historical d6e7ee0, no fresh font run",
+    "100native includes95UI/inherited +5recovery; do not sum overlap",
+    "78JVM overlaps8portable groups;2supplementary probes separate",
+    "No API24/real-device/TalkBack/humanQA/OCR-quality/production-release acceptance"
+  ],
+  "evidence_root": "runtime/pr143-main-sync-20261212/",
+  "evidence_authenticity": "Author execution; independent congtri2103 review PENDING. Hashes identify bytes, not signed attestation.",
+  "artifact_sha256": {
+    "merge-receipt.json": "348ab41f57eadee26eb771d758ec9e03e7fa064e66fa54e66d868c6cc040eb1e",
+    "incoming-source-audit.json": "56f391bc437ca6704f3d936d6d272fea210d8c7dad75b291235ac7855e596339",
+    "production-identity.json": "cd9e20b8eb9438c3bab9ee010f337c322e0f2af406e923ae44bcbab59fc4e20f",
+    "impact-matrix.json": "51c6b4c3a500a46f99270cc444188ef675fe79bee783f0ee461a6f03d2095ddd",
+    "sync-native100-execution.json": "07f4b307ab85045303427398ed81ef38da63ccb188c82f9fe5e52a0101eea13d",
+    "native-provenance.json": "ce51c9d00bac473d6a8b23c3320e35949159f4b42d80783e65c73e32d91e6c6a",
+    "backend-commands.json": "507be6ec4fce7bb371e5aeb6cdae14a517c7abd13b9c2dd626edf94c63624d57",
+    "packet-checker.json": "97c9c4c284e3602d7e66366275eb8fda89785b1b9596b6ca81d0045d594968b3",
+    "cleanup.json": "aba267d0d43bce131df348609233bd9d892b800daa9a3b1136244a596013d158",
+    "historical-preservation-before.json": "5b3c1434b431ee9ea2d6adcf0ef8c55c4d7e07f9fb49b9dbd22f5d0c4fce168f"
+  },
+  "runtime_baseline_main": "583a11fb1fd49804ce092928e3a4fb592ef187bb",
+  "followup_main_delta": {
+    "previous_main": "583a11fb1fd49804ce092928e3a4fb592ef187bb",
+    "current_main": "07b04a50e9b3eedd2e8efe17864901ccee6045b8",
+    "paths": 9,
+    "inherited_commits": 7,
+    "scope": "web frontend only",
+    "Android_backend_pipeline_contracts_scripts_config_workflow_identity": true,
+    "native_rerun_required": false
+  },
+  "RAW_EVIDENCE_HANDOFF": "PENDING_AUTHORIZED_CHANNEL",
+  "reviewer_input": {
+    "review_id": 6302952440,
+    "state": "COMMENTED",
+    "source_findings": "no production defect reported",
+    "remaining": "raw artifact access; local verified bundle being prepared, no external upload authorized"
+  }
+}
