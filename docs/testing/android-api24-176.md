@@ -110,6 +110,15 @@ picker can retain a previous provider location. For CREATE_DOCUMENT, API24 Recen
 is read-only and SAVE is disabled: navigate the real drawer to Downloads first.
 Do not enable storage permissions or replace these actions with callback injection.
 
+For the legacy save chooser, request the full interactive-window hierarchy and
+resource IDs in the test accessibility service, then restore its original flags.
+Target Downloads within the `drawer_roots` subtree, never the similarly named
+Recent shortcut. Read settled geometry using the existing accessibility idle
+barrier. On the verified image, touch focuses the root and `DPAD_CENTER` opens it;
+record both actual system inputs. The original filename, enabled SAVE, persisted
+identity, byte equality and event-count assertions remain mandatory. Diagnostic
+window/layer/node/action receipts are test-only and stay in private runtime output.
+
 On an otherwise isolated ADB device set, run the existing native suite with the
 API36-only network-control classes explicitly excluded:
 

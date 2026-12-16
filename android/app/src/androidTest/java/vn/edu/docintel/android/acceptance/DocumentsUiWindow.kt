@@ -2,9 +2,6 @@ package vn.edu.docintel.android.acceptance
 
 import android.app.UiAutomation
 import android.os.Build
-import android.os.SystemClock
-import android.view.InputDevice
-import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.util.Xml
@@ -19,45 +16,65 @@ internal object DocumentsUiWindow {
         yield(n)
         for (i in 0 until n.childCount) n.getChild(i)?.let { yieldAll(nodes(it)) }
     }
-    fun root(automation: UiAutomation): AccessibilityNodeInfo? =
-        automation.rootInActiveWindow?.takeIf { it.packageName?.toString() == "com.android.documentsui" }
-            ?: automation.windows.asSequence().filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-                .mapNotNull { it.root }.firstOrNull { it.packageName?.toString() == "com.android.documentsui" }
+    fun root(automation: UiAutomation): AccessibilityNodeInfo? {
+        val roots = (automation.windows.mapNotNull { it.root } + listOfNotNull(automation.rootInActiveWindow))
+            .filter { it.packageName?.toString() == "com.android.documentsui" }
+        // A drawer/popup window may be separate from the focused Activity/IME.
+        return roots.firstOrNull { candidate -> nodes(candidate).any { it.text?.toString() in listOf("Save to", "Lưu vào") } }
+            ?: roots.firstOrNull()
+    }
 
     fun destination(automation: UiAutomation, filename: String): AccessibilityNodeInfo? {
+        // Read settled system-window geometry, not intermediate drawer-animation
+        // bounds. Use the same accessibility idle barrier as artifact capture.
+        automation.waitForIdle(100, 5_000)
         val root = root(automation) ?: return null
         val visible = nodes(root).toList()
+        val appContext = InstrumentationRegistry.getInstrumentation().targetContext
+        val diagnosticDirectory = File(appContext.cacheDir, "issue122").apply { mkdirs() }
+        File(diagnosticDirectory, "issue176-root-navigation-$filename.json").writeText(
+            org.json.JSONObject().put("filename", filename).put("window", root.windowId)
+                .put("navigation", navigation.toString())
+                .put("windows", org.json.JSONArray(automation.windows.map { w ->
+                    org.json.JSONObject().put("id", w.id).put("type", w.type).put("layer", w.layer)
+                        .put("package", w.root?.packageName?.toString())
+                        .put("texts", org.json.JSONArray(w.root?.let { nodes(it).mapNotNull { n -> n.text?.toString() }.toList() } ?: emptyList<String>()))
+                })).put("nodes", org.json.JSONArray(visible.map { n ->
+                    val rect = Rect(); n.getBoundsInScreen(rect)
+                    org.json.JSONObject().put("text", n.text?.toString()).put("description", n.contentDescription?.toString())
+                        .put("id", n.viewIdResourceName).put("enabled", n.isEnabled).put("bounds", rect.toShortString())
+                })).toString(2), Charsets.UTF_8,
+        )
         if (Build.VERSION.SDK_INT == 24 && visible.none { it.isEnabled && it.text?.toString()?.lowercase() in listOf("save", "lưu") }) {
             val key = "$filename@${root.windowId}"
-            val drawerOpen = visible.any { it.viewIdResourceName.orEmpty().endsWith(":id/roots_list") || it.text?.toString() in listOf("Save to", "Lưu vào") }
-            val target = if (drawerOpen) visible.lastOrNull { it.text?.toString() == "Downloads" && it.viewIdResourceName == "android:id/title" }
+            val drawer = visible.firstOrNull {
+                val rect = Rect(); it.getBoundsInScreen(rect)
+                it.viewIdResourceName == "com.android.documentsui:id/drawer_roots" && !rect.isEmpty && rect.left >= 0
+            }
+            // Recent also has a Downloads shortcut. It must never be mistaken
+            // for the Downloads root inside the actual drawer subtree.
+            val target = if (drawer != null) nodes(drawer).firstOrNull { it.text?.toString() == "Downloads" }
                 else visible.firstOrNull { it.contentDescription?.toString() == "Show roots" }
             val action = if (target?.text?.toString() == "Downloads") "downloads" else "roots"
             if (target != null && navigation[key] != action) {
-                var current: AccessibilityNodeInfo? = target
-                var clicked = false
-                for (index in 0 until 4) {
-                    val node = current ?: break
-                    if (node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-                        navigation[key] = action
-                        clicked = true
-                        break
+                // An AdapterView ancestor can acknowledge ACTION_CLICK without
+                // selecting this row. Tap the observed root label itself once.
+                val bounds = Rect(); target.getBoundsInScreen(bounds)
+                if (!bounds.isEmpty) {
+                    File(diagnosticDirectory, "issue176-root-actions-$filename.txt").appendText("$action ${bounds.toShortString()}\n", Charsets.UTF_8)
+                    automation.executeShellCommand("input tap ${bounds.centerX()} ${bounds.centerY()}").use { descriptor ->
+                        android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
                     }
-                    current = node.parent
-                }
-                if (!clicked) {
-                    // Legacy AdapterView drawer rows need a real system tap;
-                    // isClickable/ACTION_CLICK are not exposed by this provider.
-                    val bounds = Rect(); target.getBoundsInScreen(bounds)
-                    if (!bounds.isEmpty) {
-                        val now = SystemClock.uptimeMillis()
-                        val down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, bounds.exactCenterX(), bounds.exactCenterY(), 0)
-                        val up = MotionEvent.obtain(now, now + 1, MotionEvent.ACTION_UP, bounds.exactCenterX(), bounds.exactCenterY(), 0)
-                        down.source = InputDevice.SOURCE_TOUCHSCREEN; up.source = InputDevice.SOURCE_TOUCHSCREEN
-                        try {
-                            if (automation.injectInputEvent(down, true) && automation.injectInputEvent(up, true)) navigation[key] = action
-                        } finally { down.recycle(); up.recycle() }
+                    if (action == "downloads") {
+                        // On this legacy DocumentsUI, touch focuses the root row;
+                        // keyboard activation opens it (also used by picker rows).
+                        automation.executeShellCommand("input keyevent KEYCODE_DPAD_CENTER").use { descriptor ->
+                            android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+                        }
+                        File(diagnosticDirectory, "issue176-root-actions-$filename.txt").appendText("activate KEYCODE_DPAD_CENTER\n", Charsets.UTF_8)
                     }
+                    navigation[key] = action
+                    automation.waitForIdle(100, 5_000)
                 }
             }
             return null

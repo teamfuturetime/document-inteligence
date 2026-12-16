@@ -38,7 +38,7 @@ class NativeDocumentsUiTest {
     private var previousWindowFlags: Int? = null
     @Before fun retrieveSystemWindows() {
         previousWindowFlags = automation.serviceInfo.flags
-        automation.serviceInfo = automation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+        automation.serviceInfo = automation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS }
     }
     @After fun restoreSystemWindowFlags() {
         previousWindowFlags?.let { previous -> automation.serviceInfo = automation.serviceInfo.apply { flags = previous } }
