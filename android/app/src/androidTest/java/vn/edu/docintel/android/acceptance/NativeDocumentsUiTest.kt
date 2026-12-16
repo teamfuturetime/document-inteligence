@@ -1,6 +1,7 @@
 package vn.edu.docintel.android.acceptance
 
 import android.net.Uri
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
@@ -14,6 +15,8 @@ import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Before
+import org.junit.After
 import org.junit.rules.RuleChain
 import org.junit.rules.Timeout
 import vn.edu.docintel.android.MainActivity
@@ -32,6 +35,14 @@ class NativeDocumentsUiTest {
     @get:Rule val bounded = RuleChain.outerRule(Timeout.seconds(180)).around(compose)
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val automation get() = instrumentation.uiAutomation
+    private var previousWindowFlags: Int? = null
+    @Before fun retrieveSystemWindows() {
+        previousWindowFlags = automation.serviceInfo.flags
+        automation.serviceInfo = automation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+    }
+    @After fun restoreSystemWindowFlags() {
+        previousWindowFlags?.let { previous -> automation.serviceInfo = automation.serviceInfo.apply { flags = previous } }
+    }
 
     private fun models(block: (SessionViewModel, ReviewViewModel, SelectionViewModel) -> Unit) = compose.runOnUiThread {
         val store = ViewModelProvider(compose.activity)
@@ -109,7 +120,7 @@ class NativeDocumentsUiTest {
             val saveDeadline = SystemClock.uptimeMillis() + 15_000
             var saved = false
             while (!saved && SystemClock.uptimeMillis() < saveDeadline) {
-                val root = automation.rootInActiveWindow
+                val root = DocumentsUiWindow.root(automation)
                 if (root?.packageName?.toString() == "com.android.documentsui") {
                     val save = descendants(root).firstOrNull {
                         it.isEnabled && it.isClickable && (it.viewIdResourceName == "com.android.documentsui:id/action_menu_select" ||
@@ -163,25 +174,10 @@ class NativeDocumentsUiTest {
     private fun awaitChooser(filename: String): AccessibilityNodeInfo {
         val deadline = SystemClock.uptimeMillis() + 15_000
         while (SystemClock.uptimeMillis() < deadline) {
-            val root = automation.rootInActiveWindow
-            if (root?.packageName?.toString() == "com.android.documentsui" && descendants(root).any { it.text?.toString() == filename }) {
-                if (Build.VERSION.SDK_INT == 24 && descendants(root).none { it.isEnabled && it.text?.toString()?.lowercase() in listOf("save", "lưu") }) {
-                    // API24 initially opens the read-only Recent root. Navigate
-                    // the real system drawer to Downloads before Save or cancel.
-                    val nodes = descendants(root).toList()
-                    val destination = nodes.firstOrNull { it.text?.toString() == "Downloads" }
-                        ?: nodes.firstOrNull { it.contentDescription?.toString() == "Show roots" }
-                    var target = destination
-                    for (index in 0 until 4) {
-                        val node = target ?: break
-                        if (node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) break
-                        target = node.parent
-                    }
-                } else return root
-            }
+            DocumentsUiWindow.destination(automation, filename)?.let { return it }
             SystemClock.sleep(100)
         }
-        error("Real DocumentsUI did not show the expected export filename")
+        error("DocumentsUI filename/writable-root gate not satisfied: expected=$filename, active=${automation.rootInActiveWindow?.packageName}")
     }
     private fun descendants(node: AccessibilityNodeInfo): Sequence<AccessibilityNodeInfo> = sequence {
         yield(node)

@@ -93,7 +93,7 @@ class PostIntegrationUiSmokeTest {
                 val confirmed = state().snapshot!!
                 val beforeChooser = history()
                 compose.onNodeWithTag("review-export").performClick()
-                compose.waitUntil(15_000) { instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString() == "com.android.documentsui" }
+                compose.waitUntil(15_000) { DocumentsUiWindow.root(automation) != null }
                 capture("actual-documentsui")
                 fun back() {
                     automation.executeShellCommand("input keyevent BACK").use { descriptor ->
@@ -126,14 +126,13 @@ class PostIntegrationUiSmokeTest {
                 }
                 compose.onNodeWithTag("review-export").performClick()
                 compose.waitUntil(15_000) {
-                    val root = automation.rootInActiveWindow
-                    root?.packageName?.toString() == "com.android.documentsui" && descendants(root).any { it.text?.toString() == filename }
+                    DocumentsUiWindow.destination(automation, filename) != null
                 }
                 capture("actual-documentsui-save")
                 var clickedSave = false
                 compose.waitUntil(15_000) {
                     if (!clickedSave) {
-                        val root = automation.rootInActiveWindow
+                        val root = DocumentsUiWindow.root(automation)
                         val button = root?.let { descendants(it).firstOrNull { n -> n.isEnabled && n.isClickable &&
                             (n.viewIdResourceName == "com.android.documentsui:id/action_menu_select" || n.text?.toString()?.lowercase() in listOf("save", "lưu")) } }
                         clickedSave = button?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) == true
