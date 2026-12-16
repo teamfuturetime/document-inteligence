@@ -1,5 +1,7 @@
 # Android API24 picker, review and export compatibility
 
+Late-main update: PR162 merged while CI ran. Latest synchronized main is `3295f9cbe82ba6a498d98a45afaeb75c178a80d0` (frontend upload UI only, four paths); a second merge preserves all history. Android/backend/pipeline/contracts/scripts/data/workflow trees match clean execution `d2c1240abd97b3ac158b603a2d91c8c45a00f5b2` exactly. Runtime results remain attributed to the earlier execution, verified applicable here; they are not a new native run at latest main. Five source/inventory criteria are VERIFIED_FRESH;32 runtime criteria are VERIFIED_HISTORICAL_APPLICABLE to this late checkpoint. All37 per-criterion verdicts remain PASS, pending independent review.
+
 Issue [#176](https://github.com/teamfuturetime/document-inteligence/issues/176),
 parent [#94](https://github.com/teamfuturetime/document-inteligence/issues/94).
 Owner: tuanqtb123-creator, supported by Codex. Independent reviewer: congtri2103.

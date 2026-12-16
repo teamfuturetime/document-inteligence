@@ -1,10 +1,12 @@
 # Android API24 compatibility — synchronized Issue176 / PR179
 
+Late-main update: PR162 merged while CI ran. Latest synchronized main is `3295f9cbe82ba6a498d98a45afaeb75c178a80d0` (frontend upload UI only, four paths); a second merge preserves all history. Android/backend/pipeline/contracts/scripts/data/workflow trees match clean execution `d2c1240abd97b3ac158b603a2d91c8c45a00f5b2` exactly. Runtime results remain attributed to the earlier execution, verified applicable here; they are not a new native run at latest main. Five source/inventory criteria are VERIFIED_FRESH;32 runtime criteria are VERIFIED_HISTORICAL_APPLICABLE to this late checkpoint. All37 per-criterion verdicts remain PASS, pending independent review.
+
 Owner Tuấn (tuanqtb123-creator), Codex assisted; reviewer Trí (congtri2103).
 
 ## Current technical status
 
-PR178 merged as `c67a15540ad6805aaba19fdebca3f18468540247`; correction R178-01 and production #177 fix verified by ancestry/source. PR179 merge/execution `d2c1240abd97b3ac158b603a2d91c8c45a00f5b2`, parents751aee3+c67a155, preserves all12 original task commits. No conflict or production divergence from main; original PR diff remains12 task paths. Current matrix **37/37 per-criterion PASS (VERIFIED_FRESH)**; A04 previous #177 block is cleared by fresh API24 seven unchanged controls. Issue176 stays OPEN pending independent review and Leader acceptance. This report does not certify whole #175/#100 or imply merge approval.
+PR178 merged as `c67a15540ad6805aaba19fdebca3f18468540247`; correction R178-01 and production #177 fix verified by ancestry/source. PR179 merge/execution `d2c1240abd97b3ac158b603a2d91c8c45a00f5b2`, parents751aee3+c67a155, preserves all12 original task commits. No conflict or production divergence from main; original PR diff remains12 task paths. Current matrix **37/37 per-criterion PASS, with final checkpoint attribution above**; A04 previous #177 block is cleared by fresh API24 seven unchanged controls. Issue176 stays OPEN pending independent review and Leader acceptance. This report does not certify whole #175/#100 or imply merge approval.
 
 ## Fresh evidence at synchronized execution
 
