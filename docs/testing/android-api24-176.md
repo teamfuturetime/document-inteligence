@@ -111,16 +111,16 @@ is read-only and SAVE is disabled: navigate the real drawer to Downloads first.
 Do not enable storage permissions or replace these actions with callback injection.
 
 On an otherwise isolated ADB device set, run the existing native suite with the
-API36-only network-control class explicitly excluded:
+API36-only network-control classes explicitly excluded:
 
 ```powershell
 cd android
 .\gradlew.bat --offline --no-daemon --console=plain :app:connectedDebugAndroidTest `
-  -Pandroid.testInstrumentationRunnerArguments.notClass=vn.edu.docintel.android.acceptance.NativeOfflineRecoveryTest
+  -Pandroid.testInstrumentationRunnerArguments.notClass=vn.edu.docintel.android.acceptance.NativeOfflineRecoveryTest,vn.edu.docintel.android.upload.NativeKnownDocumentRecoveryTest,vn.edu.docintel.android.upload.NativePreUploadOfflineTest
 ```
 
-That unchanged class requires API36 `cmd connectivity` controls and belongs to
-the separate recovery scope. Its exclusion is not an API24 PASS, nor a waiver of
+Those unchanged classes require API36 `cmd connectivity` controls and belong to
+the separate recovery scope. Their exclusion is not an API24 PASS, nor a waiver of
 the original37 UI requirements. Keep it listed as NOT_RUN/out of this execution
 scope. Do not run the API36-only opt-in process-death stage runner as API24 proof.
 Check which devices Gradle will target; do not stop or instrument another owner's
