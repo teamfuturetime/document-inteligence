@@ -1,0 +1,177 @@
+.document-list > .panel-heading {
+  margin-bottom: 24px;
+}
+.document-list h2 {
+  font-size: 20px;
+}
+.document-list th {
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.document-list td {
+  font-size: 14px;
+}
+.document-filename {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.document-filename > span:last-child {
+  min-width: 0;
+}
+.document-filename strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.document-filename small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+  font-size: 12px;
+}
+.document-file-icon {
+  width: 36px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.selected-document {
+  background: #f8fbff;
+}
+.document-list tbody tr:hover {
+  background: #f8fafc;
+}
+
+.list-state {
+  min-height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.list-state p {
+  margin: 0;
+}
+.empty-documents {
+  flex-direction: column;
+  text-align: center;
+}
+.empty-documents .ui-icon {
+  color: var(--accent);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pagination button {
+  font-size: 13px;
+}
+.document-list > .panel-heading label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.document-list > .panel-heading select {
+  width: auto;
+  min-width: 160px;
+  font-size: 14px;
+}
+
+@media (max-width: 1050px) {
+  .document-list .table-scroll {
+    border: 0;
+    overflow: visible;
+  }
+  .document-list table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .document-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .document-list tbody {
+    display: grid;
+    gap: 12px;
+  }
+  .document-list tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px;
+    gap: 8px;
+  }
+  .document-list td {
+    display: block;
+    border: 0;
+    padding: 8px;
+    min-width: 0;
+  }
+  .document-list td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .document-list td:first-child,
+  .document-list td:last-child {
+    grid-column: 1 / -1;
+  }
+  .document-list td:first-child::before,
+  .document-list td:last-child::before {
+    display: none;
+  }
+  .document-list td:last-child button {
+    width: 100%;
+  }
+  .document-list .selected-document {
+    border-color: #93c5fd;
+    box-shadow: inset 3px 0 var(--accent);
+  }
+}
+@media (max-width: 480px) {
+  .pagination button {
+    flex: 1;
+  }
+  .pagination [role='status'] {
+    flex-basis: 100%;
+    order: -1;
+    text-align: center;
+  }
+  .document-list > .panel-heading label {
+    width: 100%;
+  }
+  .document-list > .panel-heading select {
+    flex: 1;
+    min-width: 0;
+  }
+}
