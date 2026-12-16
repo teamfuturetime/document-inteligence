@@ -41,7 +41,8 @@ class PostIntegrationPickerTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
     private val automation get() = instrumentation.uiAutomation
     private val created = mutableListOf<Uri>()
-    private data class Seed(val uri: Uri, val mime: String, val bytes: ByteArray) {
+    private val legacyCreated = mutableListOf<Api24PickerMedia.Seed>()
+    private data class Seed(val uri: Uri, val mime: String, val bytes: ByteArray, val legacyName: String? = null) {
         val sha get() = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     }
     private fun model() = ViewModelProvider(compose.activity)[SelectionViewModel::class.java]
@@ -75,6 +76,11 @@ class PostIntegrationPickerTest {
             } } finally { bitmap.recycle() }
         }
         val mime = if (jpeg) "image/jpeg" else "image/png"
+        if (Build.VERSION.SDK_INT == 24) {
+            val seeded = Api24PickerMedia.seed(app, bytes, jpeg)
+            legacyCreated += seeded
+            return Seed(seeded.uri, mime, bytes, seeded.filename)
+        }
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "issue122-${System.nanoTime()}." + if (jpeg) "jpg" else "png")
             put(MediaStore.Images.Media.MIME_TYPE, mime)
@@ -103,7 +109,8 @@ class PostIntegrationPickerTest {
         return false
     }
     private fun pickerRoot(): AccessibilityNodeInfo? = automation.rootInActiveWindow?.takeIf {
-        it.packageName?.toString()?.contains("providers.media") == true
+        if (Build.VERSION.SDK_INT == 24) it.packageName?.toString() == "com.android.documentsui"
+        else it.packageName?.toString()?.contains("providers.media") == true
     }
     private fun launchPicker(label: String) {
         compose.onNodeWithText(text(if (state() is SelectionState.Ready) R.string.image_replace else R.string.image_pick))
@@ -115,12 +122,17 @@ class PostIntegrationPickerTest {
         launchPicker(label)
         var chosen = false
         compose.waitUntil(15_000) {
+            if (seed.legacyName != null && Api24PickerMedia.selectionTapCompleted(seed.legacyName)) chosen = true
             val root = pickerRoot()
             if (root != null && !chosen) {
+                if (seed.legacyName != null) {
+                    chosen = Api24PickerMedia.choose(root, seed.legacyName)
+                } else {
                 val thumbnail = descendants(root).firstOrNull {
                     it.viewIdResourceName.orEmpty().let { id -> id.contains("icon_thumbnail") || id.contains("photo_thumbnail") }
                 }
                 if (thumbnail != null) chosen = click(thumbnail)
+                }
             }
             chosen
         }
@@ -173,6 +185,7 @@ class PostIntegrationPickerTest {
     }
     @After fun removeOnlyCreatedMediaRows() {
         for (uri in created) assertEquals("Only this test's MediaStore row is removed", 1, app.contentResolver.delete(uri, null, null))
+        for (seed in legacyCreated) Api24PickerMedia.remove(seed)
     }
 
     @Test fun actualJpegSelectionGrantsRawBytesAndMatchingPreview() {
