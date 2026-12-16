@@ -1,4 +1,4 @@
-"""Opt-in process-death acceptance for an explicitly named disposable API36 AVD.
+"""Opt-in process-death acceptance for an explicitly named disposable API36/API24 AVD.
 
 Install this branch's debug and androidTest APKs first. The loopback native fixture
 must use the disposable runtime supplied below. No production credentials are read.
@@ -22,6 +22,7 @@ def main() -> None:
     parser.add_argument("--serial", required=True)
     parser.add_argument("--adb-port", type=int, default=5037)
     parser.add_argument("--avd", required=True)
+    parser.add_argument("--expected-api", type=int, choices=(24, 36), default=36)
     parser.add_argument("--runtime", type=Path, required=True)
     parser.add_argument("--evidence", type=Path, required=True)
     args = parser.parse_args()
@@ -40,8 +41,8 @@ def main() -> None:
         )
     if "ranchu" not in command("shell", "getprop", "ro.hardware"):
         raise ValueError("Dedicated Android emulator required")
-    if command("shell", "getprop", "ro.build.version.sdk") != "36":
-        raise ValueError("This probe was designed for the API36 acceptance AVD")
+    if command("shell", "getprop", "ro.build.version.sdk") != str(args.expected_api):
+        raise ValueError("Actual API differs from the explicitly expected API")
     database = args.runtime.resolve() / "documents.sqlite3"
     if not database.is_file():
         raise FileNotFoundError("Start the disposable native fixture before this probe")
@@ -83,7 +84,20 @@ def main() -> None:
         "cache/issue100-process-death-verified.json",
     )
     process = subprocess.Popen(
-        [*adb, "shell", "am", "instrument", "-w", "-e", "stage", "prepare", PROBE],
+        [
+            *adb,
+            "shell",
+            "am",
+            "instrument",
+            "-w",
+            "-e",
+            "expected_api",
+            str(args.expected_api),
+            "-e",
+            "stage",
+            "prepare",
+            PROBE,
+        ],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -125,6 +139,9 @@ def main() -> None:
             "am",
             "instrument",
             "-w",
+            "-e",
+            "expected_api",
+            str(args.expected_api),
             "-e",
             "stage",
             "verify",
