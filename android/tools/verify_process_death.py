@@ -41,7 +41,8 @@ def main() -> None:
         )
     if "ranchu" not in command("shell", "getprop", "ro.hardware"):
         raise ValueError("Dedicated Android emulator required")
-    if command("shell", "getprop", "ro.build.version.sdk") != str(args.expected_api):
+    actual_api = command("shell", "getprop", "ro.build.version.sdk")
+    if actual_api != str(args.expected_api):
         raise ValueError("Actual API differs from the explicitly expected API")
     database = args.runtime.resolve() / "documents.sqlite3"
     if not database.is_file():
@@ -186,7 +187,8 @@ def main() -> None:
                 )
             ),
             "avd": args.avd,
-            "api": 36,
+            "api": int(actual_api),
+            "expected_api": args.expected_api,
             "prepared": prepared,
             "verified": verified,
             "before": before,
