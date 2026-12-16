@@ -1,0 +1,476 @@
+{
+  "receipt_version": "android-api24-175-20261216-1",
+  "issues": [
+    175,
+    177
+  ],
+  "owner": "congtri2103",
+  "reviewer": "tuanqtb123-creator",
+  "independent_review": "PENDING",
+  "baseline_main": "8ed424c15cd90bdcad88d254b5a2ceffbfb3bc38",
+  "api24_native_source": "0b28ec8f71a3bdc62f764c47cf797793d63a7b23",
+  "api36_and_final_host_source": "8c79c80b90147224f52430af0cdea216f890bd28",
+  "source_delta": "only host observed-API receipt fields; app production/instrumentation/backend/pipeline blobs identical",
+  "host_environment": {
+    "OS": "macOS13.5",
+    "architecture": "arm64",
+    "JDK": "Oracle21.0.1",
+    "Gradle": "8.13",
+    "AGP": "8.13.2",
+    "SDK": 36,
+    "BuildTools": "35.0.0",
+    "emulator": "36.1.9 build13823996",
+    "Python": "3.14.5",
+    "Tesseract": "5.5.2"
+  },
+  "devices": {
+    "api24": {
+      "api": "24",
+      "boot_completed": "1",
+      "abi": "arm64-v8a",
+      "hardware": "ranchu",
+      "build_fingerprint": "Android/sdk_phone_arm64/generic_arm64:7.0/NYC/8695085:userdebug/test-keys",
+      "selinux": "Enforcing",
+      "adbd_uid": "2000",
+      "font_scale": "null",
+      "accelerometer_rotation": "1",
+      "user_rotation": "null"
+    },
+    "api36": {
+      "api": "36",
+      "boot_completed": "1",
+      "abi": "arm64-v8a",
+      "hardware": "ranchu",
+      "build_fingerprint": "Android/sdk_phone64_arm64/emu64a:16/BE2A.250530.026.D1/13818094:userdebug/test-keys",
+      "selinux": "Enforcing",
+      "adbd_uid": "2000",
+      "font_scale": "1.0",
+      "accelerometer_rotation": "0",
+      "user_rotation": "0"
+    }
+  },
+  "fresh_results": {
+    "API24_instrumented": {
+      "tests": 48,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_api": 24
+    },
+    "API36_instrumented": {
+      "tests": 48,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_api": "default36"
+    },
+    "same_method_set": true,
+    "unique_method_set_size": 48,
+    "JVM": 78,
+    "backend_pipeline": 678,
+    "host_runner_guards_included_in_backend": 5
+  },
+  "case_matrix": [
+    {
+      "id": "B01",
+      "requirement": "Build/lint/JVM, minSdk24, APK policy",
+      "evidence_type": "host compilation and compiled APK inspection",
+      "result": "PASS_SELF_REPORTED_REVIEW_PENDING"
+    },
+    {
+      "id": "S01",
+      "requirement": "Session, expiry/revoke, cookie/owner isolation",
+      "evidence_type": "NativeSessionProofTest actual loopback TCP/SQLite",
+      "result": "PASS_SELF_REPORTED_REVIEW_PENDING"
+    },
+    {
+      "id": "S02",
+      "requirement": "CSRF/Origin/Requested-With and release HTTPS policy",
+      "evidence_type": "Native negatives plus compiled APK",
+      "result": "PASS_SELF_REPORTED_REVIEW_PENDING"
+    },
+    {
+      "id": "S03",
+      "requirement": "Logout before dispatch and late cleanup",
+      "evidence_type": "native scheduler control; separate JVM204/401 controls",
+      "result": "PASS_SELF_REPORTED_REVIEW_PENDING"
+    },
+    {
+      "id": "U01",
+      "requirement": "Raw PNG/JPEG and same-operation retry",
+      "evidence_type": "controlled ContentProvider to real Tesseract/backend; server encoded hashes",
+      "result": "PASS_SELF_REPORTED_REVIEW_PENDING"
+    },
+    {
+      "id": "U02",
+      "requirement": "Deadline, cancellation, bounded slots/cleanup",
+      "evidence_type": "native controlled providers; API24 pipe RED/GREEN",
+      "result": "PASS_SELF_REPORTED_REVIEW_PENDING"
+    },
+    {
+      "id": "U03",
+      "requirement": "Lost accepted202 delivery and explicit same-key retry",
+      "evidence_type": "actual accepted202 held/dropped at gateway-to-ViewModel seam",
+      "result": "PASS_SELF_REPORTED_REVIEW_PENDING"
+    },
+    {
+      "id": "N01",
+      "requirement": "Pre-POST and known-document network denial",
+      "evidence_type": "actual app-UID/backend-port firewall; API24 host handshake, API36 original controls",
+      "result": "PASS_SELF_REPORTED_REVIEW_PENDING"
+    },
+    {
+      "id": "O01",
+      "requirement": "Late actual A ACK/401 after B login",
+      "evidence_type": "native backend with explicit response gates; foreign404",
+      "result": "PASS_SELF_REPORTED_REVIEW_PENDING"
+    },
+    {
+      "id": "P01",
+      "requirement": "Process death, RAM clear and no write replay",
+      "evidence_type": "hostforce-stop + fresh native instrumentation process; separate fromJUnit",
+      "result": "PASS_SELF_REPORTED_REVIEW_PENDING"
+    }
+  ],
+  "pinned_inputs_models": {
+    "models": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    "source_png": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969",
+    "JPEG": "encoded on Android from the bundled PNG at quality95; verify per-run bytes, not a quality benchmark"
+  },
+  "encoded_JPEGs": [
+    {
+      "cohort": "API24",
+      "document": "2f7de9a676ce4ef6be508954f9ae3b95",
+      "run": "1d52bb02bb17473bbf85233e38d08ae0",
+      "status": "succeeded",
+      "encoded_format": "JPEG",
+      "bytes": 65128,
+      "sha256": "11b4659756b00cf05728bb27733cbf695d37730fa7734495b8b4c3a31801b7e3",
+      "source": "0b28ec8f71a3bdc62f764c47cf797793d63a7b23",
+      "git_dirty": false,
+      "engine_version": "5.5.2",
+      "models": {
+        "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+        "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+      },
+      "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+      "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48"
+    },
+    {
+      "cohort": "API36",
+      "document": "63a2c6b77f934123b367801a903e36f5",
+      "run": "c73cd27041c54da6a6c64ebed858aab4",
+      "status": "succeeded",
+      "encoded_format": "JPEG",
+      "bytes": 65602,
+      "sha256": "582e2d2fedb629afd2df7176a454cef3c7bcad6b64e74f3b03d81feda4775610",
+      "source": "8c79c80b90147224f52430af0cdea216f890bd28",
+      "git_dirty": false,
+      "engine_version": "5.5.2",
+      "models": {
+        "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+        "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+      },
+      "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+      "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48"
+    }
+  ],
+  "runtime_cohorts": {
+    "API24": {
+      "final48_model_documents": 6,
+      "canonical_P01_documents": 1,
+      "superseded_P01_metadata_diagnostic": 1
+    },
+    "API36": {
+      "final48_model_documents": 6,
+      "P01_documents": 1
+    }
+  },
+  "process_death": {
+    "API24": {
+      "evidence_type": "automated_host_force_stop_and_native_process_probe",
+      "source_commit": "8c79c80b90147224f52430af0cdea216f890bd28",
+      "tracked_dirty": false,
+      "avd": "docintel175api24",
+      "api": 24,
+      "expected_api": 24,
+      "prepared": {
+        "stage": "READY",
+        "pid": 3688,
+        "document_id": "ce75851b00b3475caa55d9a475683b1a",
+        "run_id": "e5e99141b27d4b79835cf3b9a6f4e0a2",
+        "revision": 1,
+        "status": "draft",
+        "unsaved_draft": true,
+        "selected_uri_in_ram": true,
+        "authenticated": true
+      },
+      "verified": {
+        "stage": "VERIFIED",
+        "previous_pid": 3688,
+        "pid": 3751,
+        "session_cleared": true,
+        "selection_cleared": true,
+        "upload_cleared": true,
+        "review_draft_cleared": true,
+        "export_unavailable": true
+      },
+      "before": {
+        "counts": {
+          "documents": 8,
+          "runs": 8,
+          "revisions": 8,
+          "events": 16
+        },
+        "document_state_sha256": "8ddeda8a83aa014e633ccfaf2a579b5304fcb50c0cbe0dbea978e23b69ef6420"
+      },
+      "after": {
+        "counts": {
+          "documents": 8,
+          "runs": 8,
+          "revisions": 8,
+          "events": 16
+        },
+        "document_state_sha256": "8ddeda8a83aa014e633ccfaf2a579b5304fcb50c0cbe0dbea978e23b69ef6420"
+      },
+      "no_write_replay": true,
+      "prepare_runner_intentionally_killed": true,
+      "prepare_runner_reported_death": true,
+      "server_session_revocation_claim": false,
+      "human_manual_qa": false
+    },
+    "API36": {
+      "evidence_type": "automated_host_force_stop_and_native_process_probe",
+      "source_commit": "8c79c80b90147224f52430af0cdea216f890bd28",
+      "tracked_dirty": false,
+      "avd": "docintel175regression36",
+      "api": 36,
+      "expected_api": 36,
+      "prepared": {
+        "stage": "READY",
+        "pid": 2524,
+        "document_id": "a97558f365044383933f5f1456ee4c04",
+        "run_id": "c1314100c48e4e57b01b44c19078b820",
+        "revision": 1,
+        "status": "draft",
+        "unsaved_draft": true,
+        "selected_uri_in_ram": true,
+        "authenticated": true
+      },
+      "verified": {
+        "stage": "VERIFIED",
+        "previous_pid": 2524,
+        "pid": 2599,
+        "session_cleared": true,
+        "selection_cleared": true,
+        "upload_cleared": true,
+        "review_draft_cleared": true,
+        "export_unavailable": true
+      },
+      "before": {
+        "counts": {
+          "documents": 7,
+          "runs": 7,
+          "revisions": 7,
+          "events": 14
+        },
+        "document_state_sha256": "58d7e7624a9d476242e25f63de04bd05f1021a78bd86e840a71c2ab97c457eb3"
+      },
+      "after": {
+        "counts": {
+          "documents": 7,
+          "runs": 7,
+          "revisions": 7,
+          "events": 14
+        },
+        "document_state_sha256": "58d7e7624a9d476242e25f63de04bd05f1021a78bd86e840a71c2ab97c457eb3"
+      },
+      "no_write_replay": true,
+      "prepare_runner_intentionally_killed": true,
+      "prepare_runner_reported_death": true,
+      "server_session_revocation_claim": false,
+      "human_manual_qa": false
+    }
+  },
+  "process_death_scope": "selected-document rows fingerprint plus global document/run/revision/event counts; bounded2secondobservation, notwholeDB/forever/serverrevocation",
+  "network_controls": {
+    "api": 24,
+    "avd": "docintel175api24",
+    "serial": "emulator-5586",
+    "uid": 10062,
+    "events": [
+      {
+        "id": "fc776c97-488b-4200-8f05-01745637b0b0",
+        "stage": "block",
+        "verified": true,
+        "seconds": 2.916,
+        "uid": 10062
+      },
+      {
+        "id": "fc776c97-488b-4200-8f05-01745637b0b0",
+        "stage": "restore",
+        "verified": true,
+        "seconds": 8.867,
+        "uid": 10062
+      },
+      {
+        "id": "8f033a02-9e6d-46f2-a86d-33d54871c7de",
+        "stage": "block",
+        "verified": true,
+        "seconds": 10.398,
+        "uid": 10062
+      },
+      {
+        "id": "8f033a02-9e6d-46f2-a86d-33d54871c7de",
+        "stage": "restore",
+        "verified": true,
+        "seconds": 16.502,
+        "uid": 10062
+      }
+    ],
+    "firewall_restored": true,
+    "baseline_sha256": "54763733d13445d7feb2bcd066618f67f67bfd6eb9b3581ab4c197eafd462e58",
+    "expected_tests": 48,
+    "junit_success": true,
+    "instrumentation_exit": 0,
+    "seconds": 27.195
+  },
+  "compiled_release_policy": {
+    "usesCleartextTraffic": false,
+    "networkSecurityConfig_cleartextTrafficPermitted": false,
+    "broad_storage_permissions": false
+  },
+  "APKs": {
+    "android/app/build/outputs/apk/release/app-release-unsigned.apk": {
+      "bytes": 8259389,
+      "sha256": "d9c33711123e190fb36ae058484b9469f08bd70708cea1cd696a33cd429aee77"
+    },
+    "android/app/build/outputs/apk/debug/app-debug.apk": {
+      "bytes": 11330208,
+      "sha256": "22278b5f61b1bacf9a8e65bfa5dfa2828e3918f8d3739e889c2943bbda58daf8"
+    },
+    "android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk": {
+      "bytes": 1491958,
+      "sha256": "2a0459020f433cb337a2d608f2f0b0cdb403a28fee078dab1bd956f749b47202"
+    }
+  },
+  "raw_bundle": {
+    "name": "android-api24-175-8c79c80-20261216.zip",
+    "bytes": 437197,
+    "sha256": "5d7348d6fc08c4e158a767bce2886faea7022e798e33c5d73aa869987579cb19",
+    "artifacts": 75,
+    "manifest_sha256": "b2c3b1e6b1880d8cb331496423073887adff761562848df99f3360f084d8cce0",
+    "crc": "PASS",
+    "hashes_verified": 75,
+    "raw_public_upload": false,
+    "reviewer_received": false,
+    "JVM": 78,
+    "backend_pipeline": 678
+  },
+  "cleanup": {
+    "api24": {
+      "avd": "docintel175api24",
+      "settings_unchanged": {
+        "font_scale": "null",
+        "accelerometer_rotation": "1",
+        "user_rotation": "null"
+      },
+      "selinux": "Enforcing",
+      "adbd_uid": "2000",
+      "network_restored": "-P OUTPUT ACCEPT\n-A OUTPUT -j oem_out\n-A OUTPUT -j fw_OUTPUT\n-A OUTPUT -j st_OUTPUT\n-A OUTPUT -j bw_OUTPUT",
+      "Downloads_empty": true,
+      "task_cache_removed": true,
+      "app_force_stopped": true,
+      "emu_kill": "OK: killing emulator, bye bye\nOK"
+    },
+    "api36": {
+      "avd": "docintel175regression36",
+      "settings_unchanged": {
+        "font_scale": "1.0",
+        "accelerometer_rotation": "0",
+        "user_rotation": "0"
+      },
+      "selinux": "Enforcing",
+      "adbd_uid": "2000",
+      "network_restored": "chain:disabled / package:allow",
+      "Downloads_empty": true,
+      "task_cache_removed": true,
+      "app_force_stopped": true,
+      "emu_kill": "OK: killing emulator, bye bye\nOK"
+    },
+    "owned_backends_stopped": [
+      18096,
+      18098
+    ],
+    "shared_adb_preserved": true
+  },
+  "shutdown": {
+    "ports_closed": [
+      18096,
+      18098,
+      5586,
+      5587,
+      5568,
+      5569
+    ],
+    "shared_adb_listener_preserved": true,
+    "owned_crash_handlers_stopped": true
+  },
+  "limitations": [
+    "Counts are separate OS executions of the same48method set, not96unique tests or48OCRjobs. Host/P01 and prior diagnostic subsets are not added toJUnit totals.",
+    "API24 JPEG is encoded at runtime from bundled syntheticPNG; controlledprovider, notactualsystemPhotoPicker. APK/environment/encodedJPEGhashes differ acrossOS and are compared withinrun.",
+    "Only transport/session/upload/recovery subset; UI/picker/fallback/DocumentsUI/lifecycle/font acceptance staysin#176. NoAPI25/realdevice/TalkBack/humanQA/OCRquality/holdout/productionrelease claim.",
+    "Fault/control seams remain explicit; noTCPcapture or standalone internal callback telemetry.",
+    "Rawhandoff localready, reviewer receipt/access notconfirmed. Diagnosticlogs retainRED, interruptedsu-harness, rejectedNewApi experiment, staleAPIlabelreceipt and sandboxworker failures."
+  ],
+  "selected_artifacts": [
+    {
+      "path": "api24-final-summary.json",
+      "sha256": "01ae63abb6d7a97925dfa22900f241ac6953e8438b63171b4a8cfc8a758b342d",
+      "bytes": 9856
+    },
+    {
+      "path": "api36-final-summary.json",
+      "sha256": "16eb7ef21f812847886bd28f54be03aec66dc5927f3e09f2dabdffdc8ae297a5",
+      "bytes": 8625
+    },
+    {
+      "path": "process-death-api24-observed-api.json",
+      "sha256": "a967271f2d68d57143130fe54c6c5ea68b3926e2206c933cc41ed67bbc025a25",
+      "bytes": 1386
+    },
+    {
+      "path": "process-death-api36.json",
+      "sha256": "e0df6f1e867c696369c7e8e2af5fd88209ebc181211b683f819b5b7ac7ea026f",
+      "bytes": 1393
+    },
+    {
+      "path": "runtime-input-provenance.json",
+      "sha256": "42fd1ddf621b4dc2e71211194de9223350440db057e01dcf4c2932b5c7c0d32a",
+      "bytes": 11585
+    },
+    {
+      "path": "cleanup.json",
+      "sha256": "838f07a3196eca3e05e33109d2761f084126deb94c7d4b35d0630e0eda4bf774",
+      "bytes": 1040
+    },
+    {
+      "path": "backend-regression-permitted.xml",
+      "sha256": "33b4c2d622d7989e68f5621e0b221cd4b6fa6071c86ea979118a042d34566b4b",
+      "bytes": 100786
+    },
+    {
+      "path": "input-cancellation-isolated.log",
+      "sha256": "87b042ed3aa805bf501c08a619fa72b68b002f1e4b99e0a71f7f289e3453fa76",
+      "bytes": 15253
+    },
+    {
+      "path": "pipe-cancellation-green.log",
+      "sha256": "98f0a6430908e95ee161b95665abdd536993948697168fdec203c854a6defe5a",
+      "bytes": 5087
+    }
+  ]
+}
