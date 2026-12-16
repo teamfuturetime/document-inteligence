@@ -6,15 +6,20 @@ Owner: tuanqtb123-creator, supported by Codex. Independent reviewer: congtri2103
 
 ## Baseline and scope
 
-Frozen main: `8ed424c15cd90bdcad88d254b5a2ceffbfb3bc38`.
+Frozen main: `c67a15540ad6805aaba19fdebca3f18468540247`.
+Clean synchronized execution: `d2c1240abd97b3ac158b603a2d91c8c45a00f5b2`.
+Previous `8ed424c15cd90bdcad88d254b5a2ceffbfb3bc38` is the historical baseline.
 Branch: `test/176-android-api24-ui-export`. This follow-up tests the declared
 minSdk24 on an actual API24 emulator; API36 results from #122 are references,
 not API24 execution. No production behavior, auth/API/schema, models, gold,
 minSdk or network security policy changes are authorized by this packet.
 
-The Android production tree is identical to #121 execution
-`6f9ffb3d0649d64d325d3e3e4c6ac6c7cc57ad96`. Source reconciliation must also
-record tests, runner, fixtures, backend, pipeline, contracts, configs and data.
+The previous baseline matched #121 execution
+`6f9ffb3d0649d64d325d3e3e4c6ac6c7cc57ad96`. Current main additionally contains
+the PR178 API24 FIFO cancellation fix; it must not be described as production
+identical to that earlier checkpoint. Issue176 production source is identical
+to synchronized main c67a155. Source reconciliation also records tests, runner,
+fixtures, backend, pipeline, contracts, configs and data.
 R106-01, R107-01, #112/#114 and picker synchronization correction `f5a627e`
 remain dependencies; merge status alone is insufficient source proof.
 
@@ -51,9 +56,7 @@ controlled providers and lifecycle/scheduler controls.
 
 Existing API36 picker tests assume a media-provider package and some use
 MediaStore.IS_PENDING without an API guard. Audit these assumptions before reuse;
-API24 harness changes must retain behavioral assertions and timeouts. The opt-in
-process-death runner's explicit API36 gate belongs to #121 and is not silently
-relaxed by this UI compatibility task.
+API24 harness changes must retain behavioral assertions and timeouts. The process-death runner now supports explicit API24 opt-in after PR178; defaultAPI36 and device ownership guards remain unchanged. This UI task does not substitute for deep recovery acceptance.
 
 The review flow must preserve machine/review separation, explicit null versus
 empty/unreviewed/zero, actual HTTP409/manual comparison and explicit writes.
@@ -119,22 +122,13 @@ record both actual system inputs. The original filename, enabled SAVE, persisted
 identity, byte equality and event-count assertions remain mandatory. Diagnostic
 window/layer/node/action receipts are test-only and stay in private runtime output.
 
-On an otherwise isolated ADB device set, run the existing native suite with the
-API36-only network-control classes explicitly excluded:
+After PR178 integration, NativeKnownDocumentRecoveryTest and NativePreUploadOfflineTest support explicit API24 host controls. Do not keep their obsolete API36-only exclusions. The unchanged UI NativeOfflineRecoveryTest still uses API36-specific cmd-connectivity behavior and remains outside the API24 cohort, explicitly NOT_RUN rather than passed.
 
-```powershell
-cd android
-.\gradlew.bat --offline --no-daemon --console=plain :app:connectedDebugAndroidTest `
-  -Pandroid.testInstrumentationRunnerArguments.notClass=vn.edu.docintel.android.acceptance.NativeOfflineRecoveryTest,vn.edu.docintel.android.upload.NativeKnownDocumentRecoveryTest,vn.edu.docintel.android.upload.NativePreUploadOfflineTest
-```
+Start the existing loopback fixtures on18096/18098 with isolated databases and pinned nativeTesseract, plus scripts/android_api24_media.py on the explicitly verified owned API24 serial. That media driver seeds only synthetic app-cache inputs and uses actual DocumentsUI/system input; it does not inject URI results or grant broad storage access. Then use android/tools/run_api24_recovery.py with explicit --adb, --serial, --avd, --classes and --expected-tests. It validates API24/emulator/UID and controls only that UID→10.0.2.2:18098; default API36 behavior is unchanged. Never flush shared rules or enable permissiveSELinux.
 
-Those unchanged classes require API36 `cmd connectivity` controls and belong to
-the separate recovery scope. Their exclusion is not an API24 PASS, nor a waiver of
-the original37 UI requirements. Keep it listed as NOT_RUN/out of this execution
-scope. Do not run the API36-only opt-in process-death stage runner as API24 proof.
-Check which devices Gradle will target; do not stop or instrument another owner's
-emulator. Record XML identities/counts and all failures rather than copying a
-historical suite total.
+For the synchronized105-method cohort, derive the explicit class list from all native *Test.kt files containing @Test except NativeOfflineRecoveryTest; verify the expected count against the exact source before running. Do not hardcode105 if source changes. The recorded command/class list is in private NATIVE-FULL-PLAN.json and NATIVE-FULL-RESULT.json at executiond2c1240. The wrapper's600second bound is unchanged. Preserve a failed/interrupted run and record which methods actually completed; any justified continuation must identify its exact remaining method set and never be reported as a single full green run.
+
+On the synchronized source the initial full attempt completed76PASS then stopped on host ADB255; a separate29-method continuation passed. No code/deadline/assertion changes or automatic write retries were introduced. Review the first failure/cleanup receipt as well as continuation, and do not silently discard it. Source production/native identity must be verified before attributing results through documentation-only commits.
 
 For font130%, record original system values, set and read back `font_scale=1.3`,
 then run `PostIntegrationPickerTest`, `PostIntegrationUiSmokeTest` and
@@ -147,3 +141,9 @@ must forward the unchanged app and payload, not synthesize successful HTTP/OCR.
 Keep hashes/byte counts, event deltas and document/run/revision/status identity.
 The native tests verify cancellation, explicit null, integer zero, owner rebind
 and saved-file retention separately from the host's byte comparison.
+
+## Synchronized checkpoint and evidence discipline
+
+Old frozen main8ed424c; synchronized mainc67a15540ad6805aaba19fdebca3f18468540247; clean executiond2c1240abd97b3ac158b603a2d91c8c45a00f5b2. Main includes PR178/#177 and R178-01. Keep original12commits and historical1934-artifact manifest. Fresh source/model/runtime metadata, raw native status output, JVM/backendXML, server/saved byte comparisons and final artifact hashes live in runtime/pr179-main-sync-20261216. See the report/matrix for per-criterion states; final branch head, workflowattempt andsynthetic merge provenance come from publicationreadback, not the previous head'sCI.
+
+Quiesce the owned app before restoring an originally unset font override. Android may normalize it to1.0 while settling; retain that mismatch and independently verify the final raw/effective values without rerunning behavioral assertions. Preserve every failed-attempt log. A37-row technical PASS mapping does not imply independent approval, a single green fullsuite, Leader acceptance or final issueclosure. Do not upload raw publicly or reuse another task's Drive permissions.
