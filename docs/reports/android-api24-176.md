@@ -1,3 +1,33 @@
+# Android API24 compatibility — synchronized Issue176 / PR179
+
+Owner Tuấn (tuanqtb123-creator), Codex assisted; reviewer Trí (congtri2103).
+
+## Current technical status
+
+PR178 merged as `c67a15540ad6805aaba19fdebca3f18468540247`; correction R178-01 and production #177 fix verified by ancestry/source. PR179 merge/execution `d2c1240abd97b3ac158b603a2d91c8c45a00f5b2`, parents751aee3+c67a155, preserves all12 original task commits. No conflict or production divergence from main; original PR diff remains12 task paths. Current matrix **37/37 per-criterion PASS (VERIFIED_FRESH)**; A04 previous #177 block is cleared by fresh API24 seven unchanged controls. Issue176 stays OPEN pending independent review and Leader acceptance. This report does not certify whole #175/#100 or imply merge approval.
+
+## Fresh evidence at synchronized execution
+
+- API24 Google APIs x86_64 revision27, Windows/WHPX, JBR21.0.10, Gradle8.13, SDK36/BuildTools35, Tesseract5.5.0.20241111 and pinned vie/eng hashes. Source clean during execution; later managed updates are documentation only.
+- Clean debug/unsigned-release, lintDebug/lintRelease, JVM78/78 and instrumentation compilation PASS. Backend/pipeline687/687 PASS including14 host controls; Ruff check/format,contracts,data,repository,APK/network/security checks PASS.
+- Full native attempt planned105 methods, excluding only unchanged NativeOfflineRecoveryTest API36 cmd-connectivity UI case. **76 methods PASS**, then host `adb shell iptables -S OUTPUT` exited255 before method77 completed. Runner failed overall, force-stopped instrumentation and verified firewall/adbd restoration; original logs/receipt preserved. Exact environmental cause not conclusively established; no product assertion failure before interruption. No retries/deadlines/assertions altered.
+- Exactly **29 unfinished methods** then PASS in a separate bounded cohort, yielding105 unique completed PASS across76+29, not a single full-green105 run. Cancellation7/7 includes reader POLLERR before writer release,1500ms, bounded quarantine and late callback/write guards. No overlap between completed methods in these two cohorts. Some known-document network controls were in the first cohort; prePOST/remainder in continuation. New host runner restores exact firewall/adbd on both outcomes.
+- Font130%6/6 PASS, overlapping105. Initial restoration wrapper failed after Android normalized unsetfont to1.0; receipt retained. After quiescing the app and deleting only the task override, exact raw null/orientation values verified restored. No native assertion rerun to hide this cleanup failure.
+- Actual system PNG47491bytes/SHA e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969 and JPEG58478bytes/SHA acb8f9d5d96a34e161ffe865e7a9d33322372a5624c76135e1619caacad4cede selected via ACTION_OPEN_DOCUMENT, explicit nativeUI upload, actual backend/Tesseract; server originals independently hashed. Provider encodings are distinct from these actual system selections.
+- Review/null/empty/unreviewed/integer0, save/reload, actualHTTP409/manual comparison, owner/lifecycle guards execute in current cohorts. Destination write count1; duplicate/cancel/stale-owner/stale-revision deltas0. No automatic write replay in observed controls.
+- Actual ACTION_CREATE_DOCUMENT cancel/save, exact saved bytes versus passively captured serverJSON:438bytes in both normal andfont cohorts. Normal SHA3280b5fc41646e64ee3e0442aa8f6937fed9a6855dc579d6db5a0003cbaccbb1; font SHA34dd2d54f8942b55230923c4101b780552e26477aeb29c015bb54f4b5b306807. Document/run/revision/confirmed status and integer0 checked, exported event delta1; user file survives logout before test-owned removal.
+
+## Provenance, limits and handoff
+
+Private packet `runtime/pr179-main-sync-20261216/` contains original status logs (not fabricated nativeJUnitXML), JVM/backendXML, screenshots/hierarchies, native105 identities, continuation/rollback receipts, server-byte comparisons, models and37-row mapping. Original1934-entry packet/manifest remains unchanged; historical results retain old8ed424c/b08ac1d attribution in appendix below. Final PRhead/exact-headCI are supplied by PR179 readback, avoiding a self-referential commit hash inside this file.
+
+Owned AVD/backend/media services stopped; Downloads/MediaStore/settings/firewall/adbd/SELinux checked restored, sharedADB/workspace preserved. Raw evidence remains local, pending an authorized restricted handoff channel. Some transition screenshots show overlay/rotation frames; this is automated functional smoke, not settled-frame humanQA, TalkBack, physical-device/API25, OCR-quality or production-release acceptance. The host-aborted first run and font cleanup mismatch remain explicit review limitations. No new production implementation was added by this synchronization.
+
+See [matrix](../testing/android-api24-176-matrix.md) and [runbook](../testing/android-api24-176.md). Refs #176.
+
+<details>
+<summary>Historical pre-sync report (old statuses and failures, preserved attribution)</summary>
+
 # Android API24 compatibility execution — Issue176
 
 Owner Tuấn (tuanqtb123-creator), Codex assisted; independent reviewer Trí (congtri2103).
@@ -61,3 +91,5 @@ Initial full native and integrated UI failures remain reported; focused subsets 
 Raw DB/session state, ADB private keys, debug keystore, AVD disks/APKs and credentials are not Git deliverables. Raw evidence is private local; no public upload or restricted sharing channel assumed from older tasks.
 
 See [the original37-ID mapping](../testing/android-api24-176-matrix.md) and [execution runbook](../testing/android-api24-176.md). Private raw XML/logs/screenshots/server-byte comparisons are retained under runtime/issue176-api24-ui-export; no raw evidence is committed. Refs #176.
+
+</details>
