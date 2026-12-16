@@ -1,0 +1,108 @@
+.app-sidebar {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.navigation-drawer {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: calc(24px + env(safe-area-inset-top));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+@media (max-width: 640px) {
+  .app-header {
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+  .app-layout > footer {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .product-workspace,
+  .demo-section {
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
+  }
+  .document-detail > .panel-heading .inline-actions {
+    width: 100%;
+  }
+  .document-detail > .panel-heading .inline-actions button {
+    flex: 1 1 140px;
+  }
+  .insight-grid {
+    gap: 12px;
+  }
+  .insight-grid article {
+    padding: 16px;
+  }
+  .insight-grid strong {
+    font-size: 24px;
+  }
+  .sample-toolbar select {
+    width: 100%;
+  }
+  .fields-panel {
+    padding: 20px 16px;
+  }
+}
+
+#main-content,
+.product-field,
+.source-panel,
+.review-panel h2 {
+  scroll-margin-top: 100px;
+}
+.history-panel summary:focus-visible,
+.run-metadata summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.app-header .menu-trigger:focus-visible {
+  position: relative;
+  z-index: 21;
+}
+
+.connection-banner button,
+.field-label-row button {
+  min-height: 44px;
+  font-size: 13px;
+}
+.header-location,
+.brand,
+.document-filename,
+.selected-file {
+  min-width: 0;
+}
+.source-facts > div {
+  min-width: 0;
+}
+.field-value textarea {
+  min-height: 104px;
+}
+.field-reset-actions > button {
+  flex: 1 1 140px;
+}
+@media (max-width: 380px) {
+  .app-header {
+    gap: 8px;
+  }
+  .header-location {
+    font-size: 13px;
+  }
+  .insight-grid {
+    grid-template-columns: 1fr;
+  }
+  .source-facts {
+    grid-template-columns: 1fr;
+  }
+  .source-panel .panel-heading {
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-hero {
+    animation: none;
+  }
+  .ui-button,
+  button {
+    transition: none;
+  }
+}
