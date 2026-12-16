@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -181,3 +182,130 @@ def test_zero_tests_cannot_be_reported_as_success(monkeypatch, tmp_path):
     assert double.rule is None and not double.root
     receipt = json.loads((tmp_path / "packet/network-controls.json").read_text())
     assert receipt["junit_success"] is False
+
+
+class ShutdownFaultAdb(AdbDouble):
+    """Fail after installing a rule; no emulator firewall is modified."""
+
+    def __init__(self, failure):
+        super().__init__(invalid_rule=True)
+        self.failure = failure
+        self.shutdown_calls = []
+
+    def output(self, args, **kwargs):
+        parts = args[3:]
+        if parts == ["shell", "am", "force-stop", RUNNER.PACKAGE]:
+            self.shutdown_calls.append("force-stop")
+            if self.failure == "force-stop":
+                raise RuntimeError("injected force-stop failure")
+        if parts == ["unroot"] and self.failure == "unroot":
+            raise RuntimeError("injected unroot failure")
+        if parts[:3] == ["shell", "iptables", "-D"] and self.failure == "delete":
+            self.calls.append(parts)
+            raise RuntimeError("injected delete failure")
+        return super().output(args, **kwargs)
+
+    def terminate(self):
+        self.shutdown_calls.append("terminate")
+        if self.failure == "terminate":
+            raise RuntimeError("injected terminate failure")
+        # Remain alive until wait or kill, as a real subprocess may do.
+
+    def kill(self):
+        self.shutdown_calls.append("kill")
+        if self.failure == "kill":
+            raise RuntimeError("injected kill failure")
+        self.returncode = -9
+
+    def wait(self, **kwargs):
+        self.shutdown_calls.append("wait")
+        if self.returncode is None:
+            if self.failure in {"wait", "kill"}:
+                raise subprocess.TimeoutExpired("fake-adb", kwargs["timeout"])
+            self.returncode = -15
+        return self.returncode
+
+
+@pytest.mark.parametrize("failure", ["force-stop", "terminate", "wait", "kill"])
+def test_shutdown_failure_still_rolls_back_and_preserves_original_error(
+    monkeypatch, tmp_path, failure
+):
+    double = ShutdownFaultAdb(failure)
+    configure(monkeypatch, tmp_path, double)
+    with pytest.raises(RuntimeError, match="not installed") as error:
+        RUNNER.main()
+    assert double.rule is None and not double.root
+    assert "terminate" in double.shutdown_calls
+    if failure in {"wait", "kill"}:
+        assert "kill" in double.shutdown_calls
+    receipt = json.loads((tmp_path / "packet/network-controls.json").read_text())
+    assert receipt["firewall_restored"] is True
+    assert receipt["adbd_identity_restored"] is True
+    assert receipt["cleanup_errors"]
+    assert receipt["primary_error"]["type"] == "RuntimeError"
+    assert "not installed" in receipt["primary_error"]["message"]
+    assert any("cleanup" in note.lower() for note in error.value.__notes__)
+
+
+@pytest.mark.parametrize("failure", ["delete", "unroot"])
+def test_rollback_failure_does_not_skip_other_restoration_or_receipt(
+    monkeypatch, tmp_path, failure
+):
+    double = ShutdownFaultAdb(failure)
+    configure(monkeypatch, tmp_path, double)
+    with pytest.raises(RuntimeError, match="not installed"):
+        RUNNER.main()
+    receipt = json.loads((tmp_path / "packet/network-controls.json").read_text())
+    assert any(parts[:3] == ["shell", "iptables", "-D"] for parts in double.calls)
+    assert receipt["cleanup_errors"]
+    assert receipt["firewall_restored"] is (failure != "delete")
+    assert receipt["adbd_identity_restored"] is (failure != "unroot")
+    assert double.root is (failure == "unroot")
+
+
+def test_receipt_write_failure_does_not_prevent_rollback(monkeypatch, tmp_path):
+    double = ShutdownFaultAdb("force-stop")
+    configure(monkeypatch, tmp_path, double)
+    original_write = Path.write_text
+
+    def write(path, *args, **kwargs):
+        if path.name == "network-controls.json":
+            raise OSError("injected receipt write failure")
+        return original_write(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", write)
+    with pytest.raises(RuntimeError, match="not installed") as error:
+        RUNNER.main()
+    assert double.rule is None and not double.root
+    assert any("receipt" in note.lower() for note in error.value.__notes__)
+
+
+@pytest.mark.parametrize("failure", ["unroot", "receipt-write"])
+def test_successful_instrumentation_cannot_hide_cleanup_failure(monkeypatch, tmp_path, failure):
+    double = AdbDouble()
+    configure(monkeypatch, tmp_path, double)
+    original_output = double.output
+    original_write = Path.write_text
+
+    def output(args, **kwargs):
+        if failure == "unroot" and args[3:] == ["unroot"]:
+            raise RuntimeError("injected unroot failure")
+        return original_output(args, **kwargs)
+
+    def write(path, *args, **kwargs):
+        if failure == "receipt-write" and path.name == "network-controls.json":
+            raise OSError("injected receipt write failure")
+        return original_write(path, *args, **kwargs)
+
+    monkeypatch.setattr(RUNNER.subprocess, "check_output", output)
+    monkeypatch.setattr(Path, "write_text", write)
+    with pytest.raises(RuntimeError, match="Cleanup failures"):
+        RUNNER.main()
+    assert double.rule is None
+    if failure == "unroot":
+        receipt = json.loads((tmp_path / "packet/network-controls.json").read_text())
+        assert receipt["primary_error"] is None
+        assert receipt["junit_success"] is True
+        assert receipt["adbd_identity_restored"] is False
+    else:
+        assert double.root is False

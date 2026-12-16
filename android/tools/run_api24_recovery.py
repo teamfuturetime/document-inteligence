@@ -8,12 +8,15 @@ rule and adbd identity. It never enables SELinux permissive mode.
 import argparse
 import hashlib
 import json
+import logging
 import re
 import subprocess
+import sys
 import time
 import uuid
 from pathlib import Path
 
+LOGGER = logging.getLogger(__name__)
 PACKAGE = "vn.edu.docintel.android"
 PROBE = f"{PACKAGE}.test/{PACKAGE}.acceptance.AcceptanceTestRunner"
 PREFIX = "vn.edu.docintel.android."
@@ -226,52 +229,107 @@ def main() -> None:
         ):
             raise RuntimeError("Instrumentation failed; retain its complete log")
     finally:
-        if process is not None and process.poll() is None:
-            command("shell", "am", "force-stop", PACKAGE)
-            process.terminate()
-            process.wait(timeout=15)
-        restored = False
-        try:
-            if active is not None:
-                command("shell", "iptables", "-D", "OUTPUT", *active[1])
-            restored = baseline is not None and snapshot() == baseline
-        finally:
-            (args.evidence / "network-controls.json").write_text(
-                json.dumps(
-                    {
-                        "api": 24,
-                        "avd": args.avd,
-                        "serial": args.serial,
-                        "uid": int(uid),
-                        "events": events,
-                        "firewall_restored": restored,
-                        "baseline_sha256": hashlib.sha256(
-                            (baseline or "").encode()
-                        ).hexdigest(),
-                        "expected_tests": args.expected_tests,
-                        "junit_success": bool(
-                            re.search(
-                                r"OK \(" + str(args.expected_tests) + r" tests\)",
-                                output,
-                            )
-                        )
-                        and "FAILURES!!!" not in output,
-                        "instrumentation_exit": process.returncode
-                        if process is not None
-                        else None,
-                        "seconds": round(time.monotonic() - started, 3),
-                    },
-                    indent=2,
+        primary_error = sys.exc_info()[1]
+        cleanup_errors = []
+
+        def attempt(step, action):
+            # Each owned cleanup must still be tried if a previous step fails,
+            # including interruption during cleanup. Preserve the original error.
+            try:
+                return action()
+            except BaseException as error:
+                LOGGER.exception("Cleanup step %s failed", step)
+                cleanup_errors.append((step, error))
+                return None
+
+        if process is not None:
+            running = attempt("process-poll", process.poll)
+            if running is None:
+                attempt(
+                    "force-stop", lambda: command("shell", "am", "force-stop", PACKAGE)
                 )
-                + "\n"
+                attempt("terminate", process.terminate)
+                attempt("wait", lambda: process.wait(timeout=15))
+                if attempt("process-poll-after-wait", process.poll) is None:
+                    attempt("kill", process.kill)
+                    attempt("reap", lambda: process.wait(timeout=15))
+                if attempt("process-poll-final", process.poll) is None:
+                    cleanup_errors.append(
+                        (
+                            "process-still-running",
+                            RuntimeError("Host process exit not verified"),
+                        )
+                    )
+        if active is not None:
+            attempt(
+                "firewall-delete",
+                lambda: command("shell", "iptables", "-D", "OUTPUT", *active[1]),
             )
-            if not originally_root:
-                command("unroot")
-                command("wait-for-device", timeout=30)
-                if command("shell", "id", "-u") == "0":
-                    raise RuntimeError("adbd root identity was not restored")
+        final_firewall = attempt("firewall-snapshot", snapshot)
+        restored = baseline is not None and final_firewall == baseline
         if not restored:
-            raise RuntimeError("Firewall restoration not verified")
+            cleanup_errors.append(
+                (
+                    "firewall-verification",
+                    RuntimeError("Firewall restoration not verified"),
+                )
+            )
+        if not originally_root:
+            attempt("unroot", lambda: command("unroot"))
+            attempt("wait-for-device", lambda: command("wait-for-device", timeout=30))
+        final_identity = attempt("adbd-identity", lambda: command("shell", "id", "-u"))
+        identity_restored = final_identity == ("0" if originally_root else "2000")
+        if not identity_restored:
+            cleanup_errors.append(
+                (
+                    "adbd-verification",
+                    RuntimeError("adbd identity restoration not verified"),
+                )
+            )
+        receipt = {
+            "api": 24,
+            "avd": args.avd,
+            "serial": args.serial,
+            "uid": int(uid),
+            "events": events,
+            "firewall_restored": restored,
+            "adbd_identity_restored": identity_restored,
+            "baseline_sha256": hashlib.sha256((baseline or "").encode()).hexdigest(),
+            "expected_tests": args.expected_tests,
+            "junit_success": bool(
+                re.search(r"OK \(" + str(args.expected_tests) + r" tests\)", output)
+            )
+            and "FAILURES!!!" not in output,
+            "instrumentation_exit": process.returncode if process is not None else None,
+            "primary_error": {
+                "type": type(primary_error).__name__,
+                "message": str(primary_error),
+            }
+            if primary_error is not None
+            else None,
+            "cleanup_errors": [
+                {"step": step, "type": type(error).__name__, "message": str(error)}
+                for step, error in cleanup_errors
+            ],
+            "seconds": round(time.monotonic() - started, 3),
+        }
+        attempt(
+            "receipt-write",
+            lambda: (args.evidence / "network-controls.json").write_text(
+                json.dumps(receipt, indent=2) + "\n"
+            ),
+        )
+        if cleanup_errors:
+            details = "; ".join(
+                f"{step}: {type(error).__name__}: {error}"
+                for step, error in cleanup_errors
+            )
+            if primary_error is not None:
+                primary_error.add_note("Cleanup failures: " + details)
+            else:
+                raise RuntimeError("Cleanup failures: " + details) from cleanup_errors[
+                    0
+                ][1]
     print(re.search(r"OK \(\d+ tests\)", output)[0])
 
 
