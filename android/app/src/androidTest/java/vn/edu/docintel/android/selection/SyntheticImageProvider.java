@@ -5,6 +5,7 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.media.ExifInterface;
 import android.net.Uri;
@@ -26,7 +27,7 @@ public final class SyntheticImageProvider extends ContentProvider {
     @Override public String getType(Uri uri) {
         String kind = uri.getLastPathSegment();
         if ("no-metadata".equals(kind)) return null;
-        return "jpeg".equals(kind) || "rotated".equals(kind) || "mismatch".equals(kind) ? "image/jpeg" : "image/png";
+        return "jpeg".equals(kind) || "invoice-jpeg".equals(kind) || "rotated".equals(kind) || "mismatch".equals(kind) ? "image/jpeg" : "image/png";
     }
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         // getType() may swallow provider exceptions. Query/read access is the permission oracle.
@@ -58,6 +59,14 @@ public final class SyntheticImageProvider extends ContentProvider {
                     try (java.io.InputStream source = getContext().getAssets().open("synthetic-invoice.png")) {
                         byte[] buffer = new byte[8192]; int count;
                         while ((count = source.read(buffer)) != -1) output.write(buffer, 0, count);
+                    }
+                } else if ("invoice-jpeg".equals(kind)) {
+                    try (java.io.InputStream source = getContext().getAssets().open("synthetic-invoice.png")) {
+                        Bitmap bitmap = BitmapFactory.decodeStream(source);
+                        if (bitmap == null) throw new IOException("Synthetic invoice did not decode");
+                        try {
+                            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) throw new IOException("Synthetic JPEG encode failed");
+                        } finally { bitmap.recycle(); }
                     }
                 } else if ("oversize".equals(kind)) {
                     byte[] bytes = new byte[5_242_881]; System.arraycopy(signature,0,bytes,0,8); output.write(bytes);

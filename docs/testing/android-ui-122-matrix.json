@@ -1,0 +1,229 @@
+{
+  "version": "android-ui-acceptance-122-1",
+  "frozen_main": "cca2a658ee3cfcb362bc49351a17a98ea188ec91",
+  "purpose": "Definitions only; runtime results and hashes are separate. All 37 original IDs retained.",
+  "cases": [
+    {
+      "id": "A01",
+      "requirement": "Exact source, original workspace preservation, clean execution checkout",
+      "evidence_type": "static audit",
+      "oracle": "Pin main SHA and preserve original status; fresh execution must use a detached clean checkout after gate opens"
+    },
+    {
+      "id": "A02",
+      "requirement": "#105/#110 and #112/#114 corrections on main",
+      "evidence_type": "static ancestry/blob/source",
+      "oracle": "Required ancestors reachable; callbacks pause before refresh; RESUMED + verified same owner/context required"
+    },
+    {
+      "id": "A03",
+      "requirement": "Tool/model/input provenance",
+      "evidence_type": "inventory/hash",
+      "oracle": "Record runtime versions, source/config/model/input digests; separate historical evidence"
+    },
+    {
+      "id": "A04",
+      "requirement": "Complete acceptance source dependency",
+      "evidence_type": "integration gate",
+      "oracle": "PR108 acceptance runner/tests/driver and f5a627e correction must be integrated and rechecked on latest main"
+    },
+    {
+      "id": "B01",
+      "requirement": "Actual system picker PNG selection and preview",
+      "evidence_type": "actual Photo Picker",
+      "oracle": "Observe real system picker package, returned grant, raw digest/MIME, expected preview"
+    },
+    {
+      "id": "B02",
+      "requirement": "Actual system picker JPEG selection and preview",
+      "evidence_type": "actual Photo Picker",
+      "oracle": "Use prepared synthetic JPEG; returned bytes/MIME/hash and preview match, no broad permission"
+    },
+    {
+      "id": "B03",
+      "requirement": "Picker cancel preserves Empty and prior Ready selection",
+      "evidence_type": "actual Photo Picker",
+      "oracle": "Cancel ActivityResult; previous selection identity/content unchanged; no upload triggered"
+    },
+    {
+      "id": "B04",
+      "requirement": "Replace then clear selected image",
+      "evidence_type": "actual Photo Picker + app UI",
+      "oracle": "New PNG/JPEG replaces old preview; clear removes selection; no late callback restores it"
+    },
+    {
+      "id": "B05",
+      "requirement": "Portrait/landscape and Activity recreation retain preview",
+      "evidence_type": "native UI + actual picker",
+      "oracle": "Selected input/revision/preview remain correct after rotation and recreation"
+    },
+    {
+      "id": "B06",
+      "requirement": "Lost URI permission and invalid/oversize image recovery",
+      "evidence_type": "controlled provider",
+      "oracle": "Explicit error, old preview removed, reselection allowed; no stale publish"
+    },
+    {
+      "id": "B07",
+      "requirement": "Held source returns after clear/reselect",
+      "evidence_type": "controlled provider/coroutine",
+      "oracle": "Old completion cannot restore old state; await parent completion before cleanup"
+    },
+    {
+      "id": "B08",
+      "requirement": "One picker launcher and no broad-storage permission",
+      "evidence_type": "static source audit",
+      "oracle": "One launcher through UploadWorkspace; no READ/WRITE_EXTERNAL_STORAGE or READ_MEDIA_IMAGES"
+    },
+    {
+      "id": "C01",
+      "requirement": "Real OCR machine prediction separate from reviewed values",
+      "evidence_type": "native OCR/backend + UI",
+      "oracle": "prediction_source=model; nonempty OCR provenance; capture machine fields before edit and compare after"
+    },
+    {
+      "id": "C02",
+      "requirement": "Explicit null delete -> save -> reload",
+      "evidence_type": "native backend + UI",
+      "oracle": "is_reviewed=true and reviewed_value present/null persisted; effective null; machine unchanged"
+    },
+    {
+      "id": "C03",
+      "requirement": "Unreviewed/restore differs from explicit null",
+      "evidence_type": "native review + typed unit tests",
+      "oracle": "is_reviewed=false restore retains machine semantics; omission keeps existing review"
+    },
+    {
+      "id": "C04",
+      "requirement": "Empty string differs from null and unreviewed",
+      "evidence_type": "native review + mapping",
+      "oracle": "Capture raw review decision separately from backend normalization/effective data"
+    },
+    {
+      "id": "C05",
+      "requirement": "Numeric zero save/reload/export",
+      "evidence_type": "native backend + UI",
+      "oracle": "JSON integer 0 remains numeric, never null/string; persisted run/revision consistent"
+    },
+    {
+      "id": "C06",
+      "requirement": "Required invalid/null field blocks confirm",
+      "evidence_type": "native backend + UI",
+      "oracle": "Confirm disabled; direct backend confirm rejects invalid persisted revision; no false confirmation"
+    },
+    {
+      "id": "D01",
+      "requirement": "Two editors produce actual HTTP409",
+      "evidence_type": "native backend + real app UI",
+      "oracle": "Remote editor changes revision; stale local save receives409 and opens manual comparison"
+    },
+    {
+      "id": "D02",
+      "requirement": "Local draft/manual comparison/no auto replay",
+      "evidence_type": "native backend + real app UI",
+      "oracle": "Original/local/latest visible; keep-local only rebases comparison; explicit second click required for write"
+    },
+    {
+      "id": "D03",
+      "requirement": "Rotation/recreation retains owner-correct local draft",
+      "evidence_type": "native UI/lifecycle",
+      "oracle": "Local unsaved value survives same-owner rotation/recreation; no write caused by lifecycle"
+    },
+    {
+      "id": "D04",
+      "requirement": "Owner/run/revision/status changes gate confirm/export",
+      "evidence_type": "native backend + controlled stale cases",
+      "oracle": "Old owner/run/draft cannot confirm/export a different persisted context"
+    },
+    {
+      "id": "E01",
+      "requirement": "Actual DocumentsUI cancel and verified-owner rebind",
+      "evidence_type": "actual DocumentsUI",
+      "oracle": "Cancel returns to verified same-owner workspace; revision/history unchanged, no export"
+    },
+    {
+      "id": "E02",
+      "requirement": "Actual DocumentsUI save persisted server JSON",
+      "evidence_type": "actual DocumentsUI + real backend",
+      "oracle": "File size/SHA match the same returned export receipt; document/run/revision/status/data match persisted backend"
+    },
+    {
+      "id": "E03",
+      "requirement": "One export only and numeric zero/identity",
+      "evidence_type": "actual DocumentsUI + history",
+      "oracle": "One destination write/export event; valid persisted revision and integer0; no unsaved draft serialization"
+    },
+    {
+      "id": "E04",
+      "requirement": "Logout retains user-created export file",
+      "evidence_type": "actual DocumentsUI file + app logout",
+      "oracle": "Same exported bytes remain after logout; cleanup only the task-created disposable file after evidence"
+    },
+    {
+      "id": "F01",
+      "requirement": "Result-before-RESUMED is held pending",
+      "evidence_type": "controlled URI result + real Activity/backend",
+      "oracle": "Callback pauses access before session refresh; pending URI not written until fresh context read after RESUME"
+    },
+    {
+      "id": "F02",
+      "requirement": "STARTED with early session verification remains gated",
+      "evidence_type": "controlled lifecycle + real backend",
+      "oracle": "Session may verify while STARTED; no export/write/history event until Activity RESUMED"
+    },
+    {
+      "id": "F03",
+      "requirement": "Fresh read checks owner/document/run/input/revision/status",
+      "evidence_type": "native backend + controlled stale context",
+      "oracle": "Only original valid persisted identity may consume pending destination"
+    },
+    {
+      "id": "F04",
+      "requirement": "Stale owner or revision never writes",
+      "evidence_type": "controlled/native stale identity",
+      "oracle": "Destination write count remains0 after owner/revision change; comparison required where appropriate"
+    },
+    {
+      "id": "F05",
+      "requirement": "Cancel and duplicate callback do not replay",
+      "evidence_type": "controlled callback",
+      "oracle": "Cancelled ticket has0 writes; duplicate result never causes a second write/export"
+    },
+    {
+      "id": "F06",
+      "requirement": "Read-only refresh does not export or replay writes",
+      "evidence_type": "native session/backend + controlled URI",
+      "oracle": "History and receipt stay stable after later refresh; no save/confirm/export repetition"
+    },
+    {
+      "id": "F07",
+      "requirement": "Preserve both #111 corrections (#112 and #114)",
+      "evidence_type": "native chooser + lifecycle",
+      "oracle": "Cancel rebind recovers only after verified owner; result-before-resume remains gated"
+    },
+    {
+      "id": "G01",
+      "requirement": "Portrait smoke",
+      "evidence_type": "automated native UI",
+      "oracle": "Labels, editing, picker/chooser actions reachable at portrait; capture screenshot/UI hierarchy"
+    },
+    {
+      "id": "G02",
+      "requirement": "Landscape/recreation smoke",
+      "evidence_type": "automated native UI",
+      "oracle": "No severe clipping; preview/draft identity correct; actions remain reachable"
+    },
+    {
+      "id": "G03",
+      "requirement": "Font scale130%",
+      "evidence_type": "automated native UI",
+      "oracle": "Run relevant picker/review/DocumentsUI cases at1.3; capture evidence without altering deadlines"
+    },
+    {
+      "id": "G04",
+      "requirement": "Restore task emulator settings and cleanup",
+      "evidence_type": "device state verification",
+      "oracle": "Capture previous font/rotation settings; restore exactly in finally; only task-owned processes/files"
+    }
+  ]
+}
