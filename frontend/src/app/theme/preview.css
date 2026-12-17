@@ -53,22 +53,39 @@
 .source-tools {
   display: flex;
   gap: 8px;
-  align-items: flex-end;
+  align-items: center;
   flex-wrap: wrap;
 }
+.zoom-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .zoom-control {
-  display: grid;
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
   font-size: 13px;
 }
+.zoom-control-label {
+  color: var(--muted);
+  white-space: nowrap;
+}
 .zoom-control select {
   width: auto;
-  min-width: 90px;
+  min-width: 84px;
   font-size: 14px;
 }
 .source-tools button {
   padding-inline: 10px;
   font-size: 13px;
+}
+.zoom-step {
+  min-width: var(--control);
+  padding-inline: 10px;
+}
+.zoom-fit {
+  white-space: nowrap;
 }
 
 .evidence-focus {

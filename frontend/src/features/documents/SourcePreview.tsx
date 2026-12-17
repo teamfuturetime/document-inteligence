@@ -2,18 +2,43 @@ import { Icon } from '../../components/Icon';
 import { useId, useRef, useState } from 'react';
 import type { DocumentDetail } from './api';
 
+const ZOOM_PRESETS = [0.75, 1, 1.25, 1.5, 2, 2.5] as const;
+const MIN_ZOOM = ZOOM_PRESETS[0];
+const MAX_ZOOM = ZOOM_PRESETS[ZOOM_PRESETS.length - 1];
+
+function stepZoomIn(current: number): number {
+  return ZOOM_PRESETS.find((preset) => preset > current) ?? MAX_ZOOM;
+}
+
+function stepZoomOut(current: number): number {
+  for (let index = ZOOM_PRESETS.length - 1; index >= 0; index -= 1) {
+    if (ZOOM_PRESETS[index] < current) return ZOOM_PRESETS[index];
+  }
+  return MIN_ZOOM;
+}
+
 export function SourcePreview({ document, active }: { document: DocumentDetail; active: string }) {
   const [zoom, setZoom] = useState(1);
   const [imageError, setImageError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const descriptionId = useId();
   const previewRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const label =
     document.definitions.find((definition) => definition.field_id === active)?.label ?? active;
   const field = (document.run.fields ?? []).find((item) => item.field_id === active);
   const evidence = (document.run.spans ?? []).filter((span) =>
     field?.evidence_span_ids.includes(span.span_id),
   );
+
+  function resetToFit() {
+    setZoom(1);
+    if (scrollRef.current) {
+      scrollRef.current.scrollLeft = 0;
+      scrollRef.current.scrollTop = 0;
+    }
+  }
+
   return (
     <section
       ref={previewRef}
@@ -30,15 +55,49 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
           <p className="subtle">Chọn một trường để xem bằng chứng OCR.</p>
         </div>
         <div className="source-tools">
-          <label className="zoom-control">
-            Thu phóng{' '}
-            <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
-              <option value={1}>100%</option>
-              <option value={1.5}>150%</option>
-              <option value={2}>200%</option>
-            </select>
-          </label>
-          <button className="text-button" onClick={() => setZoom(1)}>
+          <div className="zoom-stepper" role="group" aria-label="Điều khiển thu phóng">
+            <button
+              type="button"
+              className="zoom-step"
+              aria-label="Thu nhỏ ảnh"
+              title="Thu nhỏ ảnh (-)"
+              onClick={() => setZoom(stepZoomOut)}
+              disabled={zoom <= MIN_ZOOM}
+            >
+              <Icon name="zoomOut" size={16} />
+            </button>
+            <label className="zoom-control">
+              <span className="zoom-control-label">Thu phóng</span>
+              <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
+                {ZOOM_PRESETS.map((preset) => (
+                  <option key={preset} value={preset}>
+                    {Math.round(preset * 100)}%
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="zoom-step"
+              aria-label="Phóng to ảnh"
+              title="Phóng to ảnh (+)"
+              onClick={() => setZoom(stepZoomIn)}
+              disabled={zoom >= MAX_ZOOM}
+            >
+              <Icon name="zoomIn" size={16} />
+            </button>
+          </div>
+          <button
+            type="button"
+            className="zoom-fit"
+            aria-label="Vừa chiều rộng"
+            title="Vừa chiều rộng"
+            onClick={resetToFit}
+          >
+            <Icon name="fit" size={16} />
+            <span>Vừa khung</span>
+          </button>
+          <button type="button" className="text-button" onClick={() => setZoom(1)}>
             Về 100%
           </button>
         </div>
@@ -53,6 +112,7 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
         <div role="alert" className="source-error">
           <p>Không tải được ảnh nguồn.</p>
           <button
+            type="button"
             onClick={() => {
               setAttempt((old) => old + 1);
               setImageError(false);
@@ -64,6 +124,7 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
         </div>
       )}
       <div
+        ref={scrollRef}
         className="source-scroll"
         tabIndex={0}
         role="region"
