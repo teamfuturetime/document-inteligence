@@ -172,6 +172,55 @@ a {
 main > .notice {
   margin: 20px clamp(16px, 3vw, 48px);
 }
+.ocr-error-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-xs);
+}
+.ocr-error-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--danger-border);
+  background: var(--surface);
+  color: var(--danger-ink);
+}
+.ocr-error-body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.ocr-error-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--danger-ink);
+}
+.ocr-error-note {
+  font-size: 14px;
+  opacity: 0.92;
+}
+.ocr-error-request {
+  font-size: 13px;
+}
+.ocr-error-request code {
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--danger-border);
+  background: var(--surface);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  .ocr-error-card {
+    border: 1px solid CanvasText;
+  }
+}
 @media (max-width: 1100px) {
   .review-workspace,
   .review-grid {
