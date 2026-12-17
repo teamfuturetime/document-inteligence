@@ -4,6 +4,7 @@ import importlib.util
 import json
 
 import pytest
+from document_pipeline.config import PipelineConfig
 
 from docintel.config import ROOT
 from docintel.domain.documents import DEFINITIONS
@@ -139,3 +140,75 @@ def test_rejects_changed_annotation_bytes(tmp_path, split_bundle):
     path.write_bytes(path.read_bytes() + b"\n")
     with pytest.raises(ValueError, match=r"sample\.json SHA-256"):
         verifier.load_split(tmp_path, manifest, receipt)
+
+
+@pytest.mark.parametrize("pilot_scale", [1.0, 2.0])
+def test_compare_paired_resolved_configs(tmp_path, metrics_bundle, pilot_scale):
+    base_report, base_records, base_arm = metrics_bundle
+    receipt = {
+        "split": "development",
+        "dataset": "fixture",
+        "manifest_sha256": "a" * 64,
+        "unique_documents": 1,
+        "changes_and_targets": [],
+        "target_fix_count": 0,
+        "present_regression_count": 0,
+        "new_non_readable_count": 0,
+    }
+    expected = {"sample": ("hoa_don", "b" * 64, base_records[0]["gold"])}
+    provenance = {
+        "engine_version": "fixture",
+        "model_revision": "fixture",
+        "model_sha256": {},
+        "pipeline_source_sha256": "c" * 64,
+        "rules_sha256": "d" * 64,
+        "source_commit": "e" * 40,
+    }
+    for name, psm in (("control", 6), ("pilot", 4)):
+        config = {"psm": psm, "version": f"fixture-{name}"}
+        if name == "pilot":
+            config["scale"] = pilot_scale
+        config_sha = PipelineConfig.model_validate(config).sha256
+        records = copy.deepcopy(base_records)
+        records[0]["prediction"]["metadata"] = {
+            **provenance,
+            "config": config,
+            "config_sha256": config_sha,
+            "git_commit": provenance["source_commit"],
+            "git_dirty": False,
+            "prediction_source": "model",
+            "input_sha256": "b" * 64,
+            "elapsed_seconds": 1.0,
+        }
+        report = {
+            **base_report,
+            "run_id": name,
+            "split": receipt["split"],
+            "dataset_version": receipt["dataset"],
+            "manifest_sha256": receipt["manifest_sha256"],
+        }
+        arm = {
+            **base_arm,
+            **provenance,
+            "run_id": name,
+            "config": config,
+            "config_sha256": config_sha,
+            "performance": {
+                "median_seconds": 1.0,
+                "p95_nearest_rank_seconds": 1.0,
+                "max_seconds": 1.0,
+            },
+        }
+        directory = tmp_path / f"psm{psm}"
+        directory.mkdir()
+        for filename, value in (("report", report), ("predictions", records)):
+            content = json.dumps(value).encode()
+            (directory / f"{filename}.json").write_bytes(content)
+            arm[f"{filename}_sha256"] = hashlib.sha256(content).hexdigest()
+        receipt[name] = arm
+
+    if pilot_scale == 1.0:
+        verifier.verify(receipt, tmp_path, expected)
+    else:
+        with pytest.raises(ValueError, match="paired config differences"):
+            verifier.verify(receipt, tmp_path, expected)

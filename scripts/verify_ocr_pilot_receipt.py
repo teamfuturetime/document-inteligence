@@ -116,7 +116,7 @@ def verify_metrics(report: dict, records: list[dict], arm: dict, name: str) -> N
 
 def verify_arm(
     root: Path, receipt: dict, name: str, psm: int, expected_samples: dict
-) -> list[dict]:
+) -> tuple[list[dict], PipelineConfig]:
     arm = receipt[name]
     directory = root / f"psm{psm}"
     report = read_checked(directory / "report.json", arm["report_sha256"])
@@ -169,15 +169,17 @@ def verify_arm(
         ("max_seconds", max(timings)),
     ):
         expect(arm["performance"][key], value, f"{name} receipt {key}")
-    return records
+    return records, config
 
 
 def verify(receipt: dict, root: Path, expected: dict) -> None:
-    control = verify_arm(root, receipt, "control", 6, expected)
-    pilot = verify_arm(root, receipt, "pilot", 4, expected)
+    control, control_config = verify_arm(root, receipt, "control", 6, expected)
+    pilot, pilot_config = verify_arm(root, receipt, "pilot", 4, expected)
     before, after = receipt["control"], receipt["pilot"]
+    control_values = control_config.model_dump()
+    pilot_values = pilot_config.model_dump()
     differences = {
-        key for key, value in before["config"].items() if value != after["config"][key]
+        key for key, value in control_values.items() if value != pilot_values[key]
     }
     expect(differences, {"psm", "version"}, "paired config differences")
     for key in (
