@@ -141,26 +141,41 @@
 
 .selected-file {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--accent-border);
   background: var(--accent-soft);
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 12px 16px;
   margin-top: 16px;
   min-width: 0;
 }
+.selected-file-thumb-wrap,
 .selected-file-icon {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 40px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   color: var(--accent);
-  background: white;
-  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
 }
-.selected-file > div {
+.selected-file-icon.is-pdf {
+  color: var(--warning-ink);
+  background: var(--warning-soft);
+  border-color: var(--warning-border);
+}
+.selected-file-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.selected-file-info {
   min-width: 0;
   flex: 1;
 }
@@ -168,12 +183,28 @@
   display: block;
   overflow-wrap: anywhere;
   font-size: 14px;
+  color: var(--ink);
 }
-.selected-file div span {
-  display: block;
-  margin-top: 2px;
+.selected-file-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
   font-size: 13px;
   color: var(--muted);
+}
+.selected-file-badge {
+  font-size: 12px;
+  padding: 2px 8px;
+}
+.selected-file-size {
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  color: var(--ink-secondary);
+}
+.selected-file-mime {
+  overflow-wrap: anywhere;
 }
 .selected-file button {
   flex-shrink: 0;
