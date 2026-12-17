@@ -525,24 +525,43 @@ export function ReviewPanel({
           const prediction = (base.run.fields ?? []).find((field) => field.field_id === key);
           const fieldIssues = issues.filter((issue) => issue.field_path === key);
           const score = prediction?.confidence.ocr_score;
+          const scorePercent =
+            score == null ? null : Math.max(0, Math.min(100, Math.round(score * 100)));
+          const scoreTone =
+            scorePercent == null
+              ? 'unknown'
+              : scorePercent >= 80
+                ? 'high'
+                : scorePercent >= 50
+                  ? 'medium'
+                  : 'low';
+          const reviewed = isFieldReviewed(key, changes, review);
           return (
             <article
               key={key}
               className="product-field"
               data-field={key}
               data-has-errors={fieldIssues.length > 0}
+              data-reviewed={reviewed}
               onFocus={() => onFieldChange(key)}
             >
               <div className="field-label-row">
                 <label htmlFor={`field-${key}`}>{definition.label} *</label>
-                <button
-                  className="text-button"
-                  aria-label={`Xem vùng nguồn: ${definition.label}`}
-                  onClick={() => onFieldChange(key)}
-                  type="button"
-                >
-                  Xem vùng nguồn
-                </button>
+                <div className="field-label-actions">
+                  {reviewed && (
+                    <span className="field-reviewed-badge">
+                      <Icon name="check" size={14} /> Đã đối chiếu
+                    </span>
+                  )}
+                  <button
+                    className="text-button"
+                    aria-label={`Xem vùng nguồn: ${definition.label}`}
+                    onClick={() => onFieldChange(key)}
+                    type="button"
+                  >
+                    Xem vùng nguồn
+                  </button>
+                </div>
               </div>
               {key === 'request_content' ? (
                 <textarea
@@ -567,14 +586,21 @@ export function ReviewPanel({
               )}
               <div id={`help-${key}`} className="field-help">
                 <PredictionValue value={prediction?.normalized_value} />
-                <span
-                  className="evidence-score"
-                  data-score={score == null ? 'unknown' : 'measured'}
-                >
-                  {score == null
-                    ? 'Chưa có điểm OCR'
-                    : `OCR nhỏ nhất: ${(score * 100).toFixed(0)}/100`}
-                </span>
+                <div className="evidence-row" data-score-tone={scoreTone}>
+                  <span
+                    className="evidence-score"
+                    data-score={score == null ? 'unknown' : 'measured'}
+                  >
+                    {score == null
+                      ? 'Chưa có điểm OCR'
+                      : `OCR nhỏ nhất: ${(score * 100).toFixed(0)}/100`}
+                  </span>
+                  {scorePercent != null && (
+                    <span className="evidence-meter" aria-hidden="true">
+                      <span className="evidence-meter-fill" style={{ width: `${scorePercent}%` }} />
+                    </span>
+                  )}
+                </div>
                 {prediction?.confidence.reason_codes?.includes('AMBIGUOUS_CANDIDATES') && (
                   <span>Nhiều ứng viên mâu thuẫn; máy đã để trống.</span>
                 )}
@@ -593,9 +619,7 @@ export function ReviewPanel({
                     <input
                       type="checkbox"
                       disabled={!editable}
-                      checked={
-                        changes[key]?.is_reviewed ?? review.fields[key]?.is_reviewed ?? false
-                      }
+                      checked={reviewed}
                       onChange={(event) =>
                         change(
                           key,
