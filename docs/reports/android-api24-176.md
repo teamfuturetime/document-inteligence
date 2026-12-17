@@ -1,3 +1,22 @@
+# G03 font130 follow-up — Issue176 / PR179
+
+Owner Tuấn (tuanqtb123-creator), Codex assisted; reviewer Trí (congtri2103). Refs #176.
+
+Update-branch head5beb43ddc46162187204483f18a3cb79e396d2b3 includes main9e39eedf374d858fd4b76cab625d90f3c32158c6. Its18 incoming paths are web/docs plus.gitignore additions.vite/ and.taste-skill/; Android/backend/pipeline/contracts/data/model/runner/media blobs unchanged. Existing commits and original73,469,933-byte ZIP/hash remain preserved. Reviewer review6377174146 confirms R179-01 VERIFIED_FIXED; ownership/claim/cleanup/finish are not reworked.
+
+G03-specific commit8d69708 changes only host read-only owner observation: raw `adb exec-out ps` instead of the API24 shell service that returned255/truncated output during prior instrumentation; process-table header is validated fail-closed. No retry/deadline/behavioral assertion change. OS cause of shell255 remains unproven; this is a transport/harness correction, not a claimed Android production defect. Three new host controls fail on old source and all21 pass after correction (includes previous18). Stale callbacks from failed reused app cache are rejected correctly; this run uses fresh dedicated AVD/DB/cache rather than ignoring ownership guards.
+
+Fresh clean execution `8d697089fab15221261c56d53bca7032b25b4c84`: API24 Google APIs x86_64 revision27/WHPX, font130%, **6/6 native assertions PASS**, media driver exit0/cleanup verified. In-app metadata font1.2999999523162842 is verified in portrait/landscape with screenshots/hierarchies. Actual DocumentsUI fallback picker JPEG/cancel/replace/clear/recreation, controlled-input real-backend/Tesseract review smoke and actual DocumentsUI cancel/save retain explicit attribution. Saved JSON438 bytes match passive server capture exactly, SHA `4b955ffd01c2c752e458e5dd955a1d10b0c3c342fb62d6a241358ea669ca0e06`, document/run/revision/confirmed status and integer0 verified. No full105 rerun or new78 JVM/705 backend claim.
+
+**Retained restoration failure:** native/driver passed, but first wrapper FAILED because Android persisted effective default1.0 into raw font_scale after deletion of original null. Initial FONT130-RESULT.json remains unchanged/settings_exact=false. After force-stopping the owned app, a read of ActivityManager configuration proved default1.0 already committed; one explicit raw-override deletion then restored null, with exact rotation values1/null. Raw values checked before/after effective-configuration observation and independently afterward. EXACT-RESTORATION-REPAIR.json records this repair; there was no native rerun or relaxed validation. This is behavioral PASS + verified cleanup + verified repair, **not a single overall-green wrapper**. Initial fresh-app cache-missing preflight failure occurred before native/font mutation and is retained separately.
+
+Matrix now37/37 per-criterion PASS: G03/G04 have fresh supplemental evidence, unaffected criteria retain prior source-applicable evidence. This does not resolve EG179-01 or replace independent review/Leader acceptance. EG179-01 remains PENDING_REVIEWER_VERIFICATION; Drive ACL and reviewer ZIP/artifact verification are not asserted. Old packet/ZIP is unchanged; separate supplemental raw packet `runtime/pr179-g03-font130-20261217/`. Exact final PRhead/CI is recorded in publication receipt to avoid a self-referential source hash. No production Android/source/API/model/security changes or human-QA/TalkBack/physical-device/OCR-quality/release claims.
+
+See [matrix](../testing/android-api24-176-matrix.md) and [runbook](../testing/android-api24-176.md).
+
+<details>
+<summary>Previous correction report and failures, unchanged attribution</summary>
+
 # R179-01 correction and restricted evidence handoff
 
 Owner Tuấn (tuanqtb123-creator), Codex assisted. Reviewer Trí (congtri2103). Refs #176.
@@ -128,6 +147,8 @@ Initial full native and integrated UI failures remain reported; focused subsets 
 Raw DB/session state, ADB private keys, debug keystore, AVD disks/APKs and credentials are not Git deliverables. Raw evidence is private local; no public upload or restricted sharing channel assumed from older tasks.
 
 See [the original37-ID mapping](../testing/android-api24-176-matrix.md) and [execution runbook](../testing/android-api24-176.md). Private raw XML/logs/screenshots/server-byte comparisons are retained under runtime/issue176-api24-ui-export; no raw evidence is committed. Refs #176.
+
+</details>
 
 </details>
 

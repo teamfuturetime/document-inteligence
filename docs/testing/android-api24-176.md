@@ -1,3 +1,14 @@
+# API24 font restoration and owner observation — G03
+
+Run the existing six font methods on a clean, owned API24 AVD with separate SQLite/backends. Save exact raw font_scale/accelerometer_rotation/user_rotation before mutation, confirm effective in-app font1.3 in native artifact metadata, stop the media driver gracefully and verify its receipt before collecting artifacts. A fresh installed app may not have a cache directory yet; establish only that owned app cache before native starts. Do not reuse stale native requests or accept foreign callbacks.
+
+API24 may persist effective default font1.0 after deleting an originally absent override while configuration is transitioning from1.3. Restoration therefore has two distinct conditions: effective configuration restored and exact raw setting restored. Quiesce the owned app, restore effective default1.0 and observe ActivityManager `mConfiguration: {1.0 ...}`; only after that commit remove the raw override once and verify raw null and effective1.0 together. Keep original rotation raw values. A mismatch is a failed cleanup attempt; preserve it and any explicit repair receipt. Do not silently retry deletion, normalize null to1.0 in expected values or rerun native assertions to hide restoration failure.
+
+Host owner inspection uses read-only raw exec with process-table validation; an ADB failure/invalid table still fails closed. R179 ownership/finalizer and native deadlines/assertions remain unchanged. For this follow-up, RED3 new controls then GREEN21 total, native6 PASS/driver0/cleanup verified, first restoration wrapper FAIL plus independently verified repair are all separate evidence. Current37-ID PASS mapping does not mean one overall-green wrapper or independent acceptance. Raw verification EG179-01 remains pending. Refs #176.
+
+<details>
+<summary>Previous runbook and historical execution</summary>
+
 # R179-01 media lifecycle update
 
 Use the host media driver only against the dedicated API24 emulator with a unique output directory. Supply `--stop-file <owned-path>`, create that file on host shutdown, wait for driver exit and inspect `media-cleanup.json`. Exit0 plus `verified=true` and actual owned file/row absence are required. Native success alone is insufficient. Do not TerminateProcess the driver as normal cleanup, ignore a failed finalizer, flush MediaStore or remove broad Downloads paths.
@@ -162,5 +173,7 @@ and saved-file retention separately from the host's byte comparison.
 Old frozen main8ed424c; synchronized mainc67a15540ad6805aaba19fdebca3f18468540247; clean executiond2c1240abd97b3ac158b603a2d91c8c45a00f5b2. Main includes PR178/#177 and R178-01. Keep original12commits and historical1934-artifact manifest. Fresh source/model/runtime metadata, raw native status output, JVM/backendXML, server/saved byte comparisons and final artifact hashes live in runtime/pr179-main-sync-20261216. See the report/matrix for per-criterion states; final branch head, workflowattempt andsynthetic merge provenance come from publicationreadback, not the previous head'sCI.
 
 Quiesce the owned app before restoring an originally unset font override. Android may normalize it to1.0 while settling; retain that mismatch and independently verify the final raw/effective values without rerunning behavioral assertions. Preserve every failed-attempt log. A37-row technical PASS mapping does not imply independent approval, a single green fullsuite, Leader acceptance or final issueclosure. Do not upload raw publicly or reuse another task's Drive permissions.
+
+</details>
 
 </details>
