@@ -3,7 +3,7 @@ import { Icon } from '../../components/Icon';
 import { StatusPill, statusTone } from '../../components/StatusPill';
 import { Toolbar } from '../../components/Toolbar';
 import { Panel } from '../../components/Panel';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Capabilities } from '../../lib/api';
 import { HistoryPanel } from './HistoryPanel';
 import { OcrErrorGuidance } from './OcrErrorGuidance';
@@ -33,6 +33,8 @@ export function Workspace({
 }) {
   const pdfEnabled = capabilities?.upload_media_types?.includes('application/pdf') ?? false;
   const uploadLabel = pdfEnabled ? 'PNG/JPG/PDF một trang' : 'Ảnh PNG/JPG một trang';
+  const maxUploadMiB = ((capabilities?.max_upload_bytes ?? 5_242_880) / 1024 / 1024).toFixed(0);
+  const uploadHintId = useId();
   const [schemas, setSchemas] = useState<ProductSchema[]>([]);
   const [list, setList] = useState<DocumentList | null>(null);
   const [document, setDocument] = useState<DocumentDetail | null>(null);
@@ -41,6 +43,8 @@ export function Workspace({
   const [origin, setOrigin] = useState('synthetic');
   const [acknowledged, setAcknowledged] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [dragActive, setDragActive] = useState(false);
+  const [fileAnnouncement, setFileAnnouncement] = useState('');
   const [active, setActive] = useState('invoice_number');
   const [filter, setFilter] = useState('');
   const [offset, setOffset] = useState(0);
@@ -54,6 +58,7 @@ export function Workspace({
     null,
   );
   const fileInput = useRef<HTMLInputElement>(null);
+  const dragDepth = useRef(0);
   const operations = useRef(new AbortController());
   const operationRevision = useRef(0);
   useEffect(() => {
@@ -61,6 +66,8 @@ export function Workspace({
     operations.current = controller;
     ++operationRevision.current;
     setBusy(false);
+    dragDepth.current = 0;
+    setDragActive(false);
     return () => {
       ++operationRevision.current;
       controller.abort();
@@ -224,6 +231,7 @@ export function Workspace({
       setActive(result.definitions[0].field_id);
       uploadAttempt.current = null;
       setFile(null);
+      setFileAnnouncement('');
       if (fileInput.current) fileInput.current.value = '';
     } catch (reason) {
       if (signal.aborted || sequence !== operationRevision.current) return;
@@ -366,24 +374,76 @@ export function Workspace({
               <option value="sample">Sample có quyền sử dụng</option>
             </select>
           </label>
-          <label className="file-picker">
+          <label
+            className="file-picker"
+            data-drag-active={dragActive ? 'true' : 'false'}
+            onDragEnter={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              if (busy) return;
+              dragDepth.current += 1;
+              setDragActive(true);
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              if (busy) return;
+              if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+              if (!dragActive) setDragActive(true);
+            }}
+            onDragLeave={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              dragDepth.current = Math.max(0, dragDepth.current - 1);
+              if (dragDepth.current === 0) setDragActive(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              dragDepth.current = 0;
+              setDragActive(false);
+              if (busy) return;
+              const dropped = event.dataTransfer?.files?.[0] ?? null;
+              if (!dropped) return;
+              setFile(dropped);
+              setUploadError(null);
+              setFileAnnouncement(`Đã chọn tệp ${dropped.name}`);
+              if (fileInput.current) fileInput.current.value = '';
+            }}
+          >
+            <span className="file-picker-icon" aria-hidden="true">
+              <Icon name="upload" size={22} />
+            </span>
             <span className="file-picker-title">
-              <Icon name="upload" />
-              {uploadLabel}
+              {dragActive ? 'Thả tệp vào đây để tải lên' : uploadLabel}
+            </span>
+            <span className="file-picker-subtitle">
+              {dragActive
+                ? 'Thả để chọn tệp đầu vào cho phiên nhận dạng'
+                : 'Kéo thả tệp vào khung này hoặc chọn trực tiếp từ thiết bị'}
             </span>
             <span className="file-select-action">{file ? 'Chọn tệp khác' : 'Chọn tệp từ máy'}</span>
+            <span className="upload-format-hints" aria-hidden="true">
+              <span className="upload-format-chip">PNG</span>
+              <span className="upload-format-chip">JPEG</span>
+              {pdfEnabled && <span className="upload-format-chip">PDF 1 trang</span>}
+              <span className="upload-format-chip">Tối đa {maxUploadMiB} MiB</span>
+            </span>
             <input
               ref={fileInput}
               className="native-file-input"
               aria-label={uploadLabel}
+              aria-describedby={uploadHintId}
               type="file"
               accept={
                 pdfEnabled ? 'image/png,image/jpeg,application/pdf,.pdf' : 'image/png,image/jpeg'
               }
               disabled={busy}
               onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
+                const chosen = event.target.files?.[0] ?? null;
+                setFile(chosen);
                 setUploadError(null);
+                setFileAnnouncement(chosen ? `Đã chọn tệp ${chosen.name}` : '');
               }}
             />
           </label>
@@ -402,6 +462,7 @@ export function Workspace({
             onClear={() => {
               setFile(null);
               setUploadError(null);
+              setFileAnnouncement('Đã bỏ tệp đã chọn');
               if (fileInput.current) fileInput.current.value = '';
             }}
           />
@@ -420,9 +481,18 @@ export function Workspace({
           />
           Tôi xác nhận đây là dữ liệu synthetic/sample hợp lệ, không chứa hồ sơ cá nhân thật.
         </label>
-        <p className="subtle">
-          Tối đa {((capabilities?.max_upload_bytes ?? 5_242_880) / 1024 / 1024).toFixed(0)} MiB ·
-          một trang · {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy.
+        <p
+          className="visually-hidden"
+          role="status"
+          aria-label="Trạng thái chọn tệp"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {fileAnnouncement}
+        </p>
+        <p id={uploadHintId} className="subtle">
+          Tối đa {maxUploadMiB} MiB · một trang ·{' '}
+          {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy.
         </p>
         {!capabilities?.ocr_ready && (
           <p role="status" className="upload-unavailable">
