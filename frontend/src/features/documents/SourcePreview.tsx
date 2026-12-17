@@ -39,6 +39,7 @@ export function SourcePreview({
   const [imageError, setImageError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [isPanning, setIsPanning] = useState(false);
+  const [showEvidence, setShowEvidence] = useState(true);
   const descriptionId = useId();
   const previewRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -238,6 +239,15 @@ export function SourcePreview({
           <button type="button" className="text-button" onClick={() => applyZoom(1)}>
             Về 100%
           </button>
+          <button
+            type="button"
+            className={`evidence-toggle${showEvidence ? ' is-active' : ''}`}
+            aria-pressed={showEvidence}
+            onClick={() => setShowEvidence((current) => !current)}
+          >
+            <Icon name="layers" size={16} />
+            <span>{showEvidence ? 'Ẩn vùng bằng chứng' : 'Hiện vùng bằng chứng'}</span>
+          </button>
         </div>
       </div>
       <div className="evidence-focus">
@@ -285,7 +295,7 @@ export function SourcePreview({
             draggable={false}
             onError={() => setImageError(true)}
           />
-          {inactiveEvidence.length > 0 && (
+          {showEvidence && inactiveEvidence.length > 0 && (
             <svg
               className="evidence-layer-inactive"
               viewBox={`0 0 ${document.image_width} ${document.image_height}`}
@@ -318,27 +328,29 @@ export function SourcePreview({
               ))}
             </svg>
           )}
-          <svg
-            className="evidence-layer-active"
-            viewBox={`0 0 ${document.image_width} ${document.image_height}`}
-            role="img"
-            aria-label={`Bằng chứng OCR: ${label}`}
-            aria-describedby={descriptionId}
-          >
-            {evidence.map((span) => (
-              <rect
-                key={span.span_id}
-                className={
-                  onSelectField ? 'evidence-box-active is-interactive' : 'evidence-box-active'
-                }
-                x={span.box[0]}
-                y={span.box[1]}
-                width={span.box[2] - span.box[0]}
-                height={span.box[3] - span.box[1]}
-                onClick={onSelectField ? () => handleSelectField(active) : undefined}
-              />
-            ))}
-          </svg>
+          {showEvidence && (
+            <svg
+              className="evidence-layer-active"
+              viewBox={`0 0 ${document.image_width} ${document.image_height}`}
+              role="img"
+              aria-label={`Bằng chứng OCR: ${label}`}
+              aria-describedby={descriptionId}
+            >
+              {evidence.map((span) => (
+                <rect
+                  key={span.span_id}
+                  className={
+                    onSelectField ? 'evidence-box-active is-interactive' : 'evidence-box-active'
+                  }
+                  x={span.box[0]}
+                  y={span.box[1]}
+                  width={span.box[2] - span.box[0]}
+                  height={span.box[3] - span.box[1]}
+                  onClick={onSelectField ? () => handleSelectField(active) : undefined}
+                />
+              ))}
+            </svg>
+          )}
         </div>
       </div>
       <dl className="source-facts">
