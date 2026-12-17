@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SelectedFile } from '../../components/SelectedFile';
 import { Workspace } from './Workspace';
 import type { Capabilities } from '../../lib/api';
+import type { DocumentDetail } from './api';
 
 function jsonResponse(value: unknown): Response {
   return new Response(JSON.stringify(value), {
@@ -49,9 +50,92 @@ const sampleItems = [
   },
 ];
 
+const sampleDetail: DocumentDetail = {
+  document_id: 'doc-1',
+  document_type: 'hoa_don',
+  filename: 'hoa_don_001.png',
+  data_origin: 'synthetic',
+  input_sha256: 'a'.repeat(64),
+  image_width: 400,
+  image_height: 600,
+  created_at: '2026-11-10T00:00:00Z',
+  latest_run_id: 'run-1',
+  status: 'succeeded',
+  image_url: '/api/v1/documents/doc-1/source',
+  is_latest_run: true,
+  definitions: [
+    { field_id: 'seller_name', label: 'Đơn vị bán hàng', value_type: 'text', required: true },
+    { field_id: 'invoice_number', label: 'Số hóa đơn', value_type: 'text', required: true },
+  ],
+  run: {
+    run_id: 'run-1',
+    status: 'succeeded',
+    created_at: '2026-11-10T00:00:00Z',
+    fields: [
+      {
+        field_id: 'seller_name',
+        raw_value: 'Công ty Mẫu',
+        normalized_value: 'Công ty Mẫu',
+        observation: 'found',
+        evidence_span_ids: ['span-1'],
+        confidence: {
+          method: 'heuristic',
+          policy_version: 'unit-test-explicit',
+          score: 0.92,
+          ocr_score: 0.92,
+        },
+      },
+      {
+        field_id: 'invoice_number',
+        raw_value: '0012345',
+        normalized_value: '0012345',
+        observation: 'found',
+        evidence_span_ids: ['span-2'],
+        confidence: {
+          method: 'heuristic',
+          policy_version: 'unit-test-explicit',
+          score: 0.88,
+          ocr_score: 0.88,
+        },
+      },
+    ],
+    spans: [
+      {
+        span_id: 'span-1',
+        text: 'Công ty Mẫu',
+        page_index: 0,
+        box: [20, 40, 180, 70],
+        ocr_score: 0.92,
+      },
+      {
+        span_id: 'span-2',
+        text: '0012345',
+        page_index: 0,
+        box: [220, 90, 340, 120],
+        ocr_score: 0.88,
+      },
+    ],
+  },
+  review: {
+    revision: 1,
+    review_status: 'draft',
+    saved_at: '2026-11-10T00:00:00Z',
+    fields: {
+      seller_name: { is_reviewed: false, reviewed_value: null },
+      invoice_number: { is_reviewed: false, reviewed_value: null },
+    },
+    effective_data: {
+      seller_name: 'Công ty Mẫu',
+      invoice_number: '0012345',
+    },
+    validation_issues: [],
+  },
+};
+
 function stubWorkspaceFetch(options?: {
   onDocumentsQuery?: (params: URLSearchParams) => void;
   holdDocuments?: Promise<Response>;
+  detail?: DocumentDetail;
 }) {
   vi.stubGlobal(
     'fetch',
@@ -74,12 +158,19 @@ function stubWorkspaceFetch(options?: {
         const items = status ? sampleItems.filter((item) => item.status === status) : sampleItems;
         return jsonResponse({ items, total: items.length, limit: 10, offset: 0 });
       }
+      if (pathname === '/api/v1/documents/doc-1' && options?.detail) {
+        return jsonResponse(options.detail);
+      }
+      if (pathname === '/api/v1/documents/doc-1/history' && options?.detail) {
+        return jsonResponse({ runs: [], events: [] });
+      }
       throw new Error(`Unexpected request: ${pathname}`);
     }),
   );
 }
 
 afterEach(() => {
+  window.localStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -230,5 +321,35 @@ describe('Workspace modern upload and document list', () => {
     expect(
       screen.queryByRole('status', { name: 'Đang tải danh sách tài liệu' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('updates the active field indicator when clicking an evidence box in SourcePreview', async () => {
+    stubWorkspaceFetch({ detail: sampleDetail });
+    const { container } = render(
+      <Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />,
+    );
+    await screen.findByText('hoa_don_001.png');
+
+    const firstRow = screen.getByRole('row', { name: /hoa_don_001\.png/ });
+    fireEvent.click(within(firstRow).getByRole('button', { name: 'Mở tài liệu' }));
+
+    await screen.findByRole('region', { name: 'Đối chiếu ảnh nguồn' });
+    const evidenceFocus = container.querySelector('.evidence-focus') as HTMLElement;
+    expect(evidenceFocus).toHaveTextContent('Đang đối chiếu: Đơn vị bán hàng');
+    expect(
+      screen.getByRole('img', { name: 'Bằng chứng OCR: Đơn vị bán hàng' }),
+    ).toBeInTheDocument();
+
+    const sellerInput = screen.getByRole('textbox', { name: 'Đơn vị bán hàng *' });
+    fireEvent.change(sellerInput, { target: { value: 'Công ty Đã Sửa' } });
+    expect(sellerInput).toHaveValue('Công ty Đã Sửa');
+
+    const invoiceEvidenceBox = screen.getByRole('button', { name: 'Chọn trường Số hóa đơn' });
+    fireEvent.click(invoiceEvidenceBox);
+
+    expect(evidenceFocus).toHaveTextContent('Đang đối chiếu: Số hóa đơn');
+    expect(screen.getByRole('img', { name: 'Bằng chứng OCR: Số hóa đơn' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chọn trường Đơn vị bán hàng' })).toBeInTheDocument();
+    expect(sellerInput).toHaveValue('Công ty Đã Sửa');
   });
 });

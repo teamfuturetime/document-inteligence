@@ -785,7 +785,12 @@ export function Workspace({
             />
           )}
           <div className="review-workspace">
-            <SourcePreview key={document.document_id} document={document} active={active} />
+            <SourcePreview
+              key={document.document_id}
+              document={document}
+              active={active}
+              onSelectField={setActive}
+            />
             <ReviewPanel
               key={`${document.document_id}-${document.run.run_id}`}
               document={document}
