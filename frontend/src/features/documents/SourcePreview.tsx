@@ -1,10 +1,18 @@
 import { Icon } from '../../components/Icon';
-import { useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useId, useRef, useState } from 'react';
 import type { DocumentDetail } from './api';
 
 const ZOOM_PRESETS = [0.75, 1, 1.25, 1.5, 2, 2.5] as const;
 const MIN_ZOOM = ZOOM_PRESETS[0];
 const MAX_ZOOM = ZOOM_PRESETS[ZOOM_PRESETS.length - 1];
+
+interface PanState {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  startScrollLeft: number;
+  startScrollTop: number;
+}
 
 function stepZoomIn(current: number): number {
   return ZOOM_PRESETS.find((preset) => preset > current) ?? MAX_ZOOM;
@@ -21,21 +29,105 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
   const [zoom, setZoom] = useState(1);
   const [imageError, setImageError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [isPanning, setIsPanning] = useState(false);
   const descriptionId = useId();
   const previewRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const panStateRef = useRef<PanState | null>(null);
   const label =
     document.definitions.find((definition) => definition.field_id === active)?.label ?? active;
   const field = (document.run.fields ?? []).find((item) => item.field_id === active);
   const evidence = (document.run.spans ?? []).filter((span) =>
     field?.evidence_span_ids.includes(span.span_id),
   );
+  const canPan = zoom > 1;
+
+  function applyZoom(next: number | ((current: number) => number)) {
+    setZoom((current) => {
+      const resolved = typeof next === 'function' ? next(current) : next;
+      if (resolved <= 1) {
+        panStateRef.current = null;
+        setIsPanning(false);
+      }
+      return resolved;
+    });
+  }
 
   function resetToFit() {
-    setZoom(1);
+    applyZoom(1);
     if (scrollRef.current) {
       scrollRef.current.scrollLeft = 0;
       scrollRef.current.scrollTop = 0;
+    }
+  }
+
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (!canPan || event.pointerType === 'touch') return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const container = scrollRef.current;
+    if (!container) return;
+    panStateRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startScrollLeft: container.scrollLeft,
+      startScrollTop: container.scrollTop,
+    };
+    try {
+      container.setPointerCapture?.(event.pointerId);
+    } catch {
+      /* ignore pointer capture failure in synthetic environments */
+    }
+    setIsPanning(true);
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    const pan = panStateRef.current;
+    const container = scrollRef.current;
+    if (!pan || !container || pan.pointerId !== event.pointerId) return;
+    container.scrollLeft = pan.startScrollLeft - (event.clientX - pan.startX);
+    container.scrollTop = pan.startScrollTop - (event.clientY - pan.startY);
+  }
+
+  function endPan(event: PointerEvent<HTMLDivElement>) {
+    const pan = panStateRef.current;
+    if (!pan || pan.pointerId !== event.pointerId) return;
+    panStateRef.current = null;
+    setIsPanning(false);
+    try {
+      scrollRef.current?.releasePointerCapture?.(event.pointerId);
+    } catch {
+      /* ignore pointer release failure in synthetic environments */
+    }
+  }
+
+  function handleScrollKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (
+      event.nativeEvent.isComposing ||
+      event.keyCode === 229 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    const target = event.target;
+    if (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement
+    ) {
+      return;
+    }
+    if (event.key === '+' || event.key === '=') {
+      event.preventDefault();
+      applyZoom(stepZoomIn);
+    } else if (event.key === '-' || event.key === '_') {
+      event.preventDefault();
+      applyZoom(stepZoomOut);
+    } else if (event.key === '0') {
+      event.preventDefault();
+      resetToFit();
     }
   }
 
@@ -61,14 +153,14 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
               className="zoom-step"
               aria-label="Thu nhỏ ảnh"
               title="Thu nhỏ ảnh (-)"
-              onClick={() => setZoom(stepZoomOut)}
+              onClick={() => applyZoom(stepZoomOut)}
               disabled={zoom <= MIN_ZOOM}
             >
               <Icon name="zoomOut" size={16} />
             </button>
             <label className="zoom-control">
               <span className="zoom-control-label">Thu phóng</span>
-              <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
+              <select value={zoom} onChange={(event) => applyZoom(Number(event.target.value))}>
                 {ZOOM_PRESETS.map((preset) => (
                   <option key={preset} value={preset}>
                     {Math.round(preset * 100)}%
@@ -81,7 +173,7 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
               className="zoom-step"
               aria-label="Phóng to ảnh"
               title="Phóng to ảnh (+)"
-              onClick={() => setZoom(stepZoomIn)}
+              onClick={() => applyZoom(stepZoomIn)}
               disabled={zoom >= MAX_ZOOM}
             >
               <Icon name="zoomIn" size={16} />
@@ -97,7 +189,7 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
             <Icon name="fit" size={16} />
             <span>Vừa khung</span>
           </button>
-          <button type="button" className="text-button" onClick={() => setZoom(1)}>
+          <button type="button" className="text-button" onClick={() => applyZoom(1)}>
             Về 100%
           </button>
         </div>
@@ -130,12 +222,21 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
         role="region"
         aria-label="Vùng cuộn ảnh nguồn"
         aria-describedby={descriptionId}
+        aria-keyshortcuts="+ - 0"
+        data-pan-ready={canPan ? 'true' : undefined}
+        data-panning={isPanning ? 'true' : undefined}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endPan}
+        onPointerCancel={endPan}
+        onKeyDown={handleScrollKeyDown}
       >
         <div className="source-canvas" style={{ width: `${zoom * 100}%` }}>
           <img
             src={`${document.image_url}?retry=${attempt}`}
             alt={`Ảnh nguồn ${document.filename}`}
             aria-describedby={descriptionId}
+            draggable={false}
             onError={() => setImageError(true)}
           />
           <svg

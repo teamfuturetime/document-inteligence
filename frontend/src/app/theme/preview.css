@@ -114,6 +114,17 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
+.source-scroll:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.source-scroll[data-pan-ready='true'] {
+  cursor: grab;
+}
+.source-scroll[data-panning='true'] {
+  cursor: grabbing;
+  user-select: none;
+}
 @media (min-width: 1101px) {
   .review-workspace > .source-panel {
     position: sticky;
