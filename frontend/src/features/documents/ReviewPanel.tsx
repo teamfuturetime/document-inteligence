@@ -554,45 +554,58 @@ export function ReviewPanel({
                 </tr>
               </thead>
               <tbody>
-                {base.definitions.map((definition) => (
-                  <tr key={definition.field_id}>
-                    <th>{definition.label}</th>
-                    <td>{valueOf(definition.field_id) || '(trống)'}</td>
-                    <td>
-                      {String(conflict.review?.effective_data[definition.field_id] ?? '(trống)')}
-                    </td>
-                  </tr>
-                ))}
+                {base.definitions.map((definition) => {
+                  const localValue = valueOf(definition.field_id);
+                  const serverRaw = conflict.review?.effective_data[definition.field_id];
+                  const serverValue = serverRaw == null ? '' : String(serverRaw);
+                  const differs = localValue !== serverValue;
+                  return (
+                    <tr key={definition.field_id} data-differs={differs}>
+                      <th scope="row">
+                        <span className="conflict-field-label">{definition.label}</span>
+                        {differs && <span className="conflict-diff-badge">Khác</span>}
+                      </th>
+                      <td className="conflict-local">
+                        {localValue === '' ? '(trống)' : localValue}
+                      </td>
+                      <td className="conflict-server">
+                        {serverValue === '' ? '(trống)' : serverValue}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-          {conflict.run.run_id === base.run.run_id && conflict.review && (
+          <div className="conflict-actions">
+            {conflict.run.run_id === base.run.run_id && conflict.review && (
+              <button
+                onClick={() => {
+                  setBase(conflict);
+                  baseRef.current = conflict;
+                  setConflict(null);
+                  setError(null);
+                  setMessage('Đã đối chiếu. Chỉnh sửa vẫn chưa lưu; hãy lưu lại nếu muốn áp dụng.');
+                  focusEditor();
+                }}
+              >
+                Giữ chỉnh sửa, dùng revision mới
+              </button>
+            )}
             <button
               onClick={() => {
-                setBase(conflict);
+                onUpdated(conflict);
                 baseRef.current = conflict;
+                setBase(conflict);
                 setConflict(null);
                 setError(null);
-                setMessage('Đã đối chiếu. Chỉnh sửa vẫn chưa lưu; hãy lưu lại nếu muốn áp dụng.');
+                setChanges({});
                 focusEditor();
               }}
             >
-              Giữ chỉnh sửa, dùng revision mới
+              Bỏ chỉnh sửa, tải bản máy chủ
             </button>
-          )}
-          <button
-            onClick={() => {
-              onUpdated(conflict);
-              baseRef.current = conflict;
-              setBase(conflict);
-              setConflict(null);
-              setError(null);
-              setChanges({});
-              focusEditor();
-            }}
-          >
-            Bỏ chỉnh sửa, tải bản máy chủ
-          </button>
+          </div>
         </div>
       )}
       {issues.length > 0 && (
@@ -757,6 +770,7 @@ export function ReviewPanel({
           {busy ? 'Đang xử lý…' : 'Lưu nháp'}
         </button>
         <button
+          className="confirm-action"
           disabled={!editable || !dirty || saving}
           onClick={() => {
             setChanges({});
@@ -767,6 +781,7 @@ export function ReviewPanel({
           Bỏ chỉnh sửa
         </button>
         <button
+          className="confirm-action"
           disabled={
             !editable ||
             !backendReady ||
