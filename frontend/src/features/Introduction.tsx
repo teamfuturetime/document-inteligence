@@ -120,7 +120,10 @@ export function Introduction({
             { title: 'Xác nhận và xuất', text: 'Xác nhận bản lưu hợp lệ trước khi tải JSON.' },
           ].map((step, index) => (
             <li key={step.title}>
-              <span className="step-number">{String(index + 1).padStart(2, '0')}</span>
+              <div className="step-header">
+                <span className="step-number">{String(index + 1).padStart(2, '0')}</span>
+                {index < 3 && <span className="step-connector" aria-hidden="true" />}
+              </div>
               <h3>{step.title}</h3>
               <p>{step.text}</p>
             </li>
