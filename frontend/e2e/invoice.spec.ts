@@ -116,9 +116,13 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
     expect(exported.document_type).toBe('hoa_don');
     expect(exported.data).toEqual({ ...visible, total_amount: 1000000 });
     detail = await (await page.request.get(`/api/v1/documents/${doc.document_id}`)).json();
+    expect(exported.document_id).toBe(doc.document_id);
+    expect(exported.run_id).toBe(detail.run.run_id);
+    expect(exported.review_status).toBe('confirmed');
     expect(exported.revision).toBe(detail.review.revision);
     expect(detail.review.review_status).toBe('confirmed');
     expect(detail.run.fields).toEqual(originalPrediction);
+    await review.screenshot({ path: testInfo.outputPath(`invoice-${kind}-review.png`) });
     await page.screenshot({
       path: testInfo.outputPath(`invoice-${kind}-confirmed.png`),
       fullPage: true,
