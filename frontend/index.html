@@ -13,6 +13,20 @@
     <meta name="site-kind" content="software" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>DocIntel · OCR tài liệu tiếng Việt</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('docintel.theme');
+          if (pref === 'light' || pref === 'dark') {
+            document.documentElement.setAttribute('data-theme', pref);
+          } else {
+            document.documentElement.removeAttribute('data-theme');
+          }
+        } catch {
+          /* Ignore storage restrictions before React mounts. */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
