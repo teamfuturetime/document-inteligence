@@ -311,21 +311,41 @@ export function Workspace({
       )}
       {insights && (
         <section className="insight-grid" aria-label="Thống kê vận hành">
-          <article>
+          <article className="insight-card" data-tone="accent">
+            <div className="insight-card-header">
+              <span className="insight-card-icon" aria-hidden="true">
+                <Icon name="document" size={18} />
+              </span>
+              <span className="insight-card-label">Tài liệu</span>
+            </div>
             <strong>{insights.documents}</strong>
-            <span>Tài liệu</span>
           </article>
-          <article>
+          <article className="insight-card" data-tone="info">
+            <div className="insight-card-header">
+              <span className="insight-card-icon" aria-hidden="true">
+                <Icon name="layers" size={18} />
+              </span>
+              <span className="insight-card-label">Lần xử lý thành công</span>
+            </div>
             <strong>{insights.completed_runs}</strong>
-            <span>Lần xử lý thành công</span>
           </article>
-          <article>
+          <article className="insight-card" data-tone="success">
+            <div className="insight-card-header">
+              <span className="insight-card-icon" aria-hidden="true">
+                <Icon name="check" size={18} />
+              </span>
+              <span className="insight-card-label">Tài liệu đã xác nhận</span>
+            </div>
             <strong>{insights.confirmed_documents}</strong>
-            <span>Tài liệu đã xác nhận</span>
           </article>
-          <article>
+          <article className="insight-card" data-tone="warning">
+            <div className="insight-card-header">
+              <span className="insight-card-icon" aria-hidden="true">
+                <Icon name="sparkles" size={18} />
+              </span>
+              <span className="insight-card-label">Trường đã sửa</span>
+            </div>
             <strong>{insights.corrected_fields}</strong>
-            <span>Trường đã sửa</span>
           </article>
           <p className="subtle">{insights.notice}</p>
         </section>
