@@ -14,6 +14,14 @@ export function Introduction({
   capabilities: Capabilities | null;
   connectionStatus: ReturnType<typeof useLiveReadiness>['status'];
 }) {
+  const readinessTone =
+    connectionStatus === 'ready' && capabilities?.ocr_ready ? 'success' : 'warning';
+  const readinessLabel =
+    connectionStatus === 'reconnecting'
+      ? 'Đang kết nối lại OCR'
+      : readinessTone === 'success'
+        ? 'OCR sẵn sàng'
+        : 'OCR chưa sẵn sàng';
   return (
     <>
       <section className="intro-hero">
@@ -64,39 +72,42 @@ export function Introduction({
             <p className="eyebrow">Hệ thống trên máy của bạn</p>
             <h2>Trạng thái hiện tại</h2>
           </div>
-          <StatusPill
-            tone={connectionStatus === 'ready' && capabilities?.ocr_ready ? 'success' : 'warning'}
-          >
-            {connectionStatus === 'reconnecting'
-              ? 'Đang kết nối lại OCR'
-              : connectionStatus === 'ready' && capabilities?.ocr_ready
-                ? 'OCR sẵn sàng'
-                : 'OCR chưa sẵn sàng'}
+          <StatusPill dot tone={readinessTone}>
+            {readinessLabel}
           </StatusPill>
         </div>
         <div className="intro-capabilities">
           <article>
-            <Icon name="document" />
+            <span className="capability-icon" aria-hidden="true">
+              <Icon name="document" />
+            </span>
             <h3>Nhận dạng tài liệu</h3>
             <p>Tesseract đọc ảnh hoặc PDF đánh máy một trang. Kết quả luôn cần được đối chiếu.</p>
           </article>
           <article>
-            <Icon name="eye" />
+            <span className="capability-icon" aria-hidden="true">
+              <Icon name="eye" />
+            </span>
             <h3>Kiểm tra từng trường</h3>
             <p>Ảnh nguồn, vùng bằng chứng và bản chỉnh sửa được trình bày cùng nhau.</p>
           </article>
           <article>
-            <Icon name="lock" />
+            <span className="capability-icon" aria-hidden="true">
+              <Icon name="lock" />
+            </span>
             <h3>Bản lưu có xác nhận</h3>
             <p>JSON được xuất từ bản xác nhận trên máy chủ, giữ nguyên mã tài liệu và revision.</p>
           </article>
         </div>
-        <p className="subtle">
-          {capabilities
-            ? `Provider hiện tại: ${capabilities.provider_mode}.`
-            : 'Đang chờ khả năng backend.'}{' '}
-          Không tự thay provider lỗi bằng kết quả giả.
-        </p>
+        <div className="intro-readiness-strip" data-tone={readinessTone}>
+          <span className="readiness-indicator" aria-hidden="true" />
+          <p className="subtle">
+            {capabilities
+              ? `Provider hiện tại: ${capabilities.provider_mode}.`
+              : 'Đang chờ khả năng backend.'}{' '}
+            Không tự thay provider lỗi bằng kết quả giả.
+          </p>
+        </div>
       </section>
       <section className="section intro-journey">
         <p className="eyebrow">Một luồng làm việc rõ ràng</p>

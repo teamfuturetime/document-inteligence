@@ -170,6 +170,9 @@
   }
 }
 
+.intro-status {
+  background: var(--bg);
+}
 .section-heading {
   display: flex;
   align-items: center;
@@ -192,12 +195,29 @@
 .intro-capabilities article {
   min-width: 0;
   padding: 24px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background: white;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
 }
-.intro-capabilities .ui-icon {
-  color: var(--accent);
+.intro-capabilities article:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--accent-border);
+}
+.capability-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-ink);
 }
 .intro-capabilities h3 {
   margin: 16px 0 8px;
@@ -206,6 +226,56 @@
   color: var(--muted);
   font-size: 14px;
   margin: 0;
+}
+.intro-readiness-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+.intro-readiness-strip[data-tone='success'] {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+.intro-readiness-strip[data-tone='warning'] {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+}
+.intro-readiness-strip p {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+.intro-readiness-strip[data-tone='success'] p {
+  color: var(--success-ink);
+}
+.intro-readiness-strip[data-tone='warning'] p {
+  color: var(--warning-ink);
+}
+.readiness-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+  background: var(--muted);
+}
+.intro-readiness-strip[data-tone='success'] .readiness-indicator {
+  background: var(--success);
+}
+.intro-readiness-strip[data-tone='warning'] .readiness-indicator {
+  background: var(--warning);
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-capabilities article {
+    transition: none;
+  }
+  .intro-capabilities article:hover {
+    transform: none;
+  }
 }
 @media (max-width: 900px) {
   .intro-capabilities {
