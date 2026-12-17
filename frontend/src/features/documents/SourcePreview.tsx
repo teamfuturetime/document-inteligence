@@ -12,6 +12,7 @@ interface PanState {
   startY: number;
   startScrollLeft: number;
   startScrollTop: number;
+  moved: boolean;
 }
 
 function stepZoomIn(current: number): number {
@@ -25,7 +26,15 @@ function stepZoomOut(current: number): number {
   return MIN_ZOOM;
 }
 
-export function SourcePreview({ document, active }: { document: DocumentDetail; active: string }) {
+export function SourcePreview({
+  document,
+  active,
+  onSelectField,
+}: {
+  document: DocumentDetail;
+  active: string;
+  onSelectField?: (fieldId: string) => void;
+}) {
   const [zoom, setZoom] = useState(1);
   const [imageError, setImageError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -34,12 +43,30 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
   const previewRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const panStateRef = useRef<PanState | null>(null);
-  const label =
-    document.definitions.find((definition) => definition.field_id === active)?.label ?? active;
-  const field = (document.run.fields ?? []).find((item) => item.field_id === active);
-  const evidence = (document.run.spans ?? []).filter((span) =>
-    field?.evidence_span_ids.includes(span.span_id),
+  const suppressClickRef = useRef(false);
+  const spans = document.run.spans ?? [];
+  const spansById = new Map(spans.map((span) => [span.span_id, span]));
+  const labelsByField = new Map<string, string>(
+    document.definitions.map((definition) => [definition.field_id, definition.label]),
   );
+  const label = labelsByField.get(active) ?? active;
+  const field = (document.run.fields ?? []).find((item) => item.field_id === active);
+  const activeSpanIds = new Set(field?.evidence_span_ids ?? []);
+  const evidence = spans.filter((span) => activeSpanIds.has(span.span_id));
+  const inactiveEvidence: Array<{
+    fieldId: string;
+    fieldLabel: string;
+    span: (typeof spans)[number];
+  }> = [];
+  for (const item of document.run.fields ?? []) {
+    if (item.field_id === active) continue;
+    const fieldLabel = labelsByField.get(item.field_id) ?? item.field_id;
+    for (const spanId of item.evidence_span_ids ?? []) {
+      if (activeSpanIds.has(spanId)) continue;
+      const span = spansById.get(spanId);
+      if (span) inactiveEvidence.push({ fieldId: item.field_id, fieldLabel, span });
+    }
+  }
   const canPan = zoom > 1;
 
   function applyZoom(next: number | ((current: number) => number)) {
@@ -62,6 +89,7 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    suppressClickRef.current = false;
     if (!canPan || event.pointerType === 'touch') return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const container = scrollRef.current;
@@ -72,6 +100,7 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
       startY: event.clientY,
       startScrollLeft: container.scrollLeft,
       startScrollTop: container.scrollTop,
+      moved: false,
     };
     try {
       container.setPointerCapture?.(event.pointerId);
@@ -85,13 +114,22 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
     const pan = panStateRef.current;
     const container = scrollRef.current;
     if (!pan || !container || pan.pointerId !== event.pointerId) return;
-    container.scrollLeft = pan.startScrollLeft - (event.clientX - pan.startX);
-    container.scrollTop = pan.startScrollTop - (event.clientY - pan.startY);
+    const dx = event.clientX - pan.startX;
+    const dy = event.clientY - pan.startY;
+    if (Math.hypot(dx, dy) > 4) pan.moved = true;
+    container.scrollLeft = pan.startScrollLeft - dx;
+    container.scrollTop = pan.startScrollTop - dy;
   }
 
   function endPan(event: PointerEvent<HTMLDivElement>) {
     const pan = panStateRef.current;
     if (!pan || pan.pointerId !== event.pointerId) return;
+    if (pan.moved) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
     panStateRef.current = null;
     setIsPanning(false);
     try {
@@ -99,6 +137,14 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
     } catch {
       /* ignore pointer release failure in synthetic environments */
     }
+  }
+
+  function handleSelectField(fieldId: string) {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    onSelectField?.(fieldId);
   }
 
   function handleScrollKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -239,7 +285,41 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
             draggable={false}
             onError={() => setImageError(true)}
           />
+          {inactiveEvidence.length > 0 && (
+            <svg
+              className="evidence-layer-inactive"
+              viewBox={`0 0 ${document.image_width} ${document.image_height}`}
+              aria-label="Bằng chứng các trường khác"
+            >
+              {inactiveEvidence.map(({ fieldId, fieldLabel, span }) => (
+                <rect
+                  key={`${fieldId}-${span.span_id}`}
+                  className="evidence-box-inactive"
+                  data-field-id={fieldId}
+                  x={span.box[0]}
+                  y={span.box[1]}
+                  width={span.box[2] - span.box[0]}
+                  height={span.box[3] - span.box[1]}
+                  role={onSelectField ? 'button' : undefined}
+                  tabIndex={onSelectField ? 0 : undefined}
+                  aria-label={onSelectField ? `Chọn trường ${fieldLabel}` : undefined}
+                  onClick={onSelectField ? () => handleSelectField(fieldId) : undefined}
+                  onKeyDown={
+                    onSelectField
+                      ? (event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            onSelectField(fieldId);
+                          }
+                        }
+                      : undefined
+                  }
+                />
+              ))}
+            </svg>
+          )}
           <svg
+            className="evidence-layer-active"
             viewBox={`0 0 ${document.image_width} ${document.image_height}`}
             role="img"
             aria-label={`Bằng chứng OCR: ${label}`}
@@ -248,10 +328,14 @@ export function SourcePreview({ document, active }: { document: DocumentDetail; 
             {evidence.map((span) => (
               <rect
                 key={span.span_id}
+                className={
+                  onSelectField ? 'evidence-box-active is-interactive' : 'evidence-box-active'
+                }
                 x={span.box[0]}
                 y={span.box[1]}
                 width={span.box[2] - span.box[0]}
                 height={span.box[3] - span.box[1]}
+                onClick={onSelectField ? () => handleSelectField(active) : undefined}
               />
             ))}
           </svg>

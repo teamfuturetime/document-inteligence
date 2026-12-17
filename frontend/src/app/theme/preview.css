@@ -44,10 +44,39 @@
   height: 100%;
   pointer-events: none;
 }
-.source-canvas rect {
-  fill: rgb(37 99 235 / 12%);
+.source-canvas .evidence-box-inactive {
+  fill: rgb(100 116 139 / 10%);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  transition:
+    fill var(--duration-fast) var(--ease-out),
+    stroke var(--duration-fast) var(--ease-out);
+}
+.source-canvas .evidence-box-inactive[role='button'] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.source-canvas .evidence-box-inactive[role='button']:hover,
+.source-canvas .evidence-box-inactive[role='button']:focus-visible {
+  fill: rgb(37 99 235 / 16%);
+  stroke: var(--accent);
+  stroke-dasharray: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.source-canvas .evidence-box-active,
+.source-canvas .evidence-layer-active rect {
+  fill: rgb(37 99 235 / 16%);
   stroke: var(--accent);
   stroke-width: 2;
+}
+.source-canvas .evidence-box-active.is-interactive {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.source-scroll[data-panning='true'] .source-canvas rect {
+  pointer-events: none;
 }
 
 .source-tools {
