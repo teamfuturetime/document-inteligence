@@ -6,6 +6,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
@@ -14,6 +15,7 @@ import org.junit.rules.RuleChain
 import org.junit.rules.Timeout
 import vn.edu.docintel.android.MainActivity
 import vn.edu.docintel.android.review.AndroidExportDestination
+import vn.edu.docintel.android.review.ExportDestination
 import vn.edu.docintel.android.review.ReviewUiState
 import vn.edu.docintel.android.review.ReviewViewModel
 import vn.edu.docintel.android.selection.SelectionState
@@ -63,6 +65,14 @@ class NativeExportResultTest {
         compose.waitUntil(15_000) { state().canExport }
         val expected = state().snapshot!!
         val destination = Uri.parse("content://vn.edu.docintel.android.test.export/success")
+        val destinationWrites = AtomicInteger()
+        val countedDestination = object : ExportDestination {
+            override suspend fun write(bytes: ByteArray, verify: () -> Unit) {
+                verify()
+                destinationWrites.incrementAndGet()
+                AndroidExportDestination(compose.activity.contentResolver, destination).write(bytes, verify)
+            }
+        }
         NativeWorkflowApi(compose.activity.contentResolver).use { api ->
             fun history() = api.exchange("GET", "/api/v1/documents/${expected.target.documentId}/history")
                 .also { assertEquals(200, it.status) }.json.toString()
@@ -72,7 +82,7 @@ class NativeExportResultTest {
             compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
             assertTrue(verified())
             models { session, review, _, _ ->
-                review.acceptExportResult(AndroidExportDestination(compose.activity.contentResolver, destination), session::refresh)
+                review.acceptExportResult(countedDestination, session::refresh)
                 assertFalse(review.state.accessVerified)
             }
             // Let real session verification complete while Activity remains paused.
@@ -81,11 +91,13 @@ class NativeExportResultTest {
             compose.waitUntil(15_000) { !state().busy }
             assertFalse("A verified owner alone must not start export before RESUME", state().accessVerified)
             assertNull(state().exported)
+            assertEquals(0, destinationWrites.get())
             assertEquals("Paused result must not export/save/confirm", before, history())
 
             compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
             compose.waitUntil(20_000) { state().exported != null && !state().busy }
             val receipt = state().exported!!
+            assertEquals(1, destinationWrites.get())
             val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
             val bytes = resolver.openInputStream(destination)!!.use { it.readBytes() }
             assertEquals(receipt.sizeBytes, bytes.size)
@@ -98,6 +110,68 @@ class NativeExportResultTest {
             models { session, _, _, _ -> session.refresh() }
             compose.waitUntil(15_000) { verified() && state().accessVerified && !state().busy }
             assertEquals("Later read-only refresh must not replay the export", afterExport, history())
+            models { session, review, _, _ ->
+                review.acceptExportResult(countedDestination, session::refresh)
+                review.acceptExportResult(countedDestination, session::refresh)
+            }
+            compose.waitUntil(15_000) { verified() && state().accessVerified && !state().busy }
+            assertEquals("Consumed callback must not rewrite its destination", 1, destinationWrites.get())
+            assertEquals(afterExport, history())
+            models { session, review, _, _ ->
+                assertNotNull(review.prepareExport())
+                review.acceptExportResult(null, session::refresh)
+                review.acceptExportResult(countedDestination, session::refresh)
+            }
+            compose.waitUntil(15_000) { verified() && state().accessVerified && !state().busy }
+            assertEquals("Canceled callback must not replay a destination", 1, destinationWrites.get())
+            assertEquals(afterExport, history())
+            models { _, review, _, _ -> assertNotNull(review.prepareExport()) }
+            val edit = JSONObject().put("run_id", expected.target.runId).put("expected_revision", expected.revision)
+                .put("expected_status", "confirmed").put("fields", JSONObject().put("total_amount",
+                    JSONObject().put("is_reviewed", true).put("reviewed_value", 1)))
+            assertEquals(200, api.exchange("PUT", "/api/v1/documents/${expected.target.documentId}/review", edit).status)
+            val afterRemoteEdit = history()
+            models { session, review, _, _ -> review.acceptExportResult(countedDestination, session::refresh) }
+            compose.waitUntil(15_000) { state().comparison?.latest?.revision == expected.revision + 1 && !state().busy }
+            assertEquals(expected.revision, state().snapshot!!.revision)
+            assertTrue(state().needsComparison)
+            assertFalse(state().canExport)
+            assertEquals("Stale persisted revision must not write the pending destination", 1, destinationWrites.get())
+            assertEquals(afterRemoteEdit, history())
+            models { _, review, _, _ -> review.useServerAfterComparison() }
+            val remoteConfirm = JSONObject().put("run_id", expected.target.runId).put("expected_revision", expected.revision + 1)
+            assertEquals(200, api.exchange("POST", "/api/v1/documents/${expected.target.documentId}/confirm", remoteConfirm).status)
+            models { _, review, _, _ -> review.reload() }
+            compose.waitUntil(15_000) { state().comparison?.latest?.confirmed == true && !state().busy }
+            models { _, review, _, _ -> review.useServerAfterComparison() }
+            assertTrue(state().canExport)
+            assertEquals(expected.revision + 1, state().snapshot!!.revision)
+            val beforeOwnerSwitch = history()
+            var alphaOwner: String? = null
+            models { session, review, _, _ ->
+                alphaOwner = session.state.ownerId
+                assertNotNull(review.prepareExport())
+                session.logout()
+            }
+            compose.waitUntil(15_000) { state().snapshot == null && !state().busy }
+            models { session, _, _, _ -> session.login("beta", "synthetic-passphrase-96".toCharArray()) }
+            compose.waitUntil(15_000) { var ready = false; models { session, _, _, _ -> ready = session.state.verified && !session.state.busy && session.state.ownerId != null && session.state.ownerId != alphaOwner }; ready }
+            models { session, review, _, _ -> review.acceptExportResult(countedDestination, session::refresh) }
+            compose.waitUntil(15_000) { verified() && !state().busy }
+            assertNull("Old owner callback must not repopulate the new workspace", state().snapshot)
+            assertNull(state().exported)
+            assertEquals("Old owner callback must not write", 1, destinationWrites.get())
+            assertEquals(beforeOwnerSwitch, history())
+            val observations = JSONObject().put("api", android.os.Build.VERSION.SDK_INT)
+                .put("document_id", expected.target.documentId).put("run_id", expected.target.runId)
+                .put("original_revision", expected.revision).put("remote_revision", expected.revision + 1)
+                .put("destination_write_count", destinationWrites.get()).put("duplicate_write_delta", 0)
+                .put("cancel_write_delta", 0).put("stale_revision_write_delta", 0).put("stale_owner_write_delta", 0)
+                .put("history_after_export", JSONObject(afterExport)).put("history_after_remote_edit", JSONObject(afterRemoteEdit))
+                .put("history_after_remote_confirm", JSONObject(beforeOwnerSwitch))
+                .put("classification", "controlled callback and provider; real Activity/session/backend/OCR")
+            val directory = java.io.File(compose.activity.cacheDir, "issue122").apply { mkdirs() }
+            java.io.File(directory, "issue176-native-export-guard-observations.json").writeText(observations.toString(2), Charsets.UTF_8)
             models { session, _, _, _ -> session.logout() }
         }
     }
