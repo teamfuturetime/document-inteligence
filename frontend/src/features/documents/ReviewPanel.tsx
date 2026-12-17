@@ -1,6 +1,7 @@
 import { PredictionValue } from '../../components/PredictionValue';
 import { Icon } from '../../components/Icon';
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { ReviewIdentityContext, reviewDraftPrefix } from '../../lib/reviewDrafts';
 import { getSessionSnapshot } from '../../lib/session';
 import { APIError, downloadExport, jsonRequest, request, statusLabels } from './api';
@@ -149,6 +150,8 @@ export function ReviewPanel({
     };
   }, [backendReady]);
   const headingId = useId();
+  const shortcutGuideId = useId();
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
@@ -168,7 +171,12 @@ export function ReviewPanel({
   useLayoutEffect(() => {
     if (!editorFocus || getSessionSnapshot().revision !== sessionRevision) return;
     if (!mayRestoreFocus(editorFocus.origin)) return;
-    panelRef.current?.querySelector<HTMLElement>('[id^="field-"]:not(:disabled)')?.focus();
+    const target =
+      editorFocus.origin instanceof HTMLElement &&
+      editorFocus.origin.matches('[id^="field-"]:not(:disabled)')
+        ? editorFocus.origin
+        : panelRef.current?.querySelector<HTMLElement>('[id^="field-"]:not(:disabled)');
+    target?.focus();
   }, [editorFocus, sessionRevision]);
   useEffect(() => {
     titleRef.current?.focus();
@@ -338,12 +346,59 @@ export function ReviewPanel({
       }
     }
   }
+  function handlePanelKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === 's'
+    ) {
+      if (
+        backendReady &&
+        editable &&
+        dirty &&
+        !saving &&
+        !conflict &&
+        Object.keys(changesRef.current).length > 0 &&
+        !(error instanceof APIError && error.status === 409)
+      ) {
+        event.preventDefault();
+        void save(true);
+      }
+      return;
+    }
+    if (
+      event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      (event.key === 'ArrowDown' || event.key === 'ArrowUp')
+    ) {
+      const fields = Array.from(
+        panelRef.current?.querySelectorAll<HTMLElement>('[id^="field-"]:not(:disabled)') ?? [],
+      );
+      if (!fields.length) return;
+      event.preventDefault();
+      const currentIndex = fields.findIndex((field) => field === window.document.activeElement);
+      const nextIndex =
+        event.key === 'ArrowDown'
+          ? currentIndex === -1
+            ? 0
+            : Math.min(fields.length - 1, currentIndex + 1)
+          : currentIndex === -1
+            ? fields.length - 1
+            : Math.max(0, currentIndex - 1);
+      fields[nextIndex].focus();
+    }
+  }
   return (
     <section
       ref={panelRef}
       className="review-panel"
       data-review-state={saving ? 'saving' : dirty ? 'dirty' : (review?.review_status ?? 'pending')}
       aria-label="Kiểm tra và sửa kết quả"
+      onKeyDown={handlePanelKeyDown}
     >
       <div className="panel-heading">
         <div>
@@ -356,8 +411,42 @@ export function ReviewPanel({
               : statusLabels[base.run.status]}
           </p>
         </div>
-        <span className="pill">{base.document_type === 'hoa_don' ? 'HÓA ĐƠN' : 'ĐƠN ĐỀ NGHỊ'}</span>
+        <div className="review-header-actions">
+          <button
+            type="button"
+            className="text-button shortcut-toggle"
+            aria-expanded={showShortcuts}
+            aria-controls={shortcutGuideId}
+            onClick={() => setShowShortcuts((open) => !open)}
+          >
+            <Icon name="keyboard" size={16} /> Phím tắt
+          </button>
+          <span className="pill">
+            {base.document_type === 'hoa_don' ? 'HÓA ĐƠN' : 'ĐƠN ĐỀ NGHỊ'}
+          </span>
+        </div>
       </div>
+      {showShortcuts && (
+        <div
+          id={shortcutGuideId}
+          className="shortcut-guide"
+          role="region"
+          aria-label="Hướng dẫn phím tắt"
+        >
+          <div className="shortcut-item">
+            <span className="shortcut-keys">
+              <kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + <kbd>S</kbd>
+            </span>
+            <span>Lưu nháp</span>
+          </div>
+          <div className="shortcut-item">
+            <span className="shortcut-keys">
+              <kbd>Alt</kbd> + <kbd>↓</kbd> / <kbd>↑</kbd>
+            </span>
+            <span>Chuyển giữa các trường</span>
+          </div>
+        </div>
+      )}
       {totalFields > 0 && (
         <div className="review-progress">
           <div className="review-progress-meta">
