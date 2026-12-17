@@ -24,28 +24,37 @@ export function Introduction({
             Từ hóa đơn và đơn đề nghị đến dữ liệu có cấu trúc. Đối chiếu ảnh, sửa kết quả và xác
             nhận trước khi xuất.
           </p>
-          <Button variant="primary" onClick={onStart}>
-            Bắt đầu xử lý tài liệu <Icon name="arrow" />
-          </Button>
+          <div className="hero-actions">
+            <Button variant="primary" onClick={onStart}>
+              Bắt đầu xử lý tài liệu <Icon name="arrow" />
+            </Button>
+          </div>
           <p className="intro-footnote">
             Một trang · PNG, JPEG hoặc PDF · dữ liệu synthetic/sample
           </p>
         </div>
         <div className="hero-preview">
           <div className="hero-preview-heading">
-            <Icon name="document" />
-            <span>Ảnh hóa đơn synthetic</span>
-            <span className="preview-page">1 trang</span>
+            <span className="hero-preview-title">
+              <Icon name="document" size={16} />
+              <span>Ảnh hóa đơn synthetic</span>
+            </span>
+            <div className="hero-preview-pills">
+              <span className="hero-meta-pill preview-page">1 trang</span>
+              <span className="hero-meta-pill">Synthetic</span>
+            </div>
           </div>
-          <div className="hero-paper">
-            <img
-              src="/samples/invoice-synthetic.png"
-              width={1200}
-              height={1550}
-              alt="Hóa đơn synthetic minh họa; không phải kết quả OCR"
-              fetchPriority="high"
-              decoding="async"
-            />
+          <div className="hero-paper-frame">
+            <div className="hero-paper">
+              <img
+                src="/samples/invoice-synthetic.png"
+                width={1200}
+                height={1550}
+                alt="Hóa đơn synthetic minh họa; không phải kết quả OCR"
+                fetchPriority="high"
+                decoding="async"
+              />
+            </div>
           </div>
         </div>
       </section>
