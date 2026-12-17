@@ -1,0 +1,108 @@
+.demo-section {
+  max-width: none;
+}
+.demo-section > .lead {
+  max-width: 64ch;
+  font-size: 16px;
+  color: var(--muted);
+}
+.sample-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0;
+  padding: 16px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+.sample-toolbar select {
+  width: auto;
+  min-width: 160px;
+}
+.fields-panel {
+  min-width: 0;
+  padding: 24px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.fields-panel h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 20px;
+}
+.field-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+.field-row {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+  min-width: 0;
+}
+.field-row.active {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+.field-row > label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.field-value {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.field-value input,
+.field-value textarea {
+  min-width: 0;
+  flex: 1;
+}
+.field-row small {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.image-stage {
+  position: relative;
+  line-height: 0;
+}
+.image-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.image-stage svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.image-stage polygon {
+  fill: rgb(37 99 235 / 12%);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.demo-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid #e2e8f0;
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.demo-actions p {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 13px;
+}

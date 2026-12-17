@@ -1,0 +1,140 @@
+import type { useLiveReadiness } from '../lib/readiness';
+import type { Capabilities } from '../lib/api';
+import { Button } from '../components/Button';
+import { StatusPill } from '../components/StatusPill';
+import { Icon } from '../components/Icon';
+export function Introduction({
+  onStart,
+  onDemo,
+  capabilities,
+  connectionStatus,
+}: {
+  onStart: () => void;
+  onDemo: () => void;
+  capabilities: Capabilities | null;
+  connectionStatus: ReturnType<typeof useLiveReadiness>['status'];
+}) {
+  return (
+    <>
+      <section className="intro-hero">
+        <div className="intro-copy">
+          <p className="eyebrow">Document Intelligence · AI-02</p>
+          <h1>OCR cho tài liệu tiếng Việt.</h1>
+          <p className="lead">
+            Từ hóa đơn và đơn đề nghị đến dữ liệu có cấu trúc. Đối chiếu ảnh, sửa kết quả và xác
+            nhận trước khi xuất.
+          </p>
+          <Button variant="primary" onClick={onStart}>
+            Bắt đầu xử lý tài liệu <Icon name="arrow" />
+          </Button>
+          <p className="intro-footnote">
+            Một trang · PNG, JPEG hoặc PDF · dữ liệu synthetic/sample
+          </p>
+        </div>
+        <div className="hero-preview">
+          <div className="hero-preview-heading">
+            <Icon name="document" />
+            <span>Ảnh hóa đơn synthetic</span>
+            <span className="preview-page">1 trang</span>
+          </div>
+          <div className="hero-paper">
+            <img
+              src="/samples/invoice-synthetic.png"
+              width={1200}
+              height={1550}
+              alt="Hóa đơn synthetic minh họa; không phải kết quả OCR"
+              fetchPriority="high"
+              decoding="async"
+            />
+          </div>
+        </div>
+      </section>
+      <section className="section intro-status">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">Hệ thống trên máy của bạn</p>
+            <h2>Trạng thái hiện tại</h2>
+          </div>
+          <StatusPill
+            tone={connectionStatus === 'ready' && capabilities?.ocr_ready ? 'success' : 'warning'}
+          >
+            {connectionStatus === 'reconnecting'
+              ? 'Đang kết nối lại OCR'
+              : connectionStatus === 'ready' && capabilities?.ocr_ready
+                ? 'OCR sẵn sàng'
+                : 'OCR chưa sẵn sàng'}
+          </StatusPill>
+        </div>
+        <div className="intro-capabilities">
+          <article>
+            <Icon name="document" />
+            <h3>Nhận dạng tài liệu</h3>
+            <p>Tesseract đọc ảnh hoặc PDF đánh máy một trang. Kết quả luôn cần được đối chiếu.</p>
+          </article>
+          <article>
+            <Icon name="eye" />
+            <h3>Kiểm tra từng trường</h3>
+            <p>Ảnh nguồn, vùng bằng chứng và bản chỉnh sửa được trình bày cùng nhau.</p>
+          </article>
+          <article>
+            <Icon name="lock" />
+            <h3>Bản lưu có xác nhận</h3>
+            <p>JSON được xuất từ bản xác nhận trên máy chủ, giữ nguyên mã tài liệu và revision.</p>
+          </article>
+        </div>
+        <p className="subtle">
+          {capabilities
+            ? `Provider hiện tại: ${capabilities.provider_mode}.`
+            : 'Đang chờ khả năng backend.'}{' '}
+          Không tự thay provider lỗi bằng kết quả giả.
+        </p>
+      </section>
+      <section className="section intro-journey">
+        <p className="eyebrow">Một luồng làm việc rõ ràng</p>
+        <h2>Từ ảnh nguồn đến bản đã kiểm tra</h2>
+        <ol>
+          {[
+            { title: 'Tải tài liệu', text: 'Chọn ảnh/PDF và xác nhận nguồn dữ liệu hợp lệ.' },
+            { title: 'Nhận dạng', text: 'Theo dõi trạng thái xử lý từ backend.' },
+            { title: 'Đối chiếu và sửa', text: 'Kiểm tra ảnh, sửa từng trường và lưu nháp.' },
+            { title: 'Xác nhận và xuất', text: 'Xác nhận bản lưu hợp lệ trước khi tải JSON.' },
+          ].map((step, index) => (
+            <li key={step.title}>
+              <span className="step-number">{String(index + 1).padStart(2, '0')}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="subtle">
+          Confidence là heuristic chưa hiệu chỉnh; validation hợp lệ chưa chứng minh dữ liệu khớp
+          ảnh.
+        </p>
+      </section>
+      <section className="section intro-samples">
+        <div>
+          <p className="eyebrow">Làm quen với các trường dữ liệu</p>
+          <h2>Mẫu minh họa có nguồn gốc rõ</h2>
+          <p>
+            Khám phá giao diện bằng ảnh và dự đoán synthetic. Mẫu có lỗi chủ ý để kiểm tra UI; không
+            phải phép đo chất lượng AI.
+          </p>
+          <Button onClick={onDemo}>
+            Xem mẫu minh họa <Icon name="arrow" />
+          </Button>
+        </div>
+        <div className="scope-note">
+          <strong>Phạm vi hiện hành</strong>
+          <p>
+            Hóa đơn 5 trường và đơn đề nghị 7 trường, một trang đánh máy. Chưa hỗ trợ chữ viết tay
+            hoặc triển khai công khai.
+          </p>
+          <span className="subtle">
+            Các định dạng xuất bổ sung được triển khai theo từng issue; giao diện hiện chỉ cung cấp
+            JSON đã xác nhận.
+          </span>
+        </div>
+      </section>
+    </>
+  );
+}
