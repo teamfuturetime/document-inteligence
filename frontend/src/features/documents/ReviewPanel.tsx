@@ -8,6 +8,15 @@ import type { DocumentDetail, ProductFieldId, ReviewRequest } from './api';
 
 type Changes = ReviewRequest['fields'];
 
+function isFieldReviewed(
+  key: ProductFieldId,
+  changes: Changes,
+  review: DocumentDetail['review'],
+): boolean {
+  if (!review) return false;
+  return changes[key]?.is_reviewed ?? review.fields[key]?.is_reviewed ?? false;
+}
+
 // Bounded recovery of changed review fields; never restores server authority.
 function draftPrefix(document: DocumentDetail, identity: string) {
   return reviewDraftPrefix(identity, document.document_id, document.run.run_id);
@@ -231,6 +240,13 @@ export function ReviewPanel({
   });
   const values = review?.effective_data ?? {};
   const issues = review?.validation_issues ?? [];
+  const totalFields = base.definitions.length;
+  const reviewedCount = base.definitions.filter((definition) =>
+    isFieldReviewed(definition.field_id, changes, review),
+  ).length;
+  const invalidCount = new Set(issues.map((issue) => issue.field_path)).size;
+  const progressPercent = totalFields > 0 ? Math.round((reviewedCount / totalFields) * 100) : 0;
+  const isAllReviewed = totalFields > 0 && reviewedCount === totalFields;
   function valueOf(key: ProductFieldId): string {
     const changed = changes[key];
     if (changed?.is_reviewed) return String(changed.reviewed_value ?? '');
@@ -342,6 +358,41 @@ export function ReviewPanel({
         </div>
         <span className="pill">{base.document_type === 'hoa_don' ? 'HÓA ĐƠN' : 'ĐƠN ĐỀ NGHỊ'}</span>
       </div>
+      {totalFields > 0 && (
+        <div className="review-progress">
+          <div className="review-progress-meta">
+            <span className="review-progress-summary">
+              Đã đối chiếu{' '}
+              <strong>
+                {reviewedCount}/{totalFields}
+              </strong>{' '}
+              trường
+            </span>
+            <div className="review-progress-badges">
+              {invalidCount > 0 ? (
+                <span className="review-progress-badge is-invalid">{invalidCount} trường lỗi</span>
+              ) : isAllReviewed ? (
+                <span className="review-progress-badge is-complete">Đã đối chiếu đủ</span>
+              ) : null}
+            </div>
+          </div>
+          <div
+            className="review-progress-track"
+            role="progressbar"
+            aria-label="Tiến độ đối chiếu trường"
+            aria-valuemin={0}
+            aria-valuemax={totalFields}
+            aria-valuenow={reviewedCount}
+            aria-valuetext={`${reviewedCount} trên ${totalFields} trường đã đối chiếu`}
+          >
+            <div
+              className="review-progress-fill"
+              data-complete={isAllReviewed && invalidCount === 0}
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+      )}
       <p className="confidence-note">
         Điểm OCR là tín hiệu heuristic từ vùng chữ, chưa phải xác suất trường đúng. Hãy kiểm tra ảnh
         trước khi xác nhận.

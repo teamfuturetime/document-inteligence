@@ -12,7 +12,81 @@
   color: var(--accent);
 }
 .review-panel > .panel-heading {
+  margin-bottom: 14px;
+}
+.review-progress {
+  display: grid;
+  gap: 8px;
   margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+.review-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+.review-progress-summary {
+  color: var(--ink-secondary);
+}
+.review-progress-summary strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.review-progress-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.review-progress-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.review-progress-badge.is-invalid {
+  color: var(--danger-ink);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+}
+.review-progress-badge.is-complete {
+  color: var(--success-ink);
+  background: var(--success-soft);
+  border-color: var(--success-border);
+}
+.review-progress-track {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+}
+.review-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transition: width var(--duration-base) var(--ease-out);
+}
+.review-progress-fill[data-complete='true'] {
+  background: var(--success);
+}
+@media (forced-colors: active) {
+  .review-progress-track {
+    border: 1px solid CanvasText;
+  }
+  .review-progress-fill {
+    background: Highlight;
+  }
 }
 .product-fields {
   display: grid;
