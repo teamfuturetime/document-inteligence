@@ -59,8 +59,13 @@ class OwnedMedia:
         return value == b"PRESENT"
 
     def pid(self):
-        text = self.require(self.adb("shell", "ps"), "cannot observe fixture owner")
+        # API24's shell service has returned 255 with a truncated process table
+        # during instrumentation. Read-only raw exec avoids that service; never
+        # treat incomplete/error output as proof that the owner exited.
+        text = self.require(self.adb("exec-out", "ps"), "cannot observe fixture owner")
         rows = [line.split() for line in text.decode("utf-8").splitlines()]
+        if not rows or "PID" not in rows[0] or rows[0][-1] != "NAME":
+            raise RuntimeError("invalid owner process table")
         pids = [row[1] for row in rows if len(row) > 1 and row[-1] == PACKAGE]
         if len(pids) > 1 or any(not p.isdecimal() for p in pids):
             raise RuntimeError("ambiguous fixture owner process")

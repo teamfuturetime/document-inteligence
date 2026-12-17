@@ -42,7 +42,7 @@ class Device:
         code, out = 0, b""
         if p == ["shell", "getprop", "ro.build.version.sdk"]:
             out = b"24\n"
-        elif p == ["shell", "ps"]:
+        elif p in (["shell", "ps"], ["exec-out", "ps"]):
             out = b"USER PID PPID NAME\nu0_a78 1234 1 vn.edu.docintel.android\n"
             if self.mode == "abort" and self.scanned:
                 out = b"USER PID PPID NAME\n"
@@ -357,3 +357,25 @@ def test_raw_exec_success_code_without_absence_marker_is_rejected(monkeypatch, t
     assert not any(p[0] == "push" for p in device.calls)
     assert device.files == {"/sdcard/Download/unrelated.png": b"KEEP"}
     assert device.rows == {99: "/sdcard/Download/unrelated.png"}
+
+
+def test_owner_observation_does_not_depend_on_shell_exit_status(monkeypatch, tmp_path):
+    device = Device("normal")
+
+    def adb(*parts):
+        if parts == ("shell", "ps"):
+            return SimpleNamespace(returncode=255, stdout=b"USER PID PPID NAME\n", stderr=b"")
+        return device.run(["adb", "-s", "emulator-5582", *parts])
+
+    owner = MEDIA.OwnedMedia(adb, tmp_path)
+    assert owner.pid() == "1234"
+    assert device.calls == [["exec-out", "ps"]]
+
+
+@pytest.mark.parametrize("output", [b"", b"ps: permission denied\n"])
+def test_raw_owner_observation_rejects_missing_process_table(output, tmp_path):
+    def adb(*parts):
+        return SimpleNamespace(returncode=0, stdout=output, stderr=b"")
+
+    with pytest.raises(RuntimeError, match="process table"):
+        MEDIA.OwnedMedia(adb, tmp_path).pid()
