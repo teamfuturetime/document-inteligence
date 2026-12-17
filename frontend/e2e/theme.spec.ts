@@ -79,3 +79,125 @@ test('skip link modal Escape focus and reduced motion work in a real browser (pr
   await expect(drawer).not.toBeVisible();
   await expect(trigger).toBeFocused();
 });
+
+test('theme switching, reload persistence, and dark mode layout across six widths (presentation)', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
+
+  const headerThemeGroup = page
+    .locator('.app-header')
+    .getByRole('group', { name: 'Chế độ giao diện' });
+  const lightBtn = headerThemeGroup.getByRole('button', { name: 'Giao diện sáng' });
+  const darkBtn = headerThemeGroup.getByRole('button', { name: 'Giao diện tối' });
+  const systemBtn = headerThemeGroup.getByRole('button', { name: 'Giao diện theo hệ thống' });
+
+  await expect(systemBtn).toHaveAttribute('aria-pressed', 'true');
+  expect(
+    await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute('data-theme'),
+      stored: window.localStorage.getItem('docintel.theme'),
+    })),
+  ).toEqual({ attr: null, stored: null });
+
+  await lightBtn.click();
+  await expect(lightBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(darkBtn).toHaveAttribute('aria-pressed', 'false');
+  expect(
+    await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute('data-theme'),
+      stored: window.localStorage.getItem('docintel.theme'),
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
+    })),
+  ).toEqual({ attr: 'light', stored: 'light', colorScheme: 'light' });
+  await page.screenshot({ path: testInfo.outputPath('light-intro-1440.png'), fullPage: true });
+
+  await darkBtn.click();
+  await expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(lightBtn).toHaveAttribute('aria-pressed', 'false');
+  expect(
+    await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute('data-theme'),
+      stored: window.localStorage.getItem('docintel.theme'),
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
+      bg: getComputedStyle(document.body).backgroundColor,
+    })),
+  ).toEqual({
+    attr: 'dark',
+    stored: 'dark',
+    colorScheme: 'dark',
+    bg: 'rgb(9, 13, 22)',
+  });
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
+  await expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
+  expect(
+    await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute('data-theme'),
+      stored: window.localStorage.getItem('docintel.theme'),
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
+    })),
+  ).toEqual({ attr: 'dark', stored: 'dark', colorScheme: 'dark' });
+  await page.screenshot({ path: testInfo.outputPath('dark-intro-1440.png'), fullPage: true });
+
+  await openWorkspace(page);
+  await expect(page.getByRole('heading', { name: 'Thêm tài liệu' })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('dark-workspace-1440.png'), fullPage: true });
+
+  await systemBtn.click();
+  await expect(systemBtn).toHaveAttribute('aria-pressed', 'true');
+  expect(
+    await page.evaluate(() => ({
+      hasAttr: document.documentElement.hasAttribute('data-theme'),
+      stored: window.localStorage.getItem('docintel.theme'),
+    })),
+  ).toEqual({ hasAttr: false, stored: 'system' });
+
+  await page.reload();
+  await expect(systemBtn).toHaveAttribute('aria-pressed', 'true');
+  expect(
+    await page.evaluate(() => ({
+      hasAttr: document.documentElement.hasAttribute('data-theme'),
+      stored: window.localStorage.getItem('docintel.theme'),
+    })),
+  ).toEqual({ hasAttr: false, stored: 'system' });
+
+  await darkBtn.click();
+  await expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
+
+  for (const width of [1440, 1024, 820, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
+    await expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(
+      'dark',
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+
+    if (width === 390) {
+      const trigger = page.getByRole('button', { name: 'Mở điều hướng', exact: true });
+      await trigger.click();
+      const drawer = page.getByRole('dialog', { name: 'Điều hướng di động' });
+      await expect(drawer).toBeVisible();
+      await expect(
+        drawer.getByRole('group', { name: 'Chế độ giao diện' }).getByRole('button', {
+          name: 'Giao diện tối',
+        }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      await drawer.getByRole('button', { name: 'Đóng điều hướng' }).click();
+      await expect(drawer).not.toBeVisible();
+    }
+
+    await openWorkspace(page);
+    await expect(page.getByRole('heading', { name: 'Thêm tài liệu' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+});
