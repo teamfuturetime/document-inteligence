@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { StatusPill } from './StatusPill';
+import { ThemeToggle } from './ThemeToggle';
 
 export type AppPage = 'intro' | 'workspace' | 'demo';
 
@@ -98,6 +99,7 @@ export function AppNavigation(props: Props) {
           <strong>{items.find((item) => item.page === props.active)?.label}</strong>
         </span>
         <div className="header-actions">
+          <ThemeToggle className="header-theme-toggle" />
           <StatusPill tone="info" dot>
             Local · 0.6.0
           </StatusPill>
@@ -141,6 +143,9 @@ export function AppNavigation(props: Props) {
             return accepted;
           }}
         />
+        <div className="drawer-theme-section">
+          <ThemeToggle className="drawer-theme-toggle" />
+        </div>
         {props.blockedMessage && (
           <p role="alert" className="notice">
             {props.blockedMessage}
