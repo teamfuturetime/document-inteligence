@@ -9,9 +9,12 @@
   z-index: 100;
   transform: translateY(-180%);
   padding: 12px 20px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--ink);
-  color: white;
+  color: var(--ink-inverse);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-md);
 }
 .skip-link:focus {
   transform: none;
@@ -26,10 +29,15 @@
   }
 }
 @media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
   button,
   input,
   select,
-  textarea {
+  textarea,
+  .ui-panel {
     border: 1px solid ButtonText;
   }
 }

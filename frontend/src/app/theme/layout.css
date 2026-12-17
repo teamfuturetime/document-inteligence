@@ -9,8 +9,14 @@ body,
   min-height: 100%;
   margin: 0;
 }
+html {
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: auto;
+}
 body {
   min-width: 0;
+  background: var(--bg);
+  color: var(--ink);
 }
 .shell {
   max-width: none;
