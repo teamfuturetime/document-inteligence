@@ -1,5 +1,80 @@
 .document-list > .panel-heading {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
+}
+.document-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+.document-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: min(100%, 240px);
+  flex: 1 1 240px;
+}
+.document-search-icon {
+  position: absolute;
+  left: 12px;
+  display: inline-flex;
+  color: var(--muted);
+  pointer-events: none;
+}
+.document-search input[type='search'] {
+  padding-left: 36px;
+  padding-right: 40px;
+  font-size: 14px;
+}
+.document-search input[type='search']::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.document-search-clear {
+  position: absolute;
+  right: 4px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 6px;
+}
+.status-filter-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.status-filter-chips .filter-chip {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.status-filter-chips .filter-chip:hover:enabled {
+  background: var(--surface-soft);
+  border-color: var(--border-strong);
+}
+.status-filter-chips .filter-chip.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+@media (pointer: coarse) {
+  .status-filter-chips .filter-chip {
+    min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .status-filter-chips .filter-chip.is-active {
+    border: 2px solid Highlight;
+    color: Highlight;
+  }
 }
 .document-list h2 {
   font-size: 20px;
@@ -88,13 +163,13 @@
 .pagination button {
   font-size: 13px;
 }
-.document-list > .panel-heading label {
+.document-list > .panel-heading .document-controls label {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
-.document-list > .panel-heading select {
+.document-list > .panel-heading .document-controls select {
   width: auto;
   min-width: 160px;
   font-size: 14px;
@@ -167,10 +242,16 @@
     order: -1;
     text-align: center;
   }
-  .document-list > .panel-heading label {
+  .document-controls {
     width: 100%;
   }
-  .document-list > .panel-heading select {
+  .document-search {
+    flex-basis: 100%;
+  }
+  .document-list > .panel-heading .document-controls label {
+    width: 100%;
+  }
+  .document-list > .panel-heading .document-controls select {
     flex: 1;
     min-width: 0;
   }

@@ -47,6 +47,7 @@ export function Workspace({
   const [fileAnnouncement, setFileAnnouncement] = useState('');
   const [active, setActive] = useState('invoice_number');
   const [filter, setFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [offset, setOffset] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -119,6 +120,12 @@ export function Workspace({
   const documentId = document?.document_id;
   const runId = document?.run.run_id;
   const processing = isProcessing(document?.run.status);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleItems = list
+    ? normalizedQuery
+      ? list.items.filter((item) => item.filename.toLowerCase().includes(normalizedQuery))
+      : list.items
+    : [];
   useEffect(() => {
     if (!backendReady || !documentId || !runId || !processing || busy) return;
     const controller = new AbortController();
@@ -524,23 +531,69 @@ export function Workspace({
       <Panel className="document-list">
         <div className="panel-heading">
           <h2>Tài liệu trong không gian của bạn</h2>
-          <label>
-            Trạng thái
-            <select
-              value={filter}
-              onChange={(event) => {
-                setFilter(event.target.value);
+          <div className="document-controls">
+            <div className="document-search">
+              <span className="document-search-icon" aria-hidden="true">
+                <Icon name="search" size={16} />
+              </span>
+              <input
+                type="search"
+                aria-label="Tìm theo tên tệp"
+                placeholder="Tìm theo tên tệp…"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="text-button document-search-clear"
+                  aria-label="Xóa tìm kiếm"
+                  onClick={() => setSearchQuery('')}
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              )}
+            </div>
+            <label>
+              Trạng thái
+              <select
+                value={filter}
+                onChange={(event) => {
+                  setFilter(event.target.value);
+                  setOffset(0);
+                }}
+              >
+                <option value="">Tất cả</option>
+                {['queued', 'running', 'succeeded', 'failed', 'unavailable'].map((value) => (
+                  <option key={value} value={value}>
+                    {statusLabels[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+        <div className="status-filter-chips" role="group" aria-label="Lọc nhanh theo trạng thái">
+          {[
+            { value: '', label: 'Tất cả' },
+            ...['queued', 'running', 'succeeded', 'failed', 'unavailable'].map((value) => ({
+              value,
+              label: statusLabels[value],
+            })),
+          ].map((option) => (
+            <button
+              key={option.value || 'all'}
+              type="button"
+              className={filter === option.value ? 'filter-chip is-active' : 'filter-chip'}
+              aria-pressed={filter === option.value}
+              onClick={() => {
+                setFilter(option.value);
                 setOffset(0);
               }}
             >
-              <option value="">Tất cả</option>
-              {['queued', 'running', 'succeeded', 'failed', 'unavailable'].map((value) => (
-                <option key={value} value={value}>
-                  {statusLabels[value]}
-                </option>
-              ))}
-            </select>
-          </label>
+              {option.label}
+            </button>
+          ))}
         </div>
         {!list ? (
           <div className="list-state" role="status">
@@ -553,6 +606,7 @@ export function Workspace({
             <p>Chưa có tài liệu phù hợp. Hãy tải ảnh sample đầu tiên.</p>
             {filter && (
               <button
+                type="button"
                 onClick={() => {
                   setFilter('');
                   setOffset(0);
@@ -561,6 +615,14 @@ export function Workspace({
                 Xóa bộ lọc trạng thái
               </button>
             )}
+          </div>
+        ) : !visibleItems.length ? (
+          <div className="list-state empty-documents">
+            <Icon name="search" size={32} />
+            <p>Không tìm thấy tài liệu khớp với &ldquo;{searchQuery.trim()}&rdquo;.</p>
+            <button type="button" onClick={() => setSearchQuery('')}>
+              Xóa từ khóa tìm kiếm
+            </button>
           </div>
         ) : (
           <>
@@ -586,7 +648,7 @@ export function Workspace({
                   </tr>
                 </thead>
                 <tbody role="rowgroup">
-                  {list.items.map((item) => (
+                  {visibleItems.map((item) => (
                     <tr
                       role="row"
                       aria-selected={item.document_id === document?.document_id}
