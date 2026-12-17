@@ -83,9 +83,15 @@
 @media (max-width: 380px) {
   .app-header {
     gap: 8px;
+    padding: 10px 12px;
+    flex-wrap: wrap;
   }
   .header-location {
     font-size: 13px;
+  }
+  .header-actions {
+    gap: 6px;
+    max-width: 100%;
   }
   .insight-grid {
     grid-template-columns: 1fr;
