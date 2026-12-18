@@ -36,6 +36,7 @@ fun ReviewPanel(model: ReviewViewModel, onExport: () -> Unit) {
         if (snapshot != null) {
             Text(stringResource(R.string.review_identity, snapshot.target.documentId, snapshot.target.runId, snapshot.revision.toString(), snapshot.status))
             Text(stringResource(if (state.dirty) R.string.review_unsaved else R.string.review_persisted))
+            ReviewProgressSummary(state.progressFor(snapshot))
             snapshot.definitions.forEach { definition ->
                 val id = definition.id
                 val persisted = snapshot.decisions[id]

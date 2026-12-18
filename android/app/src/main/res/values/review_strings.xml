@@ -51,4 +51,7 @@
     <string name="review_keep_local">Giữ bản sửa trên revision mới</string>
     <string name="review_use_server">Bỏ bản sửa và dùng server</string>
     <string name="review_new_run">Run đã thay đổi: không áp bản sửa cũ sang run mới.</string>
+    <string name="review_progress_label">Tiến độ đối chiếu</string>
+    <string name="review_progress_count">Đã đối chiếu %1$d/%2$d trường</string>
+    <string name="review_progress_errors">Số trường có lỗi: %1$d</string>
 </resources>
