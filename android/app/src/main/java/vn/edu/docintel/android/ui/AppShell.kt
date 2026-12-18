@@ -34,6 +34,8 @@ import vn.edu.docintel.android.selection.SelectionViewModel
 import vn.edu.docintel.android.upload.UploadViewModel
 import vn.edu.docintel.android.review.ReviewViewModel
 import vn.edu.docintel.android.documents.*
+import vn.edu.docintel.android.history.HistoryViewModel
+import vn.edu.docintel.android.history.rememberHistoryState
 
 @Composable
 fun AppShell() {
@@ -43,9 +45,11 @@ fun AppShell() {
     val upload: UploadViewModel = viewModel()
     val review: ReviewViewModel = viewModel()
     val library: LibraryViewModel = viewModel()
+    val history: HistoryViewModel = viewModel()
     val libraryState = rememberLibraryState(session, library)
     val libraryOwner = LibraryOwner(session.ownerRevision, session.settings.baseUrl)
     val libraryTarget = retainedLibraryDocument(library, libraryOwner)
+    val historyState = rememberHistoryState(session, libraryTarget ?: upload.state.result, history)
     val block = libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy)
     val mayNavigate = { libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy) == null }
     Surface(modifier = Modifier.fillMaxSize()) {
@@ -66,6 +70,7 @@ fun AppShell() {
             }
             UploadWorkspace(session, selection, upload, contextEnabled = libraryTarget == null && block == null && !library.state.opening)
             ReviewWorkspace(session, libraryTarget ?: upload.state.result, review, enabled = !library.state.opening)
+            HistoryPanel(historyState, history::open, history::close, history::refresh)
             Button(onClick = { showAbout = true }) { Text(stringResource(R.string.about_action)) }
         }
     }
