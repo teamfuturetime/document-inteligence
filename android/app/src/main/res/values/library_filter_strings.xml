@@ -1,0 +1,7 @@
+<resources>
+    <string name="library_filter_type">Loại tài liệu</string>
+    <string name="library_filter_status">Trạng thái OCR</string>
+    <string name="library_filter_all">Tất cả</string>
+    <string name="library_filter_clear">Bỏ bộ lọc</string>
+    <string name="library_filter_empty">Không có tài liệu khớp với bộ lọc đang chọn.</string>
+</resources>
