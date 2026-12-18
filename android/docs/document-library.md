@@ -91,3 +91,11 @@ API24, TalkBack hoặc real-device acceptance. Compile instrumentation khác nat
 Kiểm Python fixture và regression theo AGENTS; raw logs/failed attempts/APK/AVD/DB ngoàiGit.
 Ghi source SHA/environment/commands/pending thật. Reviewer Tuấn/tuanqtb123-creator review
 độc lập, CI Product/Android đúng head; không self-approve/merge hoặc đóng issue chỉ vì local PASS.
+
+## Review correction R194-01 — 19/12/2026
+
+Backend rỗng/whitespace (kể cả defaults release) là `LibraryOwner` chưa cấu hình, không phải
+context có thể bind gateway. AppShell và rememberLibraryState có thể dựng key này để giữ UI
+cấu hình sống; bind/visibility/retained-target gates từ chối nó và clear dữ liệu cũ. Không nới
+BackendEndpoint/TLS hoặc tự gửi request. Regression gồm debug UI xóa backend với/không có
+confirmed document và controlled release-default composition trong debug host; chưa chạy release APK.

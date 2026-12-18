@@ -13,17 +13,17 @@ import vn.edu.docintel.android.upload.ProductDocument
 
 /** Render gate runs before effects; an old page/detail never gets a frame under a new owner. */
 fun visibleLibraryState(model: LibraryViewModel, owner: LibraryOwner, verified: Boolean, resumed: Boolean): LibraryUiState =
-    if (verified && resumed && model.isBoundTo(owner)) model.state else LibraryUiState()
+    if (owner.configured && verified && resumed && model.isBoundTo(owner)) model.state else LibraryUiState()
 
 /** Identity is retained in RAM for ReviewWorkspace's own gates, never rendered directly while hidden. */
 fun retainedLibraryDocument(model: LibraryViewModel, owner: LibraryOwner): ProductDocument? =
-    if (model.isBoundTo(owner)) model.state.selected else null
+    if (owner.configured && model.isBoundTo(owner)) model.state.selected else null
 
 @Composable
 fun rememberLibraryState(session: SessionViewModel, model: LibraryViewModel): LibraryUiState {
     val owner = LibraryOwner(session.ownerRevision, session.settings.baseUrl)
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
-    val verified = session.state.verified && session.state.ownerId != null
+    val verified = owner.configured && session.state.verified && session.state.ownerId != null
     val paused = model.state.phase == LibraryPhase.PAUSED
     LaunchedEffect(owner, verified, resumed, paused) {
         when {
