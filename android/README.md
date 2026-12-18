@@ -1,5 +1,7 @@
 # Android client
 
+Theme preference Light/Dark/System: [Issue187 behavior and focused native tests](../docs/testing/android-theme-preference-187.md).
+
 **Đối chiếu GitHub ngày 10/12/2026:** upload/status [#107](https://github.com/teamfuturetime/document-inteligence/pull/107)
 và review/export [#110](https://github.com/teamfuturetime/document-inteligence/pull/110) đã merge vào main.
 Session và correction R106-01 được kế thừa qua lịch sử các PR này; [#106](https://github.com/teamfuturetime/document-inteligence/pull/106)
