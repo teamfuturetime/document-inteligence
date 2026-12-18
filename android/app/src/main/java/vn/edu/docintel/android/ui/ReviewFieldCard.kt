@@ -106,7 +106,7 @@ internal fun ReviewFieldCard(
             }
         }
     }
-    LaunchedEffect(focusRequested) {
+    LaunchedEffect(focusRequested, state.canEdit) {
         if (focusRequested) {
             focusRequester.requestFocus()
             bringIntoView.bringIntoView()

@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -25,8 +26,12 @@ class ReviewProgressNavigationTest {
 
     private class Gateway(private var snapshot: ReviewSnapshot) : ReviewGateway {
         var writes = 0
+        var loadGate: CompletableDeferred<Unit>? = null
         override fun verify() = Unit
-        override suspend fun load() = snapshot
+        override suspend fun load(): ReviewSnapshot {
+            loadGate?.await()
+            return snapshot
+        }
         override suspend fun save(base: ReviewSnapshot, changed: Map<String, ReviewDecision>): ReviewSnapshot {
             writes++
             snapshot = base.copy(revision = base.revision + 1, decisions = base.decisions + changed)
@@ -139,5 +144,25 @@ class ReviewProgressNavigationTest {
         compose.onAllNodesWithTag("review-field-error-currency").assertCountEquals(2)
         compose.onAllNodesWithTag("review-field-error-invoice_date").assertCountEquals(0)
         compose.onNodeWithTag("review-progress-errors").assertTextEquals("Số trường có lỗi: 1")
+    }
+
+    @Test fun pendingReadKeepsNavigationUsableAtTheFieldHeading() {
+        val port = gateway()
+        show(port)
+        val gate = CompletableDeferred<Unit>()
+        compose.runOnIdle { port.loadGate = gate }
+        try {
+            compose.onNodeWithTag("review-reload").performScrollTo().performClick()
+            compose.onNodeWithTag("review-edit-invoice_number").assertIsNotEnabled()
+            compose.onNodeWithTag("review-check-first").performScrollTo().performClick()
+            compose.onNodeWithTag("review-field-heading-invoice_number").assertIsFocused().assertIsDisplayed()
+            compose.runOnIdle {
+                assertEquals(0, port.writes)
+                assertTrue(model.state.draft.isEmpty())
+            }
+        } finally {
+            gate.complete(Unit)
+        }
+        compose.waitUntil { !model.state.busy }
     }
 }
