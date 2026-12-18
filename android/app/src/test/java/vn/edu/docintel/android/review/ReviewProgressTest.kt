@@ -94,4 +94,12 @@ class ReviewProgressTest {
         assertEquals("zero", invalid.nextToCheck()?.id)
         assertEquals(null, invalid.nextToCheck("zero"))
     }
+
+    @Test fun validationForAnUnknownFieldDoesNotInventAReviewDestination() {
+        val invalid = snapshot.copy(validation = listOf(ReviewValidation("not-a-field", "invalid", "invalid")))
+        val progress = ReviewUiState().progressFor(invalid)
+        assertEquals(ids, progress.fields.map { it.id })
+        assertEquals(0, progress.fieldsWithErrors)
+        assertEquals("restored", progress.nextToCheck()?.id)
+    }
 }
