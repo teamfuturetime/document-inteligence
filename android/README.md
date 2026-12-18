@@ -259,3 +259,10 @@ destination pending và chỉ bind/read/export khi Activity RESUMED. PR114 có r
 RED/GREEN lịch sử; approval/tích hợp không thay nghiệm thu main #121/#122/#100.
 Xem [report lịch sử](../docs/reports/android-acceptance-export-result-2026-12-06.md).
 Review approval của99 không cấp quyền merge trước dependency hoặc nghiệm thu Issue100.
+
+## Source image/evidence data #185
+
+Data layer authenticated source PNG, frame/spans mapping, bounded IO/decode và owner/lifecycle
+gates cho viewer #188/#189: [integration contract và native source runbook](docs/source-evidence.md).
+Đây là data-only API; chưa gắn viewer/overlay UI. Hướng dẫn phân biệt controlled wire/decoder
+controls với native Android→backend image/session proof, không nhận là nghiệm thu OCR.
