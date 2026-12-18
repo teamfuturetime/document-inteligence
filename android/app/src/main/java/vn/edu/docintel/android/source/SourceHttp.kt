@@ -18,8 +18,9 @@ class SourceHttp(
     private val open: (URI) -> HttpURLConnection = { it.toURL().openConnection() as HttpURLConnection },
     private val nanoTime: () -> Long = System::nanoTime,
     private val timeoutMillis: Int = SourceLimits.TIMEOUT_MILLIS.toInt(),
+    private val maxBytes: Int = SourceLimits.downloadBudget(),
 ) {
-    init { require(timeoutMillis in 1..30_000) }
+    init { require(timeoutMillis in 1..30_000 && maxBytes in 1..SourceLimits.MAX_BYTES) }
     fun verify() = client.verify(lease, 0)
 
     fun image(target: SourceTarget, cancellation: CallCancellation): ByteArray {
@@ -51,10 +52,13 @@ class SourceHttp(
             val encoding = connection.getHeaderField("Content-Encoding")
             if (encoding != null && !encoding.trim().equals("identity", ignoreCase = true)) throw IOException("Encoded source response rejected")
             val declared = connection.getHeaderField("Content-Length")?.let {
-                it.toLongOrNull()?.also(SourceLimits::requireLength) ?: throw IOException("Invalid source response length")
+                val length = it.toLongOrNull() ?: throw IOException("Invalid source response length")
+                SourceLimits.requireLength(length)
+                if (length > maxBytes) throw IOException("Source response exceeds available client budget")
+                length
             }
             current(status)
-            val result = SourceBytes.readAndClose(connection.inputStream) { current(status) }
+            val result = SourceBytes.readAndClose(connection.inputStream, maxBytes) { current(status) }
             try {
                 current(status)
                 if (declared != null && result.size.toLong() != declared) throw IOException("Truncated source response")

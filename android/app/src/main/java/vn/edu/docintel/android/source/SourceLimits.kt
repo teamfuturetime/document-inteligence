@@ -9,6 +9,12 @@ object SourceLimits {
     const val PREVIEW_EDGE = 2048
     const val TIMEOUT_MILLIS = 15_000L
 
+    /** Reserve heap for two readers, growing byte buffers, UI and sampled bitmaps. */
+    fun downloadBudget(heapBytes: Long = Runtime.getRuntime().maxMemory()): Int {
+        require(heapBytes > 0)
+        return minOf(MAX_BYTES.toLong(), maxOf(1L, heapBytes / 16)).toInt()
+    }
+
     fun requireFrame(width: Int, height: Int) {
         if (width <= 0 || height <= 0 || width.toLong() * height > MAX_PIXELS) {
             throw IOException("Source frame exceeds client limits")

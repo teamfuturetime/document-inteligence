@@ -75,4 +75,15 @@ class SourceHttpTest {
         client.forget()
         assertThrows(SessionClient.StaleSessionException::class.java) { http.image(target, CallCancellation()) }
     }
+    @Test fun declaredAndChunkedBodiesHonorTheDeviceSpecificBudget() {
+        for (declared in listOf(false, true)) {
+            val client = sourceClient()
+            val headers = if (declared) mapOf("Content-Type" to "image/png", "Content-Length" to "3") else mapOf("Content-Type" to "image/png")
+            val connection = SourceConnection(headers = headers)
+            val http = SourceHttp(sourceEndpoint, client, client.lease(), { connection }, maxBytes = 2)
+            assertThrows(IOException::class.java) { http.image(target, CallCancellation()) }
+            assertTrue(connection.disconnected)
+            assertEquals(if (declared) 0 else 1, connection.reads)
+        }
+    }
 }

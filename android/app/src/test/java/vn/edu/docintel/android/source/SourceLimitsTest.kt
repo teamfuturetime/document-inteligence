@@ -24,4 +24,10 @@ class SourceLimitsTest {
         assertEquals(4, SourceLimits.sampleSize(1, 8192))
         assertEquals(8192, SourceLimits.sampleSize(16_000_000, 1))
     }
+    @Test fun smallDeviceHeapsReduceTheDownloadBudgetBeforeBufferAllocation() {
+        assertEquals(8 * 1024 * 1024, SourceLimits.downloadBudget(128L * 1024 * 1024))
+        assertEquals(16 * 1024 * 1024, SourceLimits.downloadBudget(256L * 1024 * 1024))
+        assertEquals(SourceLimits.MAX_BYTES, SourceLimits.downloadBudget(Long.MAX_VALUE))
+        assertThrows(IllegalArgumentException::class.java) { SourceLimits.downloadBudget(0) }
+    }
 }
