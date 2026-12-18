@@ -21,7 +21,8 @@ class ReviewHttp(
     init { require(timeoutMillis in 1..30_000) }
     fun verify() = client.verify(lease, 0)
     fun uri(path: String): URI = endpoint.api(path)
-    fun exchange(method: String, uri: URI, body: ByteArray, cancellation: CallCancellation): ByteArray {
+    fun exchange(method: String, uri: URI, body: ByteArray, cancellation: CallCancellation, expectedStatus: Int = 200): ByteArray {
+        require(expectedStatus == 200 || (expectedStatus == 202 && method == "POST"))
         require(method in setOf("GET", "PUT", "POST") && body.size <= ReviewRequests.MAX_BYTES && (method != "GET" || body.isEmpty()))
         client.verifyDestination(lease, uri); cancellation.check()
         val connection = open(uri)
@@ -52,7 +53,7 @@ class ReviewHttp(
             }
             val result = (if (status >= 400) connection.errorStream else connection.inputStream)?.use { read(it) { current(status) } } ?: byteArrayOf()
             current(status)
-            if (status != 200) { result.fill(0); throw ReviewHttpException(status) }
+            if (status != expectedStatus) { result.fill(0); throw ReviewHttpException(status) }
             if (connection.getHeaderField("Content-Type")?.substringBefore(';')?.trim()?.lowercase() != "application/json") {
                 result.fill(0); throw IOException("Expected review JSON response")
             }
