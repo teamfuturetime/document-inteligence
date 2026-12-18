@@ -2,9 +2,6 @@
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
-:focus:not(:focus-visible) {
-  outline: none;
-}
 .skip-link {
   position: fixed;
   top: 8px;
