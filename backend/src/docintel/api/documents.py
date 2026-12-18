@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from anyio import WouldBlock
 from fastapi import APIRouter, Depends, Header, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from docintel.api.identity import require_identity
@@ -23,6 +23,7 @@ from docintel.domain.documents import (
     ReviewRequest,
     RevisionRequest,
 )
+from docintel.exporting.xlsx import XLSX_MEDIA_TYPE, render_xlsx
 from docintel.services.documents import DocumentService
 from docintel.services.notifications import notify_safely
 
@@ -193,6 +194,46 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
         },
     )
     documents.record_export(artifact, "json")
+    return response
+
+
+@router.get(
+    "/documents/{document_id}/export/{format}",
+    response_class=Response,
+    responses={
+        200: {
+            "description": "Confirmed document workbook",
+            "content": {XLSX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}},
+            "headers": {
+                "Content-Disposition": {
+                    "schema": {"type": "string"},
+                    "example": 'attachment; filename="document-synthetic-id-r3.xlsx"',
+                },
+                "Cache-Control": {"schema": {"type": "string", "const": "no-store"}},
+                "X-Content-Type-Options": {"schema": {"type": "string", "const": "nosniff"}},
+                "X-Request-ID": {"schema": {"type": "string"}},
+            },
+        },
+    },
+)
+def export_binary(
+    request: Request,
+    document_id: str,
+    format: Literal["xlsx"],
+    run_id: Annotated[str, Query(min_length=1, pattern=r"^\S+$")],
+    revision: Annotated[int, Query(ge=1)],
+) -> Response:
+    documents = service(request)
+    artifact = documents.export_snapshot(
+        document_id, RevisionRequest(run_id=run_id, expected_revision=revision)
+    )
+    filename = f"document-{artifact.document_id}-r{artifact.revision}.{format}"
+    response = Response(
+        render_xlsx(artifact),
+        media_type=XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+    documents.record_export(artifact, format)
     return response
 
 

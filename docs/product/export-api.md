@@ -1,8 +1,12 @@
 # Hợp đồng mở rộng export — EX-01
 
-Trạng thái: thiết kế [#129](https://github.com/teamfuturetime/document-inteligence/issues/129)
-theo [#128](https://github.com/teamfuturetime/document-inteligence/issues/128), chưa thêm
-route/renderer/frontend. Baseline main `f10b35a`:
+Đặc tả [#129](https://github.com/teamfuturetime/document-inteligence/issues/129)
+theo [#128](https://github.com/teamfuturetime/document-inteligence/issues/128).
+EX-04 [#132](https://github.com/teamfuturetime/document-inteligence/issues/132) triển khai
+API XLSX. Backend hiện chỉ công bố `xlsx` trên route binary. Các định dạng binary khác
+và điều khiển tải XLSX trên web thuộc các issue tiếp theo.
+
+Nguồn triển khai:
 [route JSON](../../backend/src/docintel/api/documents.py),
 [DocumentService](../../backend/src/docintel/services/documents.py),
 [identity gate](../../backend/src/docintel/api/identity.py),
@@ -18,7 +22,7 @@ HTTP200 `application/json`, body `ProductExportArtifact@1.0.0`, attachment
 `document-{document_id}-r{revision}.json`, `Cache-Control: no-store` như hiện hành.
 Không redirect sang XLSX, đổi body/schema hay bỏ các JSON guards.
 
-Thiết kế endpoint mới:
+Endpoint binary:
 
 ```text
 GET /api/v1/documents/{document_id}/export/{format}?run_id={run_id}&revision={revision}
@@ -44,10 +48,8 @@ bytes đã render/encode hoàn chỉnh và event thành công đã commit. Khôn
 HTTP200 rồi mới phát hiện overflow/validation failure. Không cache file theo URL/owner
 hoặc lưu output lâu dài; buffer/temp cần cleanup cả success/failure/cancel.
 
-Format chỉ xuất hiện trong OpenAPI/UI sau khi backend tương ứng có implementation
-và tests. Trong EX-01, các route này **chưa tồn tại**: client không được giả định sẵn có.
-Khi route mới được thêm, whitelist enum chỉ gồm formats triển khai; unknown/disabled
-format hoặc thiếu/sai query trả 422 `INVALID_REQUEST`. Server cũ chưa có route trả
+OpenAPI công bố enum `xlsx`. Format chưa hỗ trợ hoặc thiếu/sai query trả
+422 `INVALID_REQUEST`. Server cũ chưa có route trả
 404 `HTTP_ERROR` theo handler hiện hành; không gọi đó là lỗi export thành công.
 
 ## Lỗi và hành vi client
@@ -87,11 +89,17 @@ hoặc bỏ auth vì tải file. Gate Origin chung nếu từ chối vẫn giữ
 Frontend ở issue sau đọc `response.ok` trước blob, xử lý envelope, session generation,
 abort/object-URL cleanup theo helper chung; không tự tải response sau logout/đổi user.
 
-Khi thực sự thêm API: tăng app minor version phù hợp additive contract, cập nhật
-FastAPI response binary và errors trong OpenAPI, generator/generated schemas/types,
-examples và endpoint tests đồng bộ theo [contracts workflow](../../contracts/README.md).
-Giữ product/export schema1.0.0 và DB schema2 nếu không đổi cấu trúc; không thêm
-migration chỉ vì định dạng file mới. EX-01 không tăng version hoặc sửa generated tay.
+App 0.7.0 bổ sung response XLSX binary và chuẩn lỗi chung trong OpenAPI.
+Product/export schema 1.0.0 và DB schema 2 giữ nguyên.
+
+Ví dụ tải một revision đã xác nhận từ API local, với ID synthetic:
+
+```sh
+curl --fail --remote-header-name --remote-name \
+  "http://127.0.0.1:8000/api/v1/documents/SYNTHETIC_ID/export/xlsx?run_id=SYNTHETIC_RUN&revision=3"
+```
+
+Session mode yêu cầu cookie của phiên hiện hành. Xem [contracts workflow](../../contracts/README.md).
 
 ## Ca HTTP dự kiến khi triển khai
 

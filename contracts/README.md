@@ -1,9 +1,15 @@
 # Nguồn chuẩn hợp đồng
 
+App **0.7.0** thêm `GET /api/v1/documents/{document_id}/export/xlsx` qua route binary,
+với `run_id` và `revision` bắt buộc. OpenAPI chỉ hỗ trợ `xlsx` trên route mới
+và khai báo MIME XLSX, response binary, attachment và ErrorEnvelope.
+JSON export hiện hành, product/export schema 1.0.0 và DB schema 2 giữ nguyên.
+Xem [ví dụ tải XLSX](../docs/product/export-api.md#lỗi-và-hành-vi-client).
+
 Thiết kế mở rộng export XLSX/DOCX/PNG/PPTX ở [EX-01 API/snapshot spec](../docs/product/export-api.md)
-và [ADR0013](../docs/decisions/0013-confirmed-document-export-formats.md) **chưa phải API
-đang có trong generated OpenAPI**. JSON export hiện hành giữ nguyên; lúc triển khai
-endpoint binary mới phải tăng app version và sinh đồng bộ contracts/types/examples/tests.
+và [ADR0013](../docs/decisions/0013-confirmed-document-export-formats.md) mô tả các
+định dạng triển khai theo từng lát cắt. Các định dạng binary tiếp theo phải cập nhật
+app version và sinh đồng bộ contracts/types/examples/tests khi bổ sung API.
 EX-01 / Issue #129 chỉ đặc tả, không sửa generated hoặc tăng product/export schema1.0.0/DB schema2.
 
 App **0.5.0** bổ sung `GET /api/v1/readiness` từ backend domain `Readiness`:

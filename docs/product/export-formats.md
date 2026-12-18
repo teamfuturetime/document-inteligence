@@ -105,8 +105,8 @@ thì trả lỗi an toàn, không file một phần hoặc success event (PNG th
 
 ## XLSX — cấu trúc workbook và kiểu ô
 
-Triển khai dự kiến tại [#132](https://github.com/teamfuturetime/document-inteligence/issues/132)
-bằng openpyxl; pin version/lock tương thích Python repo khi triển khai.
+EX-04 [#132](https://github.com/teamfuturetime/document-inteligence/issues/132)
+dùng openpyxl 3.1.5 theo backend lockfile.
 Workbook `.xlsx` có đúng hai sheet theo thứ tự `Du lieu`, `Thong tin`; không hidden
 sheet, macro, công thức, external link hoặc ảnh nguồn.
 
@@ -147,7 +147,7 @@ phải trở lại đúng E(literal text), rồi D thu lại artifact, không m�
 
 Mọi text cell dùng E ở mục chung, bao gồm literal-escape-only/backslash-only.
 Readback phải bằng E(s), decode một lần phải bằng s. Kiểm cả giới hạn 32767 ký tự/ô
-của Excel và giới hạn writer trên **text sau encoding**; input <=16000 vẫn có thể
+của Excel (đơn vị UTF-16) và giới hạn writer trên **text sau encoding**; input <=16000 vẫn có thể
 vượt budget sau E. Nếu không thể serialize đủ, fail với envelope an toàn, không
 truncate hoặc đổi giá trị; JSON hiện hành vẫn giữ nguyên.
 
