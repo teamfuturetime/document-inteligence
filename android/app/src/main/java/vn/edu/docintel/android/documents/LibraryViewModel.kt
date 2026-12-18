@@ -16,9 +16,10 @@ import org.docintel.client.SessionClient
 import vn.edu.docintel.android.review.ReviewHttpException
 import vn.edu.docintel.android.upload.ProductDocument
 
-/** UI revision is a context key; requests still verify the real session lease. */
+/** A blank backend is an unconfigured UI key; it may never bind a gateway. */
 data class LibraryOwner(val revision: Long, val backend: String) {
-    init { require(revision >= 0 && backend.isNotBlank()) }
+    init { require(revision >= 0) }
+    val configured get() = backend.isNotBlank()
     override fun toString() = "LibraryOwner[identity redacted]"
 }
 enum class LibraryPhase { EMPTY, LOADING, READY, ERROR, PAUSED }
@@ -46,9 +47,10 @@ class LibraryViewModel(private val pageSize: Int = 10, private val timeoutMillis
     private var job: Job? = null
     private var detailJob: Job? = null
     private var detailEpoch = 0L
-    fun isBoundTo(owner: LibraryOwner) = binding?.owner == owner
+    fun isBoundTo(owner: LibraryOwner) = owner.configured && binding?.owner == owner
 
     fun bind(owner: LibraryOwner, gateway: LibraryGateway) {
+        if (!owner.configured) { clear(); return }
         if (binding?.owner == owner && state.phase != LibraryPhase.PAUSED) return
         val request = if (binding?.owner == owner) state.request else PageRequest(pageSize)
         val selected = if (binding?.owner == owner) state.selected else null

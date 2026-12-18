@@ -56,3 +56,14 @@ Không amend/reset, nới schema hoặc dùng failed attempt như PASS.
 Raw logs, APK/AVD và disposable DB giữ ngoàiGit. Native proof là phạm vi trên, không thay #100/
 #121/#175/#176/#177 hoặc acceptance OCR. Filters #183, history #184 và reprocess #186 đi PR riêng;
 Tuấn giữ UI tasks #187–#191. Chưa approve/merge hoặc đóng issue thay reviewer/Leader.
+
+## Correction sau independent review R194-01 — 19/12/2026
+
+Tuấn request changes tại head302f1db: LibraryOwner constructor ném khi settings.baseUrl rỗng,
+trước verified gate ở cả lifecycle và AppShell. Sửa key chưa cấu hình thành trạng thái unbound;
+không cho bind/read/retain/render dữ liệu ở key đó. Endpoint validation/auth không thay đổi.
+Fresh debug/instrumented build, lint và102JVM PASS; native tổng hợp17PASS (10library +4shell
++2actual-debug UI reproductions +1controlled release-default composition). Có ca clear backend
+sau mở confirmed revision3; review/page/document bị clear, configuration error vẫn hiện, Activity
+recreate không crash. Release defaults chỉ kiểm trong JVM/debug Compose host, chưa release APK.
+Giữ nguyên20commit đã push, correction là commit mới, chờ CI head mới và Tuấn review lại; không rewrite.

@@ -52,3 +52,12 @@ vào viewport trước rồi bấm. Giữ nguyên assertions server query/total;
 cuối và full24PASS. Không tính failed attempts là PASS, không rewrite history.
 
 Raw logs/APK/AVD/runtime ngoàiGit. #184/#186 đi nhánh riêng từ #182, Tuấn giữ #187–#191.
+
+## Đồng bộ dependency sau review R194-01 — 19/12/2026
+
+Nhận parent correction0a4170e bằng merge giữ nguyên20feature commits, không rebase/cherry-pick
+lặp công việc cha. Blank LibraryOwner là unconfigured key, không bind/read/retain/render data.
+Fresh debug/instrumented build, lint và117JVM PASS;31native PASS (24documents cũ +3empty-backend/
+release-default regressions +4shell). Release defaults chỉ debug host, không release APK. Fixture
+filters riêng loopback18183, synthetic/noOCR; backend/pipeline733 ở trên là lượt trước, không rerun
+backend cho thay đổi Kotlin/docs này. Integration commit/head CI mới cập nhật trên PR197.
