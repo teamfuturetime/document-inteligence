@@ -133,4 +133,11 @@ class ReviewProgressNavigationTest {
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Đã đối chiếu, có lỗi"),
         )
     }
+
+    @Test fun errorDetailsStayBesideTheirFieldWhileSummaryCountsOnce() {
+        show(gateway(reviewed = true, invalid = true))
+        compose.onAllNodesWithTag("review-field-error-currency").assertCountEquals(2)
+        compose.onAllNodesWithTag("review-field-error-invoice_date").assertCountEquals(0)
+        compose.onNodeWithTag("review-progress-errors").assertTextEquals("Số trường có lỗi: 1")
+    }
 }

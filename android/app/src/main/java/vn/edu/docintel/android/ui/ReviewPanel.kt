@@ -35,13 +35,14 @@ fun ReviewPanel(model: ReviewViewModel, onExport: () -> Unit) {
             Text(stringResource(R.string.review_identity, snapshot.target.documentId, snapshot.target.runId, snapshot.revision.toString(), snapshot.status))
             Text(stringResource(if (state.dirty) R.string.review_unsaved else R.string.review_persisted))
             val progress = state.progressFor(snapshot)
+            val validationByField = snapshot.validation.groupBy { it.fieldId }
             ReviewProgressSummary(progress)
             ReviewCheckFieldAction(progress.nextToCheck(), "review-check-first") { pendingFocus = it }
             snapshot.definitions.forEachIndexed { index, definition ->
                 val id = definition.id
                 key(snapshot.target, id) {
                     ReviewFieldCard(
-                        model, snapshot, definition, progress.fields[index],
+                        model, snapshot, definition, progress.fields[index], validationByField[id].orEmpty(),
                         focusRequested = pendingFocus == id,
                         onFocusHandled = { if (pendingFocus == id) pendingFocus = null },
                         onDelete = { deletion = id },
@@ -53,7 +54,10 @@ fun ReviewPanel(model: ReviewViewModel, onExport: () -> Unit) {
                     }
                 }
             }
-            snapshot.validation.forEach { Text(stringResource(R.string.review_validation, it.fieldId, it.code), color = MaterialTheme.colorScheme.error) }
+            val knownFields = progress.fields.mapTo(mutableSetOf()) { it.id }
+            snapshot.validation.filterNot { it.fieldId in knownFields }.forEach {
+                Text(stringResource(R.string.review_validation, it.fieldId, it.code), color = MaterialTheme.colorScheme.error)
+            }
             state.comparison?.let { ReviewComparisonPanel(it, model) }
             TextButton(onClick = model::discard, enabled = state.canEdit && state.dirty) { Text(stringResource(R.string.review_discard)) }
             Button(onClick = { if (snapshot.confirmed) reopen = true else model.save() }, enabled = state.canSave, modifier = Modifier.testTag("review-save")) { Text(stringResource(R.string.review_save)) }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +27,7 @@ import vn.edu.docintel.android.R
 import vn.edu.docintel.android.review.ReviewDefinition
 import vn.edu.docintel.android.review.ReviewFieldProgress
 import vn.edu.docintel.android.review.ReviewSnapshot
+import vn.edu.docintel.android.review.ReviewValidation
 import vn.edu.docintel.android.review.ReviewViewModel
 import vn.edu.docintel.android.review.reviewDisplay
 import vn.edu.docintel.android.upload.DocumentValue
@@ -36,6 +38,7 @@ internal fun ReviewFieldCard(
     snapshot: ReviewSnapshot,
     definition: ReviewDefinition,
     progress: ReviewFieldProgress,
+    errors: List<ReviewValidation>,
     focusRequested: Boolean,
     onFocusHandled: () -> Unit,
     onDelete: () -> Unit,
@@ -87,6 +90,13 @@ internal fun ReviewFieldCard(
                 modifier = Modifier.fillMaxWidth().then(if (state.canEdit) destination else Modifier)
                     .testTag("review-edit-$id"),
             )
+            errors.forEach { error ->
+                Text(
+                    stringResource(R.string.review_field_error_detail, error.code),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("review-field-error-$id"),
+                )
+            }
             navigation()
             TextButton(onClick = onDelete, enabled = state.canEdit, modifier = Modifier.testTag("review-null-$id")) {
                 Text(stringResource(R.string.review_delete))
