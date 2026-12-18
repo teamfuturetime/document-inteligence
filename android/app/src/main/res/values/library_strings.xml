@@ -1,0 +1,38 @@
+<resources>
+    <string name="library_title">Tài liệu đã lưu</string>
+    <string name="library_refresh">Làm mới danh sách</string>
+    <string name="library_loading">Đang tải danh sách tài liệu…</string>
+    <string name="library_not_loaded">Danh sách chưa được tải.</string>
+    <string name="library_paused">Danh sách đang ẩn trong khi xác minh lại phiên.</string>
+    <string name="library_empty">Trang này chưa có tài liệu. Bạn có thể về trang trước hoặc tải một ảnh sample mới.</string>
+    <string name="library_previous">Trang trước</string>
+    <string name="library_next">Trang sau</string>
+    <string name="library_range">%1$d–%2$d / %3$d</string>
+    <string name="library_open">Mở tài liệu: %1$s</string>
+    <string name="library_selected">Đang chọn</string>
+    <string name="library_opening">Đang mở tài liệu…</string>
+    <string name="library_row_status">%1$s · %2$s · %3$s</string>
+    <string name="library_type_invoice">Hóa đơn</string>
+    <string name="library_type_application">Đơn đề nghị</string>
+    <string name="library_queued">Đang chờ OCR</string>
+    <string name="library_running">Đang nhận dạng</string>
+    <string name="library_succeeded">Đã nhận dạng</string>
+    <string name="library_failed">Nhận dạng thất bại</string>
+    <string name="library_unavailable">OCR chưa khả dụng</string>
+    <string name="library_review_none">Chưa có bản review</string>
+    <string name="library_review_draft">Bản nháp</string>
+    <string name="library_review_confirmed">Đã xác nhận</string>
+    <string name="library_error_auth">Phiên cần được xác minh lại. Dữ liệu cũ đã được ẩn.</string>
+    <string name="library_error_read">Không đọc được thư viện. Hãy kiểm tra kết nối rồi chủ động thử lại.</string>
+    <string name="library_error_timeout">Hết thời gian chờ đọc thư viện. Hãy chủ động thử lại.</string>
+    <string name="library_error_missing">Tài liệu không còn khả dụng trong phiên hiện tại.</string>
+    <string name="library_error_navigation">Chưa thể chuyển tài liệu. Hãy lưu hoặc xử lý thao tác đang chờ trước.</string>
+    <string name="library_block_unsaved">Có chỉnh sửa chưa lưu. Hãy lưu hoặc bỏ chỉnh sửa trước khi mở tài liệu khác.</string>
+    <string name="library_block_review">Đang xử lý review. Hãy đợi trước khi chuyển tài liệu.</string>
+    <string name="library_block_compare">Hãy đối chiếu xung đột trước khi chuyển tài liệu.</string>
+    <string name="library_block_export">Đang chờ kết quả lưu JSON. Chưa thể chuyển tài liệu.</string>
+    <string name="library_block_upload">Đang tải hoặc nhận dạng ảnh mới. Chưa thể chuyển tài liệu.</string>
+    <plurals name="library_total">
+        <item quantity="other">Tổng cộng %d tài liệu</item>
+    </plurals>
+</resources>
