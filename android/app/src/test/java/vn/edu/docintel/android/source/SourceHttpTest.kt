@@ -9,7 +9,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 internal val sourceEndpoint = BackendEndpoint("http://127.0.0.1:8000", "http://localhost:5173", true)
-internal fun sourceClient() = SessionClient(sourceEndpoint, { _, _ ->
+internal fun sourceClient(endpoint: BackendEndpoint = sourceEndpoint) = SessionClient(endpoint, { _, _ ->
     ApiTransport.Response(200, mapOf("Set-Cookie" to listOf("docintel_session=synthetic; Path=/api/v1")), byteArrayOf())
 }, object : SessionCodec {
     override fun encodeLogin(name: String, password: CharArray) = byteArrayOf()
