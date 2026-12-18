@@ -5,6 +5,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.WindowCompat
+import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.json.JSONObject
@@ -77,6 +79,31 @@ class ThemePreferenceNativeTest {
             compose.onNodeWithText(label).assertIsSelected()
             compose.onNodeWithText("Đóng").performClick()
         }
+    }
+
+    @Test fun appOverrideKeepsSystemNavigationAppearanceAndReadableStatusIcons() {
+        fun capture(label: String) {
+            val image = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
+            try {
+                File(context.cacheDir, "issue122/$label.png").outputStream().use {
+                    check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+            } finally { image.recycle() }
+        }
+        ThemeNativeSupport.setNight(2); choose("Sáng"); actual(false)
+        compose.runOnUiThread {
+            val bars = WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
+            assertTrue(bars.isAppearanceLightStatusBars)
+            if (Build.VERSION.SDK_INT >= 26) assertFalse("System navigation retains OS-dark appearance", bars.isAppearanceLightNavigationBars)
+        }
+        capture("theme187-light-os-dark-chrome")
+        ThemeNativeSupport.setNight(1); choose("Tối"); actual(true)
+        compose.runOnUiThread {
+            val bars = WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView)
+            assertFalse(bars.isAppearanceLightStatusBars)
+            if (Build.VERSION.SDK_INT >= 26) assertTrue("System navigation retains OS-light appearance", bars.isAppearanceLightNavigationBars)
+        }
+        capture("theme187-dark-os-light-chrome")
     }
 
     @Test fun invalidReadAndWriteFailuresFallbackWithoutTouchingUnrelatedData() {

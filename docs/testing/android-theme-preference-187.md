@@ -5,6 +5,8 @@ The **Giao diện** control above the connection panel offers **Theo hệ thốn
 the choice. System is the default; explicit Light/Dark override OS night mode.
 App-owned Material content changes without a manual Activity restart or navigation
 reset. System picker/DocumentsUI windows remain OS-owned.
+Status icons follow the app surface. System navigation keeps the OS appearance
+selected by `enableEdgeToEdge`, avoiding an app light flag/OS contrast-scrim mismatch.
 
 ## State and storage
 

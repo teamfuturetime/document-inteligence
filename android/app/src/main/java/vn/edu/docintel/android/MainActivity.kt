@@ -30,7 +30,8 @@ class MainActivity : ComponentActivity() {
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = !dark
+                    // Navigation is OS-owned: keep enableEdgeToEdge's OS appearance.
+                    // Overriding only its light flag can mismatch the OS contrast scrim.
                 }
             }
             DocumentIntelligenceTheme(darkTheme = dark) {
