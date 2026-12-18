@@ -64,6 +64,18 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
     }
     await checkSourceGeometry(page, detail, 'invoice_number', testInfo);
 
+    if (kind === 'png') {
+      const panel = page.getByRole('region', { name: 'Đối chiếu ảnh nguồn' });
+      for (const zoom of ['1', '1.5', '2']) {
+        await seller.focus();
+        await panel.getByRole('combobox', { name: 'Thu phóng' }).selectOption(zoom);
+        await panel.getByRole('button', { name: 'Chọn trường Số hóa đơn' }).first().click();
+        await expect(panel.getByRole('img', { name: 'Bằng chứng OCR: Số hóa đơn' })).toBeVisible({
+          timeout: 3000,
+        });
+      }
+    }
+
     // Required null survives save/reload; confirmation stays blocked.
     await seller.fill('');
     await review.getByRole('button', { name: 'Lưu nháp', exact: true }).click();

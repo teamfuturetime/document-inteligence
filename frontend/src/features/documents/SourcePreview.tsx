@@ -103,12 +103,6 @@ export function SourcePreview({
       startScrollTop: container.scrollTop,
       moved: false,
     };
-    try {
-      container.setPointerCapture?.(event.pointerId);
-    } catch {
-      /* ignore pointer capture failure in synthetic environments */
-    }
-    setIsPanning(true);
   }
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -117,7 +111,13 @@ export function SourcePreview({
     if (!pan || !container || pan.pointerId !== event.pointerId) return;
     const dx = event.clientX - pan.startX;
     const dy = event.clientY - pan.startY;
-    if (Math.hypot(dx, dy) > 4) pan.moved = true;
+    if (!pan.moved) {
+      // Capturing earlier redirects clicks away from the evidence rect.
+      if (Math.hypot(dx, dy) <= 4) return;
+      pan.moved = true;
+      container.setPointerCapture?.(event.pointerId);
+      setIsPanning(true);
+    }
     container.scrollLeft = pan.startScrollLeft - dx;
     container.scrollTop = pan.startScrollTop - dy;
   }
@@ -133,11 +133,6 @@ export function SourcePreview({
     }
     panStateRef.current = null;
     setIsPanning(false);
-    try {
-      scrollRef.current?.releasePointerCapture?.(event.pointerId);
-    } catch {
-      /* ignore pointer release failure in synthetic environments */
-    }
   }
 
   function handleSelectField(fieldId: string) {
@@ -283,6 +278,9 @@ export function SourcePreview({
         data-panning={isPanning ? 'true' : undefined}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
+        onPointerLeave={(event) => {
+          if (!panStateRef.current?.moved) endPan(event);
+        }}
         onPointerUp={endPan}
         onPointerCancel={endPan}
         onKeyDown={handleScrollKeyDown}

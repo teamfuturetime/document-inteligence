@@ -198,9 +198,13 @@ describe('SourcePreview', () => {
     scrollRegion.scrollLeft = 50;
     scrollRegion.scrollTop = 40;
     fireEvent.pointerDown(scrollRegion, { pointerId: 1, button: 0, clientX: 100, clientY: 100 });
-    expect(scrollRegion).toHaveAttribute('data-panning', 'true');
+    fireEvent.pointerMove(scrollRegion, { pointerId: 1, clientX: 98, clientY: 99 });
+    expect(scrollRegion).not.toHaveAttribute('data-panning');
+    expect(scrollRegion.scrollLeft).toBe(50);
+    expect(scrollRegion.scrollTop).toBe(40);
 
     fireEvent.pointerMove(scrollRegion, { pointerId: 1, clientX: 70, clientY: 85 });
+    expect(scrollRegion).toHaveAttribute('data-panning', 'true');
     expect(scrollRegion.scrollLeft).toBe(80);
     expect(scrollRegion.scrollTop).toBe(55);
 
