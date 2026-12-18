@@ -12,6 +12,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import org.docintel.client.SessionClient
+import vn.edu.docintel.android.review.ReviewHttpException
+import vn.edu.docintel.android.upload.ProductDocument
 
 /** UI revision is a context key; requests still verify the real session lease. */
 data class LibraryOwner(val revision: Long, val backend: String) {
@@ -25,6 +27,8 @@ data class LibraryUiState(
     val request: PageRequest = PageRequest(),
     val page: LibraryPage? = null,
     val issue: LibraryIssue? = null,
+    val selected: ProductDocument? = null,
+    val opening: Boolean = false,
 ) {
     override fun toString() = "LibraryUiState[phase=$phase,content redacted]"
 }
@@ -38,25 +42,29 @@ class LibraryViewModel(private val pageSize: Int = 10, private val timeoutMillis
     private var binding: Binding? = null
     private var epoch = 0L
     private var job: Job? = null
+    private var detailJob: Job? = null
+    private var detailEpoch = 0L
     fun isBoundTo(owner: LibraryOwner) = binding?.owner == owner
 
     fun bind(owner: LibraryOwner, gateway: LibraryGateway) {
         if (binding?.owner == owner && state.phase != LibraryPhase.PAUSED) return
         val request = if (binding?.owner == owner) state.request else PageRequest(pageSize)
+        val selected = if (binding?.owner == owner) state.selected else null
         clear()
         binding = Binding(owner, gateway)
+        state = state.copy(selected = selected)
         load(request)
     }
 
-    fun refresh() { if (state.phase != LibraryPhase.LOADING && state.phase != LibraryPhase.PAUSED) load(state.request) }
-    fun next() { if (state.phase == LibraryPhase.READY) state.page?.next?.let(::load) }
-    fun previous() { if (state.phase == LibraryPhase.READY) state.page?.previous?.let(::load) }
+    fun refresh() { if (!state.opening && state.phase != LibraryPhase.LOADING && state.phase != LibraryPhase.PAUSED) load(state.request) }
+    fun next() { if (!state.opening && state.phase == LibraryPhase.READY) state.page?.next?.let(::load) }
+    fun previous() { if (!state.opening && state.phase == LibraryPhase.READY) state.page?.previous?.let(::load) }
 
     private fun load(request: PageRequest) {
         val capture = binding ?: return
         val generation = ++epoch
         job?.cancel()
-        state = LibraryUiState(LibraryPhase.LOADING, request)
+        state = state.copy(phase = LibraryPhase.LOADING, request = request, page = null, issue = null)
         job = viewModelScope.launch {
             try {
                 withTimeout(timeoutMillis) {
@@ -64,7 +72,7 @@ class LibraryViewModel(private val pageSize: Int = 10, private val timeoutMillis
                     val page = capture.gateway.page(request)
                     coroutineContext.ensureActive(); capture.gateway.verify()
                     libraryCheck(page.request == request)
-                    if (binding === capture && epoch == generation) state = LibraryUiState(LibraryPhase.READY, request, page)
+                    if (binding === capture && epoch == generation) state = state.copy(phase = LibraryPhase.READY, request = request, page = page, issue = null)
                 }
             } catch (_: TimeoutCancellationException) { failure(capture, generation, LibraryIssue.TIMEOUT)
             } catch (canceled: CancellationException) { throw canceled
@@ -80,15 +88,59 @@ class LibraryViewModel(private val pageSize: Int = 10, private val timeoutMillis
         if (binding !== capture || epoch != generation) return
         val request = state.request
         if (issue == LibraryIssue.AUTHENTICATION) { clear(); state = LibraryUiState(LibraryPhase.ERROR, request, issue = issue) }
-        else state = LibraryUiState(LibraryPhase.ERROR, request, issue = issue)
+        else state = state.copy(phase = LibraryPhase.ERROR, request = request, page = null, issue = issue)
+    }
+
+    /** Recheck the navigation guard after GET: a late response must not discard newly entered edits. */
+    fun open(summary: LibrarySummary, mayNavigate: () -> Boolean = { true }) {
+        if (state.phase != LibraryPhase.READY || state.opening) return
+        if (state.page?.items?.none { it == summary } != false) return
+        if (!mayNavigate()) { state = state.copy(issue = LibraryIssue.NAVIGATION_BLOCKED); return }
+        val capture = binding ?: return
+        val generation = ++detailEpoch
+        detailJob?.cancel()
+        state = state.copy(opening = true, issue = null)
+        detailJob = viewModelScope.launch {
+            try {
+                withTimeout(timeoutMillis) {
+                    capture.gateway.verify()
+                    val detail = capture.gateway.document(summary)
+                    coroutineContext.ensureActive(); capture.gateway.verify()
+                    libraryCheck(detail.documentId == summary.documentId && detail.sha256 == summary.inputSha256 &&
+                        detail.documentType == summary.documentType && detail.dataOrigin == summary.dataOrigin)
+                    if (binding === capture && detailEpoch == generation) {
+                        state = if (mayNavigate()) state.copy(selected = detail, opening = false, issue = null)
+                            else state.copy(opening = false, issue = LibraryIssue.NAVIGATION_BLOCKED)
+                    }
+                }
+            } catch (_: TimeoutCancellationException) { detailFailure(capture, generation, LibraryIssue.TIMEOUT)
+            } catch (canceled: CancellationException) { throw canceled
+            } catch (failure: Exception) {
+                val issue = when (failure) {
+                    is SessionClient.StaleSessionException, is SessionClient.StatusException -> LibraryIssue.AUTHENTICATION
+                    is ReviewHttpException -> if (failure.status == 404) LibraryIssue.NOT_FOUND else LibraryIssue.CONNECTION_OR_CONTRACT
+                    else -> LibraryIssue.CONNECTION_OR_CONTRACT
+                }
+                detailFailure(capture, generation, issue)
+            }
+        }
+    }
+
+    private fun detailFailure(capture: Binding, generation: Long, issue: LibraryIssue) {
+        if (binding !== capture || detailEpoch != generation) return
+        if (issue == LibraryIssue.AUTHENTICATION) { clear(); state = state.copy(issue = issue) }
+        else state = state.copy(opening = false, issue = issue)
     }
 
     fun pause() {
-        epoch++; job?.cancel(); job = null
-        state = LibraryUiState(if (binding == null) LibraryPhase.EMPTY else LibraryPhase.PAUSED, state.request)
+        epoch++; detailEpoch++; job?.cancel(); detailJob?.cancel(); job = null; detailJob = null
+        // The rendering coordinator hides this process-local target while paused. ReviewWorkspace
+        // still needs its identity to preserve an unsaved draft/export ticket across Activity STOP.
+        state = state.copy(phase = if (binding == null) LibraryPhase.EMPTY else LibraryPhase.PAUSED,
+            page = null, opening = false, issue = null)
     }
     fun clear() {
-        epoch++; job?.cancel(); job = null; binding = null
+        epoch++; detailEpoch++; job?.cancel(); detailJob?.cancel(); job = null; detailJob = null; binding = null
         state = LibraryUiState(request = PageRequest(pageSize))
     }
     override fun onCleared() { clear(); super.onCleared() }
