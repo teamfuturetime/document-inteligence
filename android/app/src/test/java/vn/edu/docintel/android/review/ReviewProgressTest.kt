@@ -83,4 +83,15 @@ class ReviewProgressTest {
         assertEquals(null, progress.nextToCheck())
         assertEquals(null, progress.neighbor(0, 1))
     }
+
+    @Test fun checksDoNotMoveAnAlreadyReviewedFieldUnlessItHasAFieldError() {
+        val reviewed = snapshot.definitions.associate { it.id to ReviewDecision(true, DocumentValue.Missing) }
+        val persisted = snapshot.copy(decisions = reviewed)
+        assertEquals(null, ReviewUiState().progressFor(persisted).nextToCheck())
+        val problem = ReviewValidation("zero", "invalid", "invalid")
+        val invalid = ReviewUiState().progressFor(persisted.copy(validation = listOf(problem)))
+        assertEquals(persisted.definitions.size, invalid.reviewed)
+        assertEquals("zero", invalid.nextToCheck()?.id)
+        assertEquals(null, invalid.nextToCheck("zero"))
+    }
 }
