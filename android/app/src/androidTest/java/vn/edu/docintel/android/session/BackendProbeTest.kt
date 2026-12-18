@@ -22,7 +22,7 @@ class BackendProbeTest {
 
     @Test fun notReadyIsAnHonestResultAndOnlyThreeReadsAreSent() {
         val paths = mutableListOf<String>()
-        assertEquals(BackendStatus(false, false, "session"), probe(paths = paths).read(CallCancellation()))
+        assertEquals(BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"), features = mapOf("upload" to "implemented")), probe(paths = paths).read(CallCancellation()))
         assertEquals(listOf("/api/v1/health", "/api/v1/readiness", "/api/v1/capabilities"), paths)
     }
 
