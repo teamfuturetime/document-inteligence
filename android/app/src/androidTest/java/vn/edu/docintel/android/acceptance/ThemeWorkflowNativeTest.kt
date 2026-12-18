@@ -5,6 +5,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -91,11 +93,45 @@ class ThemeWorkflowNativeTest {
                 compose.onNodeWithTag("review-confirm").performScrollTo().assertIsNotEnabled()
                 UiAcceptanceArtifacts.capture(compose.activity, "theme187-null-disabled-$label")
             }
+            compose.onNodeWithTag("review-edit-seller_name").performScrollTo().performTextReplacement("Theme187 persisted seller")
+            compose.onNodeWithTag("review-save").performScrollTo().performClick()
+            compose.waitUntil(15_000) { state().snapshot?.revision == base.revision + 2 && !state().busy }
+            compose.onNodeWithTag("review-confirm").performScrollTo().assertIsEnabled().performClick()
+            compose.onNodeWithTag("review-dialog-accept").performClick()
+            compose.waitUntil(15_000) { state().canExport }
+            val confirmed = history("after-explicit-confirm")
+            val confirmedSnapshot = state().snapshot!!
+            for (label in listOf("Tối", "Sáng")) {
+                choose(label)
+                assertTrue(state().canExport)
+                assertEquals(confirmedSnapshot, state().snapshot)
+                assertEquals(confirmed, history("after-confirmed-theme-$label"))
+                compose.onNodeWithTag("review-export").performScrollTo().assertIsEnabled()
+                UiAcceptanceArtifacts.capture(compose.activity, "theme187-export-ready-$label")
+            }
             compose.onNodeWithText("Đăng xuất").performScrollTo().performClick()
             compose.waitUntil(15_000) { state().snapshot == null }
             choose("Tối"); choose("Sáng")
             models { s, _, _ -> assertNull(s.state.ownerId) }
-            assertEquals(saved, history("after-logout-theme-switch"))
+            assertEquals(confirmed, history("after-logout-theme-switch"))
+            // Actual expired HTTP session via a test-only server fixture, never a production API.
+            models { s, _, _ -> s.login("alpha", "synthetic-passphrase-96".toCharArray()) }
+            compose.waitUntil(15_000) { var logged = false; models { s, _, _ -> logged = s.state.ownerId != null }; logged }
+            compose.waitForIdle()
+            val connection = URL("http://10.0.2.2:18098/__proof/expire/alpha").openConnection() as HttpURLConnection
+            try {
+                connection.requestMethod = "POST"; connection.connectTimeout = 10_000; connection.readTimeout = 10_000
+                assertEquals(200, connection.responseCode)
+            } finally { connection.disconnect() }
+            models { s, _, _ -> s.refresh() }
+            compose.waitUntil(15_000) { var expired = false; models { s, _, _ -> expired = s.state.ownerId == null && !s.state.busy }; expired }
+            for (label in listOf("Tối", "Sáng")) {
+                choose(label); assertNull(state().snapshot)
+                compose.onNodeWithText("Đăng nhập").performScrollTo().assertExists()
+                UiAcceptanceArtifacts.capture(compose.activity, "theme187-expired-$label")
+            }
+            api.login("alpha")
+            assertEquals(confirmed, history("after-expiry-theme-switch"))
         }
         val folder = File(compose.activity.cacheDir, "issue122").apply { mkdirs() }
         File(folder, "theme187-workflow-history.json").writeText(JSONObject().put("document", base.target.documentId)
