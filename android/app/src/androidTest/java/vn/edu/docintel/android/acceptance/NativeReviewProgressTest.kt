@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.graphics.Bitmap
 import java.io.File
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.ViewCompat
@@ -48,6 +49,28 @@ class NativeReviewProgressTest {
 
     @Test fun invoiceHasFiveFieldsAndNavigationDoesNotWrite() = walkthrough("invoice", "hoa_don", 5)
     @Test fun applicationHasSevenFieldsAndNavigationDoesNotWrite() = walkthrough("application", "don_de_nghi", 7)
+
+    private fun verifyThemeSwitchPreservesDraft(
+        draft: Map<String, vn.edu.docintel.android.review.ReviewDecision>,
+        count: Int,
+    ) {
+        val theme = compose.onNodeWithTag("theme-selector")
+        val initial = theme.fetchSemanticsNode().config[SemanticsProperties.Text].single().text.substringAfter(": ")
+        val alternate = if (initial == "Tối") "Sáng" else "Tối"
+        fun select(value: String) {
+            theme.performScrollTo().performClick()
+            compose.onNodeWithText(value).performClick()
+            compose.waitUntil(15_000) { compose.onAllNodesWithText("Giao diện: $value").fetchSemanticsNodes().isNotEmpty() }
+        }
+        try {
+            select(alternate)
+            compose.onNodeWithTag("review-progress-count").performScrollTo()
+                .assertTextEquals("Đã đối chiếu 1/$count trường")
+            assertEquals(draft, state().draft)
+        } finally {
+            select(initial)
+        }
+    }
 
     private fun walkthrough(fixture: String, type: String, count: Int) {
         DedicatedEmulatorGate.requireExpectedApi()
@@ -112,6 +135,9 @@ class NativeReviewProgressTest {
                 compose.onNodeWithTag("review-edit-$first").performTextReplacement("190 draft")
                 val draft = state().draft
                 capture("portrait-ime")
+                verifyThemeSwitchPreservesDraft(draft, count)
+                compose.onNodeWithTag("review-edit-$first").performScrollTo().performClick()
+                compose.waitUntil(15_000) { imeVisible() }
                 compose.onNodeWithTag("review-next-$first").performScrollTo().performClick()
                 compose.onNodeWithTag("review-edit-$second").assertIsFocused().assertIsDisplayed()
                 assertEquals(draft, state().draft)
