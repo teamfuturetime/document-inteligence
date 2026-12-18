@@ -538,8 +538,8 @@ export function Workspace({
               </span>
               <input
                 type="search"
-                aria-label="Tìm theo tên tệp"
-                placeholder="Tìm theo tên tệp…"
+                aria-label="Tìm theo tên tệp trong trang này"
+                placeholder="Tìm trong trang…"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
               />
@@ -595,6 +595,7 @@ export function Workspace({
             </button>
           ))}
         </div>
+        {normalizedQuery && <p className="subtle">Chỉ lọc tên tệp trong trang hiện tại.</p>}
         {!list ? (
           <div
             className="document-skeleton-group"
@@ -642,93 +643,95 @@ export function Workspace({
         ) : !visibleItems.length ? (
           <div className="list-state empty-documents">
             <Icon name="search" size={32} />
-            <p>Không tìm thấy tài liệu khớp với &ldquo;{searchQuery.trim()}&rdquo;.</p>
+            <p>
+              Không tìm thấy tài liệu khớp với &ldquo;{searchQuery.trim()}&rdquo; trên trang này.
+            </p>
             <button type="button" onClick={() => setSearchQuery('')}>
               Xóa từ khóa tìm kiếm
             </button>
           </div>
         ) : (
-          <>
-            <div className="table-scroll">
-              <table role="table" aria-label="Danh sách tài liệu">
-                <thead role="rowgroup">
-                  <tr role="row">
-                    <th scope="col" role="columnheader">
-                      Tài liệu
-                    </th>
-                    <th scope="col" role="columnheader">
-                      Loại
-                    </th>
-                    <th scope="col" role="columnheader">
-                      Trạng thái
-                    </th>
-                    <th scope="col" role="columnheader">
-                      Bản lưu
-                    </th>
-                    <th scope="col" role="columnheader">
-                      Thao tác
-                    </th>
+          <div className="table-scroll">
+            <table role="table" aria-label="Danh sách tài liệu">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">
+                    Tài liệu
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Loại
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Trạng thái
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Bản lưu
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Thao tác
+                  </th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {visibleItems.map((item) => (
+                  <tr
+                    role="row"
+                    aria-selected={item.document_id === document?.document_id}
+                    key={item.document_id}
+                    className={
+                      item.document_id === document?.document_id ? 'selected-document' : ''
+                    }
+                  >
+                    <td role="cell" data-label="Tài liệu">
+                      <div className="document-filename">
+                        <span className="document-file-icon">
+                          <Icon name="document" />
+                        </span>
+                        <span>
+                          <strong>{item.filename}</strong>
+                          <small>{new Date(item.created_at).toLocaleString('vi-VN')}</small>
+                        </span>
+                      </div>
+                    </td>
+                    <td role="cell" data-label="Loại">
+                      {item.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}
+                    </td>
+                    <td role="cell" data-label="Trạng thái">
+                      <StatusPill tone={statusTone(item.status)}>
+                        {statusLabels[item.status]}
+                      </StatusPill>
+                    </td>
+                    <td role="cell" data-label="Bản lưu">
+                      <StatusPill tone={statusTone(item.review_status)}>
+                        {item.review_status ? statusLabels[item.review_status] : 'Chưa có'}
+                      </StatusPill>
+                    </td>
+                    <td role="cell" data-label="Thao tác">
+                      <button
+                        disabled={!backendReady || busy}
+                        onClick={() => void selectDocument(item.document_id)}
+                      >
+                        Mở tài liệu
+                      </button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody role="rowgroup">
-                  {visibleItems.map((item) => (
-                    <tr
-                      role="row"
-                      aria-selected={item.document_id === document?.document_id}
-                      key={item.document_id}
-                      className={
-                        item.document_id === document?.document_id ? 'selected-document' : ''
-                      }
-                    >
-                      <td role="cell" data-label="Tài liệu">
-                        <div className="document-filename">
-                          <span className="document-file-icon">
-                            <Icon name="document" />
-                          </span>
-                          <span>
-                            <strong>{item.filename}</strong>
-                            <small>{new Date(item.created_at).toLocaleString('vi-VN')}</small>
-                          </span>
-                        </div>
-                      </td>
-                      <td role="cell" data-label="Loại">
-                        {item.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}
-                      </td>
-                      <td role="cell" data-label="Trạng thái">
-                        <StatusPill tone={statusTone(item.status)}>
-                          {statusLabels[item.status]}
-                        </StatusPill>
-                      </td>
-                      <td role="cell" data-label="Bản lưu">
-                        <StatusPill tone={statusTone(item.review_status)}>
-                          {item.review_status ? statusLabels[item.review_status] : 'Chưa có'}
-                        </StatusPill>
-                      </td>
-                      <td role="cell" data-label="Thao tác">
-                        <button
-                          disabled={!backendReady || busy}
-                          onClick={() => void selectDocument(item.document_id)}
-                        >
-                          Mở tài liệu
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <nav className="pagination" aria-label="Phân trang tài liệu">
-              <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 10))}>
-                Trang trước
-              </button>
-              <span role="status" aria-label="Trang tài liệu" aria-live="polite">
-                {offset + 1}–{Math.min(offset + 10, list.total)} / {list.total}
-              </span>
-              <button disabled={offset + 10 >= list.total} onClick={() => setOffset(offset + 10)}>
-                Trang sau
-              </button>
-            </nav>
-          </>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {list && list.total > 0 && (
+          <nav className="pagination" aria-label="Phân trang tài liệu">
+            <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 10))}>
+              Trang trước
+            </button>
+            <span role="status" aria-label="Trang tài liệu" aria-live="polite">
+              {offset + 1}–{Math.min(offset + 10, list.total)} / {list.total}
+            </span>
+            <button disabled={offset + 10 >= list.total} onClick={() => setOffset(offset + 10)}>
+              Trang sau
+            </button>
+          </nav>
         )}
       </Panel>
       {document && (

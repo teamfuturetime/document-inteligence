@@ -134,6 +134,7 @@ const sampleDetail: DocumentDetail = {
 
 function stubWorkspaceFetch(options?: {
   onDocumentsQuery?: (params: URLSearchParams) => void;
+  documents?: typeof sampleItems;
   holdDocuments?: Promise<Response>;
   detail?: DocumentDetail;
 }) {
@@ -155,8 +156,16 @@ function stubWorkspaceFetch(options?: {
         options?.onDocumentsQuery?.(searchParams);
         if (options?.holdDocuments) return options.holdDocuments;
         const status = searchParams.get('status');
-        const items = status ? sampleItems.filter((item) => item.status === status) : sampleItems;
-        return jsonResponse({ items, total: items.length, limit: 10, offset: 0 });
+        const documents = options?.documents ?? sampleItems;
+        const items = status ? documents.filter((item) => item.status === status) : documents;
+        const offset = Number(searchParams.get('offset'));
+        const limit = Number(searchParams.get('limit'));
+        return jsonResponse({
+          items: items.slice(offset, offset + limit),
+          total: items.length,
+          limit,
+          offset,
+        });
       }
       if (pathname === '/api/v1/documents/doc-1' && options?.detail) {
         return jsonResponse(options.detail);
@@ -252,7 +261,7 @@ describe('Workspace modern upload and document list', () => {
     render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
     await screen.findByText('hoa_don_001.png');
 
-    const searchInput = screen.getByRole('searchbox', { name: 'Tìm theo tên tệp' });
+    const searchInput = screen.getByRole('searchbox', { name: 'Tìm theo tên tệp trong trang này' });
     fireEvent.change(searchInput, { target: { value: 'don_de_nghi' } });
 
     expect(screen.queryByText('hoa_don_001.png')).not.toBeInTheDocument();
@@ -266,6 +275,26 @@ describe('Workspace modern upload and document list', () => {
     expect(searchInput).toHaveValue('');
     expect(screen.getByText('hoa_don_001.png')).toBeVisible();
     expect(screen.getByText('don_de_nghi_002.pdf')).toBeVisible();
+  });
+
+  it('keeps the query and pagination when only document 11 matches', async () => {
+    const documents = Array.from({ length: 11 }, (_, index) => ({
+      ...sampleItems[0],
+      document_id: `doc-${index + 1}`,
+      filename: `invoice-${index + 1}.png`,
+    }));
+    stubWorkspaceFetch({ documents });
+    render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
+    await screen.findByText('invoice-1.png');
+    const search = screen.getByRole('searchbox', { name: /Tìm theo tên tệp/ });
+    fireEvent.change(search, { target: { value: 'invoice-11' } });
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    expect(await screen.findByText('invoice-11.png')).toBeVisible();
+    expect(search).toHaveValue('invoice-11');
+    fireEvent.click(screen.getByRole('button', { name: 'Trang trước' }));
+    expect(await screen.findByText(/Không tìm thấy tài liệu khớp/)).toBeVisible();
+    expect(search).toHaveValue('invoice-11');
   });
 
   it('keeps quick status filter chips synced with the status select control', async () => {
