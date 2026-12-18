@@ -1,10 +1,12 @@
 import copy
 import hashlib
 import importlib.util
+import io
 import json
 
 import pytest
 from document_pipeline.config import PipelineConfig
+from PIL import Image
 
 from docintel.config import ROOT
 from docintel.domain.documents import DEFINITIONS
@@ -71,7 +73,9 @@ def split_bundle(tmp_path):
         return hashlib.sha256(content).hexdigest()
 
     gold = {"sample_id": "dev-1", "fields": {"currency": {"status": "present", "value": "VND"}}}
-    image_hash = write("sample.png", b"synthetic test bytes")
+    image = io.BytesIO()
+    Image.new("RGB", (10, 20), "white").save(image, format="PNG")
+    image_hash = write("sample.png", image.getvalue())
     label_hash = write("sample.json", json.dumps(gold).encode())
     sample = {
         "sample_id": "dev-1",
@@ -93,7 +97,11 @@ def split_bundle(tmp_path):
         "sample_id": "dev-1",
         "document_type": "hoa_don",
         "gold": gold,
-        "prediction": {"metadata": {"input_sha256": image_hash}},
+        "prediction": {
+            "image_width": 10,
+            "image_height": 20,
+            "metadata": {"input_sha256": image_hash},
+        },
     }
     return manifest, receipt, record
 
@@ -104,12 +112,30 @@ def test_accepts_only_pinned_split_records(tmp_path, split_bundle):
     verifier.verify_split([record], expected, "control")
 
 
+def test_source_dimensions_follow_exif_orientation(tmp_path, split_bundle):
+    manifest, receipt, record = split_bundle
+    image = Image.new("RGB", (10, 20), "white")
+    exif = image.getexif()
+    exif[274] = 6
+    content = io.BytesIO()
+    image.save(content, format="JPEG", exif=exif)
+    path = tmp_path / "sample.jpg"
+    path.write_bytes(content.getvalue())
+    sample = manifest["samples"][0]
+    sample["input_path"] = path.name
+    sample["input_sha256"] = hashlib.sha256(content.getvalue()).hexdigest()
+    record["prediction"]["metadata"]["input_sha256"] = sample["input_sha256"]
+    record["prediction"].update(image_width=20, image_height=10)
+    verifier.verify_split([record], verifier.load_split(tmp_path, manifest, receipt), "control")
+
+
 @pytest.mark.parametrize(
     ("change", "label"),
     [
         ("unknown", "membership"),
         ("wrong_split", "membership"),
         ("image_hash", "manifest input SHA-256"),
+        ("image_dimensions", "source image dimensions"),
         ("gold", "canonical gold"),
         ("document_type", "manifest document type"),
         ("duplicate", "split count"),
@@ -124,6 +150,8 @@ def test_rejects_equal_but_incorrect_arms(tmp_path, split_bundle, change, label)
         record["sample_id"] = "validation-1"
     elif change == "image_hash":
         record["prediction"]["metadata"]["input_sha256"] = "0" * 64
+    elif change == "image_dimensions":
+        record["prediction"]["image_width"] = 11
     elif change == "gold":
         record["gold"]["fields"]["currency"]["value"] = "USD"
     elif change == "document_type":
@@ -143,14 +171,26 @@ def test_rejects_changed_annotation_bytes(tmp_path, split_bundle):
 
 
 @pytest.mark.parametrize(
-    ("pilot_scale", "case_value", "error"),
+    ("pilot_scale", "case_value", "tamper", "error"),
     [
-        (1.0, "sample", None),
-        (2.0, "sample", "paired config differences"),
-        (1.0, "wrong", "receipt case sample currency pilot"),
+        (1.0, "sample", None, None),
+        (2.0, "sample", None, "paired config differences"),
+        (1.0, "wrong", None, "receipt case sample currency pilot"),
+        (1.0, "sample", "frame", "source frame"),
+        (1.0, "sample", "frame_dimensions", "frame dimensions"),
+        (1.0, "sample", "processed_dimensions", "processed dimensions"),
+        (1.0, "sample", "pixel_budget", "Pixel budget exceeded"),
+        (1.0, "sample", "box", "Out-of-frame token box"),
+        (1.0, "sample", "non_finite_box", "Invalid token box"),
+        (1.0, "sample", "duplicate_token", "duplicate token ID"),
+        (1.0, "sample", "dangling_evidence", "Invalid evidence token reference"),
+        (1.0, "sample", "missing_evidence", "Missing evidence for non-null field"),
+        (1.0, "sample", "pixel_summary", "receipt max_processed_pixels"),
+        (1.0, "sample", "token_summary", "receipt tokens_checked"),
+        (1.0, "sample", "timeout_summary", "receipt timeout_documents"),
     ],
 )
-def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value, error):
+def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value, tamper, error):
     base_report, base_records, base_arm = metrics_bundle
     receipt = {
         "split": "development",
@@ -177,7 +217,7 @@ def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value,
         "present_regression_count": 0,
         "new_non_readable_count": 0,
     }
-    expected = {"sample": ("hoa_don", "b" * 64, base_records[0]["gold"])}
+    expected = {"sample": ("hoa_don", "b" * 64, base_records[0]["gold"], (10, 20))}
     provenance = {
         "engine_version": "fixture",
         "model_revision": "fixture",
@@ -190,11 +230,18 @@ def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value,
         config = {"psm": psm, "version": f"fixture-{name}"}
         if name == "pilot":
             config["scale"] = pilot_scale
+            if tamper == "pixel_budget":
+                config["max_image_pixels"] = 100
         config_sha = PipelineConfig.model_validate(config).sha256
         records = copy.deepcopy(base_records)
-        for field in records[0]["prediction"]["fields"]:
+        prediction = records[0]["prediction"]
+        prediction.update(
+            image_width=10, image_height=20, tokens=[{"token_id": "word-1", "box": [1, 2, 3, 4]}]
+        )
+        for field in prediction["fields"]:
             field["evidence_token_ids"] = ["word-1"]
-        records[0]["prediction"]["metadata"] = {
+        scale = config.get("scale", 1.0)
+        prediction["metadata"] = {
             **provenance,
             "config": config,
             "config_sha256": config_sha,
@@ -203,6 +250,15 @@ def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value,
             "prediction_source": "model",
             "input_sha256": "b" * 64,
             "elapsed_seconds": 1.0,
+            "preprocessing": {
+                "source_frame": "exif_normalized_pixels_top_left",
+                "width": 10,
+                "height": 20,
+                "processed_width": round(10 * scale),
+                "processed_height": round(20 * scale),
+                "rotation": 0,
+                "scale": scale,
+            },
         }
         report = {
             **base_report,
@@ -221,8 +277,35 @@ def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value,
                 "median_seconds": 1.0,
                 "p95_nearest_rank_seconds": 1.0,
                 "max_seconds": 1.0,
+                "max_processed_pixels": round(10 * scale) * round(20 * scale),
+                "tokens_checked": 1,
+                "timeout_documents": 0,
             },
         }
+        if name == "pilot":
+            frame = prediction["metadata"]["preprocessing"]
+            if tamper == "frame":
+                frame["source_frame"] = "pdf_raster_pixels_top_left"
+            elif tamper == "frame_dimensions":
+                frame["width"] = 11
+            elif tamper == "processed_dimensions":
+                frame["processed_height"] = 21
+            elif tamper == "box":
+                prediction["tokens"][0]["box"][2] = 11
+            elif tamper == "non_finite_box":
+                prediction["tokens"][0]["box"][2] = float("nan")
+            elif tamper == "duplicate_token":
+                prediction["tokens"].append(copy.deepcopy(prediction["tokens"][0]))
+            elif tamper == "dangling_evidence":
+                prediction["fields"][0]["evidence_token_ids"] = ["missing"]
+            elif tamper == "missing_evidence":
+                prediction["fields"][0]["evidence_token_ids"] = []
+            elif tamper == "pixel_summary":
+                arm["performance"]["max_processed_pixels"] += 1
+            elif tamper == "token_summary":
+                arm["performance"]["tokens_checked"] += 1
+            elif tamper == "timeout_summary":
+                arm["performance"]["timeout_documents"] += 1
         directory = tmp_path / f"psm{psm}"
         directory.mkdir()
         for filename, value in (("report", report), ("predictions", records)):
