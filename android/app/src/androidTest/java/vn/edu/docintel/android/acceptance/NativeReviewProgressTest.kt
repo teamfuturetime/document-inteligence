@@ -121,6 +121,11 @@ class NativeReviewProgressTest {
                 assertEquals(draft, state().draft)
                 compose.onNodeWithTag("review-progress-count").performScrollTo().assertTextEquals("Đã đối chiếu 1/$count trường")
                 capture("landscape-progress")
+                compose.onNodeWithTag("review-previous-$second").performScrollTo().performClick()
+                compose.onNodeWithTag("review-edit-$first").assertIsFocused().assertIsDisplayed()
+                compose.onNodeWithTag("review-next-$first").performScrollTo().performClick()
+                compose.onNodeWithTag("review-edit-$second").assertIsFocused().assertIsDisplayed()
+                assertEquals(draft, state().draft)
                 compose.onNodeWithTag("review-edit-$second").performScrollTo().performClick()
                 compose.waitUntil(15_000) { imeVisible() }
                 compose.onNodeWithTag("review-edit-$second").assertIsFocused().assertIsDisplayed()
