@@ -220,4 +220,19 @@ class ReviewProgressNavigationTest {
         compose.onNodeWithTag("review-edit-invoice_date").assertIsFocused()
         compose.runOnIdle { assertEquals(0, port.writes) }
     }
+
+    @Test fun progressStopsBeingVisibleWhileReviewAccessIsPaused() {
+        val port = gateway()
+        show(port)
+        compose.onNodeWithTag("review-check-first").performScrollTo().performClick()
+        compose.onNodeWithTag("review-edit-invoice_number").performTextReplacement("held in memory")
+        compose.runOnIdle { model.pause() }
+        compose.onNodeWithTag("review-progress-count").assertDoesNotExist()
+        compose.onNodeWithTag("review-edit-invoice_number").assertDoesNotExist()
+        compose.runOnIdle { model.bind("owner-a", target, port) }
+        compose.waitUntil { model.state.accessVerified && !model.state.busy }
+        compose.onNodeWithTag("review-progress-count").performScrollTo().assertTextEquals("Đã đối chiếu 1/5 trường")
+        compose.onNodeWithTag("review-edit-invoice_number").assertIsNotFocused()
+        compose.runOnIdle { assertEquals(0, port.writes) }
+    }
 }
