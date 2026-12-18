@@ -196,4 +196,18 @@ class ReviewProgressNavigationTest {
             assertEquals(1, port.writes)
         }
     }
+
+    @Test fun discardingRestoreRecoversPersistedProgressWithoutWriting() {
+        val port = gateway(reviewed = true)
+        show(port)
+        compose.onAllNodesWithText("Khôi phục giá trị máy")[0].performScrollTo().performClick()
+        compose.onNodeWithTag("review-progress-count").performScrollTo().assertTextEquals("Đã đối chiếu 4/5 trường")
+        compose.onNodeWithTag("review-discard").performScrollTo().performClick()
+        compose.onNodeWithTag("review-progress-count").performScrollTo().assertTextEquals("Đã đối chiếu 5/5 trường")
+        compose.onNodeWithTag("review-check-first").assertIsNotEnabled()
+        compose.runOnIdle {
+            assertEquals(0, port.writes)
+            assertTrue(model.state.draft.isEmpty())
+        }
+    }
 }

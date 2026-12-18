@@ -59,7 +59,7 @@ fun ReviewPanel(model: ReviewViewModel, onExport: () -> Unit) {
                 Text(stringResource(R.string.review_validation, it.fieldId, it.code), color = MaterialTheme.colorScheme.error)
             }
             state.comparison?.let { ReviewComparisonPanel(it, model) }
-            TextButton(onClick = model::discard, enabled = state.canEdit && state.dirty) { Text(stringResource(R.string.review_discard)) }
+            TextButton(onClick = model::discard, enabled = state.canEdit && state.dirty, modifier = Modifier.testTag("review-discard")) { Text(stringResource(R.string.review_discard)) }
             Button(onClick = { if (snapshot.confirmed) reopen = true else model.save() }, enabled = state.canSave, modifier = Modifier.testTag("review-save")) { Text(stringResource(R.string.review_save)) }
             Button(onClick = { confirm = true }, enabled = state.canConfirm, modifier = Modifier.testTag("review-confirm")) { Text(stringResource(R.string.review_confirm)) }
             Button(onClick = onExport, enabled = state.canExport, modifier = Modifier.testTag("review-export")) { Text(stringResource(R.string.review_export)) }
