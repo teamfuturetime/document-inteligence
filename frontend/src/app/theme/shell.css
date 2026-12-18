@@ -374,39 +374,15 @@ body:has(.navigation-drawer[open]) {
 }
 
 .theme-toggle {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
   flex-shrink: 0;
-  color: var(--ink);
-}
-.theme-toggle select {
-  appearance: none;
-  cursor: pointer;
-  padding: 6px 32px 6px 38px;
-  font-size: 14px;
-  font-weight: 550;
-}
-.theme-toggle select:hover {
-  background: var(--surface-hover);
-  border-color: var(--accent-border);
-}
-.theme-toggle svg {
-  position: absolute;
-  pointer-events: none;
-}
-.theme-toggle svg:first-child {
-  left: 12px;
-}
-.theme-toggle svg:last-child {
-  right: 10px;
-  color: var(--muted);
+  width: var(--control);
+  padding: 0;
 }
 .drawer-theme-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--border-subtle);
-}
-.drawer-theme-toggle {
-  width: 100%;
 }

@@ -100,9 +100,7 @@ describe('Giao diện foundation trung thực', () => {
     const firstRender = render(<App />);
 
     const header = screen.getByRole('banner');
-    fireEvent.change(within(header).getByRole('combobox', { name: 'Chế độ giao diện' }), {
-      target: { value: 'dark' },
-    });
+    fireEvent.click(within(header).getByRole('button', { name: 'Chế độ tối' }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
 
@@ -119,8 +117,8 @@ describe('Giao diện foundation trung thực', () => {
     render(<App />);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(
-      within(screen.getByRole('banner')).getByRole('combobox', { name: 'Chế độ giao diện' }),
-    ).toHaveValue('dark');
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Chế độ tối' }),
+    ).toHaveAttribute('aria-pressed', 'true');
     cleanupSecond();
   });
 });

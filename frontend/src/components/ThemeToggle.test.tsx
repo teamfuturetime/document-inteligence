@@ -9,27 +9,23 @@ describe('ThemeToggle', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('shows a single picker with system selected by default', () => {
+  it('shows one toggle without a menu', () => {
     render(<ThemeToggle />);
-    const picker = screen.getByRole('combobox', { name: 'Chế độ giao diện' });
-    expect(picker).toHaveDisplayValue('Hệ thống');
-    expect(screen.getAllByRole('option').map((item) => item.textContent)).toEqual([
-      'Sáng',
-      'Tối',
-      'Hệ thống',
-    ]);
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chế độ tối' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
 
-  it('persists each choice and applies explicit overrides', () => {
+  it('alternates between dark and light on each click', () => {
     render(<ThemeToggle />);
-    const picker = screen.getByRole('combobox');
-    for (const value of ['dark', 'light', 'system']) {
-      fireEvent.change(picker, { target: { value } });
-      expect(picker).toHaveValue(value);
-      expect(document.documentElement.getAttribute('data-theme')).toBe(
-        value === 'system' ? null : value,
-      );
+    const toggle = screen.getByRole('button');
+    for (const value of ['dark', 'light', 'dark']) {
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-pressed', String(value === 'dark'));
+      expect(document.documentElement.getAttribute('data-theme')).toBe(value);
       expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe(value);
     }
   });
@@ -41,9 +37,9 @@ describe('ThemeToggle', () => {
         <ThemeToggle />
       </>,
     );
-    const [header, drawer] = screen.getAllByRole('combobox');
-    fireEvent.change(header, { target: { value: 'dark' } });
-    expect(header).toHaveValue('dark');
-    expect(drawer).toHaveValue('dark');
+    const [header, drawer] = screen.getAllByRole('button');
+    fireEvent.click(header);
+    expect(header).toHaveAttribute('aria-pressed', 'true');
+    expect(drawer).toHaveAttribute('aria-pressed', 'true');
   });
 });

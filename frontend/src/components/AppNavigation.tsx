@@ -101,7 +101,7 @@ export function AppNavigation(props: Props) {
           <strong>{items.find((item) => item.page === props.active)?.label}</strong>
         </span>
         <div className="header-actions">
-          <ThemeToggle className="header-theme-toggle" />
+          <ThemeToggle />
           <StatusPill tone="info" dot>
             Local · 0.6.0
           </StatusPill>
@@ -146,7 +146,8 @@ export function AppNavigation(props: Props) {
           }}
         />
         <div className="drawer-theme-section">
-          <ThemeToggle className="drawer-theme-toggle" />
+          <span>Chế độ tối</span>
+          <ThemeToggle />
         </div>
         {props.blockedMessage && (
           <p role="alert" className="notice">
