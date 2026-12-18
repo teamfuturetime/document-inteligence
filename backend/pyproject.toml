@@ -7,6 +7,7 @@ dependencies = [
   "anyio==4.15.1",
   "document-pipeline==0.2.0",
   "fastapi==0.142.2",
+  "openpyxl==3.1.5",
   "pydantic==2.13.5",
   "pydantic-settings==2.15.0",
   "uvicorn==0.54.0",
