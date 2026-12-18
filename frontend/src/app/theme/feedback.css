@@ -5,41 +5,63 @@
   gap: 6px;
   max-width: 100%;
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 4px 9px;
+  border-radius: var(--radius-xs);
+  padding: 4px 10px;
   color: var(--muted);
   background: var(--surface-soft);
   font-size: 13px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.45;
   white-space: normal;
 }
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  flex-shrink: 0;
+}
 .status-pill.tone-info {
-  color: #1e40af;
-  border-color: #bfdbfe;
-  background: var(--accent-soft);
+  color: var(--info-ink);
+  border-color: var(--info-border);
+  background: var(--info-soft);
 }
 .status-pill.tone-success {
-  color: var(--success);
+  color: var(--success-ink);
   background: var(--success-soft);
-  border-color: #bbf7d0;
+  border-color: var(--success-border);
 }
 .status-pill.tone-warning {
-  color: var(--warning);
+  color: var(--warning-ink);
   background: var(--warning-soft);
-  border-color: #fde68a;
+  border-color: var(--warning-border);
 }
 .status-pill.tone-danger {
-  color: var(--danger);
+  color: var(--danger-ink);
   background: var(--danger-soft);
-  border-color: #fecaca;
+  border-color: var(--danger-border);
 }
 .notice {
-  border: 1px solid #fcd34d;
-  border-radius: 10px;
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius);
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-ink);
   padding: 16px 20px;
+}
+.notice.tone-danger {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+.notice.tone-info {
+  border-color: var(--info-border);
+  background: var(--info-soft);
+  color: var(--info-ink);
+}
+.notice.tone-success {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+  color: var(--success-ink);
 }
 div.notice {
   display: flex;
@@ -54,8 +76,8 @@ div.notice {
 }
 .fixture-banner {
   background: var(--accent-soft);
-  border: 1px solid #bfdbfe;
-  border-radius: 10px;
-  color: #1e40af;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius);
+  color: var(--accent-ink);
   padding: 16px 20px;
 }

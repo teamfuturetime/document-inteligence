@@ -3,7 +3,7 @@ import { Icon } from '../../components/Icon';
 import { StatusPill, statusTone } from '../../components/StatusPill';
 import { Toolbar } from '../../components/Toolbar';
 import { Panel } from '../../components/Panel';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Capabilities } from '../../lib/api';
 import { HistoryPanel } from './HistoryPanel';
 import { OcrErrorGuidance } from './OcrErrorGuidance';
@@ -33,6 +33,8 @@ export function Workspace({
 }) {
   const pdfEnabled = capabilities?.upload_media_types?.includes('application/pdf') ?? false;
   const uploadLabel = pdfEnabled ? 'PNG/JPG/PDF một trang' : 'Ảnh PNG/JPG một trang';
+  const maxUploadMiB = ((capabilities?.max_upload_bytes ?? 5_242_880) / 1024 / 1024).toFixed(0);
+  const uploadHintId = useId();
   const [schemas, setSchemas] = useState<ProductSchema[]>([]);
   const [list, setList] = useState<DocumentList | null>(null);
   const [document, setDocument] = useState<DocumentDetail | null>(null);
@@ -41,8 +43,11 @@ export function Workspace({
   const [origin, setOrigin] = useState('synthetic');
   const [acknowledged, setAcknowledged] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [dragActive, setDragActive] = useState(false);
+  const [fileAnnouncement, setFileAnnouncement] = useState('');
   const [active, setActive] = useState('invoice_number');
   const [filter, setFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [offset, setOffset] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -54,6 +59,7 @@ export function Workspace({
     null,
   );
   const fileInput = useRef<HTMLInputElement>(null);
+  const dragDepth = useRef(0);
   const operations = useRef(new AbortController());
   const operationRevision = useRef(0);
   useEffect(() => {
@@ -61,6 +67,8 @@ export function Workspace({
     operations.current = controller;
     ++operationRevision.current;
     setBusy(false);
+    dragDepth.current = 0;
+    setDragActive(false);
     return () => {
       ++operationRevision.current;
       controller.abort();
@@ -112,6 +120,12 @@ export function Workspace({
   const documentId = document?.document_id;
   const runId = document?.run.run_id;
   const processing = isProcessing(document?.run.status);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleItems = list
+    ? normalizedQuery
+      ? list.items.filter((item) => item.filename.toLowerCase().includes(normalizedQuery))
+      : list.items
+    : [];
   useEffect(() => {
     if (!backendReady || !documentId || !runId || !processing || busy) return;
     const controller = new AbortController();
@@ -224,6 +238,7 @@ export function Workspace({
       setActive(result.definitions[0].field_id);
       uploadAttempt.current = null;
       setFile(null);
+      setFileAnnouncement('');
       if (fileInput.current) fileInput.current.value = '';
     } catch (reason) {
       if (signal.aborted || sequence !== operationRevision.current) return;
@@ -303,21 +318,41 @@ export function Workspace({
       )}
       {insights && (
         <section className="insight-grid" aria-label="Thống kê vận hành">
-          <article>
+          <article className="insight-card" data-tone="accent">
+            <div className="insight-card-header">
+              <span className="insight-card-icon" aria-hidden="true">
+                <Icon name="document" size={18} />
+              </span>
+              <span className="insight-card-label">Tài liệu</span>
+            </div>
             <strong>{insights.documents}</strong>
-            <span>Tài liệu</span>
           </article>
-          <article>
+          <article className="insight-card" data-tone="info">
+            <div className="insight-card-header">
+              <span className="insight-card-icon" aria-hidden="true">
+                <Icon name="layers" size={18} />
+              </span>
+              <span className="insight-card-label">Lần xử lý thành công</span>
+            </div>
             <strong>{insights.completed_runs}</strong>
-            <span>Lần xử lý thành công</span>
           </article>
-          <article>
+          <article className="insight-card" data-tone="success">
+            <div className="insight-card-header">
+              <span className="insight-card-icon" aria-hidden="true">
+                <Icon name="check" size={18} />
+              </span>
+              <span className="insight-card-label">Tài liệu đã xác nhận</span>
+            </div>
             <strong>{insights.confirmed_documents}</strong>
-            <span>Tài liệu đã xác nhận</span>
           </article>
-          <article>
+          <article className="insight-card" data-tone="warning">
+            <div className="insight-card-header">
+              <span className="insight-card-icon" aria-hidden="true">
+                <Icon name="sparkles" size={18} />
+              </span>
+              <span className="insight-card-label">Trường đã sửa</span>
+            </div>
             <strong>{insights.corrected_fields}</strong>
-            <span>Trường đã sửa</span>
           </article>
           <p className="subtle">{insights.notice}</p>
         </section>
@@ -366,24 +401,76 @@ export function Workspace({
               <option value="sample">Sample có quyền sử dụng</option>
             </select>
           </label>
-          <label className="file-picker">
+          <label
+            className="file-picker"
+            data-drag-active={dragActive ? 'true' : 'false'}
+            onDragEnter={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              if (busy) return;
+              dragDepth.current += 1;
+              setDragActive(true);
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              if (busy) return;
+              if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+              if (!dragActive) setDragActive(true);
+            }}
+            onDragLeave={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              dragDepth.current = Math.max(0, dragDepth.current - 1);
+              if (dragDepth.current === 0) setDragActive(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              dragDepth.current = 0;
+              setDragActive(false);
+              if (busy) return;
+              const dropped = event.dataTransfer?.files?.[0] ?? null;
+              if (!dropped) return;
+              setFile(dropped);
+              setUploadError(null);
+              setFileAnnouncement(`Đã chọn tệp ${dropped.name}`);
+              if (fileInput.current) fileInput.current.value = '';
+            }}
+          >
+            <span className="file-picker-icon" aria-hidden="true">
+              <Icon name="upload" size={22} />
+            </span>
             <span className="file-picker-title">
-              <Icon name="upload" />
-              {uploadLabel}
+              {dragActive ? 'Thả tệp vào đây để tải lên' : uploadLabel}
+            </span>
+            <span className="file-picker-subtitle">
+              {dragActive
+                ? 'Thả để chọn tệp đầu vào cho phiên nhận dạng'
+                : 'Kéo thả tệp vào khung này hoặc chọn trực tiếp từ thiết bị'}
             </span>
             <span className="file-select-action">{file ? 'Chọn tệp khác' : 'Chọn tệp từ máy'}</span>
+            <span className="upload-format-hints" aria-hidden="true">
+              <span className="upload-format-chip">PNG</span>
+              <span className="upload-format-chip">JPEG</span>
+              {pdfEnabled && <span className="upload-format-chip">PDF 1 trang</span>}
+              <span className="upload-format-chip">Tối đa {maxUploadMiB} MiB</span>
+            </span>
             <input
               ref={fileInput}
               className="native-file-input"
               aria-label={uploadLabel}
+              aria-describedby={uploadHintId}
               type="file"
               accept={
                 pdfEnabled ? 'image/png,image/jpeg,application/pdf,.pdf' : 'image/png,image/jpeg'
               }
               disabled={busy}
               onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
+                const chosen = event.target.files?.[0] ?? null;
+                setFile(chosen);
                 setUploadError(null);
+                setFileAnnouncement(chosen ? `Đã chọn tệp ${chosen.name}` : '');
               }}
             />
           </label>
@@ -397,11 +484,13 @@ export function Workspace({
         </div>
         {file && (
           <SelectedFile
+            maxBytes={capabilities?.max_upload_bytes}
             file={file}
             disabled={busy}
             onClear={() => {
               setFile(null);
               setUploadError(null);
+              setFileAnnouncement('Đã bỏ tệp đã chọn');
               if (fileInput.current) fileInput.current.value = '';
             }}
           />
@@ -420,9 +509,18 @@ export function Workspace({
           />
           Tôi xác nhận đây là dữ liệu synthetic/sample hợp lệ, không chứa hồ sơ cá nhân thật.
         </label>
-        <p className="subtle">
-          Tối đa {((capabilities?.max_upload_bytes ?? 5_242_880) / 1024 / 1024).toFixed(0)} MiB ·
-          một trang · {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy.
+        <p
+          className="visually-hidden"
+          role="status"
+          aria-label="Trạng thái chọn tệp"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {fileAnnouncement}
+        </p>
+        <p id={uploadHintId} className="subtle">
+          Tối đa {maxUploadMiB} MiB · một trang ·{' '}
+          {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy.
         </p>
         {!capabilities?.ocr_ready && (
           <p role="status" className="upload-unavailable">
@@ -434,28 +532,98 @@ export function Workspace({
       <Panel className="document-list">
         <div className="panel-heading">
           <h2>Tài liệu trong không gian của bạn</h2>
-          <label>
-            Trạng thái
-            <select
-              value={filter}
-              onChange={(event) => {
-                setFilter(event.target.value);
+          <div className="document-controls">
+            <div className="document-search">
+              <span className="document-search-icon" aria-hidden="true">
+                <Icon name="search" size={16} />
+              </span>
+              <input
+                type="search"
+                aria-label="Tìm theo tên tệp trong trang này"
+                placeholder="Tìm trong trang…"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="text-button document-search-clear"
+                  aria-label="Xóa tìm kiếm"
+                  onClick={() => setSearchQuery('')}
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              )}
+            </div>
+            <label>
+              Trạng thái
+              <select
+                value={filter}
+                onChange={(event) => {
+                  setFilter(event.target.value);
+                  setOffset(0);
+                }}
+              >
+                <option value="">Tất cả</option>
+                {['queued', 'running', 'succeeded', 'failed', 'unavailable'].map((value) => (
+                  <option key={value} value={value}>
+                    {statusLabels[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+        <div className="status-filter-chips" role="group" aria-label="Lọc nhanh theo trạng thái">
+          {[
+            { value: '', label: 'Tất cả' },
+            ...['queued', 'running', 'succeeded', 'failed', 'unavailable'].map((value) => ({
+              value,
+              label: statusLabels[value],
+            })),
+          ].map((option) => (
+            <button
+              key={option.value || 'all'}
+              type="button"
+              className={filter === option.value ? 'filter-chip is-active' : 'filter-chip'}
+              aria-pressed={filter === option.value}
+              onClick={() => {
+                setFilter(option.value);
                 setOffset(0);
               }}
             >
-              <option value="">Tất cả</option>
-              {['queued', 'running', 'succeeded', 'failed', 'unavailable'].map((value) => (
-                <option key={value} value={value}>
-                  {statusLabels[value]}
-                </option>
-              ))}
-            </select>
-          </label>
+              {option.label}
+            </button>
+          ))}
         </div>
+        {normalizedQuery && <p className="subtle">Chỉ lọc tên tệp trong trang hiện tại.</p>}
         {!list ? (
-          <div className="list-state" role="status">
-            <span className="activity-indicator" aria-hidden="true" />
-            <p>Đang tải danh sách…</p>
+          <div
+            className="document-skeleton-group"
+            role="status"
+            aria-label="Đang tải danh sách tài liệu"
+          >
+            <p className="document-skeleton-status">
+              <span className="activity-indicator" aria-hidden="true" />
+              Đang tải danh sách…
+            </p>
+            <div className="document-skeleton-rows" aria-hidden="true">
+              {[0, 1, 2, 3].map((rowIndex) => (
+                <div key={rowIndex} className="document-skeleton-row">
+                  <div className="document-skeleton-cell is-primary">
+                    <span className="document-skeleton-box is-icon" />
+                    <div className="document-skeleton-lines">
+                      <span className="document-skeleton-bar is-title" />
+                      <span className="document-skeleton-bar is-subtitle" />
+                    </div>
+                  </div>
+                  <span className="document-skeleton-bar is-medium" />
+                  <span className="document-skeleton-bar is-pill" />
+                  <span className="document-skeleton-bar is-pill" />
+                  <span className="document-skeleton-bar is-action" />
+                </div>
+              ))}
+            </div>
           </div>
         ) : !list.items.length ? (
           <div className="list-state empty-documents">
@@ -463,6 +631,7 @@ export function Workspace({
             <p>Chưa có tài liệu phù hợp. Hãy tải ảnh sample đầu tiên.</p>
             {filter && (
               <button
+                type="button"
                 onClick={() => {
                   setFilter('');
                   setOffset(0);
@@ -472,88 +641,98 @@ export function Workspace({
               </button>
             )}
           </div>
+        ) : !visibleItems.length ? (
+          <div className="list-state empty-documents">
+            <Icon name="search" size={32} />
+            <p>
+              Không tìm thấy tài liệu khớp với &ldquo;{searchQuery.trim()}&rdquo; trên trang này.
+            </p>
+            <button type="button" onClick={() => setSearchQuery('')}>
+              Xóa từ khóa tìm kiếm
+            </button>
+          </div>
         ) : (
-          <>
-            <div className="table-scroll">
-              <table role="table" aria-label="Danh sách tài liệu">
-                <thead role="rowgroup">
-                  <tr role="row">
-                    <th scope="col" role="columnheader">
-                      Tài liệu
-                    </th>
-                    <th scope="col" role="columnheader">
-                      Loại
-                    </th>
-                    <th scope="col" role="columnheader">
-                      Trạng thái
-                    </th>
-                    <th scope="col" role="columnheader">
-                      Bản lưu
-                    </th>
-                    <th scope="col" role="columnheader">
-                      Thao tác
-                    </th>
+          <div className="table-scroll">
+            <table role="table" aria-label="Danh sách tài liệu">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">
+                    Tài liệu
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Loại
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Trạng thái
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Bản lưu
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Thao tác
+                  </th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {visibleItems.map((item) => (
+                  <tr
+                    role="row"
+                    aria-selected={item.document_id === document?.document_id}
+                    key={item.document_id}
+                    className={
+                      item.document_id === document?.document_id ? 'selected-document' : ''
+                    }
+                  >
+                    <td role="cell" data-label="Tài liệu">
+                      <div className="document-filename">
+                        <span className="document-file-icon">
+                          <Icon name="document" />
+                        </span>
+                        <span>
+                          <strong>{item.filename}</strong>
+                          <small>{new Date(item.created_at).toLocaleString('vi-VN')}</small>
+                        </span>
+                      </div>
+                    </td>
+                    <td role="cell" data-label="Loại">
+                      {item.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}
+                    </td>
+                    <td role="cell" data-label="Trạng thái">
+                      <StatusPill tone={statusTone(item.status)}>
+                        {statusLabels[item.status]}
+                      </StatusPill>
+                    </td>
+                    <td role="cell" data-label="Bản lưu">
+                      <StatusPill tone={statusTone(item.review_status)}>
+                        {item.review_status ? statusLabels[item.review_status] : 'Chưa có'}
+                      </StatusPill>
+                    </td>
+                    <td role="cell" data-label="Thao tác">
+                      <button
+                        disabled={!backendReady || busy}
+                        onClick={() => void selectDocument(item.document_id)}
+                      >
+                        Mở tài liệu
+                      </button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody role="rowgroup">
-                  {list.items.map((item) => (
-                    <tr
-                      role="row"
-                      aria-selected={item.document_id === document?.document_id}
-                      key={item.document_id}
-                      className={
-                        item.document_id === document?.document_id ? 'selected-document' : ''
-                      }
-                    >
-                      <td role="cell" data-label="Tài liệu">
-                        <div className="document-filename">
-                          <span className="document-file-icon">
-                            <Icon name="document" />
-                          </span>
-                          <span>
-                            <strong>{item.filename}</strong>
-                            <small>{new Date(item.created_at).toLocaleString('vi-VN')}</small>
-                          </span>
-                        </div>
-                      </td>
-                      <td role="cell" data-label="Loại">
-                        {item.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}
-                      </td>
-                      <td role="cell" data-label="Trạng thái">
-                        <StatusPill tone={statusTone(item.status)}>
-                          {statusLabels[item.status]}
-                        </StatusPill>
-                      </td>
-                      <td role="cell" data-label="Bản lưu">
-                        <StatusPill tone={statusTone(item.review_status)}>
-                          {item.review_status ? statusLabels[item.review_status] : 'Chưa có'}
-                        </StatusPill>
-                      </td>
-                      <td role="cell" data-label="Thao tác">
-                        <button
-                          disabled={!backendReady || busy}
-                          onClick={() => void selectDocument(item.document_id)}
-                        >
-                          Mở tài liệu
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <nav className="pagination" aria-label="Phân trang tài liệu">
-              <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 10))}>
-                Trang trước
-              </button>
-              <span role="status" aria-label="Trang tài liệu" aria-live="polite">
-                {offset + 1}–{Math.min(offset + 10, list.total)} / {list.total}
-              </span>
-              <button disabled={offset + 10 >= list.total} onClick={() => setOffset(offset + 10)}>
-                Trang sau
-              </button>
-            </nav>
-          </>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {list && list.total > 0 && (
+          <nav className="pagination" aria-label="Phân trang tài liệu">
+            <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 10))}>
+              Trang trước
+            </button>
+            <span role="status" aria-label="Trang tài liệu" aria-live="polite">
+              {offset + 1}–{Math.min(offset + 10, list.total)} / {list.total}
+            </span>
+            <button disabled={offset + 10 >= list.total} onClick={() => setOffset(offset + 10)}>
+              Trang sau
+            </button>
+          </nav>
         )}
       </Panel>
       {document && (
@@ -610,7 +789,12 @@ export function Workspace({
             />
           )}
           <div className="review-workspace">
-            <SourcePreview key={document.document_id} document={document} active={active} />
+            <SourcePreview
+              key={document.document_id}
+              document={document}
+              active={active}
+              onSelectField={setActive}
+            />
             <ReviewPanel
               key={`${document.document_id}-${document.run.run_id}`}
               document={document}

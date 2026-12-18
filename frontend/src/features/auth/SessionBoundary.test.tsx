@@ -52,6 +52,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  document.documentElement.removeAttribute('data-theme');
 });
 
 describe('Session boundary and account isolation', () => {
@@ -576,5 +577,24 @@ describe('Session boundary and account isolation', () => {
     renderBoundary(true);
     expect(await screen.findByRole('button', { name: 'Đăng xuất' })).toBeDisabled();
     expect(screen.getByText(/Hãy lưu hoặc bỏ chỉnh sửa/)).toBeVisible();
+  });
+
+  it('renders login panel and authenticated session bar cleanly in dark mode', async () => {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    state = anonymous;
+    const view = renderBoundary();
+    expect(await screen.findByRole('region', { name: 'Đăng nhập' })).toBeVisible();
+    expect(screen.getByLabelText('Tên đăng nhập')).toBeVisible();
+    expect(screen.getByLabelText('Mật khẩu')).toBeVisible();
+    view.unmount();
+
+    state = authenticated();
+    await refreshSession();
+    renderBoundary();
+    const sessionBar = await screen.findByRole('region', { name: 'Tài khoản hiện tại' });
+    expect(sessionBar).toHaveAttribute('data-session-state', 'active');
+    expect(screen.getByText('Phiên hoạt động')).toBeVisible();
+    expect(screen.getByText('alpha')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeEnabled();
   });
 });
