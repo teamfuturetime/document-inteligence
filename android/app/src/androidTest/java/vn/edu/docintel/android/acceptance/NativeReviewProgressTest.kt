@@ -148,6 +148,17 @@ class NativeReviewProgressTest {
                 capture("recreated-progress")
                 assertEquals(original, state().snapshot)
                 assertEquals(before, history())
+                compose.onNodeWithTag("review-save").performScrollTo().performClick()
+                compose.waitUntil(15_000) { state().snapshot?.revision == original.revision + 1 && !state().busy }
+                assertTrue(state().draft.isEmpty())
+                compose.onNodeWithTag("review-reload").performScrollTo().performClick()
+                compose.waitUntil(15_000) { !state().busy }
+                compose.onNodeWithTag("review-progress-count").performScrollTo()
+                    .assertTextEquals("Đã đối chiếu 1/$count trường")
+                assertEquals(original.revision + 1, state().snapshot!!.revision)
+                assertEquals(draft.getValue(first), state().snapshot!!.decisions.getValue(first))
+                assertNotEquals("Only explicit Save changes backend history", before, history())
+                capture("persisted-progress")
             }
             compose.onNodeWithText("Đăng xuất").performScrollTo().performClick()
             compose.waitUntil(15_000) { state().snapshot == null }
