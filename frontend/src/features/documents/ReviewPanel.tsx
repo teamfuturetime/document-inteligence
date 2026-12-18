@@ -1,12 +1,22 @@
 import { PredictionValue } from '../../components/PredictionValue';
 import { Icon } from '../../components/Icon';
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { ReviewIdentityContext, reviewDraftPrefix } from '../../lib/reviewDrafts';
 import { getSessionSnapshot } from '../../lib/session';
 import { APIError, downloadExport, jsonRequest, request, statusLabels } from './api';
 import type { DocumentDetail, ProductFieldId, ReviewRequest } from './api';
 
 type Changes = ReviewRequest['fields'];
+
+function isFieldReviewed(
+  key: ProductFieldId,
+  changes: Changes,
+  review: DocumentDetail['review'],
+): boolean {
+  if (!review) return false;
+  return changes[key]?.is_reviewed ?? review.fields[key]?.is_reviewed ?? false;
+}
 
 // Bounded recovery of changed review fields; never restores server authority.
 function draftPrefix(document: DocumentDetail, identity: string) {
@@ -140,6 +150,8 @@ export function ReviewPanel({
     };
   }, [backendReady]);
   const headingId = useId();
+  const shortcutGuideId = useId();
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
@@ -159,7 +171,12 @@ export function ReviewPanel({
   useLayoutEffect(() => {
     if (!editorFocus || getSessionSnapshot().revision !== sessionRevision) return;
     if (!mayRestoreFocus(editorFocus.origin)) return;
-    panelRef.current?.querySelector<HTMLElement>('[id^="field-"]:not(:disabled)')?.focus();
+    const target =
+      editorFocus.origin instanceof HTMLElement &&
+      editorFocus.origin.matches('[id^="field-"]:not(:disabled)')
+        ? editorFocus.origin
+        : panelRef.current?.querySelector<HTMLElement>('[id^="field-"]:not(:disabled)');
+    target?.focus();
   }, [editorFocus, sessionRevision]);
   useEffect(() => {
     titleRef.current?.focus();
@@ -231,6 +248,13 @@ export function ReviewPanel({
   });
   const values = review?.effective_data ?? {};
   const issues = review?.validation_issues ?? [];
+  const totalFields = base.definitions.length;
+  const reviewedCount = base.definitions.filter((definition) =>
+    isFieldReviewed(definition.field_id, changes, review),
+  ).length;
+  const invalidCount = new Set(issues.map((issue) => issue.field_path)).size;
+  const progressPercent = totalFields > 0 ? Math.round((reviewedCount / totalFields) * 100) : 0;
+  const isAllReviewed = totalFields > 0 && reviewedCount === totalFields;
   function valueOf(key: ProductFieldId): string {
     const changed = changes[key];
     if (changed?.is_reviewed) return String(changed.reviewed_value ?? '');
@@ -322,12 +346,59 @@ export function ReviewPanel({
       }
     }
   }
+  function handlePanelKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === 's'
+    ) {
+      if (
+        backendReady &&
+        editable &&
+        dirty &&
+        !saving &&
+        !conflict &&
+        Object.keys(changesRef.current).length > 0 &&
+        !(error instanceof APIError && error.status === 409)
+      ) {
+        event.preventDefault();
+        void save(true);
+      }
+      return;
+    }
+    if (
+      event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      (event.key === 'ArrowDown' || event.key === 'ArrowUp')
+    ) {
+      const fields = Array.from(
+        panelRef.current?.querySelectorAll<HTMLElement>('[id^="field-"]:not(:disabled)') ?? [],
+      );
+      if (!fields.length) return;
+      event.preventDefault();
+      const currentIndex = fields.findIndex((field) => field === window.document.activeElement);
+      const nextIndex =
+        event.key === 'ArrowDown'
+          ? currentIndex === -1
+            ? 0
+            : Math.min(fields.length - 1, currentIndex + 1)
+          : currentIndex === -1
+            ? fields.length - 1
+            : Math.max(0, currentIndex - 1);
+      fields[nextIndex].focus();
+    }
+  }
   return (
     <section
       ref={panelRef}
       className="review-panel"
       data-review-state={saving ? 'saving' : dirty ? 'dirty' : (review?.review_status ?? 'pending')}
       aria-label="Kiểm tra và sửa kết quả"
+      onKeyDown={handlePanelKeyDown}
     >
       <div className="panel-heading">
         <div>
@@ -340,8 +411,77 @@ export function ReviewPanel({
               : statusLabels[base.run.status]}
           </p>
         </div>
-        <span className="pill">{base.document_type === 'hoa_don' ? 'HÓA ĐƠN' : 'ĐƠN ĐỀ NGHỊ'}</span>
+        <div className="review-header-actions">
+          <button
+            type="button"
+            className="text-button shortcut-toggle"
+            aria-expanded={showShortcuts}
+            aria-controls={shortcutGuideId}
+            onClick={() => setShowShortcuts((open) => !open)}
+          >
+            <Icon name="keyboard" size={16} /> Phím tắt
+          </button>
+          <span className="pill">
+            {base.document_type === 'hoa_don' ? 'HÓA ĐƠN' : 'ĐƠN ĐỀ NGHỊ'}
+          </span>
+        </div>
       </div>
+      {showShortcuts && (
+        <div
+          id={shortcutGuideId}
+          className="shortcut-guide"
+          role="region"
+          aria-label="Hướng dẫn phím tắt"
+        >
+          <div className="shortcut-item">
+            <span className="shortcut-keys">
+              <kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + <kbd>S</kbd>
+            </span>
+            <span>Lưu nháp</span>
+          </div>
+          <div className="shortcut-item">
+            <span className="shortcut-keys">
+              <kbd>Alt</kbd> + <kbd>↓</kbd> / <kbd>↑</kbd>
+            </span>
+            <span>Chuyển giữa các trường</span>
+          </div>
+        </div>
+      )}
+      {totalFields > 0 && (
+        <div className="review-progress">
+          <div className="review-progress-meta">
+            <span className="review-progress-summary">
+              Đã đối chiếu{' '}
+              <strong>
+                {reviewedCount}/{totalFields}
+              </strong>{' '}
+              trường
+            </span>
+            <div className="review-progress-badges">
+              {invalidCount > 0 ? (
+                <span className="review-progress-badge is-invalid">{invalidCount} trường lỗi</span>
+              ) : isAllReviewed ? (
+                <span className="review-progress-badge is-complete">Đã đối chiếu đủ</span>
+              ) : null}
+            </div>
+          </div>
+          <div
+            className="review-progress-track"
+            role="progressbar"
+            aria-label="Tiến độ đối chiếu trường"
+            aria-valuemin={0}
+            aria-valuemax={totalFields}
+            aria-valuenow={reviewedCount}
+            aria-valuetext={`${reviewedCount} trên ${totalFields} trường đã đối chiếu`}
+          >
+            <div
+              className="review-progress-fill"
+              data-complete={isAllReviewed && invalidCount === 0}
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+      )}
       <p className="confidence-note">
         Điểm OCR là tín hiệu heuristic từ vùng chữ, chưa phải xác suất trường đúng. Hãy kiểm tra ảnh
         trước khi xác nhận.
@@ -414,45 +554,58 @@ export function ReviewPanel({
                 </tr>
               </thead>
               <tbody>
-                {base.definitions.map((definition) => (
-                  <tr key={definition.field_id}>
-                    <th>{definition.label}</th>
-                    <td>{valueOf(definition.field_id) || '(trống)'}</td>
-                    <td>
-                      {String(conflict.review?.effective_data[definition.field_id] ?? '(trống)')}
-                    </td>
-                  </tr>
-                ))}
+                {base.definitions.map((definition) => {
+                  const localValue = valueOf(definition.field_id);
+                  const serverRaw = conflict.review?.effective_data[definition.field_id];
+                  const serverValue = serverRaw == null ? '' : String(serverRaw);
+                  const differs = localValue !== serverValue;
+                  return (
+                    <tr key={definition.field_id} data-differs={differs}>
+                      <th scope="row">
+                        <span className="conflict-field-label">{definition.label}</span>
+                        {differs && <span className="conflict-diff-badge">Khác</span>}
+                      </th>
+                      <td className="conflict-local">
+                        {localValue === '' ? '(trống)' : localValue}
+                      </td>
+                      <td className="conflict-server">
+                        {serverValue === '' ? '(trống)' : serverValue}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-          {conflict.run.run_id === base.run.run_id && conflict.review && (
+          <div className="conflict-actions">
+            {conflict.run.run_id === base.run.run_id && conflict.review && (
+              <button
+                onClick={() => {
+                  setBase(conflict);
+                  baseRef.current = conflict;
+                  setConflict(null);
+                  setError(null);
+                  setMessage('Đã đối chiếu. Chỉnh sửa vẫn chưa lưu; hãy lưu lại nếu muốn áp dụng.');
+                  focusEditor();
+                }}
+              >
+                Giữ chỉnh sửa, dùng revision mới
+              </button>
+            )}
             <button
               onClick={() => {
-                setBase(conflict);
+                onUpdated(conflict);
                 baseRef.current = conflict;
+                setBase(conflict);
                 setConflict(null);
                 setError(null);
-                setMessage('Đã đối chiếu. Chỉnh sửa vẫn chưa lưu; hãy lưu lại nếu muốn áp dụng.');
+                setChanges({});
                 focusEditor();
               }}
             >
-              Giữ chỉnh sửa, dùng revision mới
+              Bỏ chỉnh sửa, tải bản máy chủ
             </button>
-          )}
-          <button
-            onClick={() => {
-              onUpdated(conflict);
-              baseRef.current = conflict;
-              setBase(conflict);
-              setConflict(null);
-              setError(null);
-              setChanges({});
-              focusEditor();
-            }}
-          >
-            Bỏ chỉnh sửa, tải bản máy chủ
-          </button>
+          </div>
         </div>
       )}
       {issues.length > 0 && (
@@ -474,24 +627,43 @@ export function ReviewPanel({
           const prediction = (base.run.fields ?? []).find((field) => field.field_id === key);
           const fieldIssues = issues.filter((issue) => issue.field_path === key);
           const score = prediction?.confidence.ocr_score;
+          const scorePercent =
+            score == null ? null : Math.max(0, Math.min(100, Math.round(score * 100)));
+          const scoreTone =
+            scorePercent == null
+              ? 'unknown'
+              : scorePercent >= 80
+                ? 'high'
+                : scorePercent >= 50
+                  ? 'medium'
+                  : 'low';
+          const reviewed = isFieldReviewed(key, changes, review);
           return (
             <article
               key={key}
               className="product-field"
               data-field={key}
               data-has-errors={fieldIssues.length > 0}
+              data-reviewed={reviewed}
               onFocus={() => onFieldChange(key)}
             >
               <div className="field-label-row">
                 <label htmlFor={`field-${key}`}>{definition.label} *</label>
-                <button
-                  className="text-button"
-                  aria-label={`Xem vùng nguồn: ${definition.label}`}
-                  onClick={() => onFieldChange(key)}
-                  type="button"
-                >
-                  Xem vùng nguồn
-                </button>
+                <div className="field-label-actions">
+                  {reviewed && (
+                    <span className="field-reviewed-badge">
+                      <Icon name="check" size={14} /> Đã đối chiếu
+                    </span>
+                  )}
+                  <button
+                    className="text-button"
+                    aria-label={`Xem vùng nguồn: ${definition.label}`}
+                    onClick={() => onFieldChange(key)}
+                    type="button"
+                  >
+                    Xem vùng nguồn
+                  </button>
+                </div>
               </div>
               {key === 'request_content' ? (
                 <textarea
@@ -516,14 +688,21 @@ export function ReviewPanel({
               )}
               <div id={`help-${key}`} className="field-help">
                 <PredictionValue value={prediction?.normalized_value} />
-                <span
-                  className="evidence-score"
-                  data-score={score == null ? 'unknown' : 'measured'}
-                >
-                  {score == null
-                    ? 'Chưa có điểm OCR'
-                    : `OCR nhỏ nhất: ${(score * 100).toFixed(0)}/100`}
-                </span>
+                <div className="evidence-row" data-score-tone={scoreTone}>
+                  <span
+                    className="evidence-score"
+                    data-score={score == null ? 'unknown' : 'measured'}
+                  >
+                    {score == null
+                      ? 'Chưa có điểm OCR'
+                      : `OCR nhỏ nhất: ${(score * 100).toFixed(0)}/100`}
+                  </span>
+                  {scorePercent != null && (
+                    <span className="evidence-meter" aria-hidden="true">
+                      <span className="evidence-meter-fill" style={{ width: `${scorePercent}%` }} />
+                    </span>
+                  )}
+                </div>
                 {prediction?.confidence.reason_codes?.includes('AMBIGUOUS_CANDIDATES') && (
                   <span>Nhiều ứng viên mâu thuẫn; máy đã để trống.</span>
                 )}
@@ -542,9 +721,7 @@ export function ReviewPanel({
                     <input
                       type="checkbox"
                       disabled={!editable}
-                      checked={
-                        changes[key]?.is_reviewed ?? review.fields[key]?.is_reviewed ?? false
-                      }
+                      checked={reviewed}
                       onChange={(event) =>
                         change(
                           key,
@@ -593,6 +770,7 @@ export function ReviewPanel({
           {busy ? 'Đang xử lý…' : 'Lưu nháp'}
         </button>
         <button
+          className="confirm-action"
           disabled={!editable || !dirty || saving}
           onClick={() => {
             setChanges({});
@@ -603,6 +781,7 @@ export function ReviewPanel({
           Bỏ chỉnh sửa
         </button>
         <button
+          className="confirm-action"
           disabled={
             !editable ||
             !backendReady ||

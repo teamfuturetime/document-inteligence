@@ -69,14 +69,17 @@ export function SessionBoundary({
   if (session.mode === 'session' && !session.user) {
     return (
       <section className="section auth-panel" aria-label="Đăng nhập">
-        <div className="auth-mark">
-          <Icon name="lock" size={26} />
+        <div className="auth-header">
+          <div className="auth-mark">
+            <Icon name="lock" size={26} />
+          </div>
+          <p className="eyebrow">Không gian riêng của bạn</p>
+          <h1>Đăng nhập để xử lý tài liệu</h1>
+          <p>
+            Mỗi tài khoản chỉ truy cập tài liệu của mình. Liên hệ người quản lý để được cấp tài
+            khoản.
+          </p>
         </div>
-        <p className="eyebrow">Không gian riêng của bạn</p>
-        <h1>Đăng nhập để xử lý tài liệu</h1>
-        <p>
-          Mỗi tài khoản chỉ truy cập tài liệu của mình. Liên hệ người quản lý để được cấp tài khoản.
-        </p>
         {(error || actionError) && (
           <p role="alert" className="notice">
             {actionError || error}
@@ -147,9 +150,15 @@ export function SessionBoundary({
               <span className="account-avatar" aria-hidden="true">
                 {session.user.username.charAt(0).toUpperCase()}
               </span>
-              <span>
-                Đang đăng nhập: <strong>{session.user.username}</strong>
-              </span>
+              <div className="account-details">
+                <span className="account-label">
+                  Đang đăng nhập: <strong>{session.user.username}</strong>
+                </span>
+                <span className="session-pill" data-state={uncertain ? 'verifying' : 'active'}>
+                  <span className="session-pill-dot" aria-hidden="true" />
+                  {uncertain ? 'Đang xác minh phiên' : 'Phiên hoạt động'}
+                </span>
+              </div>
             </div>
             <button
               className="session-logout"

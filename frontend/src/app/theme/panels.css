@@ -6,13 +6,17 @@
 .history-panel,
 .run-metadata {
   background: var(--surface);
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-sm);
 }
 .ui-panel {
   margin-block: 24px;
   padding: 24px;
+}
+.ui-panel-elevated {
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-md);
 }
 .panel-heading {
   display: flex;
@@ -26,8 +30,9 @@
 }
 .table-scroll {
   overflow: auto;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
 }
 table {
   width: 100%;
@@ -39,11 +44,12 @@ th {
   background: var(--surface-soft);
   font-weight: 600;
   text-align: left;
+  border-bottom: 1px solid var(--border);
 }
 th,
 td {
   padding: 14px 16px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
 }
 tr:last-child td {
@@ -56,6 +62,12 @@ tr:last-child td {
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
+}
+.ui-toolbar-end {
+  justify-content: flex-end;
+}
+.ui-toolbar-between {
+  justify-content: space-between;
 }
 .ui-toolbar > * {
   min-width: 0;
