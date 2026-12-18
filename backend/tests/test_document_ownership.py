@@ -75,7 +75,7 @@ def test_reprocess_checks_owner_before_provider_and_preserves_foreign_run(tenant
     assert alpha.detail(a.document_id).run.run_id == a.run.run_id
 
 
-@pytest.mark.parametrize("operation", ["save_review", "confirm", "export"])
+@pytest.mark.parametrize("operation", ["save_review", "confirm", "export_snapshot"])
 def test_revision_writes_and_exports_require_owner_inside_transaction(tenants, operation):
     root, alpha, beta = tenants
     a = upload_as(alpha)

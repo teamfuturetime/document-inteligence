@@ -177,18 +177,23 @@ async def confirm(request: Request, document_id: str, body: RevisionRequest):
 
 @router.get("/documents/{document_id}/export", response_model=ProductExportArtifact)
 def export(request: Request, document_id: str, run_id: str, revision: Annotated[int, Query(ge=1)]):
-    artifact = service(request).export(
+    documents = service(request)
+    artifact = documents.export_snapshot(
         document_id, RevisionRequest(run_id=run_id, expected_revision=revision)
     )
-    return JSONResponse(
+    # JSONResponse fully serializes and UTF-8 encodes here, in this sync route's
+    # threadpool, after the snapshot connection has closed and before any receipt.
+    response = JSONResponse(
         artifact.model_dump(mode="json"),
         headers={
             "Content-Disposition": (
-                f'attachment; filename="document-{artifact.document_id}-r{revision}.json"'
+                f'attachment; filename="document-{artifact.document_id}-r{artifact.revision}.json"'
             ),
             "Cache-Control": "no-store",
         },
     )
+    documents.record_export(artifact, "json")
+    return response
 
 
 @router.get("/insights", response_model=ProductInsights)

@@ -226,7 +226,7 @@ def test_cancellation_after_commit_keeps_persisted_confirmation(product):
     asyncio.run(run())
     persisted = api.app.state.documents.detail(document["document_id"])
     assert persisted.review.review_status == "confirmed"
-    assert api.app.state.documents.export(
+    assert api.app.state.documents.export_snapshot(
         document["document_id"], RevisionRequest(**revision_request(document))
     )
 
