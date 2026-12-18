@@ -66,4 +66,28 @@ class NativeLibraryUiTest {
         main { review().discard(); session().logout() }
         compose.waitUntil(20_000) { sessionState().verified && sessionState().ownerId == null }
     }
+    @Test fun switchingOwnerHidesThePreviousReviewAndQueuedDocumentsRemainReadOnly() {
+        val before = libraryProofStats()
+        login()
+        compose.onNodeWithText("Trang sau").performScrollTo().performClick()
+        compose.waitUntil(20_000) { libraryState().phase == LibraryPhase.READY && libraryState().request.offset == 10 }
+        compose.onNodeWithTag("library-open-${"a".repeat(32)}").performScrollTo().performClick()
+        compose.waitUntil(20_000) { reviewState().snapshot?.confirmed == true && !reviewState().busy }
+        val alpha = sessionState().ownerId
+        main { session().login("beta", "synthetic-passphrase-96".toCharArray()) }
+        compose.waitUntil(20_000) { sessionState().verified && sessionState().ownerId != null &&
+            sessionState().ownerId != alpha && libraryState().phase == LibraryPhase.READY && reviewState().snapshot == null }
+        assertEquals(1, libraryState().page!!.total); assertNull(libraryState().selected)
+        compose.onNodeWithText("confirmed-library.png").assertDoesNotExist()
+        compose.onNodeWithTag("review-edit-total_amount").assertDoesNotExist()
+        compose.onNodeWithTag("library-open-${"b".repeat(32)}").performScrollTo().performClick()
+        compose.waitUntil(20_000) { libraryState().selected?.documentId == "b".repeat(32) && !libraryState().opening }
+        compose.onNodeWithText("OCR chưa hoàn tất. Bạn có thể tải lại trạng thái; chưa thể sửa hoặc xác nhận.")
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("review-confirm").assertDoesNotExist()
+        assertNull(reviewState().snapshot)
+        assertEquals(before.toString(), libraryProofStats().toString())
+        main { session().logout() }
+        compose.waitUntil(20_000) { sessionState().verified && sessionState().ownerId == null }
+    }
 }
