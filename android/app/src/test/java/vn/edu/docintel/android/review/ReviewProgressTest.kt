@@ -1,0 +1,56 @@
+package vn.edu.docintel.android.review
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import vn.edu.docintel.android.upload.DocumentValue
+
+class ReviewProgressTest {
+    private val ids = listOf("deleted", "empty", "zero", "restored", "omitted")
+    private val missing = DocumentValue.Missing
+    private val restored = ReviewDecision(false, missing)
+    private val snapshot = ReviewSnapshot(
+        target = ReviewTarget("a".repeat(32), "b".repeat(32), "c".repeat(64), "hoa_don"),
+        revision = 1,
+        status = "draft",
+        definitions = ids.map { ReviewDefinition(it, it, "text", true) },
+        machine = ids.associateWith { DocumentValue.Text("prediction") },
+        decisions = mapOf(
+            "deleted" to ReviewDecision(true, missing),
+            "empty" to ReviewDecision(true, DocumentValue.Text("")),
+            "zero" to ReviewDecision(true, DocumentValue.Integer(0)),
+            "restored" to restored,
+        ),
+        effective = emptyMap(),
+        validation = emptyList(),
+    )
+
+    @Test fun countsDecisionsRegardlessOfValueAndIgnoresMachinePredictions() {
+        val progress = ReviewUiState().progressFor(snapshot)
+        assertEquals(5, progress.total)
+        assertEquals(3, progress.reviewed)
+        assertEquals(0, progress.fieldsWithErrors)
+        assertEquals(listOf(true, true, true, false, false), progress.fields.map { it.reviewed })
+    }
+
+    @Test fun localRestorationOverridesPersistedReviewAndLocalReviewOverridesOmission() {
+        val state = ReviewUiState(draft = mapOf(
+            "deleted" to restored,
+            "omitted" to ReviewDecision(true, missing),
+        ))
+        assertEquals(listOf(false, true, true, false, true), state.progressFor(snapshot).fields.map { it.reviewed })
+        val saved = snapshot.copy(decisions = snapshot.decisions + state.draft)
+        assertEquals(state.progressFor(snapshot).fields, ReviewUiState().progressFor(saved).fields)
+    }
+
+    @Test fun countsEachErroredFieldOnceEvenWhenThatFieldIsReviewed() {
+        val invalid = snapshot.copy(validation = listOf(
+            ReviewValidation("zero", "range", "range"),
+            ReviewValidation("zero", "consistency", "consistency"),
+            ReviewValidation("omitted", "required", "required"),
+        ))
+        val progress = ReviewUiState().progressFor(invalid)
+        assertEquals(2, progress.fieldsWithErrors)
+        assertEquals(3, progress.reviewed)
+        assertEquals(listOf(false, false, true, false, true), progress.fields.map { it.hasError })
+    }
+}
