@@ -14,13 +14,13 @@ import vn.edu.docintel.android.upload.ProductDocument
 
 /** Gate before effects: no frame of another target/owner/backend's history. */
 fun visibleHistoryState(model: HistoryViewModel, owner: LibraryOwner, target: HistoryTarget?, verified: Boolean, resumed: Boolean): HistoryUiState =
-    if (target != null && verified && resumed && model.isBoundTo(owner, target)) model.state else HistoryUiState()
+    if (owner.configured && target != null && verified && resumed && model.isBoundTo(owner, target)) model.state else HistoryUiState()
 
 @Composable
 fun rememberHistoryState(session: SessionViewModel, document: ProductDocument?, model: HistoryViewModel): HistoryUiState {
     val owner = LibraryOwner(session.ownerRevision, session.settings.baseUrl)
     val target = document?.let(HistoryTarget::fromDocument)
-    val verified = session.state.verified && session.state.ownerId != null
+    val verified = owner.configured && session.state.verified && session.state.ownerId != null
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
     val paused = model.state.phase == HistoryPhase.PAUSED
     LaunchedEffect(owner, target, verified, resumed, paused) {

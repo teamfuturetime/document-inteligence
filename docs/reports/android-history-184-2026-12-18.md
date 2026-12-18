@@ -56,3 +56,13 @@ Mốc cuối bỏ giới hạn action256 do client tự thêm: contract không c
 action fallback; regression chuyển unknown1024ký tự sang OTHER, vẫn giữ2MiB/parser budgets.
 
 Raw logs/APK/AVD/runtime ngoàiGit. #183 và #186 là sibling PRs từ #182; Tuấn giữ UI #187–#191.
+
+## Đồng bộ dependency sau review R194-01 — 19/12/2026
+
+Nhận parent0a4170e bằng merge giữ20feature commits; resolve doc EOF giữ cả link history lẫn
+correction note của library. History bind/render/lifecycle cũng từ chối owner chưa cấu hình;
+regression kiểm clear metadata và không GET dưới blank owner, kể cả trước effect. Fresh debug/
+instrumented build, lint,126JVM và28native PASS (11history/13library/4shell),44.083s native.
+Library có3empty-backend/release-default regressions mới; release defaults chỉ debug host.
+Fixture history riêng loopback18184/noOCR. Backend734 ở trên là lượt trước, không rerun cho
+Kotlin/docs sync; CI integration head mới và independent review cập nhật ở PR199.

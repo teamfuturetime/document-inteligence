@@ -31,8 +31,9 @@ class HistoryViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     private var binding: Binding? = null
     private var epoch = 0L
     private var job: Job? = null
-    fun isBoundTo(owner: LibraryOwner, target: HistoryTarget) = binding?.let { it.owner == owner && it.target == target } == true
+    fun isBoundTo(owner: LibraryOwner, target: HistoryTarget) = owner.configured && binding?.let { it.owner == owner && it.target == target } == true
     fun bind(owner: LibraryOwner, target: HistoryTarget, gateway: HistoryGateway) {
+        if (!owner.configured) { clear(); return }
         val old = binding
         if (isBoundTo(owner, target) && state.phase != HistoryPhase.PAUSED) return
         val keepOpen = old?.owner == owner && state.open

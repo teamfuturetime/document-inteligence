@@ -14,6 +14,7 @@ class HistoryPrivacyTest {
         val model = HistoryViewModel(); model.bind(historyOwner, historyTarget, HistoryFake()); model.open(); advanceUntilIdle()
         assertNotNull(visibleHistoryState(model, historyOwner, historyTarget, true, true).snapshot)
         for ((owner, target) in listOf(historyOwner.copy(revision = 2) to historyTarget,
+            historyOwner.copy(backend = "") to historyTarget,
             historyOwner.copy(backend = "http://127.0.0.1:9000") to historyTarget,
             historyOwner to historyTarget.copy(documentId = "d".repeat(32)),
             historyOwner to historyTarget.copy(latestRunId = "d".repeat(32)))) {

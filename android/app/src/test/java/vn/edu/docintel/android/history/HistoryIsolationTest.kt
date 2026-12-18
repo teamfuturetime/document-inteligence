@@ -32,6 +32,16 @@ class HistoryIsolationTest {
         }
         model.clear(); assertNull(model.state.target); assertNull(model.state.snapshot)
     }
+    @Test fun unconfiguredOwnerClearsOpenHistoryWithoutBindingOrReading() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val model = HistoryViewModel(); val old = HistoryFake()
+        model.bind(historyOwner, historyTarget, old); model.open(); advanceUntilIdle()
+        assertNotNull(model.state.snapshot)
+        val unconfigured = historyOwner.copy(backend = "")
+        val rejected = HistoryFake(); model.bind(unconfigured, historyTarget, rejected); model.open(); advanceUntilIdle()
+        assertTrue(rejected.reads.isEmpty()); assertFalse(model.state.open); assertNull(model.state.snapshot)
+        assertFalse(model.isBoundTo(unconfigured, historyTarget)); model.clear()
+    }
     @Test fun aLateFailureAfterCloseCannotReopenHistoryOrEraseANewRead() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val release = CompletableDeferred<Unit>()
