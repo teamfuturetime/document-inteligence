@@ -35,7 +35,7 @@ import vn.edu.docintel.android.upload.UploadViewModel
 import vn.edu.docintel.android.review.ReviewViewModel
 
 @Composable
-fun AppShell() {
+fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePreference) -> Unit = {}) {
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val session: SessionViewModel = viewModel()
     val selection: SelectionViewModel = viewModel()
@@ -52,6 +52,7 @@ fun AppShell() {
                 modifier = Modifier.semantics { heading() },
             )
             Text(stringResource(R.string.shell_intro), style = MaterialTheme.typography.bodyLarge)
+            themeState?.let { ThemePreferenceControl(it, onThemeSelect) }
             SessionPanel(session)
             UploadWorkspace(session, selection, upload)
             ReviewWorkspace(session, upload.state.result, review)

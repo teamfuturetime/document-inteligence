@@ -15,6 +15,15 @@ const actions: Record<string, string> = {
   reprocess_requested: 'Yêu cầu xử lý lại',
 };
 
+function eventTone(action: string): 'success' | 'warning' | 'danger' | 'info' {
+  if (action === 'confirmed' || action === 'exported' || action === 'processed') {
+    return 'success';
+  }
+  if (action === 'interrupted') return 'warning';
+  if (action === 'processing_failed') return 'danger';
+  return 'info';
+}
+
 export function HistoryPanel({
   document,
   onSelectRun,
@@ -50,6 +59,7 @@ export function HistoryPanel({
     >
       <summary>
         <Icon name="history" /> <span>Lịch sử xử lý và thay đổi</span>
+        <Icon name="chevronDown" size={16} className="history-chevron" />
       </summary>
       {error && <p role="alert">{error}</p>}
       {history && (
@@ -72,13 +82,13 @@ export function HistoryPanel({
               </thead>
               <tbody>
                 {history.runs.map((run) => (
-                  <tr key={run.run_id}>
+                  <tr key={run.run_id} data-current-run={run.run_id === document.run.run_id}>
                     <td>
                       <code>{run.run_id.slice(0, 10)}</code>
                       {run.run_id === document.latest_run_id ? ' · mới nhất' : ''}
                     </td>
                     <td>
-                      <StatusPill tone={statusTone(run.status)}>
+                      <StatusPill tone={statusTone(run.status)} dot>
                         {statusLabels[run.status]}
                       </StatusPill>
                     </td>
@@ -96,17 +106,32 @@ export function HistoryPanel({
               </tbody>
             </table>
           </div>
-          <ol className="event-list">
-            {history.events.map((event, index) => (
-              <li key={`${event.occurred_at}-${index}`}>
-                <strong>{actions[event.action] ?? event.action}</strong>
-                <time dateTime={event.occurred_at}>
-                  {new Date(event.occurred_at).toLocaleString('vi-VN')}
-                  {event.revision != null ? ` · revision ${event.revision}` : ''}
-                </time>
-              </li>
-            ))}
-          </ol>
+          {history.events.length > 0 ? (
+            <ol className="event-list" aria-label="Dòng thời gian sự kiện">
+              {history.events.map((event, index) => (
+                <li
+                  key={`${event.occurred_at}-${index}`}
+                  className="event-item"
+                  data-event-action={event.action}
+                  data-event-tone={eventTone(event.action)}
+                >
+                  <div className="event-body">
+                    <div className="event-header">
+                      <strong>{actions[event.action] ?? event.action}</strong>
+                      {event.revision != null && (
+                        <span className="event-revision">Revision {event.revision}</span>
+                      )}
+                    </div>
+                    <time dateTime={event.occurred_at}>
+                      {new Date(event.occurred_at).toLocaleString('vi-VN')}
+                    </time>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="subtle history-empty">Chưa có sự kiện nào được ghi nhận.</p>
+          )}
           <p className="subtle">
             Các sự kiện được đọc từ bản lưu máy chủ. Lần xử lý cũ chỉ dùng để đối chiếu.
           </p>
