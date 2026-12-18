@@ -191,35 +191,57 @@ def verify(receipt: dict, root: Path, expected: dict) -> None:
         "rules_sha256",
     ):
         expect(before[key], after[key], f"paired {key}")
-    targets = {
-        (case["sample_id"], case["field"])
+    cases = {
+        (case["sample_id"], case["field"]): case
         for case in receipt["changes_and_targets"]
-        if case["target"]
     }
+    expect(len(cases), len(receipt["changes_and_targets"]), "unique receipt cases")
+    targets = {key for key, case in cases.items() if case["target"]}
     seen = set()
     target_fixes = regressions = new_unreadable_values = 0
     for left, right in zip(control, pilot, strict=True):
         sample = left["sample_id"]
         expect(right["sample_id"], sample, f"paired {sample} sample order")
         left_fields, right_fields = (
-            {
-                field["field_id"]: field["normalized_value"]
-                for field in row["prediction"]["fields"]
-            }
+            {field["field_id"]: field for field in row["prediction"]["fields"]}
             for row in (left, right)
         )
         for field, gold in left["gold"]["fields"].items():
-            value, old, new = gold["value"], left_fields[field], right_fields[field]
+            value = gold["value"]
+            old_field, new_field = left_fields[field], right_fields[field]
+            old, new = old_field["normalized_value"], new_field["normalized_value"]
             key = (sample, field)
-            seen.add(key)
+            was_correct = type(value) is type(old) and value == old
+            is_correct = type(value) is type(new) and value == new
+            changed = type(old) is not type(new) or old != new
+            if changed or key in targets:
+                if key not in cases:
+                    raise ValueError(f"Missing receipt case: {sample} {field}")
+                seen.add(key)
+                case = cases[key]
+                observed = {
+                    "doc_type": left["document_type"],
+                    "gold_status": gold["status"],
+                    "expected": value,
+                    "control": old,
+                    "pilot": new,
+                    "control_matches": was_correct,
+                    "pilot_matches": is_correct,
+                    "control_evidence_ids": old_field["evidence_token_ids"],
+                    "pilot_evidence_ids": new_field["evidence_token_ids"],
+                }
+                for label, actual in observed.items():
+                    expect(
+                        json.dumps(case[label], sort_keys=True),
+                        json.dumps(actual, sort_keys=True),
+                        f"receipt case {sample} {field} {label}",
+                    )
             if gold["status"] == "present":
-                was_correct = type(value) is type(old) and value == old
-                is_correct = type(value) is type(new) and value == new
                 target_fixes += key in targets and not was_correct and is_correct
                 regressions += was_correct and not is_correct
             else:
                 new_unreadable_values += old is None and new is not None
-    expect(targets - seen, set(), "target coverage")
+    expect(seen, set(cases), "receipt case coverage")
     expect(target_fixes, receipt["target_fix_count"], "paired target fixes")
     expect(
         regressions, receipt["present_regression_count"], "paired present regressions"

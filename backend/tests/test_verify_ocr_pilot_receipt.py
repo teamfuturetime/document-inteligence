@@ -142,15 +142,37 @@ def test_rejects_changed_annotation_bytes(tmp_path, split_bundle):
         verifier.load_split(tmp_path, manifest, receipt)
 
 
-@pytest.mark.parametrize("pilot_scale", [1.0, 2.0])
-def test_compare_paired_resolved_configs(tmp_path, metrics_bundle, pilot_scale):
+@pytest.mark.parametrize(
+    ("pilot_scale", "case_value", "error"),
+    [
+        (1.0, "sample", None),
+        (2.0, "sample", "paired config differences"),
+        (1.0, "wrong", "receipt case sample currency pilot"),
+    ],
+)
+def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value, error):
     base_report, base_records, base_arm = metrics_bundle
     receipt = {
         "split": "development",
         "dataset": "fixture",
         "manifest_sha256": "a" * 64,
         "unique_documents": 1,
-        "changes_and_targets": [],
+        "changes_and_targets": [
+            {
+                "sample_id": "sample",
+                "field": "currency",
+                "target": True,
+                "doc_type": "hoa_don",
+                "gold_status": "present",
+                "expected": "sample",
+                "control": "sample",
+                "pilot": case_value,
+                "control_matches": True,
+                "pilot_matches": True,
+                "control_evidence_ids": ["word-1"],
+                "pilot_evidence_ids": ["word-1"],
+            }
+        ],
         "target_fix_count": 0,
         "present_regression_count": 0,
         "new_non_readable_count": 0,
@@ -170,6 +192,8 @@ def test_compare_paired_resolved_configs(tmp_path, metrics_bundle, pilot_scale):
             config["scale"] = pilot_scale
         config_sha = PipelineConfig.model_validate(config).sha256
         records = copy.deepcopy(base_records)
+        for field in records[0]["prediction"]["fields"]:
+            field["evidence_token_ids"] = ["word-1"]
         records[0]["prediction"]["metadata"] = {
             **provenance,
             "config": config,
@@ -207,8 +231,8 @@ def test_compare_paired_resolved_configs(tmp_path, metrics_bundle, pilot_scale):
             arm[f"{filename}_sha256"] = hashlib.sha256(content).hexdigest()
         receipt[name] = arm
 
-    if pilot_scale == 1.0:
+    if error is None:
         verifier.verify(receipt, tmp_path, expected)
     else:
-        with pytest.raises(ValueError, match="paired config differences"):
+        with pytest.raises(ValueError, match=error):
             verifier.verify(receipt, tmp_path, expected)
