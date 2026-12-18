@@ -30,4 +30,14 @@ class SourceWorkTest {
         assertThrows(IllegalArgumentException::class.java) { SourceWork(0) }
         assertThrows(IllegalArgumentException::class.java) { SourceWork(3) }
     }
+    @Test fun cancellationCleanupRetainsItsSlotAfterTheWorkerFinishes() {
+        val gate = SourceWork(1)
+        val work = gate.acquire()
+        val cancel = checkNotNull(work.retain())
+        work.close(); work.close()
+        assertThrows(SourceBusyException::class.java) { gate.acquire() }
+        cancel.close(); cancel.close()
+        assertNull(work.retain())
+        gate.acquire().close()
+    }
 }
