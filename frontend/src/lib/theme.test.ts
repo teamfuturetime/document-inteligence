@@ -82,7 +82,10 @@ describe('theme manager', () => {
     });
     expect(() => setThemePreference('dark')).not.toThrow();
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(getThemePreference()).toBe('dark');
     setSpy.mockRestore();
+    setThemePreference('light');
+    expect(getThemePreference()).toBe('light');
   });
 
   it('persists explicit light/dark preferences and removes data-theme for system', () => {

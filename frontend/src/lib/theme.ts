@@ -12,6 +12,7 @@ export const THEME_STORAGE_KEY = 'docintel.theme';
 
 const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
 const listeners = new Set<ThemeListener>();
+let unsavedPreference: ThemePreference | undefined;
 
 function isThemePreference(value: unknown): value is ThemePreference {
   return value === 'light' || value === 'dark' || value === 'system';
@@ -54,6 +55,7 @@ export function getThemePreference(): ThemePreference {
   if (typeof window === 'undefined') {
     return 'system';
   }
+  if (unsavedPreference) return unsavedPreference;
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
     return isThemePreference(stored) ? stored : 'system';
@@ -71,8 +73,9 @@ export function setThemePreference(preference: ThemePreference): void {
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      unsavedPreference = undefined;
     } catch {
-      // Ignore storage quota or security restrictions; DOM attribute still updates.
+      unsavedPreference = next;
     }
   }
   applyDocumentTheme(next);
@@ -98,6 +101,7 @@ export function initTheme(): () => void {
     if (event.key !== null && event.key !== THEME_STORAGE_KEY) {
       return;
     }
+    unsavedPreference = undefined;
     const updated = getThemePreference();
     applyDocumentTheme(updated);
     notifyListeners(updated);

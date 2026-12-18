@@ -201,3 +201,35 @@ test('theme switching, reload persistence, and dark mode layout across six width
     );
   }
 });
+
+test('theme controls share a session-only choice when storage is full', async ({ page }) => {
+  await page.goto('/');
+  const header = page.locator('.app-header');
+  const dark = header.getByRole('button', { name: 'Giao diện tối' });
+  const system = header.getByRole('button', { name: 'Giao diện theo hệ thống' });
+  await system.click();
+  await page.evaluate(() => {
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'docintel.theme') throw new DOMException('Full', 'QuotaExceededError');
+      save.call(this, key, value);
+    };
+  });
+  await dark.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(dark).toHaveAttribute('aria-pressed', 'true');
+  await expect(system).toHaveAttribute('aria-pressed', 'false');
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
+  const drawer = page.getByRole('dialog', { name: 'Điều hướng di động' });
+  await expect(drawer.getByRole('button', { name: 'Giao diện tối' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await drawer.getByRole('button', { name: 'Giao diện sáng' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(dark).toHaveAttribute('aria-pressed', 'false');
+  await page.reload();
+  await expect(system).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
+});
