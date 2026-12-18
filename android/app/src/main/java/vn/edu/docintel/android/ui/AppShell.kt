@@ -62,11 +62,7 @@ fun AppShell() {
             SessionPanel(session)
             if (session.state.verified && session.state.ownerId != null) {
                 LibraryPanel(libraryState, block, library::refresh, library::previous, library::next) { row -> library.open(row, mayNavigate) }
-                if (libraryState.selected != null) {
-                    TextButton(onClick = { library.closeSelected(mayNavigate) }, enabled = block == null && !libraryState.opening) {
-                        Text(stringResource(R.string.library_return_upload))
-                    }
-                }
+                LibraryDocumentPanel(libraryState, block, { library.reloadSelected(mayNavigate) }, { library.closeSelected(mayNavigate) })
             }
             UploadWorkspace(session, selection, upload, contextEnabled = libraryTarget == null && block == null && !library.state.opening)
             ReviewWorkspace(session, libraryTarget ?: upload.state.result, review, enabled = !library.state.opening)

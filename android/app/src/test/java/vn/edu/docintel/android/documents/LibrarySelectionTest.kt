@@ -58,4 +58,18 @@ class LibrarySelectionTest {
         assertNotNull(model.state.page); assertEquals(1, port.requests.size)
         model.clear()
     }
+    @Test fun explicitReloadCanAdvanceStatusWithoutRelyingOnTheCurrentlyDisplayedPage() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        var reads = 0
+        val port = object : LibraryFake() {
+            override suspend fun document(summary: LibrarySummary) = libraryDetail(summary).copy(
+                status = if (++reads == 1) "running" else "succeeded", payload = summaryWire(1))
+        }
+        val model = LibraryViewModel(); model.bind(owner, port); advanceUntilIdle()
+        model.open(model.state.page!!.items.first()); advanceUntilIdle(); assertEquals("running", model.state.selected!!.status)
+        model.next(); advanceUntilIdle()
+        model.reloadSelected { false }; advanceUntilIdle(); assertEquals(1, reads)
+        model.reloadSelected { true }; advanceUntilIdle(); assertEquals(2, reads)
+        assertEquals("succeeded", model.state.selected!!.status); model.clear()
+    }
 }

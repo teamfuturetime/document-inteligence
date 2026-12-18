@@ -74,7 +74,7 @@ fun LibraryPanel(
     }
 }
 
-private fun libraryStatusLabel(status: String) = when (status) {
+internal fun libraryStatusLabel(status: String) = when (status) {
     "queued" -> R.string.library_queued; "running" -> R.string.library_running; "succeeded" -> R.string.library_succeeded
     "failed" -> R.string.library_failed; else -> R.string.library_unavailable
 }

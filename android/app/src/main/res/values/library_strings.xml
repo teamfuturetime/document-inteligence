@@ -1,4 +1,10 @@
 <resources>
+    <string name="library_document_title">Tài liệu đang mở</string>
+    <string name="library_document_fallback">Tài liệu đã chọn</string>
+    <string name="library_reload_document">Tải lại tài liệu đã chọn</string>
+    <string name="library_hint_pending">OCR chưa hoàn tất. Bạn có thể tải lại trạng thái; chưa thể sửa hoặc xác nhận.</string>
+    <string name="library_hint_failed">OCR chưa tạo được kết quả để review. Bạn có thể tải lại trạng thái hoặc chọn ảnh khác.</string>
+    <string name="library_hint_ready">Đối chiếu và lưu bản sửa ở phần bên dưới.</string>
     <string name="library_return_upload">Quay về ảnh đang chọn hoặc chọn ảnh mới</string>
     <string name="library_title">Tài liệu đã lưu</string>
     <string name="library_refresh">Làm mới danh sách</string>

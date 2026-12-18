@@ -11,6 +11,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import java.io.IOException
 import org.docintel.client.SessionClient
 import vn.edu.docintel.android.review.ReviewHttpException
 import vn.edu.docintel.android.upload.ProductDocument
@@ -95,6 +96,18 @@ class LibraryViewModel(private val pageSize: Int = 10, private val timeoutMillis
     fun open(summary: LibrarySummary, mayNavigate: () -> Boolean = { true }) {
         if (state.phase != LibraryPhase.READY || state.opening) return
         if (state.page?.items?.none { it == summary } != false) return
+        beginOpen(summary, mayNavigate)
+    }
+
+    fun reloadSelected(mayNavigate: () -> Boolean = { true }) {
+        if (state.phase != LibraryPhase.READY || state.opening) return
+        val document = state.selected ?: return
+        val summary = try { LibrarySummary.fromWire(document.payload) }
+        catch (_: IOException) { state = state.copy(issue = LibraryIssue.CONNECTION_OR_CONTRACT); return }
+        beginOpen(summary, mayNavigate)
+    }
+
+    private fun beginOpen(summary: LibrarySummary, mayNavigate: () -> Boolean) {
         if (!mayNavigate()) { state = state.copy(issue = LibraryIssue.NAVIGATION_BLOCKED); return }
         val capture = binding ?: return
         val generation = ++detailEpoch
