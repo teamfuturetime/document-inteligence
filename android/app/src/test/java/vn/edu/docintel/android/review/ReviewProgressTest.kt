@@ -102,4 +102,14 @@ class ReviewProgressTest {
         assertEquals(0, progress.fieldsWithErrors)
         assertEquals("restored", progress.nextToCheck()?.id)
     }
+
+    @Test fun navigationOrderComesFromTheSchemaRatherThanTheDecisionMaps() {
+        val reversed = snapshot.copy(definitions = snapshot.definitions.reversed())
+        val draft = mapOf("deleted" to restored, "zero" to restored)
+        val progress = ReviewUiState(draft = draft).progressFor(reversed)
+        assertEquals(ids.reversed(), progress.fields.map { it.id })
+        assertEquals("omitted", progress.nextToCheck()?.id)
+        assertEquals("restored", progress.neighbor(0, 1)?.id)
+        assertEquals("zero", progress.nextToCheck("restored")?.id)
+    }
 }
