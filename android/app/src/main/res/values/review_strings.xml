@@ -54,4 +54,7 @@
     <string name="review_progress_label">Tiến độ đối chiếu</string>
     <string name="review_progress_count">Đã đối chiếu %1$d/%2$d trường</string>
     <string name="review_progress_errors">Số trường có lỗi: %1$d</string>
+    <string name="review_field_previous">Trường trước</string>
+    <string name="review_field_next">Trường tiếp</string>
+    <string name="review_field_check">Tới trường cần kiểm tra</string>
 </resources>
