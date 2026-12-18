@@ -1,4 +1,5 @@
 <resources>
+    <string name="library_return_upload">Quay về ảnh đang chọn hoặc chọn ảnh mới</string>
     <string name="library_title">Tài liệu đã lưu</string>
     <string name="library_refresh">Làm mới danh sách</string>
     <string name="library_loading">Đang tải danh sách tài liệu…</string>

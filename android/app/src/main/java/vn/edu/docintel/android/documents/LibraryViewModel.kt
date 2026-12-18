@@ -126,6 +126,13 @@ class LibraryViewModel(private val pageSize: Int = 10, private val timeoutMillis
         }
     }
 
+    fun closeSelected(mayNavigate: () -> Boolean = { true }) {
+        if (state.opening) return
+        if (!mayNavigate()) { state = state.copy(issue = LibraryIssue.NAVIGATION_BLOCKED); return }
+        detailEpoch++; detailJob?.cancel(); detailJob = null
+        state = state.copy(selected = null, issue = null)
+    }
+
     private fun detailFailure(capture: Binding, generation: Long, issue: LibraryIssue) {
         if (binding !== capture || detailEpoch != generation) return
         if (issue == LibraryIssue.AUTHENTICATION) { clear(); state = state.copy(issue = issue) }

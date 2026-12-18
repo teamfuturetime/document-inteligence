@@ -47,4 +47,15 @@ class LibrarySelectionTest {
         release.complete(Unit); advanceUntilIdle()
         assertNull(model.state.selected); assertFalse(model.state.opening); model.clear()
     }
+    @Test fun leavingLibraryRequiresTheSameGuardAndDoesNotSendAnyRequest() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val model = LibraryViewModel(); val port = LibraryFake()
+        model.bind(owner, port); advanceUntilIdle()
+        model.open(model.state.page!!.items.first()); advanceUntilIdle()
+        model.closeSelected { false }; assertNotNull(model.state.selected)
+        assertEquals(LibraryIssue.NAVIGATION_BLOCKED, model.state.issue)
+        model.closeSelected { true }; assertNull(model.state.selected)
+        assertNotNull(model.state.page); assertEquals(1, port.requests.size)
+        model.clear()
+    }
 }
