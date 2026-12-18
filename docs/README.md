@@ -14,6 +14,7 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Thiết kế export XLSX/DOCX/PNG/PPTX — EX-01, chưa có renderer | [Layout/field mapping](product/export-formats.md), [API/snapshot/event](product/export-api.md), [synthetic acceptance](testing/export-acceptance.md), [ADR0013](decisions/0013-confirmed-document-export-formats.md) |
 | OCR/evidence/metrics | [source lineage](ml/source-lineage.md), [protocol](ml/evaluation-protocol.md), [dataset](../data/product/README.md) |
 | Baseline local #78, đo ngày 02/12/2026 | [Native development/validation, provenance và bàn giao #79](reports/ocr-baseline-2026-12-02/README.md) — phép đo, không candidate/quality approval |
+| Pilot nhận dạng #81, đo ngày 12/12/2026 | [PSM 4 và PSM 6 trên development](reports/ocr-recognition-2026-12-12/README.md) — chờ review trước validation |
 | Triage dependency frontend | [Tooling advisory và audit snapshot](operations/frontend-tooling-security.md) |
 | Demo/backup | [runbook](product/runbook.md) |
 | Session, tài khoản, ownership và migration | [Auth operations](operations/auth-ownership.md), [ADR0011](decisions/0011-authentication-ownership.md) |
