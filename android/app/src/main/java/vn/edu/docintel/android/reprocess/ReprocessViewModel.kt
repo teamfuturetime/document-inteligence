@@ -99,7 +99,54 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
                         else if (failure.status in setOf(400, 403, 404, 422, 429, 503)) ReprocessIssue.REJECTED else ReprocessIssue.UNKNOWN_ACK
                     else -> ReprocessIssue.UNKNOWN_ACK
                 }
-                attemptFailure(capture, generation, issue)
+                if (issue == ReprocessIssue.CONFLICT) {
+                    state = state.copy(phase = ReprocessPhase.PREPARING, issue = issue)
+                    readComparison(capture, generation, issue)
+                } else attemptFailure(capture, generation, issue)
+            }
+        }
+    }
+    /** Explicit GET-only recovery; no path from uncertain ACK directly back to submit. */
+    fun recover() {
+        val capture = binding ?: return
+        if (state.phase !in setOf(ReprocessPhase.RECOVERY_REQUIRED, ReprocessPhase.COMPARISON)) return
+        val generation = ++epoch
+        val reason = state.issue ?: ReprocessIssue.UNKNOWN_ACK
+        job?.cancel(); state = state.copy(phase = ReprocessPhase.PREPARING, ticket = null)
+        job = viewModelScope.launch { readComparison(capture, generation, reason) }
+    }
+    private suspend fun readComparison(capture: Binding, generation: Long, reason: ReprocessIssue) {
+        try {
+            val latest = withTimeout(prepareTimeoutMillis) {
+                capture.gateway.verify()
+                capture.gateway.latest(capture.target).also {
+                    currentCoroutineContext().ensureActive(); capture.gateway.verify(); capture.target.verifyIdentity(it)
+                }
+            }
+            if (binding === capture && epoch == generation) state = state.copy(phase = ReprocessPhase.COMPARISON,
+                comparison = latest, ticket = null, issue = reason)
+        } catch (_: TimeoutCancellationException) { attemptFailure(capture, generation, ReprocessIssue.TIMEOUT)
+        } catch (canceled: CancellationException) { throw canceled
+        } catch (failure: Exception) {
+            attemptFailure(capture, generation, if (failure is SessionClient.StaleSessionException || failure is SessionClient.StatusException)
+                ReprocessIssue.AUTHENTICATION else ReprocessIssue.CONNECTION)
+        }
+    }
+    fun adoptLatest(mayProceed: () -> Boolean = { true }) {
+        val capture = binding ?: return
+        val latest = state.comparison ?: return
+        if (state.phase != ReprocessPhase.COMPARISON) return
+        if (!mayProceed()) { state = state.copy(issue = ReprocessIssue.NAVIGATION_BLOCKED); return }
+        val generation = ++epoch
+        job?.cancel()
+        state = state.copy(phase = ReprocessPhase.POLLING, result = latest, comparison = null, ticket = null, issue = null)
+        job = viewModelScope.launch {
+            try { withTimeout(deadlineMillis) { follow(capture, generation, latest) }
+            } catch (_: TimeoutCancellationException) { attemptFailure(capture, generation, ReprocessIssue.TIMEOUT)
+            } catch (canceled: CancellationException) { throw canceled
+            } catch (failure: Exception) {
+                attemptFailure(capture, generation, if (failure is SessionClient.StaleSessionException || failure is SessionClient.StatusException)
+                    ReprocessIssue.AUTHENTICATION else ReprocessIssue.CONNECTION)
             }
         }
     }
