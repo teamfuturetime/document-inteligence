@@ -133,6 +133,8 @@ class NativeReviewProgressTest {
                     }
                 } finally { screen.recycle() }
                 compose.onNodeWithTag("review-save").performScrollTo().assertIsDisplayed().assertIsEnabled()
+                assertTrue("Save is reachable while IME remains visible", imeVisible())
+                capture("landscape-save-ime")
                 compose.activityRule.scenario.recreate()
                 compose.waitUntil(15_000) { state().accessVerified && !state().busy }
                 assertEquals(draft, state().draft)
