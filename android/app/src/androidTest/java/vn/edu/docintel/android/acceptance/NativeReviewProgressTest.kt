@@ -3,6 +3,8 @@ package vn.edu.docintel.android.acceptance
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.Uri
+import android.graphics.Bitmap
+import java.io.File
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.ViewCompat
@@ -119,6 +121,17 @@ class NativeReviewProgressTest {
                 assertEquals(draft, state().draft)
                 compose.onNodeWithTag("review-progress-count").performScrollTo().assertTextEquals("Đã đối chiếu 1/$count trường")
                 capture("landscape-progress")
+                compose.onNodeWithTag("review-edit-$second").performScrollTo().performClick()
+                compose.waitUntil(15_000) { imeVisible() }
+                compose.onNodeWithTag("review-edit-$second").assertIsFocused().assertIsDisplayed()
+                capture("landscape-ime")
+                val screen = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
+                try {
+                    val directory = File(compose.activity.cacheDir, "issue122").apply { mkdirs() }
+                    File(directory, "issue190-$fixture-landscape-ime-system.png").outputStream().use {
+                        assertTrue(screen.compress(Bitmap.CompressFormat.PNG, 100, it))
+                    }
+                } finally { screen.recycle() }
                 compose.onNodeWithTag("review-save").performScrollTo().assertIsDisplayed().assertIsEnabled()
                 compose.activityRule.scenario.recreate()
                 compose.waitUntil(15_000) { state().accessVerified && !state().busy }
