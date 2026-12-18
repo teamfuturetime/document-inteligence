@@ -25,10 +25,13 @@ import vn.edu.docintel.android.documents.*
 @Composable
 fun LibraryPanel(
     state: LibraryUiState, block: LibraryNavigationBlock?, onRefresh: () -> Unit,
-    onPrevious: () -> Unit, onNext: () -> Unit, onOpen: (LibrarySummary) -> Unit,
+    onPrevious: () -> Unit, onNext: () -> Unit, onFilters: ((DocumentFilters) -> Unit)? = null,
+    onOpen: (LibrarySummary) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().testTag("library-panel"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.library_title), Modifier.semantics { heading() })
+        onFilters?.let { change -> LibraryFilterBar(state.request.filters,
+            enabled = !state.opening && state.phase != LibraryPhase.PAUSED, onChange = change) }
         TextButton(onClick = onRefresh, enabled = state.phase != LibraryPhase.LOADING && !state.opening) {
             Text(stringResource(R.string.library_refresh))
         }
