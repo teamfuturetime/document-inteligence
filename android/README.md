@@ -265,3 +265,9 @@ Review approval của99 không cấp quyền merge trước dependency hoặc ng
 Sau xác minh phiên có thể xem danh sách phân trang và mở lại persisted review không cần upload.
 [Flow, navigation/lifecycle gates và native library proof](docs/document-library.md); filters #183,
 history #184 và reprocess #186 là các lát cắt tiếp theo. Không nhận seeded review proof là OCR.
+
+## Lịch sử tài liệu #184
+
+Panel chỉ đọc runs/events của document hiện tại, có run ID/revision/timezone và latest theo
+detail đang mở. [Flow, giới hạn và native history proof](docs/document-history.md). Không sửa
+run cũ, rollback, lưu review hoặc chạy OCR khi xem lịch sử; phụ thuộc thư viện #182.
