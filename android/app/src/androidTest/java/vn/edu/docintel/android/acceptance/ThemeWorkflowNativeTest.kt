@@ -52,6 +52,18 @@ class ThemeWorkflowNativeTest {
         var owner: String? = null
         models { s, selection, _ -> owner = s.state.ownerId; selection.select(Uri.parse("content://vn.edu.docintel.android.test.images/invoice")) }
         compose.waitUntil(15_000) { var ready = false; models { _, s, _ -> ready = s.state is SelectionState.Ready }; ready }
+        var selectedHash: String? = null
+        models { _, s, _ -> selectedHash = (s.state as SelectionState.Ready).value.image.sha256 }
+        for (label in listOf("Sáng", "Tối")) {
+            choose(label)
+            models { s, selection, _ ->
+                assertEquals(owner, s.state.ownerId)
+                assertEquals(selectedHash, (selection.state as SelectionState.Ready).value.image.sha256)
+            }
+            assertNull(state().snapshot)
+            compose.onNodeWithContentDescription("Xem trước ảnh tài liệu đã chọn").performScrollTo().assertIsDisplayed()
+            UiAcceptanceArtifacts.capture(compose.activity, "theme187-preview-$label")
+        }
         compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().performClick()
         compose.waitUntil(90_000) { state().snapshot != null && !state().busy }
         val base = state().snapshot!!
