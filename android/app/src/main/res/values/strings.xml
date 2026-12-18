@@ -1,6 +1,17 @@
 <resources>
     <string name="app_name">Document Intelligence</string>
     <string name="shell_intro">Ứng dụng Android cho tài liệu tiếng Việt</string>
+    <string name="theme_title">Giao diện</string>
+    <string name="theme_action">Giao diện: %1$s</string>
+    <string name="theme_light">Sáng</string>
+    <string name="theme_dark">Tối</string>
+    <string name="theme_system">Theo hệ thống</string>
+    <string name="theme_using_light">Đang sử dụng giao diện sáng</string>
+    <string name="theme_using_dark">Đang sử dụng giao diện tối</string>
+    <string name="theme_saving">Đang lưu lựa chọn giao diện…</string>
+    <string name="theme_invalid">Lựa chọn giao diện đã lưu không hợp lệ. Đang dùng Theo hệ thống.</string>
+    <string name="theme_read_failed">Không đọc được lựa chọn giao diện. Đang dùng Theo hệ thống; bạn có thể chọn lại.</string>
+    <string name="theme_write_failed">Chưa lưu được lựa chọn giao diện. Đang dùng Theo hệ thống; lần mở lại có thể dùng lựa chọn cũ. Hãy thử chọn lại.</string>
     <string name="connection_title">Kết nối backend</string>
     <string name="connection_not_configured">Kiểm tra kết nối và đăng nhập vào backend của bạn trước khi gửi ảnh.</string>
     <string name="about_action">Thông tin ứng dụng</string>

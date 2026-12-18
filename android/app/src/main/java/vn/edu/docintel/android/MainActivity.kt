@@ -4,16 +4,36 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
 import vn.edu.docintel.android.ui.AppShell
 import vn.edu.docintel.android.ui.DocumentIntelligenceTheme
+import vn.edu.docintel.android.ui.ThemeViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            DocumentIntelligenceTheme {
-                AppShell()
+            val factory = remember { ThemeViewModel.Factory(applicationContext) }
+            val theme: ThemeViewModel = viewModel(factory = factory)
+            val dark = theme.state.preference.isDark(isSystemInDarkTheme())
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            DocumentIntelligenceTheme(darkTheme = dark) {
+                if (theme.state.loaded) AppShell(theme.state, theme::select)
+                else Surface(Modifier.fillMaxSize()) { CircularProgressIndicator() }
             }
         }
     }
