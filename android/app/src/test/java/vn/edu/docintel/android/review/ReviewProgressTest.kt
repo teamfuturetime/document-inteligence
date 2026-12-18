@@ -74,4 +74,13 @@ class ReviewProgressTest {
         assertEquals("restored", progress.neighbor(4, -1)?.id)
         assertEquals(null, progress.neighbor(4, 1))
     }
+
+    @Test fun anEmptySchemaHasNoActionableDestinationOrErrors() {
+        val progress = ReviewUiState().progressFor(snapshot.copy(definitions = emptyList()))
+        assertEquals(0, progress.total)
+        assertEquals(0, progress.reviewed)
+        assertEquals(0, progress.fieldsWithErrors)
+        assertEquals(null, progress.nextToCheck())
+        assertEquals(null, progress.neighbor(0, 1))
+    }
 }
