@@ -92,7 +92,7 @@ internal fun ReviewFieldCard(
             )
             errors.forEach { error ->
                 Text(
-                    stringResource(R.string.review_field_error_detail, error.code),
+                    stringResource(R.string.review_field_error_detail, error.message, error.code),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.testTag("review-field-error-$id"),
                 )

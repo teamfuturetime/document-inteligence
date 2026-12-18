@@ -64,5 +64,5 @@
     <string name="review_field_reviewed_with_error">Đã đối chiếu, có lỗi</string>
     <string name="review_field_unreviewed_with_error">Chưa đối chiếu, có lỗi</string>
     <string name="review_not_reviewed_plain">Chưa đối chiếu</string>
-    <string name="review_field_error_detail">Lỗi: %1$s</string>
+    <string name="review_field_error_detail">%1$s (%2$s)</string>
 </resources>
