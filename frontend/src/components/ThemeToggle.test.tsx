@@ -9,59 +9,41 @@ describe('ThemeToggle', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('renders Sáng, Tối, and Hệ thống controls with system active by default', () => {
+  it('shows a single picker with system selected by default', () => {
     render(<ThemeToggle />);
-
-    const group = screen.getByRole('group', { name: 'Chế độ giao diện' });
-    expect(group).toBeVisible();
-
-    const lightBtn = screen.getByRole('button', { name: 'Giao diện sáng' });
-    const darkBtn = screen.getByRole('button', { name: 'Giao diện tối' });
-    const systemBtn = screen.getByRole('button', { name: 'Giao diện theo hệ thống' });
-
-    expect(lightBtn).toHaveAttribute('aria-pressed', 'false');
-    expect(darkBtn).toHaveAttribute('aria-pressed', 'false');
-    expect(systemBtn).toHaveAttribute('aria-pressed', 'true');
+    const picker = screen.getByRole('combobox', { name: 'Chế độ giao diện' });
+    expect(picker).toHaveDisplayValue('Hệ thống');
+    expect(screen.getAllByRole('option').map((item) => item.textContent)).toEqual([
+      'Sáng',
+      'Tối',
+      'Hệ thống',
+    ]);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('switches themes, updates aria-pressed, and persists to localStorage', () => {
+  it('persists each choice and applies explicit overrides', () => {
     render(<ThemeToggle />);
-
-    const lightBtn = screen.getByRole('button', { name: 'Giao diện sáng' });
-    const darkBtn = screen.getByRole('button', { name: 'Giao diện tối' });
-    const systemBtn = screen.getByRole('button', { name: 'Giao diện theo hệ thống' });
-
-    fireEvent.click(darkBtn);
-    expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(systemBtn).toHaveAttribute('aria-pressed', 'false');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
-
-    fireEvent.click(lightBtn);
-    expect(lightBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(darkBtn).toHaveAttribute('aria-pressed', 'false');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
-
-    fireEvent.click(systemBtn);
-    expect(systemBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('system');
+    const picker = screen.getByRole('combobox');
+    for (const value of ['dark', 'light', 'system']) {
+      fireEvent.change(picker, { target: { value } });
+      expect(picker).toHaveValue(value);
+      expect(document.documentElement.getAttribute('data-theme')).toBe(
+        value === 'system' ? null : value,
+      );
+      expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe(value);
+    }
   });
 
-  it('synchronizes multiple ThemeToggle instances', () => {
+  it('synchronizes the header and drawer', () => {
     render(
       <>
         <ThemeToggle />
-        <ThemeToggle compact />
+        <ThemeToggle />
       </>,
     );
-
-    const darkButtons = screen.getAllByRole('button', { name: 'Giao diện tối' });
-    expect(darkButtons).toHaveLength(2);
-
-    fireEvent.click(darkButtons[0]);
-    expect(darkButtons[0]).toHaveAttribute('aria-pressed', 'true');
-    expect(darkButtons[1]).toHaveAttribute('aria-pressed', 'true');
+    const [header, drawer] = screen.getAllByRole('combobox');
+    fireEvent.change(header, { target: { value: 'dark' } });
+    expect(header).toHaveValue('dark');
+    expect(drawer).toHaveValue('dark');
   });
 });

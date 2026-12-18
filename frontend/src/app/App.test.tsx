@@ -62,7 +62,7 @@ describe('Giao diện foundation trung thực', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Mẫu minh họa' }));
     expect(await screen.findByText(/Chế độ fixture chưa bật/)).toBeVisible();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('combobox')).not.toBeInTheDocument();
     expect(
       vi
         .mocked(fetch)
@@ -100,7 +100,9 @@ describe('Giao diện foundation trung thực', () => {
     const firstRender = render(<App />);
 
     const header = screen.getByRole('banner');
-    fireEvent.click(within(header).getByRole('button', { name: 'Giao diện tối' }));
+    fireEvent.change(within(header).getByRole('combobox', { name: 'Chế độ giao diện' }), {
+      target: { value: 'dark' },
+    });
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
 
@@ -117,8 +119,8 @@ describe('Giao diện foundation trung thực', () => {
     render(<App />);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(
-      within(screen.getByRole('banner')).getByRole('button', { name: 'Giao diện tối' }),
-    ).toHaveAttribute('aria-pressed', 'true');
+      within(screen.getByRole('banner')).getByRole('combobox', { name: 'Chế độ giao diện' }),
+    ).toHaveValue('dark');
     cleanupSecond();
   });
 });

@@ -5,55 +5,33 @@ import {
   subscribeTheme,
   type ThemePreference,
 } from '../lib/theme';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 
-const OPTIONS: ReadonlyArray<{
-  value: ThemePreference;
-  label: string;
-  ariaLabel: string;
-  icon: IconName;
-}> = [
-  { value: 'light', label: 'Sáng', ariaLabel: 'Giao diện sáng', icon: 'sun' },
-  { value: 'dark', label: 'Tối', ariaLabel: 'Giao diện tối', icon: 'moon' },
-  {
-    value: 'system',
-    label: 'Hệ thống',
-    ariaLabel: 'Giao diện theo hệ thống',
-    icon: 'monitor',
-  },
-];
+const OPTIONS = [
+  { value: 'light', label: 'Sáng', icon: 'sun' },
+  { value: 'dark', label: 'Tối', icon: 'moon' },
+  { value: 'system', label: 'Hệ thống', icon: 'monitor' },
+] as const;
 
-export function ThemeToggle({
-  compact = false,
-  className = '',
-}: {
-  compact?: boolean;
-  className?: string;
-}) {
+export function ThemeToggle({ className = '' }: { className?: string }) {
   const preference = useSyncExternalStore(subscribeTheme, getThemePreference, () => 'system');
-  const classes = ['theme-toggle', compact ? 'theme-toggle-compact' : '', className]
-    .filter(Boolean)
-    .join(' ');
+  const current = OPTIONS.find((option) => option.value === preference)!;
 
   return (
-    <div className={classes} role="group" aria-label="Chế độ giao diện">
-      {OPTIONS.map((option) => {
-        const active = preference === option.value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            className={active ? 'theme-toggle-btn is-active' : 'theme-toggle-btn'}
-            aria-pressed={active}
-            aria-label={option.ariaLabel}
-            title={option.ariaLabel}
-            onClick={() => setThemePreference(option.value)}
-          >
-            <Icon name={option.icon} size={16} />
-            <span className="theme-toggle-label">{option.label}</span>
-          </button>
-        );
-      })}
-    </div>
+    <label className={`theme-toggle ${className}`} title={`Giao diện: ${current.label}`}>
+      <Icon name={current.icon} size={17} />
+      <select
+        aria-label="Chế độ giao diện"
+        value={preference}
+        onChange={(event) => setThemePreference(event.target.value as ThemePreference)}
+      >
+        {OPTIONS.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+      <Icon name="chevronDown" size={14} />
+    </label>
   );
 }

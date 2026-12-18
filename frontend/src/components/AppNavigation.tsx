@@ -95,7 +95,9 @@ export function AppNavigation(props: Props) {
           <Icon name="menu" />
         </button>
         <span className="header-location">
-          Workspace <span aria-hidden="true">/</span>{' '}
+          <span className="header-prefix">
+            Workspace <span aria-hidden="true">/</span>
+          </span>
           <strong>{items.find((item) => item.page === props.active)?.label}</strong>
         </span>
         <div className="header-actions">

@@ -87,14 +87,9 @@ test('theme switching, reload persistence, and dark mode layout across six width
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
 
-  const headerThemeGroup = page
-    .locator('.app-header')
-    .getByRole('group', { name: 'Chế độ giao diện' });
-  const lightBtn = headerThemeGroup.getByRole('button', { name: 'Giao diện sáng' });
-  const darkBtn = headerThemeGroup.getByRole('button', { name: 'Giao diện tối' });
-  const systemBtn = headerThemeGroup.getByRole('button', { name: 'Giao diện theo hệ thống' });
-
-  await expect(systemBtn).toHaveAttribute('aria-pressed', 'true');
+  const picker = page.locator('.app-header').getByRole('combobox', { name: 'Chế độ giao diện' });
+  await expect(picker).toHaveCount(1);
+  await expect(picker).toHaveValue('system');
   expect(
     await page.evaluate(() => ({
       attr: document.documentElement.getAttribute('data-theme'),
@@ -102,9 +97,8 @@ test('theme switching, reload persistence, and dark mode layout across six width
     })),
   ).toEqual({ attr: null, stored: null });
 
-  await lightBtn.click();
-  await expect(lightBtn).toHaveAttribute('aria-pressed', 'true');
-  await expect(darkBtn).toHaveAttribute('aria-pressed', 'false');
+  await picker.selectOption('light');
+  await expect(picker).toHaveValue('light');
   expect(
     await page.evaluate(() => ({
       attr: document.documentElement.getAttribute('data-theme'),
@@ -114,9 +108,8 @@ test('theme switching, reload persistence, and dark mode layout across six width
   ).toEqual({ attr: 'light', stored: 'light', colorScheme: 'light' });
   await page.screenshot({ path: testInfo.outputPath('light-intro-1440.png'), fullPage: true });
 
-  await darkBtn.click();
-  await expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
-  await expect(lightBtn).toHaveAttribute('aria-pressed', 'false');
+  await picker.selectOption('dark');
+  await expect(picker).toHaveValue('dark');
   expect(
     await page.evaluate(() => ({
       attr: document.documentElement.getAttribute('data-theme'),
@@ -133,7 +126,7 @@ test('theme switching, reload persistence, and dark mode layout across six width
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
-  await expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(picker).toHaveValue('dark');
   expect(
     await page.evaluate(() => ({
       attr: document.documentElement.getAttribute('data-theme'),
@@ -147,8 +140,8 @@ test('theme switching, reload persistence, and dark mode layout across six width
   await expect(page.getByRole('heading', { name: 'Thêm tài liệu' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('dark-workspace-1440.png'), fullPage: true });
 
-  await systemBtn.click();
-  await expect(systemBtn).toHaveAttribute('aria-pressed', 'true');
+  await picker.selectOption('system');
+  await expect(picker).toHaveValue('system');
   expect(
     await page.evaluate(() => ({
       hasAttr: document.documentElement.hasAttribute('data-theme'),
@@ -157,7 +150,7 @@ test('theme switching, reload persistence, and dark mode layout across six width
   ).toEqual({ hasAttr: false, stored: 'system' });
 
   await page.reload();
-  await expect(systemBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(picker).toHaveValue('system');
   expect(
     await page.evaluate(() => ({
       hasAttr: document.documentElement.hasAttribute('data-theme'),
@@ -165,14 +158,14 @@ test('theme switching, reload persistence, and dark mode layout across six width
     })),
   ).toEqual({ hasAttr: false, stored: 'system' });
 
-  await darkBtn.click();
-  await expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
+  await picker.selectOption('dark');
+  await expect(picker).toHaveValue('dark');
 
   for (const width of [1440, 1024, 820, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
-    await expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(picker).toHaveValue('dark');
     expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(
       'dark',
     );
@@ -185,11 +178,7 @@ test('theme switching, reload persistence, and dark mode layout across six width
       await trigger.click();
       const drawer = page.getByRole('dialog', { name: 'Điều hướng di động' });
       await expect(drawer).toBeVisible();
-      await expect(
-        drawer.getByRole('group', { name: 'Chế độ giao diện' }).getByRole('button', {
-          name: 'Giao diện tối',
-        }),
-      ).toHaveAttribute('aria-pressed', 'true');
+      await expect(drawer.getByRole('combobox', { name: 'Chế độ giao diện' })).toHaveValue('dark');
       await drawer.getByRole('button', { name: 'Đóng điều hướng' }).click();
       await expect(drawer).not.toBeVisible();
     }
@@ -205,9 +194,8 @@ test('theme switching, reload persistence, and dark mode layout across six width
 test('theme controls share a session-only choice when storage is full', async ({ page }) => {
   await page.goto('/');
   const header = page.locator('.app-header');
-  const dark = header.getByRole('button', { name: 'Giao diện tối' });
-  const system = header.getByRole('button', { name: 'Giao diện theo hệ thống' });
-  await system.click();
+  const picker = header.getByRole('combobox', { name: 'Chế độ giao diện' });
+  await picker.selectOption('system');
   await page.evaluate(() => {
     const save = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
@@ -215,21 +203,19 @@ test('theme controls share a session-only choice when storage is full', async ({
       save.call(this, key, value);
     };
   });
-  await dark.click();
+  await picker.selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(dark).toHaveAttribute('aria-pressed', 'true');
-  await expect(system).toHaveAttribute('aria-pressed', 'false');
+  await expect(picker).toHaveValue('dark');
   await page.setViewportSize({ width: 390, height: 850 });
   await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
   const drawer = page.getByRole('dialog', { name: 'Điều hướng di động' });
-  await expect(drawer.getByRole('button', { name: 'Giao diện tối' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await drawer.getByRole('button', { name: 'Giao diện sáng' }).click();
+  const drawerPicker = drawer.getByRole('combobox', { name: 'Chế độ giao diện' });
+  await expect(drawerPicker).toHaveValue('dark');
+  await drawerPicker.selectOption('light');
+  await expect(drawerPicker).toHaveValue('light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(dark).toHaveAttribute('aria-pressed', 'false');
+  await expect(picker).toHaveValue('light');
   await page.reload();
-  await expect(system).toHaveAttribute('aria-pressed', 'true');
+  await expect(picker).toHaveValue('system');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
 });
