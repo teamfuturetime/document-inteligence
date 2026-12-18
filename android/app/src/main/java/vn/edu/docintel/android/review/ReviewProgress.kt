@@ -6,6 +6,13 @@ internal class ReviewProgress(val fields: List<ReviewFieldProgress>) {
     val total = fields.size
     val reviewed = fields.count { it.reviewed }
     val fieldsWithErrors = fields.count { it.hasError }
+
+    fun nextToCheck(after: String? = null): String? {
+        val current = fields.indexOfFirst { it.id == after }
+        val following = fields.drop(current + 1)
+        val earlier = fields.take(current.coerceAtLeast(0))
+        return (following + earlier).firstOrNull { !it.reviewed || it.hasError }?.id
+    }
 }
 
 internal fun ReviewUiState.progressFor(snapshot: ReviewSnapshot): ReviewProgress {

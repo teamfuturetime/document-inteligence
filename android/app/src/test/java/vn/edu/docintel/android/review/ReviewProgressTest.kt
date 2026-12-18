@@ -53,4 +53,17 @@ class ReviewProgressTest {
         assertEquals(3, progress.reviewed)
         assertEquals(listOf(false, false, true, false, true), progress.fields.map { it.hasError })
     }
+
+    @Test fun movesToTheNextAttentionFieldAndWrapsWithoutSelectingTheCurrentField() {
+        val progress = ReviewProgress(listOf(
+            ReviewFieldProgress("reviewed", true, false),
+            ReviewFieldProgress("invalid", true, true),
+            ReviewFieldProgress("unchecked", false, false),
+        ))
+        assertEquals("invalid", progress.nextToCheck())
+        assertEquals("unchecked", progress.nextToCheck("invalid"))
+        assertEquals("invalid", progress.nextToCheck("unchecked"))
+        assertEquals(null, ReviewProgress(progress.fields.take(1)).nextToCheck())
+        assertEquals(null, ReviewProgress(listOf(progress.fields[1])).nextToCheck("invalid"))
+    }
 }
