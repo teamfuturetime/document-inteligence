@@ -93,12 +93,14 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
         attempted = true
         job?.cancel(); state = state.copy(phase = ReprocessPhase.SUBMITTING, ticket = null, issue = null)
         job = viewModelScope.launch {
+            var acknowledged = false
             try {
                 withTimeout(deadlineMillis) {
                     capture.gateway.verify()
                     val accepted = capture.gateway.submit(ticket)
                     coroutineContext.ensureActive(); capture.gateway.verify(); capture.target.verifyIdentity(accepted)
                     if (accepted.runId == ticket.target.runId) throw java.io.IOException("Accepted run did not advance")
+                    acknowledged = true
                     follow(capture, generation, accepted)
                 }
             } catch (_: TimeoutCancellationException) { attemptFailure(capture, generation, ReprocessIssue.TIMEOUT)
@@ -107,9 +109,9 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
                 val issue = when (failure) {
                     is SessionClient.StaleSessionException, is SessionClient.StatusException -> ReprocessIssue.AUTHENTICATION
                     is ReprocessNotReadyException -> ReprocessIssue.NOT_READY
-                    is ReviewHttpException -> if (failure.status == 409) ReprocessIssue.CONFLICT
+                    is ReviewHttpException -> if (acknowledged) ReprocessIssue.CONNECTION else if (failure.status == 409) ReprocessIssue.CONFLICT
                         else if (failure.status in setOf(400, 403, 404, 422, 429, 503)) ReprocessIssue.REJECTED else ReprocessIssue.UNKNOWN_ACK
-                    else -> ReprocessIssue.UNKNOWN_ACK
+                    else -> if (acknowledged) ReprocessIssue.CONNECTION else ReprocessIssue.UNKNOWN_ACK
                 }
                 if (issue == ReprocessIssue.CONFLICT) {
                     state = state.copy(phase = ReprocessPhase.PREPARING, issue = issue)
