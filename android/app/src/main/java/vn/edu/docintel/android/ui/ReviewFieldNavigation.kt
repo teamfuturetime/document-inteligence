@@ -9,21 +9,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import vn.edu.docintel.android.R
+import vn.edu.docintel.android.review.ReviewFieldProgress
 import vn.edu.docintel.android.review.ReviewProgress
 
 @Composable
 internal fun ReviewFieldNavigation(progress: ReviewProgress, index: Int, onNavigate: (String) -> Unit) {
     val field = progress.fields[index]
-    val previous = progress.fields.getOrNull(index - 1)?.id
-    val next = progress.fields.getOrNull(index + 1)?.id
+    val previous = progress.neighbor(index, -1)
+    val next = progress.neighbor(index, 1)
     Row(Modifier.fillMaxWidth()) {
         TextButton(
-            onClick = { previous?.let(onNavigate) },
+            onClick = { previous?.id?.let(onNavigate) },
             enabled = previous != null,
             modifier = Modifier.weight(1f).testTag("review-previous-${field.id}"),
         ) { Text(stringResource(R.string.review_field_previous)) }
         TextButton(
-            onClick = { next?.let(onNavigate) },
+            onClick = { next?.id?.let(onNavigate) },
             enabled = next != null,
             modifier = Modifier.weight(1f).testTag("review-next-${field.id}"),
         ) { Text(stringResource(R.string.review_field_next)) }
@@ -31,9 +32,9 @@ internal fun ReviewFieldNavigation(progress: ReviewProgress, index: Int, onNavig
 }
 
 @Composable
-internal fun ReviewCheckFieldAction(target: String?, tag: String, onNavigate: (String) -> Unit) {
+internal fun ReviewCheckFieldAction(target: ReviewFieldProgress?, tag: String, onNavigate: (String) -> Unit) {
     TextButton(
-        onClick = { target?.let(onNavigate) },
+        onClick = { target?.id?.let(onNavigate) },
         enabled = target != null,
         modifier = Modifier.testTag(tag),
     ) { Text(stringResource(R.string.review_field_check)) }

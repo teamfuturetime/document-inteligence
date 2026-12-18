@@ -56,14 +56,22 @@ class ReviewProgressTest {
 
     @Test fun movesToTheNextAttentionFieldAndWrapsWithoutSelectingTheCurrentField() {
         val progress = ReviewProgress(listOf(
-            ReviewFieldProgress("reviewed", true, false),
-            ReviewFieldProgress("invalid", true, true),
-            ReviewFieldProgress("unchecked", false, false),
+            ReviewFieldProgress("reviewed", "Reviewed", true, false),
+            ReviewFieldProgress("invalid", "Invalid", true, true),
+            ReviewFieldProgress("unchecked", "Unchecked", false, false),
         ))
-        assertEquals("invalid", progress.nextToCheck())
-        assertEquals("unchecked", progress.nextToCheck("invalid"))
-        assertEquals("invalid", progress.nextToCheck("unchecked"))
+        assertEquals("invalid", progress.nextToCheck()?.id)
+        assertEquals("unchecked", progress.nextToCheck("invalid")?.id)
+        assertEquals("invalid", progress.nextToCheck("unchecked")?.id)
         assertEquals(null, ReviewProgress(progress.fields.take(1)).nextToCheck())
         assertEquals(null, ReviewProgress(listOf(progress.fields[1])).nextToCheck("invalid"))
+    }
+
+    @Test fun previousAndNextNeverWrapAtTheBoundary() {
+        val progress = ReviewUiState().progressFor(snapshot)
+        assertEquals(null, progress.neighbor(0, -1))
+        assertEquals("empty", progress.neighbor(0, 1)?.id)
+        assertEquals("restored", progress.neighbor(4, -1)?.id)
+        assertEquals(null, progress.neighbor(4, 1))
     }
 }
