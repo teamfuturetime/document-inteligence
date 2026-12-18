@@ -33,18 +33,28 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
     private var binding: Binding? = null
     private var epoch = 0L
     private var job: Job? = null
+    private var attempted = false
+    var paused by mutableStateOf(false)
+        private set
     fun isBoundTo(owner: LibraryOwner, source: ReprocessTarget) = binding?.let { it.owner == owner && it.target == source } == true
     fun bind(owner: LibraryOwner, document: ProductDocument, gateway: ReprocessGateway) {
         val target = ReprocessTarget.fromDocument(document)
-        if (isBoundTo(owner, target)) return
-        clear(); binding = Binding(owner, document, gateway); state = ReprocessUiState(target)
+        val same = isBoundTo(owner, target)
+        if (same && !paused) return
+        if (same) {
+            epoch++; job?.cancel(); job = null; binding = Binding(owner, document, gateway); paused = false
+        } else {
+            clear(); binding = Binding(owner, document, gateway); state = ReprocessUiState(target)
+        }
     }
     fun prepare(mayProceed: () -> Boolean = { true }) {
+        if (paused) return
         val capture = binding ?: return
         if (state.locksContext) return
         if (!mayProceed()) { state = state.copy(issue = ReprocessIssue.NAVIGATION_BLOCKED); return }
         val displayed = state.result ?: capture.document
         val generation = ++epoch
+        attempted = false
         job?.cancel(); state = state.copy(phase = ReprocessPhase.PREPARING, ticket = null, comparison = null, issue = null)
         job = viewModelScope.launch {
             try {
@@ -74,11 +84,13 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
         }
     }
     fun confirm(mayProceed: () -> Boolean = { true }) {
+        if (paused) return
         val capture = binding ?: return
         val ticket = state.ticket ?: return
         if (state.phase != ReprocessPhase.CONFIRMING) return
         if (!mayProceed()) { state = state.copy(phase = ReprocessPhase.IDLE, ticket = null, issue = ReprocessIssue.NAVIGATION_BLOCKED); return }
         val generation = ++epoch
+        attempted = true
         job?.cancel(); state = state.copy(phase = ReprocessPhase.SUBMITTING, ticket = null, issue = null)
         job = viewModelScope.launch {
             try {
@@ -108,6 +120,7 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
     }
     /** Explicit GET-only recovery; no path from uncertain ACK directly back to submit. */
     fun recover() {
+        if (paused) return
         val capture = binding ?: return
         if (state.phase !in setOf(ReprocessPhase.RECOVERY_REQUIRED, ReprocessPhase.COMPARISON)) return
         val generation = ++epoch
@@ -133,6 +146,7 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
         }
     }
     fun adoptLatest(mayProceed: () -> Boolean = { true }) {
+        if (paused) return
         val capture = binding ?: return
         val latest = state.comparison ?: return
         if (state.phase != ReprocessPhase.COMPARISON) return
@@ -180,6 +194,21 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
         if (issue == ReprocessIssue.AUTHENTICATION) { clear(); state = ReprocessUiState(issue = issue) }
         else state = state.copy(phase = ReprocessPhase.ERROR, ticket = null, issue = issue)
     }
-    fun clear() { epoch++; job?.cancel(); job = null; binding = null; state = ReprocessUiState() }
+    fun cancel() {
+        if (!state.busy && state.phase != ReprocessPhase.CONFIRMING) return
+        stop()
+    }
+    private fun stop() {
+        epoch++; job?.cancel(); job = null
+        state = when {
+            state.phase in setOf(ReprocessPhase.SUBMITTING, ReprocessPhase.POLLING, ReprocessPhase.COMPARISON, ReprocessPhase.RECOVERY_REQUIRED) ||
+                (state.phase == ReprocessPhase.PREPARING && attempted) -> state.copy(phase = ReprocessPhase.RECOVERY_REQUIRED,
+                    ticket = null, comparison = null, issue = ReprocessIssue.CANCELED)
+            state.phase in setOf(ReprocessPhase.PREPARING, ReprocessPhase.CONFIRMING) -> state.copy(phase = ReprocessPhase.IDLE, ticket = null, comparison = null)
+            else -> state.copy(ticket = null)
+        }
+    }
+    fun pause() { stop(); paused = true }
+    fun clear() { epoch++; job?.cancel(); job = null; binding = null; attempted = false; paused = false; state = ReprocessUiState() }
     override fun onCleared() { clear(); super.onCleared() }
 }
