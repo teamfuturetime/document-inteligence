@@ -83,17 +83,17 @@ describe('navigation drawer contract', () => {
     expect(screen.getByText('Local · 0.6.0')).toBeVisible();
 
     const headerBanner = screen.getByRole('banner');
-    const headerDark = within(headerBanner).getByRole('button', { name: 'Giao diện tối' });
+    const headerTheme = within(headerBanner).getByRole('button', { name: 'Chế độ tối' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở điều hướng' }));
     const drawer = screen.getByRole('dialog', { name: 'Điều hướng di động' });
-    const drawerDark = within(drawer).getByRole('button', { name: 'Giao diện tối' });
+    const drawerTheme = within(drawer).getByRole('button', { name: 'Chế độ tối' });
 
-    fireEvent.click(drawerDark);
+    fireEvent.click(drawerTheme);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
-    expect(drawerDark).toHaveAttribute('aria-pressed', 'true');
-    expect(headerDark).toHaveAttribute('aria-pressed', 'true');
+    expect(drawerTheme).toHaveAttribute('aria-pressed', 'true');
+    expect(headerTheme).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('closes on backdrop click outside dialog bounds and ignores clicks inside', () => {
