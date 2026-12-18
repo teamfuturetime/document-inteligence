@@ -178,4 +178,22 @@ class ReviewProgressNavigationTest {
             assertEquals(0, port.writes)
         }
     }
+
+    @Test fun savedEmptyTextStillCountsAfterReadOnlyReload() {
+        val port = gateway()
+        show(port)
+        val currency = compose.onNodeWithTag("review-edit-currency").performScrollTo()
+        currency.performTextReplacement("VND")
+        currency.performTextReplacement("")
+        compose.onNodeWithTag("review-save").performScrollTo().performClick()
+        compose.waitUntil { model.state.snapshot?.revision == 2L && !model.state.busy }
+        compose.onNodeWithTag("review-reload").performScrollTo().performClick()
+        compose.waitUntil { !model.state.busy }
+        compose.onNodeWithTag("review-progress-count").assertTextEquals("Đã đối chiếu 1/5 trường")
+        compose.runOnIdle {
+            assertEquals(ReviewDecision(true, DocumentValue.Text("")), model.state.snapshot!!.decisions["currency"])
+            assertTrue(model.state.draft.isEmpty())
+            assertEquals(1, port.writes)
+        }
+    }
 }
