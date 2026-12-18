@@ -30,3 +30,10 @@ Từ `android/`:
 Windows dùng `gradlew.bat`. Dùng emulator riêng theo [runbook review/export](../../android/docs/review-export-testing.md). Kiểm đúng API runtime và thiết lập font trước khi chạy. Dùng `review.ReviewProgressNavigationTest` và `review.ReviewPanelTest` cho Compose với controlled gateway. `acceptance.NativeReviewProgressTest` cần loopback synthetic session fixture trên port 18098 và Tesseract vie/eng, như runbook. Test chọn ảnh qua controllable ContentProvider và thực hiện upload từ UI tới backend thật. Các case `review.NativeReviewUiTest`, `acceptance.NativeReviewExportTest` và `acceptance.PostIntegrationUiSmokeTest` kiểm hồi quy lưu, explicit null, CAS, confirm, và lưu JSON bằng provider/system UI tương ứng.
 
 Chạy native với `-e expected_api 24` hoặc `36` khớp AVD và `-e expected_font_scale 1.3` khi chạy font 130%. Test ghi orientation, IME và revision trong cache evidence. Trước khi kết thúc, so sánh font scale, accelerometer_rotation và user_rotation với thiết lập ban đầu. Nếu API24 tự materialize giá trị mặc định font không có key, chờ cấu hình mặc định ổn định rồi xóa riêng raw override và đọc lại để xác minh.
+
+## Accessibility và bước đối chiếu bổ sung
+
+- Tab/focus theo thứ tự form. Tên truy cập của nút điều hướng đọc cả hướng và tên trường đích. Headings dùng state description để phân biệt đã đối chiếu và có lỗi.
+- Chi tiết validation xuất hiện cạnh editor tương ứng. Báo lỗi không gắn với field trong schema vẫn xuất hiện dưới form. Bộ đếm không tạo trường giả từ những lỗi đó.
+- Trong reload hoặc conflict, editor bị khóa. Điều hướng có thể tới heading để đọc nội dung hiện có. Khi mất quyền xác minh, cả form và điều hướng đều ẩn cho đến lượt đọc hợp lệ.
+- Chạy các regression Compose về target, error details, pending reload, null, empty, discard, wrap, paused access và confirmed export gate. Trong walkthrough native, đổi theme khi draft đang tồn tại rồi đổi lại, kiểm vùng Save khi IME vẫn hiện, và so history trước/sau thao tác Save duy nhất.
