@@ -55,7 +55,7 @@ internal class FilterUiHarness(val compose: AndroidComposeTestRule<ActivityScena
     fun choose(tag: String) {
         // Scroll the vertical group into view before its horizontal chip. The nearest
         // scroll ancestor alone can expose an offscreen semantic node without a tap target.
-        compose.onNodeWithText(if (tag.contains("-type-")) "Loại tài liệu" else "Trạng thái OCR").performScrollTo()
+        compose.onNodeWithContentDescription(if (tag.contains("-type-")) "Loại tài liệu" else "Trạng thái OCR").performScrollTo()
         compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().performClick()
     }
     fun logout() {
