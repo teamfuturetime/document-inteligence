@@ -57,6 +57,13 @@ class LibraryViewModel(private val pageSize: Int = 10, private val timeoutMillis
         load(request)
     }
 
+    fun changeFilters(filters: DocumentFilters) {
+        if (binding == null || state.opening || state.phase == LibraryPhase.PAUSED || state.request.filters == filters) return
+        load(state.request.withFilters(filters))
+    }
+
+    fun clearFilters() = changeFilters(DocumentFilters())
+
     fun refresh() { if (!state.opening && state.phase != LibraryPhase.LOADING && state.phase != LibraryPhase.PAUSED) load(state.request) }
     fun next() { if (!state.opening && state.phase == LibraryPhase.READY) state.page?.next?.let(::load) }
     fun previous() { if (!state.opening && state.phase == LibraryPhase.READY) state.page?.previous?.let(::load) }
