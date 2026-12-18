@@ -296,9 +296,20 @@ def verify(receipt: dict, root: Path, expected: dict) -> None:
     targets = {key for key, case in cases.items() if case["target"]}
     seen = set()
     target_fixes = regressions = new_unreadable_values = 0
+    identical_token_streams = 0
     for left, right in zip(control, pilot, strict=True):
         sample = left["sample_id"]
         expect(right["sample_id"], sample, f"paired {sample} sample order")
+        left_tokens, right_tokens = (
+            row["prediction"]["tokens"] for row in (left, right)
+        )
+        identical_token_streams += json.dumps(
+            left_tokens, sort_keys=True
+        ) == json.dumps(right_tokens, sort_keys=True)
+        left_by_id, right_by_id = (
+            {token["token_id"]: token for token in tokens}
+            for tokens in (left_tokens, right_tokens)
+        )
         left_fields, right_fields = (
             {field["field_id"]: field for field in row["prediction"]["fields"]}
             for row in (left, right)
@@ -333,12 +344,40 @@ def verify(receipt: dict, root: Path, expected: dict) -> None:
                         json.dumps(actual, sort_keys=True),
                         f"receipt case {sample} {field} {label}",
                     )
+                for name, tokens, predicted_field in (
+                    ("control", left_by_id, old_field),
+                    ("pilot", right_by_id, new_field),
+                ):
+                    excerpts = case[f"{name}_tokens"]
+                    excerpt_ids = [token["token_id"] for token in excerpts]
+                    expect(
+                        len(excerpt_ids),
+                        len(set(excerpt_ids)),
+                        f"receipt case {sample} {field} {name} unique excerpts",
+                    )
+                    if not set(predicted_field["evidence_token_ids"]).issubset(
+                        excerpt_ids
+                    ):
+                        raise ValueError(
+                            f"Missing receipt evidence excerpt: {sample} {field} {name}"
+                        )
+                    for excerpt in excerpts:
+                        expect(
+                            json.dumps(excerpt, sort_keys=True),
+                            json.dumps(tokens.get(excerpt["token_id"]), sort_keys=True),
+                            f"receipt case {sample} {field} {name} token excerpt",
+                        )
             if gold["status"] == "present":
                 target_fixes += key in targets and not was_correct and is_correct
                 regressions += was_correct and not is_correct
             else:
                 new_unreadable_values += old is None and new is not None
     expect(seen, set(cases), "receipt case coverage")
+    expect(
+        identical_token_streams,
+        receipt["paired_docs_with_identical_token_hash"],
+        "paired identical token streams",
+    )
     expect(target_fixes, receipt["target_fix_count"], "paired target fixes")
     expect(
         regressions, receipt["present_regression_count"], "paired present regressions"

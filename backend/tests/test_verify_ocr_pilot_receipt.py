@@ -188,6 +188,10 @@ def test_rejects_changed_annotation_bytes(tmp_path, split_bundle):
         (1.0, "sample", "pixel_summary", "receipt max_processed_pixels"),
         (1.0, "sample", "token_summary", "receipt tokens_checked"),
         (1.0, "sample", "timeout_summary", "receipt timeout_documents"),
+        (1.0, "sample", "excerpt_box", "token excerpt"),
+        (1.0, "sample", "excerpt_missing", "Missing receipt evidence excerpt"),
+        (1.0, "sample", "excerpt_duplicate", "unique excerpts"),
+        (1.0, "sample", "token_stream_summary", "paired identical token streams"),
     ],
 )
 def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value, tamper, error):
@@ -197,6 +201,7 @@ def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value,
         "dataset": "fixture",
         "manifest_sha256": "a" * 64,
         "unique_documents": 1,
+        "paired_docs_with_identical_token_hash": 1,
         "changes_and_targets": [
             {
                 "sample_id": "sample",
@@ -211,6 +216,8 @@ def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value,
                 "pilot_matches": True,
                 "control_evidence_ids": ["word-1"],
                 "pilot_evidence_ids": ["word-1"],
+                "control_tokens": [{"token_id": "word-1", "box": [1, 2, 3, 4]}],
+                "pilot_tokens": [{"token_id": "word-1", "box": [1, 2, 3, 4]}],
             }
         ],
         "target_fix_count": 0,
@@ -306,6 +313,14 @@ def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value,
                 arm["performance"]["tokens_checked"] += 1
             elif tamper == "timeout_summary":
                 arm["performance"]["timeout_documents"] += 1
+            elif tamper == "excerpt_box":
+                receipt["changes_and_targets"][0]["pilot_tokens"][0]["box"][2] = 5
+            elif tamper == "excerpt_missing":
+                receipt["changes_and_targets"][0]["pilot_tokens"] = []
+            elif tamper == "excerpt_duplicate":
+                receipt["changes_and_targets"][0]["pilot_tokens"] *= 2
+            elif tamper == "token_stream_summary":
+                receipt["paired_docs_with_identical_token_hash"] = 0
         directory = tmp_path / f"psm{psm}"
         directory.mkdir()
         for filename, value in (("report", report), ("predictions", records)):
