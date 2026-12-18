@@ -14,6 +14,7 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.rules.Timeout
+import org.junit.rules.TestName
 import vn.edu.docintel.android.MainActivity
 import vn.edu.docintel.android.ui.*
 
@@ -21,17 +22,21 @@ class ThemePreferenceNativeTest {
     private val compose = createAndroidComposeRule<MainActivity>()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private var originalNight = 1
+    private val testName = TestName()
     private val owned = object : ExternalResource() {
         override fun before() {
             DedicatedEmulatorGate.requireExpectedApi(); originalNight = ThemeNativeSupport.nightMode()
             ThemeNativeSupport.clearOwnedTheme(context)
+            if (testName.methodName == "invalidReadAndWriteFailuresFallbackWithoutTouchingUnrelatedData") {
+                File(context.filesDir, "theme-preference/mode").apply { parentFile!!.mkdirs(); writeText("123") }
+            }
         }
         override fun after() {
             ThemeNativeSupport.setNight(originalNight)
             ThemeNativeSupport.clearOwnedTheme(context)
         }
     }
-    @get:Rule val bounded = RuleChain.outerRule(Timeout.seconds(180)).around(owned).around(compose)
+    @get:Rule val bounded = RuleChain.outerRule(testName).around(Timeout.seconds(180)).around(owned).around(compose)
 
     private fun ready() { compose.waitUntil(15_000) { compose.onAllNodesWithTag("theme-selector").fetchSemanticsNodes().isNotEmpty() } }
     private fun choose(label: String) {
@@ -79,8 +84,6 @@ class ThemePreferenceNativeTest {
         val unrelated = File(context.filesDir, "issue187-owned-sentinel").apply { writeText("KEEP") }
         try {
             val base = File(context.filesDir, "theme-preference/mode")
-            base.parentFile!!.mkdirs(); base.writeText("123")
-            compose.activityRule.scenario.recreate(); ready()
             compose.onNodeWithText("Giao diện: Theo hệ thống").assertExists()
             compose.onNodeWithTag("theme-storage-error").assertExists()
             ThemeNativeSupport.clearOwnedTheme(context)
