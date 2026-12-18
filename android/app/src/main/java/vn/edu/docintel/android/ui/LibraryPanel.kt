@@ -80,6 +80,7 @@ internal fun libraryStatusLabel(status: String) = when (status) {
 }
 private fun libraryIssueLabel(issue: LibraryIssue) = when (issue) {
     LibraryIssue.AUTHENTICATION -> R.string.library_error_auth; LibraryIssue.TIMEOUT -> R.string.library_error_timeout
+    LibraryIssue.LIST_CHANGED -> R.string.library_error_moved
     LibraryIssue.NOT_FOUND -> R.string.library_error_missing; LibraryIssue.NAVIGATION_BLOCKED -> R.string.library_error_navigation
     else -> R.string.library_error_read
 }

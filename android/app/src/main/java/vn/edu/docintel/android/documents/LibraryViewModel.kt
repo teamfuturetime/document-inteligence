@@ -22,7 +22,8 @@ data class LibraryOwner(val revision: Long, val backend: String) {
     override fun toString() = "LibraryOwner[identity redacted]"
 }
 enum class LibraryPhase { EMPTY, LOADING, READY, ERROR, PAUSED }
-enum class LibraryIssue { AUTHENTICATION, CONNECTION_OR_CONTRACT, TIMEOUT, NOT_FOUND, NAVIGATION_BLOCKED }
+enum class LibraryIssue { AUTHENTICATION, CONNECTION_OR_CONTRACT, TIMEOUT, NOT_FOUND, NAVIGATION_BLOCKED, LIST_CHANGED }
+private class LibraryListChangedException : IOException("Document list changed during bounded refresh")
 data class LibraryUiState(
     val phase: LibraryPhase = LibraryPhase.EMPTY,
     val request: PageRequest = PageRequest(),
@@ -77,16 +78,28 @@ class LibraryViewModel(private val pageSize: Int = 10, private val timeoutMillis
             try {
                 withTimeout(timeoutMillis) {
                     capture.gateway.verify()
-                    val page = capture.gateway.page(request)
+                    var actual = request
+                    var page = capture.gateway.page(actual)
                     coroutineContext.ensureActive(); capture.gateway.verify()
-                    libraryCheck(page.request == request)
-                    if (binding === capture && epoch == generation) state = state.copy(phase = LibraryPhase.READY, request = request, page = page, issue = null)
+                    libraryCheck(page.request == actual)
+                    if (page.items.isEmpty() && actual.offset > 0 && actual.offset >= page.total) {
+                        val offset = if (page.total == 0) 0 else ((page.total - 1) / actual.limit) * actual.limit
+                        actual = actual.copy(offset = offset)
+                        page = capture.gateway.page(actual)
+                        coroutineContext.ensureActive(); capture.gateway.verify()
+                        libraryCheck(page.request == actual)
+                    }
+                    if (page.items.isEmpty() && (page.total > actual.offset || actual.offset > 0)) throw LibraryListChangedException()
+                    if (binding === capture && epoch == generation) state = state.copy(phase = LibraryPhase.READY, request = actual, page = page, issue = null)
                 }
             } catch (_: TimeoutCancellationException) { failure(capture, generation, LibraryIssue.TIMEOUT)
             } catch (canceled: CancellationException) { throw canceled
             } catch (failure: Exception) {
-                val issue = if (failure is SessionClient.StaleSessionException || failure is SessionClient.StatusException)
-                    LibraryIssue.AUTHENTICATION else LibraryIssue.CONNECTION_OR_CONTRACT
+                val issue = when (failure) {
+                    is SessionClient.StaleSessionException, is SessionClient.StatusException -> LibraryIssue.AUTHENTICATION
+                    is LibraryListChangedException -> LibraryIssue.LIST_CHANGED
+                    else -> LibraryIssue.CONNECTION_OR_CONTRACT
+                }
                 failure(capture, generation, issue)
             }
         }
@@ -96,7 +109,9 @@ class LibraryViewModel(private val pageSize: Int = 10, private val timeoutMillis
         if (binding !== capture || epoch != generation) return
         val request = state.request
         if (issue == LibraryIssue.AUTHENTICATION) { clear(); state = LibraryUiState(LibraryPhase.ERROR, request, issue = issue) }
-        else state = state.copy(phase = LibraryPhase.ERROR, request = request, page = null, issue = issue)
+        else state = state.copy(phase = LibraryPhase.ERROR,
+            request = if (issue == LibraryIssue.LIST_CHANGED) request.copy(offset = 0) else request,
+            page = null, issue = issue)
     }
 
     /** Recheck the navigation guard after GET: a late response must not discard newly entered edits. */
