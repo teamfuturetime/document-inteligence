@@ -317,7 +317,13 @@ export function SourcePreview({
                       ? (event) => {
                           if (event.key === 'Enter' || event.key === ' ') {
                             event.preventDefault();
+                            // The selected SVG rect disappears when its field becomes active.
+                            const editor = event.currentTarget.ownerDocument.getElementById(
+                              `field-${fieldId}`,
+                            );
                             onSelectField(fieldId);
+                            if (editor && !editor.matches(':disabled')) editor.focus();
+                            else scrollRef.current?.focus();
                           }
                         }
                       : undefined

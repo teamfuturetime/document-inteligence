@@ -74,6 +74,13 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
           timeout: 3000,
         });
       }
+      for (const key of ['Enter', 'Space']) {
+        await seller.focus();
+        const evidence = panel.getByRole('button', { name: 'Chọn trường Số hóa đơn' }).first();
+        await evidence.focus();
+        await page.keyboard.press(key);
+        await expect(page.locator('#field-invoice_number')).toBeFocused();
+      }
     }
 
     // Required null survives save/reload; confirmation stays blocked.
