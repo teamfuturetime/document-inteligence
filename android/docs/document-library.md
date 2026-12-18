@@ -94,3 +94,11 @@ Ghi source SHA/environment/commands/pending thật. Reviewer Tuấn/tuanqtb123-c
 
 Phần [reprocess #186](document-reprocess.md) tạo run mới bằng expected_run_id sau xác nhận;
 navigation bị khóa khi đang chờ/cần đối chiếu và review dùng target của run mới.
+
+## Review correction R194-01 — 19/12/2026
+
+Backend rỗng/whitespace (kể cả defaults release) là `LibraryOwner` chưa cấu hình, không phải
+context có thể bind gateway. AppShell và rememberLibraryState có thể dựng key này để giữ UI
+cấu hình sống; bind/visibility/retained-target gates từ chối nó và clear dữ liệu cũ. Không nới
+BackendEndpoint/TLS hoặc tự gửi request. Regression gồm debug UI xóa backend với/không có
+confirmed document và controlled release-default composition trong debug host; chưa chạy release APK.

@@ -36,8 +36,9 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
     private var attempted = false
     var paused by mutableStateOf(false)
         private set
-    fun isBoundTo(owner: LibraryOwner, source: ReprocessTarget) = binding?.let { it.owner == owner && it.target == source } == true
+    fun isBoundTo(owner: LibraryOwner, source: ReprocessTarget) = owner.configured && binding?.let { it.owner == owner && it.target == source } == true
     fun bind(owner: LibraryOwner, document: ProductDocument, gateway: ReprocessGateway) {
+        if (!owner.configured) { clear(); return }
         val target = ReprocessTarget.fromDocument(document)
         val same = isBoundTo(owner, target)
         if (same && !paused) return

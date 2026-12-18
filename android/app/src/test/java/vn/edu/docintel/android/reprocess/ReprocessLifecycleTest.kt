@@ -61,6 +61,20 @@ class ReprocessLifecycleTest {
         model.bind(reprocessOwner, reprocessDocument(), port)
         assertEquals(ReprocessPhase.SUCCEEDED, model.state.phase); assertEquals(1, port.posts); model.clear()
     }
+    @Test fun unconfiguredOwnerDropsKnownResultAndCannotSubmitReadOrRetainIt() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val port = object : ReprocessFake() { override suspend fun submit(ticket: ReprocessTicket) = reprocessDocument(run = "d".repeat(32)).also { posts++ } }
+        val model = ReprocessViewModel(); val source = ReprocessTarget.fromDocument(reprocessDocument())
+        model.bind(reprocessOwner, reprocessDocument(), port); model.prepare(); runCurrent(); model.confirm(); advanceUntilIdle()
+        assertNotNull(model.state.result)
+        val empty = reprocessOwner.copy(backend = "")
+        val rejected = ReprocessFake(); model.bind(empty, reprocessDocument(), rejected)
+        model.prepare(); model.confirm(); model.recover(); advanceUntilIdle()
+        assertNull(model.state.result); assertNull(model.state.source)
+        assertEquals(0, rejected.prepares); assertEquals(0, rejected.posts); assertEquals(0, rejected.gets)
+        assertNull(retainedReprocessDocument(model, empty, source)); assertFalse(reprocessLocksContext(model, empty, source))
+        assertNull(visibleReprocessState(model, empty, source, true, true).result); model.clear()
+    }
     @Test fun cancelingARecoveryReadCannotUnlockTheUncertainPost() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val port = object : ReprocessFake() {

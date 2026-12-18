@@ -74,3 +74,14 @@ cũng giữ POST503 trong chu kỳ mới là rejected dù còn result cũ. Full1
 sau correction, không rewrite history hoặc dùng failed attempt làm PASS.
 
 Raw logs/APK/AVD/runtime ngoàiGit. #183/#184 là sibling PRs từ #182; Tuấn giữ UI #187–#191.
+
+## Đồng bộ dependency sau review R194-01 — 19/12/2026
+
+Nhận parent0a4170e bằng merge giữ20feature commits; giữ cả runbook link reprocess và correction
+note library khi resolve doc EOF. Reprocess bind/visibility/retained-result/context-lock/lifecycle
+đều từ chối LibraryOwner chưa cấu hình. Regression giữ known result rồi đổi backend rỗng phải
+clear, không prepare/POST/GET hoặc retain dữ liệu. Fresh debug/instrumented build, lint và133JVM
+PASS (31reprocess);36native PASS (16reprocess/3probe/13library/4shell), gồm3empty-backend/
+release-default regressions mới. Release defaults chỉ debug host, chưa release APK. Backend736
+ở trên là lượt trước; Kotlin/docs integration không thay backend, fixture controlled/noOCR giữ
+nguyên. CI integration head mới cập nhật ở PR206, parent194 cần review lại trước tích hợp main.
