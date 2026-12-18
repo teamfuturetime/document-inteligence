@@ -48,7 +48,8 @@ fun LibraryPanel(
         }
         state.page?.let { page ->
             Text(pluralStringResource(R.plurals.library_total, page.total, page.total))
-            if (page.items.isEmpty()) Text(stringResource(R.string.library_empty))
+            if (page.items.isEmpty()) Text(stringResource(
+                if (page.request.filters.active) R.string.library_filter_empty else R.string.library_empty))
             page.items.forEach { row ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
