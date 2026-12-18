@@ -95,11 +95,13 @@ export function AppNavigation(props: Props) {
           <Icon name="menu" />
         </button>
         <span className="header-location">
-          Workspace <span aria-hidden="true">/</span>{' '}
+          <span className="header-prefix">
+            Workspace <span aria-hidden="true">/</span>
+          </span>
           <strong>{items.find((item) => item.page === props.active)?.label}</strong>
         </span>
         <div className="header-actions">
-          <ThemeToggle className="header-theme-toggle" />
+          <ThemeToggle />
           <StatusPill tone="info" dot>
             Local · 0.6.0
           </StatusPill>
@@ -144,7 +146,8 @@ export function AppNavigation(props: Props) {
           }}
         />
         <div className="drawer-theme-section">
-          <ThemeToggle className="drawer-theme-toggle" />
+          <span>Chế độ tối</span>
+          <ThemeToggle />
         </div>
         {props.blockedMessage && (
           <p role="alert" className="notice">
