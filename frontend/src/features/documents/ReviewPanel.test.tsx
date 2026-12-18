@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { logout, refreshSession, sessionFetch } from '../../lib/session';
 import { SessionBoundary } from '../auth/SessionBoundary';
+import { HistoryPanel } from './HistoryPanel';
 import { ReviewPanel } from './ReviewPanel';
 import { SourcePreview } from './SourcePreview';
 import type { DocumentDetail } from './api';
@@ -328,6 +329,7 @@ afterEach(() => {
   vi.useRealTimers();
   sessionStorage.clear();
   localStorage.clear();
+  window.document.documentElement.removeAttribute('data-theme');
 });
 
 describe('Connectivity interruption', () => {
@@ -974,5 +976,197 @@ describe('Review product data', () => {
     expect(screen.getByLabelText('Đơn vị bán hàng *')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Xuất JSON đã xác nhận' })).toBeDisabled();
+  });
+});
+
+describe('Review progress, shortcuts, and history timeline', () => {
+  function multiFieldDocument(revision = 1): DocumentDetail {
+    const base = document(revision);
+    return {
+      ...base,
+      definitions: [
+        { field_id: 'seller_name', label: 'Đơn vị bán hàng', value_type: 'text', required: true },
+        {
+          field_id: 'invoice_number',
+          label: 'Số hóa đơn',
+          value_type: 'text',
+          required: true,
+        },
+      ],
+      review: {
+        ...base.review!,
+        fields: {
+          seller_name: { is_reviewed: false, reviewed_value: null },
+          invoice_number: { is_reviewed: false, reviewed_value: null },
+        },
+        effective_data: {
+          seller_name: 'Công ty Mẫu',
+          invoice_number: '',
+        },
+        validation_issues: [
+          {
+            field_path: 'invoice_number',
+            code: 'REQUIRED',
+            message: 'Thiếu số hóa đơn',
+            severity: 'error',
+          },
+        ],
+      },
+    };
+  }
+
+  it('tracks reviewed field progress including explicit null deletions and invalid counts', () => {
+    render(
+      <ReviewPanel
+        document={multiFieldDocument()}
+        onUpdated={vi.fn()}
+        onDirtyChange={vi.fn()}
+        onFieldChange={vi.fn()}
+      />,
+    );
+    const bar = screen.getByRole('progressbar', { name: 'Tiến độ đối chiếu trường' });
+    expect(bar).toHaveAttribute('aria-valuemin', '0');
+    expect(bar).toHaveAttribute('aria-valuemax', '2');
+    expect(bar).toHaveAttribute('aria-valuenow', '0');
+    expect(screen.getByText('1 trường lỗi')).toBeVisible();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Xóa giá trị' })[0]);
+    expect(bar).toHaveAttribute('aria-valuenow', '1');
+    expect(screen.getByLabelText('Đơn vị bán hàng *').closest('article')).toHaveAttribute(
+      'data-reviewed',
+      'true',
+    );
+
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Đã đối chiếu trường này' })[1]);
+    expect(bar).toHaveAttribute('aria-valuenow', '2');
+  });
+
+  it('renders visual OCR confidence meter alongside OCR score text', () => {
+    const view = render(
+      <ReviewPanel
+        document={document()}
+        onUpdated={vi.fn()}
+        onDirtyChange={vi.fn()}
+        onFieldChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('OCR nhỏ nhất: 80/100')).toBeVisible();
+    const row = view.container.querySelector('.evidence-row');
+    expect(row).toHaveAttribute('data-score-tone', 'high');
+    expect(view.container.querySelector('.evidence-meter-fill')).toHaveStyle({ width: '80%' });
+  });
+
+  it('supports Ctrl+S save, Alt+Arrow navigation, IME guard, and shortcut guide toggle', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => multiFieldDocument(2),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const onFieldChange = vi.fn();
+    render(
+      <ReviewPanel
+        document={multiFieldDocument()}
+        onUpdated={vi.fn()}
+        onDirtyChange={vi.fn()}
+        onFieldChange={onFieldChange}
+      />,
+    );
+
+    const toggle = screen.getByRole('button', { name: 'Phím tắt' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: 'Hướng dẫn phím tắt' })).toBeVisible();
+    fireEvent.click(toggle);
+    expect(screen.queryByRole('region', { name: 'Hướng dẫn phím tắt' })).not.toBeInTheDocument();
+
+    const sellerInput = screen.getByLabelText('Đơn vị bán hàng *');
+    const invoiceInput = screen.getByLabelText('Số hóa đơn *');
+    act(() => sellerInput.focus());
+    fireEvent.keyDown(sellerInput, { key: 'ArrowDown', altKey: true });
+    expect(invoiceInput).toHaveFocus();
+    expect(onFieldChange).toHaveBeenCalledWith('invoice_number');
+
+    fireEvent.keyDown(invoiceInput, { key: 'ArrowUp', altKey: true, keyCode: 229 });
+    expect(invoiceInput).toHaveFocus();
+
+    fireEvent.keyDown(invoiceInput, { key: 'ArrowUp', altKey: true });
+    expect(sellerInput).toHaveFocus();
+
+    act(() => invoiceInput.focus());
+    fireEvent.change(invoiceInput, { target: { value: 'HD-001' } });
+    const saveShortcut = createEvent.keyDown(invoiceInput, { key: 's', ctrlKey: true });
+    fireEvent(invoiceInput, saveShortcut);
+    expect(saveShortcut.defaultPrevented).toBe(true);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(invoiceInput).toHaveFocus();
+  });
+
+  it('highlights differing fields in conflict comparison view', async () => {
+    const serverDoc = document(2);
+    serverDoc.review!.effective_data.seller_name = 'Công ty Máy chủ';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 409,
+        json: async () => ({ error: { code: 'REVISION_CONFLICT', message: 'Bản đã thay đổi' } }),
+      })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => serverDoc });
+    vi.stubGlobal('fetch', fetchMock);
+    const view = render(
+      <ReviewPanel
+        document={document()}
+        onUpdated={vi.fn()}
+        onDirtyChange={vi.fn()}
+        onFieldChange={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Đơn vị bán hàng *'), {
+      target: { value: 'Bản của tôi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Đối chiếu bản mới' }));
+    await screen.findByRole('region', { name: 'Đối chiếu chỉnh sửa với máy chủ' });
+    const diffRow = view.container.querySelector('.conflict-box tbody tr');
+    expect(diffRow).toHaveAttribute('data-differs', 'true');
+    expect(screen.getByText('Khác')).toBeVisible();
+  });
+
+  it('renders HistoryPanel timeline events and run switcher cleanly in dark mode', async () => {
+    window.document.documentElement.setAttribute('data-theme', 'dark');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          runs: [
+            { run_id: 'run', status: 'succeeded', created_at: '2026-10-24T00:00:00Z' },
+            { run_id: 'run-old', status: 'failed', created_at: '2026-10-23T00:00:00Z' },
+          ],
+          events: [
+            { action: 'uploaded', occurred_at: '2026-10-24T00:00:00Z', revision: null },
+            { action: 'confirmed', occurred_at: '2026-10-24T00:05:00Z', revision: 2 },
+          ],
+        }),
+      })),
+    );
+    const onSelectRun = vi.fn();
+    render(<HistoryPanel document={document()} onSelectRun={onSelectRun} />);
+    fireEvent.click(screen.getByText('Lịch sử xử lý và thay đổi'));
+    const timeline = await screen.findByRole('list', { name: 'Dòng thời gian sự kiện' });
+    expect(timeline).toBeVisible();
+    expect(screen.getByText('Tải tài liệu')).toBeVisible();
+    expect(screen.getByText('Xác nhận')).toBeVisible();
+    expect(screen.getByText('Revision 2')).toBeVisible();
+    const items = timeline.querySelectorAll('li');
+    expect(items[0]).toHaveAttribute('data-event-tone', 'info');
+    expect(items[1]).toHaveAttribute('data-event-tone', 'success');
+    const buttons = screen.getAllByRole('button', { name: 'Xem bản này' });
+    expect(buttons[0]).toBeDisabled();
+    fireEvent.click(buttons[1]);
+    expect(onSelectRun).toHaveBeenCalledWith('run-old');
   });
 });

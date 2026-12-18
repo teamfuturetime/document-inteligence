@@ -1,3 +1,5 @@
+import { Icon } from '../../components/Icon';
+
 const guidance: Record<string, string> = {
   PROVIDER_UNAVAILABLE:
     'OCR chưa sẵn sàng. Nhờ người quản lý kiểm tra Tesseract và model vie/eng theo README. Sau khi khắc phục, chọn Chạy OCR lại.',
@@ -38,21 +40,27 @@ export function OcrErrorGuidance({
   requestId?: string;
 }) {
   return (
-    <div className="notice" role="alert" aria-atomic="true">
-      <p>
-        {code && Object.hasOwn(guidance, code)
-          ? guidance[code]
-          : 'Chưa xác định được lỗi OCR. Giữ bản nháp và nhờ người quản lý kiểm tra trước khi chọn Chạy OCR lại.'}
-      </p>
-      <p>
-        Bản lưu và chỉnh sửa hiện tại được giữ. Hệ thống không tự gửi lại thao tác ghi. Hãy lưu hoặc
-        đối chiếu chỉnh sửa trước khi chạy OCR lại.
-      </p>
-      {requestId && /^[a-zA-Z0-9_-]{1,128}$/.test(requestId) && (
+    <div className="notice tone-danger ocr-error-card" role="alert" aria-atomic="true">
+      <span className="ocr-error-icon" aria-hidden="true">
+        <Icon name="alert" size={20} />
+      </span>
+      <div className="ocr-error-body">
+        <strong className="ocr-error-title">Cần xử lý lỗi OCR</strong>
         <p>
-          Mã yêu cầu hỗ trợ: <code>{requestId}</code>
+          {code && Object.hasOwn(guidance, code)
+            ? guidance[code]
+            : 'Chưa xác định được lỗi OCR. Giữ bản nháp và nhờ người quản lý kiểm tra trước khi chọn Chạy OCR lại.'}
         </p>
-      )}
+        <p className="ocr-error-note">
+          Bản lưu và chỉnh sửa hiện tại được giữ. Hệ thống không tự gửi lại thao tác ghi. Hãy lưu
+          hoặc đối chiếu chỉnh sửa trước khi chạy OCR lại.
+        </p>
+        {requestId && /^[a-zA-Z0-9_-]{1,128}$/.test(requestId) && (
+          <p className="ocr-error-request">
+            Mã yêu cầu hỗ trợ: <code>{requestId}</code>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

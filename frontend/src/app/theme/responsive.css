@@ -80,12 +80,32 @@
 .field-reset-actions > button {
   flex: 1 1 140px;
 }
+@media (max-width: 768px) {
+  .header-theme-toggle .theme-toggle-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .header-theme-toggle .theme-toggle-btn {
+    padding: 6px;
+  }
+}
 @media (max-width: 380px) {
   .app-header {
     gap: 8px;
+    padding: 10px 12px;
+    flex-wrap: wrap;
   }
   .header-location {
     font-size: 13px;
+  }
+  .header-actions {
+    gap: 6px;
+    max-width: 100%;
+    flex-wrap: wrap;
   }
   .insight-grid {
     grid-template-columns: 1fr;

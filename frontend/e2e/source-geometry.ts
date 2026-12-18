@@ -12,6 +12,7 @@ export async function checkSourceGeometry(
   const spans = detail.run.spans!.filter((span) => field.evidence_span_ids.includes(span.span_id));
   expect(spans.length).toBeGreaterThan(0);
   const source = page.getByRole('region', { name: 'Đối chiếu ảnh nguồn' });
+  const zoomSelect = source.getByRole('combobox', { name: 'Thu phóng' });
   const preview = source.getByRole('img', { name: `Ảnh nguồn ${detail.filename}` });
   const evidence = source.getByRole('img', { name: `Bằng chứng OCR: ${label}`, exact: true });
   await expect(preview).toBeVisible();
@@ -25,13 +26,13 @@ export async function checkSourceGeometry(
   await expect(evidence.locator('rect')).toHaveCount(spans.length);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 850 });
-    await page.getByLabel('Thu phóng').selectOption('1');
+    await zoomSelect.selectOption('1');
     const baseline = await preview.boundingBox();
     expect(baseline).not.toBeNull();
     expect(baseline!.width).toBeGreaterThan(0);
     expect(baseline!.height).toBeGreaterThan(0);
     for (const zoom of [1, 1.5, 2]) {
-      await page.getByLabel('Thu phóng').selectOption(String(zoom));
+      await zoomSelect.selectOption(String(zoom));
       const imageBox = await preview.boundingBox();
       const overlay = await evidence.boundingBox();
       expect(imageBox).not.toBeNull();
@@ -74,6 +75,6 @@ export async function checkSourceGeometry(
       }
     }
   }
-  await page.getByLabel('Thu phóng').selectOption('1');
+  await zoomSelect.selectOption('1');
   await page.setViewportSize({ width: 1280, height: 850 });
 }
