@@ -165,4 +165,17 @@ class ReviewProgressNavigationTest {
         }
         compose.waitUntil { !model.state.busy }
     }
+
+    @Test fun explicitNullChangesProgressOnlyAfterConfirmingTheDeleteDialog() {
+        val port = gateway()
+        show(port)
+        compose.onNodeWithTag("review-null-invoice_number").performScrollTo().performClick()
+        compose.runOnIdle { assertTrue(model.state.draft.isEmpty()) }
+        compose.onNodeWithTag("review-dialog-accept").performClick()
+        compose.onNodeWithTag("review-progress-count").performScrollTo().assertTextEquals("Đã đối chiếu 1/5 trường")
+        compose.runOnIdle {
+            assertEquals(ReviewDecision(true, DocumentValue.Missing), model.state.draft[ids.first()])
+            assertEquals(0, port.writes)
+        }
+    }
 }
