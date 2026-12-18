@@ -210,4 +210,14 @@ class ReviewProgressNavigationTest {
             assertTrue(model.state.draft.isEmpty())
         }
     }
+
+    @Test fun quickJumpWrapsFromLastFieldToFirstUncheckedField() {
+        val port = gateway()
+        show(port)
+        compose.onNodeWithTag("review-check-currency").performScrollTo().performClick()
+        compose.onNodeWithTag("review-edit-invoice_number").assertIsFocused().assertIsDisplayed()
+        compose.onNodeWithTag("review-check-invoice_number").performScrollTo().performClick()
+        compose.onNodeWithTag("review-edit-invoice_date").assertIsFocused()
+        compose.runOnIdle { assertEquals(0, port.writes) }
+    }
 }
