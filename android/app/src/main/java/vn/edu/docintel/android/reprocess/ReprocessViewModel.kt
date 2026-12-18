@@ -73,6 +73,60 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
             }
         }
     }
+    fun confirm(mayProceed: () -> Boolean = { true }) {
+        val capture = binding ?: return
+        val ticket = state.ticket ?: return
+        if (state.phase != ReprocessPhase.CONFIRMING) return
+        if (!mayProceed()) { state = state.copy(phase = ReprocessPhase.IDLE, ticket = null, issue = ReprocessIssue.NAVIGATION_BLOCKED); return }
+        val generation = ++epoch
+        job?.cancel(); state = state.copy(phase = ReprocessPhase.SUBMITTING, ticket = null, issue = null)
+        job = viewModelScope.launch {
+            try {
+                withTimeout(deadlineMillis) {
+                    capture.gateway.verify()
+                    val accepted = capture.gateway.submit(ticket)
+                    coroutineContext.ensureActive(); capture.gateway.verify(); capture.target.verifyIdentity(accepted)
+                    if (accepted.runId == ticket.target.runId) throw java.io.IOException("Accepted run did not advance")
+                    follow(capture, generation, accepted)
+                }
+            } catch (_: TimeoutCancellationException) { attemptFailure(capture, generation, ReprocessIssue.TIMEOUT)
+            } catch (canceled: CancellationException) { throw canceled
+            } catch (failure: Exception) {
+                val issue = when (failure) {
+                    is SessionClient.StaleSessionException, is SessionClient.StatusException -> ReprocessIssue.AUTHENTICATION
+                    is ReprocessNotReadyException -> ReprocessIssue.NOT_READY
+                    is ReviewHttpException -> if (failure.status == 409) ReprocessIssue.CONFLICT
+                        else if (failure.status in setOf(400, 403, 404, 422, 429, 503)) ReprocessIssue.REJECTED else ReprocessIssue.UNKNOWN_ACK
+                    else -> ReprocessIssue.UNKNOWN_ACK
+                }
+                attemptFailure(capture, generation, issue)
+            }
+        }
+    }
+    private suspend fun follow(capture: Binding, generation: Long, initial: ProductDocument) {
+        var latest = initial
+        val acceptedRun = initial.runId
+        while (binding === capture && epoch == generation) {
+            capture.target.verifyIdentity(latest)
+            if (latest.runId != acceptedRun) {
+                state = state.copy(phase = ReprocessPhase.COMPARISON, comparison = latest, issue = ReprocessIssue.CONFLICT)
+                return
+            }
+            state = state.copy(phase = if (latest.terminal) when (latest.status) {
+                "succeeded" -> ReprocessPhase.SUCCEEDED; "failed" -> ReprocessPhase.FAILED; else -> ReprocessPhase.UNAVAILABLE
+            } else ReprocessPhase.POLLING, result = latest, ticket = null, comparison = null, issue = null)
+            if (latest.terminal) return
+            delay(pollIntervalMillis)
+            latest = capture.gateway.latest(ReprocessTarget.fromDocument(latest))
+            currentCoroutineContext().ensureActive(); capture.gateway.verify()
+        }
+    }
+    private fun attemptFailure(capture: Binding, generation: Long, issue: ReprocessIssue) {
+        if (binding !== capture || epoch != generation) return
+        if (issue == ReprocessIssue.AUTHENTICATION) { clear(); state = ReprocessUiState(issue = issue) }
+        else state = state.copy(phase = if (issue in setOf(ReprocessIssue.NOT_READY, ReprocessIssue.REJECTED)) ReprocessPhase.ERROR
+            else ReprocessPhase.RECOVERY_REQUIRED, ticket = null, issue = issue)
+    }
     fun dismissConfirmation() { if (state.phase == ReprocessPhase.CONFIRMING) state = state.copy(phase = ReprocessPhase.IDLE, ticket = null) }
     private fun preparationFailure(capture: Binding, generation: Long, issue: ReprocessIssue) {
         if (binding !== capture || epoch != generation) return
