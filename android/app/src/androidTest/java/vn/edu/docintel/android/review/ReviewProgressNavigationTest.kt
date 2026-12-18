@@ -41,14 +41,19 @@ class ReviewProgressNavigationTest {
         override suspend fun export(base: ReviewSnapshot): ByteArray = error("Unexpected export")
     }
 
-    private fun gateway(reviewed: Boolean = false, invalid: Boolean = false, current: ReviewTarget = target): Gateway {
+    private fun gateway(
+        reviewed: Boolean = false,
+        invalid: Boolean = false,
+        current: ReviewTarget = target,
+        status: String = "draft",
+    ): Gateway {
         val issues = if (invalid) listOf(
             ReviewValidation(ids.last(), "required", "required"),
             ReviewValidation(ids.last(), "format", "format"),
         ) else emptyList()
         val values = if (reviewed) ids.associateWith { ReviewDecision(true, DocumentValue.Missing) } else emptyMap()
         return Gateway(ReviewSnapshot(
-            current, 1, "draft", ids.map { ReviewDefinition(it, it, "text", true) },
+            current, 1, status, ids.map { ReviewDefinition(it, it, "text", true) },
             emptyMap(), values, emptyMap(), issues,
         ))
     }
@@ -236,5 +241,20 @@ class ReviewProgressNavigationTest {
         compose.onNodeWithTag("review-progress-count").performScrollTo().assertTextEquals("Đã đối chiếu 1/5 trường")
         compose.onNodeWithTag("review-edit-invoice_number").assertIsNotFocused()
         compose.runOnIdle { assertEquals(0, port.writes) }
+    }
+
+    @Test fun navigatingAConfirmedReviewKeepsExportAvailable() {
+        val port = gateway(reviewed = true, status = "confirmed")
+        show(port)
+        compose.onNodeWithTag("review-export").assertIsEnabled()
+        compose.onNodeWithTag("review-confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("review-next-invoice_number").performScrollTo().performClick()
+        compose.onNodeWithTag("review-edit-invoice_date").assertIsFocused()
+        compose.onNodeWithTag("review-export").assertIsEnabled()
+        compose.runOnIdle {
+            assertEquals("confirmed", model.state.snapshot!!.status)
+            assertEquals(1L, model.state.snapshot!!.revision)
+            assertEquals(0, port.writes)
+        }
     }
 }
