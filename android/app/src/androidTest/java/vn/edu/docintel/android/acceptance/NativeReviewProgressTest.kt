@@ -138,6 +138,9 @@ class NativeReviewProgressTest {
                 compose.activityRule.scenario.recreate()
                 compose.waitUntil(15_000) { state().accessVerified && !state().busy }
                 assertEquals(draft, state().draft)
+                compose.onNodeWithTag("review-progress-count").performScrollTo()
+                    .assertTextEquals("Đã đối chiếu 1/$count trường")
+                capture("recreated-progress")
                 assertEquals(original, state().snapshot)
                 assertEquals(before, history())
             }
