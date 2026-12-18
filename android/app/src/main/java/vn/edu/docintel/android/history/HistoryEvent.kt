@@ -16,7 +16,7 @@ data class HistoryEvent(val runId: String, val revision: Long?, val action: Hist
                 (it as? Long)?.takeIf { number -> number >= 1 } ?: throw java.io.IOException("Invalid history revision")
             }
             val action = value["action"] as? String ?: throw java.io.IOException("Invalid history action")
-            historyCheck(action.length <= 256 && value["changes"] is Map<*, *>)
+            historyCheck(value["changes"] is Map<*, *>)
             return HistoryEvent(historyId(value["run_id"]), revision,
                 HistoryAction.entries.firstOrNull { it.wire == action } ?: HistoryAction.OTHER,
                 HistoryTime.parse(value["occurred_at"]))

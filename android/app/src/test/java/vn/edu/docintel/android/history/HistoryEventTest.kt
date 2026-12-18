@@ -14,6 +14,7 @@ class HistoryEventTest {
         assertEquals(HistoryAction.REVIEW_SAVED, saved.action); assertEquals(3L, saved.revision)
         val other = HistoryEvent.fromWire(historyEventWire("<script>PRIVATE-ACTION</script>", null))
         assertEquals(HistoryAction.OTHER, other.action); assertNull(other.revision)
+        assertEquals(HistoryAction.OTHER, HistoryEvent.fromWire(historyEventWire("x".repeat(1024))).action)
         assertFalse(other.toString().contains("PRIVATE")); assertFalse(saved.toString().contains("PRIVATE"))
         for (action in HistoryAction.entries.filter { it.wire != null }) {
             assertEquals(action, HistoryEvent.fromWire(historyEventWire(action.wire!!)).action)
@@ -22,7 +23,7 @@ class HistoryEventTest {
     @Test fun missingOrInvalidRevisionAndMalformedEventEnvelopesAreRejected() {
         for (raw in listOf(historyEventWire() - "revision", historyEventWire() + ("revision" to 0L),
             historyEventWire() + ("revision" to 3.0), historyEventWire() + ("changes" to listOf("private")),
-            historyEventWire() + ("action" to "x".repeat(257)), historyEventWire() + ("occurred_at" to "2026-12-18"))) {
+            historyEventWire() + ("occurred_at" to "2026-12-18"))) {
             assertThrows(IOException::class.java) { HistoryEvent.fromWire(raw) }
         }
     }
