@@ -68,3 +68,14 @@ AGENTS. Command đầy đủ và fixture launch/instrumentation ở runbook đư
 Raw logs, failing attempts, local APK/AVD/runtime và fixture DB giữ ngoàiGit. Không đăng cookie,
 bytes response hoặc raw stderr nhạy cảm lên GitHub. PR phải có Product/Android checks đúng
 head, Tuấn review độc lập; không self-approve/merge, đóng issue hoặc coi build là nghiệm thu.
+
+## Correction sau independent review R192-01 — 19/12/2026
+
+Tuấn request changes tại head0e89916: SourceContext bị dựng trước verified gate khi backend
+rỗng và document còn giữ. Thêm factory nullable gate verified/backend trước strict constructor,
+không map document khi chưa xác minh; effect clear binding và đóng ảnh RAM đã giữ. SourceContext
+vẫn từ chối blank khi gọi trực tiếp, không nới endpoint/auth hoặc tạo fallback network.
+Fresh debug/instrumented build, lint,120JVM PASS;9native source PASS (7ca decoder/wire/TCP cũ
++2actual Compose seam regressions). Retained image bị close, không thêm fetch; empty release
+configuration được kiểm trong debug test host. Chưa full viewer/release APK/API24 hoặc OCR proof.
+Giữ20commit ban đầu, correction là commit mới, chờ CI head mới và Tuấn review lại; không rewrite.

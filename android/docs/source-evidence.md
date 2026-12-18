@@ -97,3 +97,11 @@ foreign404 và stale lease. Chúng không là picker/gesture/full OCR workflow a
 Giữ stdout/failed attempts/raw evidence ngoài Git, phân biệt compile/JVM/native. Bàn giao
 phải ghi source SHA, tool versions, API/ABI, commands, kết quả thật và phần chưa chạy. Dừng
 đúng backend/AVD của task; không đổi AVD/settings của người khác.
+
+## Review correction R192-01 — 19/12/2026
+
+rememberSourceState không map retained document khi phiên/backend chưa xác minh và dùng
+sourceContextOrNull để chặn backend rỗng trước constructor SourceContext nghiêm ngặt. Context
+không hợp lệ trả state rỗng và clear binding/image RAM cũ, không mở gateway hoặc request. Có
+JVM và actual Compose seam regressions cho retained target/image và release-default settings;
+đây vẫn là data seam, chưa phải viewer #188/#189 hoặc release APK acceptance.

@@ -17,6 +17,10 @@ import vn.edu.docintel.android.upload.ProductDocument
 fun visibleSourceState(model: SourceViewModel, context: SourceContext?, verified: Boolean, resumed: Boolean): SourceUiState =
     if (verified && resumed && context != null && model.isBoundTo(context)) model.state else SourceUiState()
 
+/** Empty/unverified session configuration must not construct a strict SourceContext. */
+fun sourceContextOrNull(ownerRevision: Long, backend: String, target: SourceTarget?, verified: Boolean): SourceContext? =
+    if (verified && backend.isNotBlank() && target != null) SourceContext(ownerRevision, backend, target) else null
+
 /** Data-only integration point for #188. Call inside its viewer; this function does not render UI. */
 @Composable
 fun rememberSourceState(
@@ -25,10 +29,10 @@ fun rememberSourceState(
     model: SourceViewModel = viewModel(),
 ): SourceUiState {
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
-    val verified = session.state.verified && session.state.ownerId != null
-    val mapped = remember(document) { runCatching { document?.let(SourceEvidence::fromProduct) } }
+    val verified = session.settings.baseUrl.isNotBlank() && session.state.verified && session.state.ownerId != null
+    val mapped = remember(document, verified) { runCatching { if (verified) document?.let(SourceEvidence::fromProduct) else null } }
     val evidence = mapped.getOrNull()
-    val context = evidence?.let { SourceContext(session.ownerRevision, session.settings.baseUrl, it.target) }
+    val context = sourceContextOrNull(session.ownerRevision, session.settings.baseUrl, evidence?.target, verified)
     val paused = model.state.phase == SourcePhase.PAUSED
     LaunchedEffect(context, evidence, verified, resumed, paused) {
         when {
