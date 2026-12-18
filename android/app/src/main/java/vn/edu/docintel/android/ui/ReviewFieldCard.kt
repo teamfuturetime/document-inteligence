@@ -20,9 +20,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import vn.edu.docintel.android.R
 import vn.edu.docintel.android.review.ReviewDefinition
+import vn.edu.docintel.android.review.ReviewFieldProgress
 import vn.edu.docintel.android.review.ReviewSnapshot
 import vn.edu.docintel.android.review.ReviewViewModel
 import vn.edu.docintel.android.review.reviewDisplay
@@ -33,6 +35,7 @@ internal fun ReviewFieldCard(
     model: ReviewViewModel,
     snapshot: ReviewSnapshot,
     definition: ReviewDefinition,
+    progress: ReviewFieldProgress,
     focusRequested: Boolean,
     onFocusHandled: () -> Unit,
     onDelete: () -> Unit,
@@ -44,6 +47,14 @@ internal fun ReviewFieldCard(
     val local = state.draft[id]
     val value = local?.let { if (it.isReviewed) it.value else snapshot.machine[id] }
         ?: snapshot.effective[id] ?: DocumentValue.Missing
+    val progressLabel = stringResource(
+        when {
+            progress.reviewed && progress.hasError -> R.string.review_field_reviewed_with_error
+            progress.reviewed -> R.string.review_field_reviewed
+            progress.hasError -> R.string.review_field_unreviewed_with_error
+            else -> R.string.review_not_reviewed_plain
+        },
+    )
     val focusRequester = remember { FocusRequester() }
     val bringIntoView = remember { BringIntoViewRequester() }
     val destination = Modifier.focusRequester(focusRequester).bringIntoViewRequester(bringIntoView)
@@ -54,7 +65,7 @@ internal fun ReviewFieldCard(
                 Modifier
                     .then(if (state.canEdit) Modifier else destination.focusable())
                     .testTag("review-field-heading-$id")
-                    .semantics { heading() },
+                    .semantics { heading(); stateDescription = progressLabel },
             )
             Text(stringResource(R.string.review_machine, reviewDisplay(snapshot.machine[id] ?: DocumentValue.Missing)))
             snapshot.confidence[id]?.let { Text(stringResource(R.string.review_confidence, it.score?.toString() ?: "null", it.method)) }

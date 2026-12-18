@@ -41,7 +41,7 @@ fun ReviewPanel(model: ReviewViewModel, onExport: () -> Unit) {
                 val id = definition.id
                 key(snapshot.target, id) {
                     ReviewFieldCard(
-                        model, snapshot, definition,
+                        model, snapshot, definition, progress.fields[index],
                         focusRequested = pendingFocus == id,
                         onFocusHandled = { if (pendingFocus == id) pendingFocus = null },
                         onDelete = { deletion = id },

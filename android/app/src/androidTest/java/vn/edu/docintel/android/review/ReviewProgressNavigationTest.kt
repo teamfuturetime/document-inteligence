@@ -123,4 +123,14 @@ class ReviewProgressNavigationTest {
         compose.onNodeWithTag("review-previous-invoice_date")
             .assertContentDescriptionEquals("Trường trước: invoice_number")
     }
+
+    @Test fun fieldHeadingSeparatesReviewedFromValidationErrors() {
+        show(gateway(reviewed = true, invalid = true))
+        compose.onNodeWithTag("review-field-heading-seller_name").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Đã đối chiếu"),
+        )
+        compose.onNodeWithTag("review-field-heading-currency").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Đã đối chiếu, có lỗi"),
+        )
+    }
 }
