@@ -8,6 +8,7 @@ from zipfile import ZipFile
 
 import pytest
 from openpyxl import load_workbook
+from openpyxl.worksheet import _writer
 
 from docintel.domain.documents import ProductExportArtifact
 from docintel.exporting.text import encode_text
@@ -255,3 +256,12 @@ def test_keeps_long_content_and_cell_boundary(source):
 def test_rejects_cell_overflow_after_encoding(source):
     with pytest.raises(ValueError, match="cell limit"):
         render_xlsx(snapshot("don_de_nghi", request_content=source))
+
+
+def test_serializes_worksheets_without_temporary_files(monkeypatch):
+    def no_tempfile():
+        pytest.fail("XLSX serialization attempted to create a temporary sheet file")
+
+    monkeypatch.setattr(_writer, "create_temporary_file", no_tempfile)
+    book = workbook(render_xlsx(snapshot(total_amount=9_007_199_254_740_991)))
+    assert book["Du lieu"]["D2"].comment is not None

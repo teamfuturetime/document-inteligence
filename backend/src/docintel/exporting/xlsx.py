@@ -2,12 +2,15 @@
 
 import re
 from io import BytesIO
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from openpyxl import Workbook
 from openpyxl.cell.rich_text import CellRichText
 from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet._writer import WorksheetWriter
+from openpyxl.writer.excel import ExcelWriter
 
 from docintel.domain.documents import DEFINITIONS, FinalInvoiceData, ProductExportArtifact
 from docintel.exporting.text import encode_text
@@ -21,6 +24,23 @@ PRECISION_WARNING = (
 _XSTRING_BOUNDARY = re.compile(r"(?<=_)(?=x[0-9a-fA-F]{4}_)")
 _ALIGNMENT = Alignment(wrap_text=True, vertical="top")
 _HEADER_FONT = Font(bold=True)
+
+
+class _BufferedExcelWriter(ExcelWriter):
+    """Keep worksheet XML in request memory, including on serialization failure."""
+
+    def write_worksheet(self, sheet):
+        # openpyxl 3.1.5 normally stages XML on disk and unlinks it after adding
+        # the sheet to the ZIP. These worksheets only have cells and comments.
+        with BytesIO() as xml:
+            writer = WorksheetWriter(sheet, out=xml)
+            try:
+                writer.write()
+            finally:
+                writer.close()
+            sheet._rels = writer._rels
+            self._archive.writestr(sheet.path[1:], xml.getbuffer())
+        self.manifest.append(sheet)
 
 
 def write_cell(sheet, row: int, column: int, value: str | int):
@@ -95,5 +115,6 @@ def render_xlsx(artifact: ProductExportArtifact) -> bytes:
         write_cell(info, row, 2, value)
 
     with BytesIO() as output:
-        workbook.save(output)
+        with ZipFile(output, "w", ZIP_DEFLATED) as archive:
+            _BufferedExcelWriter(workbook, archive).write_data()
         return output.getvalue()

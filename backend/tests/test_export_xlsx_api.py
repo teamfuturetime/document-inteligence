@@ -10,7 +10,7 @@ from threading import Event
 import pytest
 import test_product
 from fastapi.testclient import TestClient
-from openpyxl import Workbook
+from openpyxl.worksheet._writer import WorksheetWriter
 from test_auth_api import login, processed_document
 from test_auth_api import session_api as session_api
 from test_export_snapshot import confirmed, exports
@@ -210,7 +210,7 @@ def test_failure_has_no_attachment_and_preserves_persisted_data(product, monkeyp
     if fault == "renderer":
         monkeypatch.setattr(routes, "render_xlsx", fail)
     elif fault == "encoder":
-        monkeypatch.setattr(Workbook, "save", fail)
+        monkeypatch.setattr(WorksheetWriter, "write_rows", fail)
     elif fault == "insert":
         monkeypatch.setattr(documents, "event", fail)
     else:
