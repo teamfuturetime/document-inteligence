@@ -17,7 +17,7 @@ import vn.edu.docintel.android.session.SessionViewModel
 import vn.edu.docintel.android.upload.ProductDocument
 
 @Composable
-fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model: ReviewViewModel, enabled: Boolean = true) {
+fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model: ReviewViewModel, enabled: Boolean = true, readsEnabled: Boolean = true) {
     val resolver = LocalContext.current.contentResolver
     val activity = LocalActivity.current
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
@@ -29,9 +29,9 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     }
     // Session verification can finish while STARTED, before the result's following RESUME.
     // Also observe the paused model: stopped composition can coalesce session false -> true.
-    LaunchedEffect(key, verified, model.state.accessVerified, resumed) {
+    LaunchedEffect(key, verified, model.state.accessVerified, resumed, readsEnabled) {
         if (target == null) model.clear()
-        else if (!verified || !resumed) {
+        else if (!verified || !resumed || !readsEnabled) {
             if (model.isBoundTo(key)) model.pause() else model.clear()
         } else {
             val client = session.productClient()
@@ -45,7 +45,7 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (activity?.isChangingConfigurations != true) model.pause() }
     // Gate synchronously, before effects: a previous owner's state never gets one frame in the new UI.
-    if (enabled && resumed && verified && target != null && model.isBoundTo(key)) ReviewPanel(model) {
+    if (enabled && readsEnabled && resumed && verified && target != null && model.isBoundTo(key)) ReviewPanel(model) {
         model.prepareExport()?.let(launcher::launch)
     }
 }

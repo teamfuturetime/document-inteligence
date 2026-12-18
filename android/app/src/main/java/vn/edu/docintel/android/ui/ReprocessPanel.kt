@@ -30,6 +30,7 @@ fun ReprocessPanel(state: ReprocessUiState, admitted: Boolean, terminal: Boolean
             LibraryNavigationBlock.COMPARISON_REQUIRED -> R.string.library_block_compare
             LibraryNavigationBlock.EXPORT_PENDING -> R.string.library_block_export
             LibraryNavigationBlock.UPLOAD_BUSY -> R.string.library_block_upload
+            LibraryNavigationBlock.REPROCESS_PENDING -> R.string.reprocess_context_locked
         })) }
         if (!state.locksContext) Button(onPrepare, Modifier.testTag("reprocess-prepare"), enabled = admitted && terminal && block == null) {
             Text(stringResource(R.string.reprocess_prepare))

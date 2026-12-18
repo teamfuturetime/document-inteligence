@@ -27,4 +27,5 @@
     <string name="reprocess_expected">Lần hiện tại đã đọc: %1$s</string>
     <string name="reprocess_confirm">Tạo lần OCR mới</string>
     <string name="reprocess_dismiss">Quay lại</string>
+    <string name="reprocess_context_locked">Đang chờ hoặc cần đối chiếu yêu cầu OCR lại. Hoàn tất bước đó trước khi đổi tài liệu.</string>
 </resources>

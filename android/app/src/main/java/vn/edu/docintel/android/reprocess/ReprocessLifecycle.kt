@@ -15,6 +15,10 @@ import vn.edu.docintel.android.upload.ProductDocument
 fun visibleReprocessState(model: ReprocessViewModel, owner: LibraryOwner, source: ReprocessTarget?, verified: Boolean, resumed: Boolean): ReprocessUiState =
     if (source != null && verified && resumed && !model.paused && model.isBoundTo(owner, source)) model.state else ReprocessUiState()
 
+/** Context lock can precede render effects; it carries no metadata across a hidden frame. */
+fun reprocessLocksContext(model: ReprocessViewModel, owner: LibraryOwner, source: ReprocessTarget?): Boolean =
+    source != null && model.isBoundTo(owner, source) && model.state.locksContext
+
 /** Only feeds ReviewWorkspace's own gates so pause does not retarget a new-run draft to the old run. */
 fun retainedReprocessDocument(model: ReprocessViewModel, owner: LibraryOwner, source: ReprocessTarget?): ProductDocument? =
     if (source != null && model.isBoundTo(owner, source)) model.state.result else null

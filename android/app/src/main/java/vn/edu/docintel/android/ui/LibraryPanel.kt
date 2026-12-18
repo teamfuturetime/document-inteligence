@@ -89,4 +89,5 @@ private fun libraryBlockLabel(block: LibraryNavigationBlock) = when (block) {
     LibraryNavigationBlock.COMPARISON_REQUIRED -> R.string.library_block_compare
     LibraryNavigationBlock.EXPORT_PENDING -> R.string.library_block_export
     LibraryNavigationBlock.UPLOAD_BUSY -> R.string.library_block_upload
+            LibraryNavigationBlock.REPROCESS_PENDING -> R.string.reprocess_context_locked
 }
