@@ -57,4 +57,7 @@
     <string name="review_field_previous">Trường trước</string>
     <string name="review_field_next">Trường tiếp</string>
     <string name="review_field_check">Tới trường cần kiểm tra</string>
+    <string name="review_field_previous_destination">Trường trước: %1$s</string>
+    <string name="review_field_next_destination">Trường tiếp: %1$s</string>
+    <string name="review_field_check_destination">Tới trường cần kiểm tra: %1$s</string>
 </resources>

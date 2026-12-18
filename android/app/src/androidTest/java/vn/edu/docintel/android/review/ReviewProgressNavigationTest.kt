@@ -113,4 +113,14 @@ class ReviewProgressNavigationTest {
             assertTrue(model.state.draft.isEmpty())
         }
     }
+
+    @Test fun navigationAnnouncementsIdentifyTheirDestination() {
+        show(gateway())
+        compose.onNodeWithTag("review-check-first")
+            .assertContentDescriptionEquals("Tới trường cần kiểm tra: invoice_number")
+        compose.onNodeWithTag("review-next-invoice_number")
+            .assertContentDescriptionEquals("Trường tiếp: invoice_date")
+        compose.onNodeWithTag("review-previous-invoice_date")
+            .assertContentDescriptionEquals("Trường trước: invoice_number")
+    }
 }
