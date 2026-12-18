@@ -175,6 +175,13 @@
   object-fit: cover;
   display: block;
 }
+.selected-file-thumb-wrap.is-pdf {
+  width: 64px;
+  height: 80px;
+}
+.selected-file-thumb-wrap.is-pdf img {
+  object-fit: contain;
+}
 .selected-file-info {
   min-width: 0;
   flex: 1;

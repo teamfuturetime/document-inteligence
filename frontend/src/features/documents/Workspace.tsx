@@ -484,6 +484,7 @@ export function Workspace({
         </div>
         {file && (
           <SelectedFile
+            maxBytes={capabilities?.max_upload_bytes}
             file={file}
             disabled={busy}
             onClear={() => {

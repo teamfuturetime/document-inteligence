@@ -38,10 +38,12 @@ function formatBadgeInfo(file: File): { label: string; tone: StatusTone } {
 
 export function SelectedFile({
   file,
+  maxBytes = 5_242_880,
   disabled,
   onClear,
 }: {
   file: File;
+  maxBytes?: number;
   disabled: boolean;
   onClear: () => void;
 }) {
@@ -52,6 +54,21 @@ export function SelectedFile({
   const [failedFile, setFailedFile] = useState<File | null>(null);
 
   useEffect(() => {
+    setPreview(null);
+    setFailedFile(null);
+    if (pdfFile && file.size <= maxBytes) {
+      const controller = new AbortController();
+      const { signal } = controller;
+      void import('./pdfThumbnail')
+        .then(({ pdfThumbnail }) => pdfThumbnail(file, signal))
+        .then((url) => {
+          if (!signal.aborted) setPreview({ file, url });
+        })
+        .catch(() => {
+          if (!signal.aborted) setFailedFile(file);
+        });
+      return () => controller.abort();
+    }
     if (!imageFile || typeof URL.createObjectURL !== 'function') return;
     const url = URL.createObjectURL(file);
     setPreview({ file, url });
@@ -60,15 +77,14 @@ export function SelectedFile({
         URL.revokeObjectURL(url);
       }
     };
-  }, [file, imageFile]);
+  }, [file, imageFile, pdfFile, maxBytes]);
 
-  const previewUrl =
-    imageFile && preview?.file === file && failedFile !== file ? preview.url : null;
+  const previewUrl = preview?.file === file && failedFile !== file ? preview.url : null;
 
   return (
     <div className="selected-file" role="group" aria-label="Tệp đã chọn">
       {previewUrl ? (
-        <span className="selected-file-thumb-wrap">
+        <span className={pdfFile ? 'selected-file-thumb-wrap is-pdf' : 'selected-file-thumb-wrap'}>
           <img
             className="selected-file-thumb"
             src={previewUrl}
@@ -86,6 +102,7 @@ export function SelectedFile({
       )}
       <div className="selected-file-info">
         <strong>{file.name}</strong>
+        {pdfFile && failedFile === file && <small>Không thể xem trước PDF.</small>}
         <div className="selected-file-meta">
           <StatusPill tone={badge.tone} className="selected-file-badge">
             {badge.label}
