@@ -52,7 +52,8 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     @Volatile private var verified = false
     private var job: Job? = null
     private data class ExportTicket(val binding: Binding, val base: ReviewSnapshot, var destination: ExportDestination? = null)
-    private var exportTicket: ExportTicket? = null
+    private var exportTicket by mutableStateOf<ExportTicket?>(null)
+    val hasPendingExport: Boolean get() = exportTicket != null
 
     fun isBoundTo(key: String) = binding?.key == key
 
