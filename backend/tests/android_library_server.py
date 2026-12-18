@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from contextlib import asynccontextmanager
+from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 
@@ -87,7 +88,7 @@ def library_app(runtime: Path):
                 controlled = ProductRun(
                     run_id=CONFIRMED_RUN,
                     status="succeeded",
-                    created_at="2026-12-05T00:00:00Z",
+                    created_at=datetime.fromisoformat("2026-12-05T00:00:00+00:00"),
                     fields=[
                         ProductPrediction(
                             field_id=field.field_id,
