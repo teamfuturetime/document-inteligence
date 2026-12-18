@@ -3,13 +3,13 @@
 App có thể đọc lại tài liệu đã có trên backend sau khi xác minh phiên, không cần upload lại.
 Danh sách dùng `GET /api/v1/documents?limit=10&offset=...`; mở dòng gọi GET latest detail.
 Không thêm endpoint, auth profile, permission hoặc database của client. Chưa có search/filter
-trong lát cắt này; filters theo loại/trạng thái thuộc #183.
+trong lát cắt #182; phần bổ sung hiện hành nằm ở [bộ lọc #183](document-filters.md).
 
 ## Thao tác
 
 Sau đăng nhập, phần **Tài liệu đã lưu** hiển thị tên tệp Unicode, loại, trạng thái OCR/review,
 tổng số, Trang trước/Trang sau và Làm mới. Loading, empty và lỗi được phân biệt. Trang rỗng
-sau thay đổi dữ liệu vẫn giữ nút Trang trước khi offset>0. Không lọc riêng một trang rồi
+sau thay đổi dữ liệu được #183 sửa offset bằng tối đa một GET bổ sung; nếu vẫn bất nhất thì cần retry chủ động. Không lọc riêng một trang rồi
 báo như kết quả tìm kiếm toàn thư viện.
 
 Bấm Mở tài liệu đọc latest detail trước khi đổi review target. Trang danh sách chỉ là metadata,

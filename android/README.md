@@ -265,3 +265,9 @@ Review approval của99 không cấp quyền merge trước dependency hoặc ng
 Sau xác minh phiên có thể xem danh sách phân trang và mở lại persisted review không cần upload.
 [Flow, navigation/lifecycle gates và native library proof](docs/document-library.md); filters #183,
 history #184 và reprocess #186 là các lát cắt tiếp theo. Không nhận seeded review proof là OCR.
+
+## Bộ lọc thư viện #183
+
+Chọn loại/trạng thái để truy vấn trên toàn backend, bỏ lọc, refresh giữ lựa chọn và sửa offset
+trang cuối có giới hạn. [Hành vi, lifecycle và native fault proof](docs/document-filters.md).
+Lọc không thay review đang mở hoặc gửi write; phụ thuộc thư viện #182.
