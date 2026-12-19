@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Iterable, Iterator
+from heapq import merge
 from io import BytesIO
 
 import regex
@@ -24,7 +25,9 @@ _FONT = "Noto Sans"
 _SOFT_BREAK_STYLE = "Export Soft Break"
 # Give wide glyphs room inside the 120 mm value column, including cell padding.
 _WORD_CHUNK_LENGTH = 24
+_ROW_FRAGMENT_LENGTH = 480
 _LONG_WORD = re.compile(rf"\S{{{_WORD_CHUNK_LENGTH + 1},}}")
+_SPACE = re.compile(r"\s+")
 _TEXT_UNIT = regex.compile(r"\\\\|\\u[0-9A-F]{4}|\X")
 
 
@@ -67,8 +70,28 @@ def _soft_break_offsets(text: str) -> Iterator[int]:
                 start = unit.start()
 
 
-def _write_text(paragraph: Paragraph, text: str, *, bold: bool) -> None:
-    encoded = encode_text(text)
+def _value_fragments(text: str) -> Iterator[str]:
+    if len(text) <= _ROW_FRAGMENT_LENGTH:
+        yield text
+        return
+
+    boundaries = merge((space.end() for space in _SPACE.finditer(text)), _soft_break_offsets(text))
+    start = previous = 0
+    for boundary in boundaries:
+        if boundary - start > _ROW_FRAGMENT_LENGTH:
+            split = previous if previous > start else boundary
+            yield text[start:split]
+            start = split
+        previous = boundary
+    if start < len(text):
+        if len(text) - start > _ROW_FRAGMENT_LENGTH and previous > start:
+            yield text[start:previous]
+            start = previous
+        if start < len(text):
+            yield text[start:]
+
+
+def _write_text(paragraph: Paragraph, encoded: str, *, bold: bool) -> None:
     start = 0
     for offset in _soft_break_offsets(encoded):
         paragraph.add_run(encoded[start:offset]).bold = bold
@@ -76,6 +99,20 @@ def _write_text(paragraph: Paragraph, text: str, *, bold: bool) -> None:
         paragraph.add_run("\u200b", style=_SOFT_BREAK_STYLE)
         start = offset
     paragraph.add_run(encoded[start:]).bold = bold
+
+
+def _table_rows(
+    header: tuple[str, str], rows: Iterable[tuple[str, str | int]]
+) -> Iterator[tuple[str, str, bool]]:
+    yield encode_text(header[0]), encode_text(header[1]), False
+    for label, value in rows:
+        if value is None:
+            raise ValueError("A required confirmed export field is null")
+        fragments = list(_value_fragments(encode_text(str(value))))
+        # Each continuation is short enough to keep its own label on the same page.
+        for index, fragment in enumerate(fragments):
+            caption = f"{label} (tiếp)" if index else label
+            yield encode_text(caption), fragment, len(fragments) > 1
 
 
 def _add_table(
@@ -91,19 +128,19 @@ def _add_table(
     table_width.set(qn("w:type"), "dxa")
     table_width.set(qn("w:w"), str(Mm(170).twips))
 
-    for index, pair in enumerate((header, *rows)):
+    for index, (label, text, continuation) in enumerate(_table_rows(header, rows)):
         row = table.add_row()
         if index == 0:
             row._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
-        for cell, width, value in zip(row.cells, widths, pair, strict=True):
+        if continuation:
+            row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+        for cell, width, value in zip(row.cells, widths, (label, text), strict=True):
             cell.width = width
             cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
             paragraph = cell.paragraphs[0]
             paragraph.paragraph_format.space_after = Pt(4)
             paragraph.paragraph_format.keep_with_next = index == 0
-            if value is None:
-                raise ValueError("A required confirmed export field is null")
-            _write_text(paragraph, str(value), bold=index == 0)
+            _write_text(paragraph, value, bold=index == 0)
 
 
 def render_docx(artifact: ProductExportArtifact) -> bytes:

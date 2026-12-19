@@ -153,11 +153,16 @@ def test_required_null_cannot_be_rendered_as_a_confirmed_value(kind, field):
 )
 def test_long_content_survives_natural_pagination_layout(content):
     document = read_report(snapshot("don_de_nghi", request_content=content))
-    cell = document.tables[0].cell(6, 1)
-    assert logical_text(cell) == content
-    assert cell.text.endswith("HẾT-ĐƠN")
-    assert ("\u200b" in cell.text) == content.startswith("M")
-    assert not document.tables[0]._tbl.xpath(".//w:cantSplit | .//w:br")
+    table = document.tables[0]
+    fragments = table.rows[6:-1]
+    assert len(fragments) > 1
+    assert fragments[0].cells[0].text == "Nội dung đề nghị"
+    assert all(row.cells[0].text == "Nội dung đề nghị (tiếp)" for row in fragments[1:])
+    assert "".join(logical_text(row.cells[1]) for row in fragments) == content
+    assert fragments[-1].cells[1].text.endswith("HẾT-ĐƠN")
+    assert any("\u200b" in row.cells[1].text for row in fragments) == content.startswith("M")
+    assert all(row._tr.xpath("./w:trPr/w:cantSplit") for row in fragments)
+    assert not table._tbl.xpath(".//w:br | .//w:trHeight")
 
 
 def test_soft_breaks_do_not_split_escape_tokens_or_graphemes():
@@ -171,6 +176,14 @@ def test_soft_breaks_do_not_split_escape_tokens_or_graphemes():
     assert chunks[2].startswith("\\\\" + emoji)
     assert sum(chunk.count(emoji) for chunk in chunks) == 18
     assert logical_text(cell) == "M" * 23 + r"\u0001" + "N" * 17 + "\\\\" + emoji * 18 + "\u200bHẾT"
+
+
+def test_continuation_rows_preserve_encoded_control_sequences():
+    document = read_report(snapshot("don_de_nghi", request_content="\x01" * 200))
+    fragments = [logical_text(row.cells[1]) for row in document.tables[0].rows[6:-1]]
+    assert len(fragments) > 1
+    assert all(fragment.replace(r"\u0001", "") == "" for fragment in fragments)
+    assert "".join(fragments) == r"\u0001" * 200
 
 
 @pytest.mark.parametrize(
