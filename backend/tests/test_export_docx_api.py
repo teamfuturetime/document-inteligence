@@ -65,7 +65,10 @@ def test_docx_download_matches_persisted_json_and_xlsx_still_works(invoice_api):
         ("invalid", 422, "VALIDATION_FAILED"),
     ],
 )
-def test_docx_snapshot_guards_stop_before_renderer(invoice_api, monkeypatch, fault, status, code):
+@pytest.mark.parametrize("format_name", ["docx", "png"])
+def test_binary_snapshot_guards_stop_before_renderer(
+    invoice_api, monkeypatch, fault, status, code, format_name
+):
     import json
 
     import docintel.api.documents as routes
@@ -99,13 +102,14 @@ def test_docx_snapshot_guards_stop_before_renderer(invoice_api, monkeypatch, fau
     def unexpected(*args):
         pytest.fail("Rejected DOCX request reached renderer")
 
-    monkeypatch.setattr(routes, "render_docx", unexpected)
-    error(api.get(path + "/export/docx", params=params), status, code)
+    monkeypatch.setattr(routes, "render_" + format_name, unexpected)
+    error(api.get(path + "/export/" + format_name, params=params), status, code)
     assert not receipts(api, path)
 
 
 @pytest.mark.parametrize("invoice_api", ["session"], indirect=True)
-def test_docx_owner_and_expired_session_are_not_replayed(invoice_api, monkeypatch):
+@pytest.mark.parametrize("format_name", ["docx", "png"])
+def test_binary_owner_and_expired_session_are_not_replayed(invoice_api, monkeypatch, format_name):
     import docintel.api.documents as routes
 
     api, path, doc = invoice_api
@@ -113,11 +117,11 @@ def test_docx_owner_and_expired_session_are_not_replayed(invoice_api, monkeypatc
     def unexpected(*args):
         pytest.fail("Unauthorized DOCX request reached renderer")
 
-    monkeypatch.setattr(routes, "render_docx", unexpected)
+    monkeypatch.setattr(routes, "render_" + format_name, unexpected)
     login(api, "beta")
-    error(api.get(path + "/export/docx", params=query(doc)), 404, "DOCUMENT_NOT_FOUND")
+    error(api.get(path + "/export/" + format_name, params=query(doc)), 404, "DOCUMENT_NOT_FOUND")
     api.cookies.clear()
-    error(api.get(path + "/export/docx", params=query(doc)), 401, "AUTH_REQUIRED")
+    error(api.get(path + "/export/" + format_name, params=query(doc)), 401, "AUTH_REQUIRED")
 
 
 @pytest.mark.parametrize(
@@ -130,9 +134,10 @@ def test_docx_owner_and_expired_session_are_not_replayed(invoice_api, monkeypatc
     ],
 )
 @pytest.mark.parametrize("invoice_api", ["local"], indirect=True)
-def test_docx_query_validation(invoice_api, params):
+@pytest.mark.parametrize("format_name", ["docx", "png"])
+def test_binary_query_validation(invoice_api, params, format_name):
     api, path, _ = invoice_api
-    error(api.get(path + "/export/docx", params=params), 422, "INVALID_REQUEST")
+    error(api.get(path + "/export/" + format_name, params=params), 422, "INVALID_REQUEST")
     assert not receipts(api, path)
 
 
