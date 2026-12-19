@@ -1,5 +1,62 @@
 {
   "$defs": {
+    "Cell": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "evidence_span_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Span Ids",
+          "type": "array"
+        },
+        "normalized_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Normalized Value"
+        },
+        "observation": {
+          "enum": [
+            "found",
+            "unknown",
+            "not_found"
+          ],
+          "title": "Observation",
+          "type": "string"
+        },
+        "raw_value": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Raw Value"
+        }
+      },
+      "required": [
+        "raw_value",
+        "normalized_value",
+        "observation"
+      ],
+      "title": "Cell",
+      "type": "object"
+    },
     "Confidence": {
       "additionalProperties": false,
       "properties": {
@@ -78,6 +135,57 @@
       "title": "Confidence",
       "type": "object"
     },
+    "Edit": {
+      "additionalProperties": false,
+      "properties": {
+        "is_reviewed": {
+          "const": true,
+          "title": "Is Reviewed",
+          "type": "boolean"
+        },
+        "reviewed_value": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewed Value"
+        }
+      },
+      "required": [
+        "is_reviewed",
+        "reviewed_value"
+      ],
+      "title": "Edit",
+      "type": "object"
+    },
+    "EditedRow": {
+      "additionalProperties": false,
+      "properties": {
+        "cells": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Edit"
+          },
+          "title": "Cells",
+          "type": "object"
+        },
+        "row_id": {
+          "pattern": "^[a-f0-9]{32}$",
+          "title": "Row Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "row_id",
+        "cells"
+      ],
+      "title": "EditedRow",
+      "type": "object"
+    },
     "FieldDefinition": {
       "additionalProperties": false,
       "properties": {
@@ -125,6 +233,80 @@
         "value_type"
       ],
       "title": "FieldDefinition",
+      "type": "object"
+    },
+    "InvoiceEdits": {
+      "additionalProperties": false,
+      "properties": {
+        "header": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Edit"
+          },
+          "title": "Header",
+          "type": "object"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/EditedRow"
+          },
+          "maxItems": 200,
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "header",
+        "rows"
+      ],
+      "title": "InvoiceEdits",
+      "type": "object"
+    },
+    "InvoiceMachine": {
+      "additionalProperties": false,
+      "properties": {
+        "header": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Cell"
+          },
+          "title": "Header",
+          "type": "object"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/MachineRow"
+          },
+          "maxItems": 200,
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "header",
+        "rows"
+      ],
+      "title": "InvoiceMachine",
+      "type": "object"
+    },
+    "MachineRow": {
+      "additionalProperties": false,
+      "properties": {
+        "cells": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Cell"
+          },
+          "title": "Cells",
+          "type": "object"
+        },
+        "row_id": {
+          "pattern": "^[a-f0-9]{32}$",
+          "title": "Row Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cells"
+      ],
+      "title": "MachineRow",
       "type": "object"
     },
     "ProductIssue": {
@@ -342,6 +524,47 @@
           "title": "Fields",
           "type": "object"
         },
+        "invoice_edits": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InvoiceEdits"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "invoice_errors": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Invoice Errors"
+        },
+        "invoice_warnings": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Invoice Warnings"
+        },
         "review_status": {
           "enum": [
             "draft",
@@ -418,6 +641,17 @@
           ],
           "default": null,
           "title": "Finished At"
+        },
+        "invoice": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InvoiceMachine"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "metadata": {
           "additionalProperties": true,
