@@ -1,5 +1,10 @@
 # Đặc tả trình bày export — EX-01
 
+Mở rộng owner ngày 19/12/2026 cho EX-04 / #132: invoice v2 xuất đầy đủ header
+và bảng hàng theo [XLSX invoice v2 mapping](xlsx-invoice-v2.md). Phần hai sheet và
+5/7 trường dưới đây tiếp tục áp dụng cho invoice v1 và đơn đề nghị; không được dùng
+để bỏ qua các trường chi tiết của invoice v2.
+
 Trạng thái: đặc tả cho [#129](https://github.com/teamfuturetime/document-inteligence/issues/129),
 theo thiết kế owner đã giao tại [#128](https://github.com/teamfuturetime/document-inteligence/issues/128).
 Chưa có renderer hoặc file sản phẩm của bốn định dạng mới. JSON hiện hành vẫn hoạt động.

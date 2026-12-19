@@ -206,3 +206,9 @@ S-01..S-07 bổ sung H/I/A/B cases. Coverage EX-02 cho JSON:
 Đây là workflow tests với inference double, không native OCR/benchmark, không kiểm
 renderer bốn định dạng, pixel overflow hoặc chứng minh client lưu file. Giữ các ca
 đó cho issue renderer và nghiệm thu #140; kết quả lệnh/CI đúng SHA ghi trên PR của #130.
+# Invoice v2 và XLSX
+
+App 0.8.0 hợp nhất invoice v2 từ #216 với XLSX của #132. Workbook invoice v2 phải
+giữ đầy đủ header và items theo [mapping](xlsx-invoice-v2.md); v1 và đơn đề nghị
+giữ layout cũ. Schema JSON 1.0.0/2.0.0, guard và receipt ordering không đổi.
+
