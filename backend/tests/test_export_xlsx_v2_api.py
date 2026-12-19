@@ -248,15 +248,17 @@ def test_v2_session_rejects_foreign_owner(invoice_api):
 
 
 @pytest.mark.parametrize("invoice_api", ["local"], indirect=True)
-@pytest.mark.parametrize("format_name", ["xlsx", "docx"])
+@pytest.mark.parametrize("format_name", ["xlsx", "docx", "png"])
 def test_v2_accepted_items_and_receipt_survive_a_new_persisted_revision(
     invoice_api, monkeypatch, format_name
 ):
     api, path, doc = invoice_api
     render = getattr(routes, "render_" + format_name)
+    accepted = []
     entered, release = Event(), Event()
 
     def hold(artifact):
+        accepted.append(artifact.model_dump(mode="json"))
         entered.set()
         assert release.wait(10)
         return render(artifact)
@@ -296,7 +298,7 @@ def test_v2_accepted_items_and_receipt_survive_a_new_persisted_revision(
         assert book["Hang hoa"]["E2"].value == "1.5"
         assert book["Hang hoa"]["B3"].value is None
         assert dict(list(book["Thong tin"].values)[1:])["revision"] == 2
-    else:
+    elif format_name == "docx":
         from io import BytesIO
 
         from docx import Document
@@ -306,6 +308,14 @@ def test_v2_accepted_items_and_receipt_survive_a_new_persisted_revision(
         assert ("Số lượng", "1.5") in rows(report.tables[1])
         assert ("Mã hàng (chưa có giá trị)", "") in rows(report.tables[2])
         assert ("Bản sửa đổi", "2") in rows(report.tables[-1])
+    else:
+        from io import BytesIO
+
+        with Image.open(BytesIO(response.content)) as image:
+            assert image.width == 1600 and image.height <= 10000
+        assert accepted[0]["data"]["items"][0]["quantity"] == "1.5"
+        assert accepted[0]["data"]["items"][1]["product_code"] is None
+        assert accepted[0]["revision"] == 2
     (event,) = receipts(api, path)
     assert event["revision"] == 2 and event["changes"] == {"format": format_name}
     latest = api.get(path).json()
