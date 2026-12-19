@@ -8,7 +8,7 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
 }) => {
   await page.goto('/');
   await openWorkspace(page);
-  await expect(page.getByLabel('Chế độ OCR')).toHaveValue('gemini');
+  await expect(page.getByLabel('Nơi xử lý')).toHaveValue('gemini');
   await page
     .getByLabel('PNG/JPG/PDF một trang')
     .setInputFiles(

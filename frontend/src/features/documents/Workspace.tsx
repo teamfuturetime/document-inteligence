@@ -296,12 +296,10 @@ export function Workspace({
       <section className="workspace-heading">
         <div>
           <p className="eyebrow">KHÔNG GIAN LÀM VIỆC</p>
-          <h1>Từ ảnh nguồn đến dữ liệu đã kiểm tra.</h1>
-          <p>Nhận dạng thật, giữ bằng chứng và xuất đúng bản bạn xác nhận.</p>
+          <h1>Xử lý tài liệu</h1>
+          <p>Chọn tệp, bấm Xử lý rồi kiểm tra kết quả trước khi xuất.</p>
         </div>
-        <span className="pill">
-          {backendReady && available ? 'OCR SẴN SÀNG' : 'OCR CHƯA SẴN SÀNG'}
-        </span>
+        <span className="pill">{backendReady && available ? 'Sẵn sàng' : 'Chưa sẵn sàng'}</span>
       </section>
       {error && (
         <div className="notice" role="alert">
@@ -365,13 +363,12 @@ export function Workspace({
               <Icon name="upload" /> Thêm tài liệu
             </h2>
           </div>
-          <StatusPill tone="info">{pdfEnabled ? 'PNG · JPEG · PDF' : 'PNG · JPEG'}</StatusPill>
         </div>
         {type === 'hoa_don' && capabilities?.gemini_model && (
           <label className="provider-choice">
-            Nhận dạng bằng
+            Nơi xử lý
             <select
-              aria-label="Chế độ OCR"
+              aria-label="Nơi xử lý"
               disabled={busy}
               value={remote ? 'gemini' : 'local'}
               onChange={(e) => {
@@ -379,17 +376,15 @@ export function Workspace({
                 setUploadError(null);
               }}
             >
-              <option value="gemini">Google · {capabilities.gemini_model}</option>
-              <option value="local">Local · Tesseract</option>
+              <option value="gemini">Google</option>
+              <option value="local">Trên máy</option>
             </select>
           </label>
         )}
         {type === 'hoa_don' &&
           capabilities?.gemini_error &&
           capabilities.gemini_error !== 'GEMINI_DISABLED' && (
-            <p className="subtle">
-              Gemini chưa sẵn sàng. Kiểm tra khóa và model trong .env.gemini.
-            </p>
+            <p className="subtle">Google hiện chưa khả dụng.</p>
           )}
         <div className="upload-grid">
           <label className="upload-type">
@@ -404,11 +399,7 @@ export function Workspace({
             >
               {schemas.map((schema) => (
                 <option key={schema.document_type} value={schema.document_type}>
-                  {schema.document_type === 'hoa_don'
-                    ? remote
-                      ? 'Hóa đơn · gồm bảng hàng'
-                      : 'Hóa đơn · 5 trường'
-                    : 'Đơn đề nghị · 7 trường'}
+                  {schema.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}
                 </option>
               ))}
             </select>
@@ -423,8 +414,8 @@ export function Workspace({
                 setUploadError(null);
               }}
             >
-              <option value="synthetic">Tự tạo · danh tính hư cấu</option>
-              <option value="sample">Sample có quyền sử dụng</option>
+              <option value="synthetic">Mẫu tự tạo</option>
+              <option value="sample">Mẫu được phép sử dụng</option>
             </select>
           </label>
           <label
@@ -471,9 +462,7 @@ export function Workspace({
               {dragActive ? 'Thả tệp vào đây để tải lên' : uploadLabel}
             </span>
             <span className="file-picker-subtitle">
-              {dragActive
-                ? 'Thả để chọn tệp đầu vào cho phiên nhận dạng'
-                : 'Kéo thả tệp vào khung này hoặc chọn trực tiếp từ thiết bị'}
+              {dragActive ? 'Thả để chọn tệp' : 'Kéo thả tệp vào đây hoặc chọn từ máy'}
             </span>
             <span className="file-select-action">{file ? 'Chọn tệp khác' : 'Chọn tệp từ máy'}</span>
             <span className="upload-format-hints" aria-hidden="true">
@@ -537,21 +526,19 @@ export function Workspace({
           {fileAnnouncement}
         </p>
         <p id={uploadHintId} className="subtle">
-          Tối đa {maxUploadMiB} MiB · một trang ·{' '}
-          {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy. Chỉ dùng mẫu được
-          phép, không chứa thông tin cá nhân thật.
+          <span className="visually-hidden">Tối đa {maxUploadMiB} MiB. </span>
+          Chỉ dùng tài liệu mẫu không chứa thông tin cá nhân.
           {remote && ' Tệp sẽ được gửi đến Google và có thể phát sinh phí.'}
         </p>
         {!available && (
           <p role="status" className="upload-unavailable">
-            OCR chưa sẵn sàng. Xem hướng dẫn thiết lập Tesseract/model trong README; không có kết
-            quả giả thay thế.
+            Chưa thể xử lý tài liệu. Vui lòng thử lại sau.
           </p>
         )}
       </Panel>
       <Panel className="document-list">
         <div className="panel-heading">
-          <h2>Tài liệu trong không gian của bạn</h2>
+          <h2>Tài liệu của bạn</h2>
           <div className="document-controls">
             <div className="document-search">
               <span className="document-search-icon" aria-hidden="true">
@@ -790,11 +777,9 @@ export function Workspace({
           </div>
           {retryRemote && (
             <p className="subtle">
-              Google · {String(document.run.metadata?.model)}
-              {document.run.metadata?.primary_error
-                ? ' · Đã dùng dự phòng sau lỗi ' + String(document.run.metadata.primary_error)
-                : ''}
-              {document.is_latest_run && retryReady && ' · Gửi lại có thể phát sinh phí.'}
+              {document.is_latest_run && retryReady
+                ? 'Khi xử lý lại, tệp sẽ được gửi đến Google và có thể phát sinh phí.'
+                : 'Nơi xử lý: Google'}
             </p>
           )}
           {processing && (
