@@ -217,7 +217,11 @@ def render_docx(artifact: ProductExportArtifact) -> bytes:
             document.add_paragraph("Không có dòng hàng trong dữ liệu đã xác nhận.")
         for position, item in enumerate(data["items"], start=1):
             document.add_heading(f"Dòng hàng {position} · STT {item['line_no']}", level=1)
-            _add_table(document, ("Trường hàng hóa", "Giá trị"), _optional_rows(ITEM_FIELDS, item))
+            _add_table(
+                document,
+                (f"Dòng {position} · STT {item['line_no']}", "Giá trị"),
+                _optional_rows(ITEM_FIELDS, item),
+            )
     document.add_heading(encode_text("Thông tin xuất"), level=1)
     _add_table(
         document,

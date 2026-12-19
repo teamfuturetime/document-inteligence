@@ -1,6 +1,7 @@
 """Read back the editable report against the exact accepted v2 artifact."""
 
 import pytest
+from docx.oxml.ns import qn
 from test_export_docx import read_report, rows
 from test_export_xlsx_v2 import snapshot_v2
 
@@ -46,8 +47,11 @@ def test_items_preserve_order_duplicate_codes_and_nonsequential_line_numbers():
     report = read_report(artifact)
     assert tuple(key for key, _ in ITEM_FIELDS) == tuple(Item.model_fields)
     assert len(report.tables) == 5
-    for table, item in zip(report.tables[1:-1], items, strict=True):
-        assert rows(table) == [("Trường hàng hóa", "Giá trị"), *expected(ITEM_FIELDS, item)]
+    for position, (table, item) in enumerate(zip(report.tables[1:-1], items, strict=True), 1):
+        assert rows(table) == [
+            (f"Dòng {position} · STT {item['line_no']}", "Giá trị"),
+            *expected(ITEM_FIELDS, item),
+        ]
     headings = [p.text for p in report.paragraphs if p.text.startswith("Dòng hàng")]
     assert headings == [f"Dòng hàng {i} · STT {n}" for i, n in enumerate((9, 2, 7), 1)]
 
@@ -96,3 +100,25 @@ def test_exact_numbers_have_no_float_conversion_or_derived_totals():
     assert ("Đơn giá", "9007199254740991") in rows(report.tables[1])
     assert ("Giảm giá", "0") in rows(report.tables[1])
     assert ("Thành tiền (chưa có giá trị)", "") in rows(report.tables[1])
+
+
+def test_long_items_continue_with_labels_and_repeated_identity_without_data_loss():
+    text = ("Nguyễn Ánh & <mẫu> " * 120) + ("W" * 16000) + " CUỐI-ITEM"
+    base = snapshot_v2().data.items[0].model_dump()
+    report = read_report(snapshot_v2(items=[dict(base, line_no=19, product_name=text)]))
+    table = report.tables[1]
+    assert rows(table)[0] == ("Dòng 1 · STT 19", "Giá trị")
+    assert table.rows[0]._tr.trPr.find(qn("w:tblHeader")) is not None
+    pieces = [(label, value) for label, value in rows(table) if label.startswith("Tên hàng")]
+    assert len(pieces) > 30
+    assert pieces[0][0] == "Tên hàng"
+    assert all(label == "Tên hàng (tiếp)" for label, _ in pieces[1:])
+    assert "".join(value for _, value in pieces) == encode_text(text)
+    assert all(len(row.cells) == 2 for row in table.rows)
+    assert not table._tbl.xpath(".//w:trHeight | .//w:noWrap | .//w:br")
+    for row in table.rows[1:]:
+        if row.cells[0].text.startswith("Tên hàng"):
+            assert row._tr.trPr.find(qn("w:cantSplit")) is not None
+    assert all(
+        p.style.paragraph_format.keep_with_next for p in report.paragraphs if p.style.name == "Heading 1"
+    )
