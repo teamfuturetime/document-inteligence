@@ -1,0 +1,11 @@
+<resources>
+    <string name="history_action_uploaded">Đã tải tài liệu lên</string>
+    <string name="history_action_reprocess">Đã yêu cầu chạy OCR lại</string>
+    <string name="history_action_processed">Đã xử lý OCR xong</string>
+    <string name="history_action_processing_failed">Xử lý OCR thất bại</string>
+    <string name="history_action_interrupted">Xử lý OCR bị gián đoạn</string>
+    <string name="history_action_saved">Đã lưu bản sửa</string>
+    <string name="history_action_confirmed">Đã xác nhận</string>
+    <string name="history_action_exported">Đã xuất bản đã xác nhận</string>
+    <string name="history_action_other">Thao tác khác</string>
+</resources>
