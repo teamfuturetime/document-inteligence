@@ -1,6 +1,6 @@
 [project]
 name = "docintel"
-version = "0.8.0"
+version = "0.9.0"
 description = "Document Intelligence AI-02: real OCR, persisted review and verified export"
 requires-python = ">=3.14,<3.15"
 dependencies = [
@@ -10,6 +10,8 @@ dependencies = [
   "openpyxl==3.1.5",
   "pydantic==2.13.5",
   "pydantic-settings==2.15.0",
+  "python-docx==1.2.0",
+  "regex==2026.12.19",
   "uvicorn==0.54.0",
 ]
 

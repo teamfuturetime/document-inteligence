@@ -49,7 +49,7 @@ bytes đã render/encode hoàn chỉnh và event thành công đã commit. Khôn
 HTTP200 rồi mới phát hiện overflow/validation failure. Không cache file theo URL/owner
 hoặc lưu output lâu dài; buffer/temp cần cleanup cả success/failure/cancel.
 
-OpenAPI công bố enum `xlsx`. Format chưa hỗ trợ hoặc thiếu/sai query trả
+OpenAPI app 0.9.0 công bố enum `xlsx`, `docx`. Format chưa hỗ trợ hoặc thiếu/sai query trả
 422 `INVALID_REQUEST`. Server cũ chưa có route trả
 404 `HTTP_ERROR` theo handler hiện hành; không gọi đó là lỗi export thành công.
 
@@ -212,3 +212,34 @@ renderer bốn định dạng, pixel overflow hoặc chứng minh client lưu fi
 App 0.8.0 hợp nhất invoice v2 từ #216 với XLSX của #132. Workbook invoice v2 phải
 giữ đầy đủ header và items theo [mapping](xlsx-invoice-v2.md); v1 và đơn đề nghị
 giữ layout cũ. Schema JSON 1.0.0/2.0.0, guard và receipt ordering không đổi.
+
+## DOCX — app 0.9.0
+
+`GET /api/v1/documents/{document_id}/export/docx?run_id=...&revision=...` trả
+`application/vnd.openxmlformats-officedocument.wordprocessingml.document` với
+`attachment; filename="document-{document_id}-r{revision}.docx"`. JSON tiếp tục
+dùng `/export`; XLSX tiếp tục dùng `/export/xlsx`. Không thêm selector Word trên
+frontend trong #134; phần đó thuộc #135.
+
+```sh
+curl --fail --remote-header-name --remote-name \
+  "http://127.0.0.1:8000/api/v1/documents/SYNTHETIC_ID/export/docx?run_id=SYNTHETIC_RUN&revision=3"
+```
+
+DOCX hỗ trợ invoice v1, invoice v2 đủ 21 header/tám trường mỗi item và đơn đề nghị.
+Xem [mapping/null/layout/font](docx-invoice-v2.md) và
+[native HTTP/readback/visual evidence](../reports/docx-export-134-2026-12-20.md).
+Noto Sans cần có ở máy mở để pagination khớp; font không nhúng trong DOCX.
+
+Route sync dùng chung service owner/session/latest/run/revision/confirmed/valid
+guards. Snapshot đã tách khỏi DB connection trước renderer. DOCX được serialize
+đủ trong BytesIO trước khi tạo Response, rồi receipt commit mới trả attachment.
+Lỗi render/save/event/rollback trả safe envelope 500 không attachment; lost ACK
+sau commit có thể còn receipt hợp lệ. Concurrent save/reprocess không đổi artifact
+đã nhận, filename hoặc receipt. Các guards và lỗi Origin 403 hiện hành được giữ.
+
+Không áp giới hạn ô XLSX cho DOCX: control-rich text có encoding dài hơn 32.767
+vẫn được xuất đủ, đã có HTTP regression. Không thêm giới hạn/truncate DOCX mới.
+Thay đổi này chỉ mở rộng binary API và app version; JSON schema 1.0.0/2.0.0 và
+DB schema 2 không đổi. OpenAPI, frontend generated types và readiness examples
+được sinh lại cùng API. Review/scope confirmation vẫn là gate nghiệm thu riêng.

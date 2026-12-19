@@ -1,5 +1,15 @@
 # Nguồn chuẩn hợp đồng
 
+## App 0.9.0 — DOCX v1/v2
+
+Binary route thêm `docx` bên cạnh `xlsx` với run/revision bắt buộc. OpenAPI khai
+báo MIME Word, binary response, attachment và error envelope chung; frontend
+types/readiness examples được generate đồng bộ. Không thay JSON artifact
+schema 1.0.0/2.0.0 hoặc DB schema 2. Không thêm frontend selector trước #135.
+Xem [API](../docs/product/export-api.md#docx--app-090),
+[mapping](../docs/product/docx-invoice-v2.md) và
+[native evidence](../docs/reports/docx-export-134-2026-12-20.md).
+
 ## App 0.7.0 — nhánh thử nghiệm Google
 
 Upload truyền query `provider=gemini&send_to_google=true`. Reprocess truyền

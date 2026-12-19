@@ -122,7 +122,7 @@ def unexpected_renderer(*args):
         ("xlsx", {"run_id": "r", "revision": "1.5"}),
         *[
             (name, {"run_id": "r", "revision": 1})
-            for name in ("DOCX", "docx", "png", "pptx", "json", "XLSX")
+            for name in ("DOCX", "png", "pptx", "json", "XLSX")
         ],
     ],
 )
@@ -307,12 +307,15 @@ def test_persisted_text_at_xlsx_cell_limit_can_still_export_json(product, seller
 
 
 @pytest.mark.parametrize("mutation", ["save", "reprocess"])
-def test_snapshot_render_releases_connection_and_keeps_receipt(product, monkeypatch, mutation):
+@pytest.mark.parametrize("format_name", ["xlsx", "docx"])
+def test_snapshot_render_releases_connection_and_keeps_receipt(
+    product, monkeypatch, mutation, format_name
+):
     api, _ = product
     document, path = confirmed(api)
     service = api.app.state.documents
     transaction = service.repository.transaction
-    render = routes.render_xlsx
+    render = getattr(routes, "render_" + format_name)
     entered, release = Event(), Event()
     active = set()
 
@@ -333,8 +336,8 @@ def test_snapshot_render_releases_connection_and_keeps_receipt(product, monkeypa
         return render(artifact)
 
     monkeypatch.setattr(service.repository, "transaction", track_transaction)
-    monkeypatch.setattr(routes, "render_xlsx", hold)
-    target, params = path + "/export/xlsx", query(document)
+    monkeypatch.setattr(routes, "render_" + format_name, hold)
+    target, params = path + "/export/" + format_name, query(document)
     with ThreadPoolExecutor(max_workers=2) as pool:
         pending = pool.submit(api.get, target, params=params)
         try:
@@ -366,14 +369,27 @@ def test_snapshot_render_releases_connection_and_keeps_receipt(product, monkeypa
             release.set()
         response = pending.result(timeout=5)
     assert response.status_code == 200
-    assert response.headers["content-disposition"].endswith('-r1.xlsx"')
-    book = workbook(response.content)
-    assert list(book["Du lieu"].values)[1] == tuple(INVOICE.values())
-    info = dict(list(book["Thong tin"].values)[1:])
-    assert (info["run_id"], info["revision"]) == (params["run_id"], 1)
+    assert response.headers["content-disposition"].endswith(f'-r1.{format_name}"')
+    if format_name == "xlsx":
+        book = workbook(response.content)
+        assert list(book["Du lieu"].values)[1] == tuple(INVOICE.values())
+        info = dict(list(book["Thong tin"].values)[1:])
+        assert (info["run_id"], info["revision"]) == (params["run_id"], 1)
+    else:
+        from io import BytesIO
+
+        from docx import Document
+        from test_export_docx import rows
+
+        report = Document(BytesIO(response.content))
+        assert [value for _, value in rows(report.tables[0])[1:]] == [
+            str(v) for v in INVOICE.values()
+        ]
+        meta = dict(rows(report.tables[-1])[1:])
+        assert (meta["Mã lần xử lý"], meta["Bản sửa đổi"]) == (params["run_id"], "1")
     (receipt,) = exports(service, document["document_id"])
     assert (receipt.run_id, receipt.revision, receipt.changes) == (
         params["run_id"],
         1,
-        {"format": "xlsx"},
+        {"format": format_name},
     )
