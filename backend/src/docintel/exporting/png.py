@@ -1,5 +1,6 @@
 """Render a complete fixed-width PNG from a detached accepted export snapshot."""
 
+from contextlib import closing
 from io import BytesIO
 
 from PIL import Image, ImageDraw
@@ -16,7 +17,7 @@ def render_png(artifact: ProductExportArtifact) -> bytes:
     fonts = load_fonts()
     layout = layout_report(report_content(artifact), fonts)
     validate_dimensions(layout.width, layout.height)
-    with Image.new("RGB", (layout.width, layout.height), "white") as image:
+    with closing(Image.new("RGB", (layout.width, layout.height), "white")) as image:
         drawing = ImageDraw.Draw(image)
         for line in layout.lines:
             drawing.text(
