@@ -275,13 +275,6 @@ export function Workspace({
   async function retryOCR() {
     if (!backendReady || busy || dirty || processing || !document?.is_latest_run || !retryReady)
       return;
-    if (
-      retryRemote &&
-      !window.confirm(
-        'Gửi lại ảnh hóa đơn cho Google để nhận dạng? Có thể dùng model dự phòng và phát sinh phí.',
-      )
-    )
-      return;
     const signal = operations.current.signal;
     const sequence = ++operationRevision.current;
     setBusy(true);
@@ -810,7 +803,7 @@ export function Workspace({
                 }
                 onClick={() => void retryOCR()}
               >
-                Chạy OCR lại
+                {retryRemote ? 'Gửi lại đến Google' : 'Chạy OCR lại'}
               </button>
             </Toolbar>
           </div>
@@ -820,6 +813,7 @@ export function Workspace({
               {document.run.metadata?.primary_error
                 ? ' · Đã dùng dự phòng sau lỗi ' + String(document.run.metadata.primary_error)
                 : ''}
+              {document.is_latest_run && retryReady && ' · Gửi lại có thể phát sinh phí.'}
             </p>
           )}
           {processing && (
