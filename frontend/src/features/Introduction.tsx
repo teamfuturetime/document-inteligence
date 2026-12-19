@@ -48,20 +48,20 @@ export function Introduction({
           <div className="hero-preview-heading">
             <span className="hero-preview-title">
               <Icon name="document" size={16} />
-              <span>Ảnh hóa đơn synthetic</span>
+              <span>Hóa đơn mẫu</span>
             </span>
             <div className="hero-preview-pills">
               <span className="hero-meta-pill preview-page">1 trang</span>
-              <span className="hero-meta-pill">Synthetic</span>
+              <span className="hero-meta-pill">8 mặt hàng</span>
             </div>
           </div>
           <div className="hero-paper-frame">
             <div className="hero-paper">
               <img
-                src="/samples/invoice-synthetic.png"
-                width={1200}
-                height={1550}
-                alt="Hóa đơn synthetic minh họa; không phải kết quả OCR"
+                src="/samples/invoice-may-mart.webp"
+                width={1254}
+                height={1254}
+                alt="Hóa đơn giả lập Mây Mart gồm 8 mặt hàng, tổng 500.000 đồng"
                 fetchPriority="high"
                 decoding="async"
               />

@@ -109,9 +109,11 @@ describe('Introduction', () => {
     expect(screen.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Trạng thái hiện tại' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Từ ảnh nguồn đến bản đã kiểm tra' })).toBeVisible();
-    expect(
-      screen.getByRole('img', { name: 'Hóa đơn synthetic minh họa; không phải kết quả OCR' }),
-    ).toBeVisible();
+    const invoice = screen.getByRole('img', {
+      name: 'Hóa đơn giả lập Mây Mart gồm 8 mặt hàng, tổng 500.000 đồng',
+    });
+    expect(invoice).toBeVisible();
+    expect(invoice).toHaveAttribute('src', '/samples/invoice-may-mart.webp');
     expect(screen.getByText('01')).toBeVisible();
     expect(screen.getByText('04')).toBeVisible();
     expect(
