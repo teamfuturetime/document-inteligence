@@ -154,7 +154,7 @@ describe('Export controls in persisted review', () => {
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce();
   });
 
-  it.each(['json', 'xlsx'])(
+  it.each(['json', 'xlsx', 'docx'])(
     'blocks %s when persisted invoice v2 has validation errors',
     (format) => {
       const document = detail();
@@ -171,7 +171,7 @@ describe('Export controls in persisted review', () => {
         }),
       );
       const button = screen.getByRole('button', {
-        name: format === 'json' ? 'Xuất JSON đã xác nhận' : 'Xuất Excel (XLSX) đã xác nhận',
+        name: `Xuất ${labelFor(format)} đã xác nhận`,
       });
       expect(button).toBeDisabled();
       fireEvent.click(button);
@@ -335,35 +335,43 @@ describe('Export controls in persisted review', () => {
     );
   });
 
-  it.each(['draft', 'dirty', 'old_run', 'no_review', 'processing', 'invalid', 'offline'])(
-    'does not request an export in %s state',
-    async (state) => {
-      const document = detail();
-      if (state === 'draft') document.review!.review_status = 'draft';
-      if (state === 'old_run') document.is_latest_run = false;
-      if (state === 'no_review') document.review = null;
-      if (state === 'processing') document.run.status = 'running';
-      if (state === 'invalid')
-        document.review!.validation_issues = [
-          {
-            field_path: 'seller_name',
-            code: 'REQUIRED',
-            message: 'Thiếu dữ liệu.',
-            severity: 'error',
-          },
-        ];
-      const fetch = vi.fn();
-      vi.stubGlobal('fetch', fetch);
-      render(editor(document, state !== 'offline'));
-      if (state === 'dirty')
-        fireEvent.change(screen.getByLabelText('Đơn vị bán hàng *'), {
-          target: { value: 'Chưa lưu' },
-        });
-      expect(exportButton()).toBeDisabled();
-      fireEvent.click(exportButton());
-      expect(fetch).not.toHaveBeenCalled();
-    },
-  );
+  it.each(
+    ['json', 'docx'].flatMap((format) =>
+      ['draft', 'dirty', 'old_run', 'no_review', 'processing', 'invalid', 'offline'].map(
+        (state) => [format, state] as const,
+      ),
+    ),
+  )('does not request a %s export in %s state', async (format, state) => {
+    const document = detail();
+    if (state === 'draft') document.review!.review_status = 'draft';
+    if (state === 'old_run') document.is_latest_run = false;
+    if (state === 'no_review') document.review = null;
+    if (state === 'processing') document.run.status = 'running';
+    if (state === 'invalid')
+      document.review!.validation_issues = [
+        {
+          field_path: 'seller_name',
+          code: 'REQUIRED',
+          message: 'Thiếu dữ liệu.',
+          severity: 'error',
+        },
+      ];
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const view = render(editor());
+    fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
+      target: { value: format },
+    });
+    view.rerender(editor(document, state !== 'offline'));
+    if (state === 'dirty')
+      fireEvent.change(screen.getByLabelText('Đơn vị bán hàng *'), {
+        target: { value: 'Chưa lưu' },
+      });
+    const button = screen.getByRole('button', { name: `Xuất ${labelFor(format)} đã xác nhận` });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(fetch).not.toHaveBeenCalled();
+  });
 
   it.each(
     [false, true].flatMap((dirty) =>
