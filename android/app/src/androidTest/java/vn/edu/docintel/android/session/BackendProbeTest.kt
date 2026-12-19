@@ -9,21 +9,22 @@ import org.junit.Test
 class BackendProbeTest {
     private val readiness = """{"status":"not_ready","app_version":"0.6.0","lifecycle":"running","database":"ready","worker":"disabled","provider":"unconfigured","provider_check":"startup_snapshot","provider_mode":"unconfigured","auth_mode":"session"}"""
     private val capabilities = """{"provider_mode":"unconfigured","ocr_ready":false,"max_upload_bytes":5242880,"upload_media_types":["image/png","image/jpeg","application/pdf"],"model_benchmark_status":"not_measured","supported_schemas":["invoice"],"features":{"upload":"implemented"}}"""
-    private fun probe(readyStatus: Int = 503, cap: String = capabilities, paths: MutableList<String> = mutableListOf()) =
+    private fun probe(readyStatus: Int = 503, cap: String = capabilities, paths: MutableList<String> = mutableListOf(),
+        report: String = readiness) =
         BackendProbe { request, _ ->
+            assertEquals("GET", request.method)
             paths.add(request.path)
             val (status, json) = when {
-                request.path.endsWith("health") -> 200 to """{"status":"ok","app_version":"0.6.0"}"""
-                request.path.endsWith("readiness") -> readyStatus to readiness
+                request.path.endsWith("readiness") -> readyStatus to report
                 else -> 200 to cap
             }
             ApiTransport.Response(status, emptyMap(), json.toByteArray())
         }
 
-    @Test fun notReadyIsAnHonestResultAndOnlyThreeReadsAreSent() {
+    @Test fun notReadyIsAnHonestResultAndOnlyTwoOperationalReadsAreSent() {
         val paths = mutableListOf<String>()
         assertEquals(BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"), features = mapOf("upload" to "implemented")), probe(paths = paths).read(CallCancellation()))
-        assertEquals(listOf("/api/v1/health", "/api/v1/readiness", "/api/v1/capabilities"), paths)
+        assertEquals(listOf("/api/v1/readiness", "/api/v1/capabilities"), paths)
     }
 
     @Test fun rejectsStatusMismatchAndCoercedCapabilityTypes() {
@@ -39,14 +40,15 @@ class BackendProbeTest {
         // Reprocess retains admission metadata; optional cloud keys must not erase it.
         val expected = BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"),
             features = mapOf("upload" to "implemented"))
-        for (response in listOf(disabled, configured)) {
-            assertEquals(expected, probe(cap = response).read(CallCancellation()))
-        }
+        assertEquals(expected.copy(geminiError = "GEMINI_DISABLED"), probe(cap = disabled).read(CallCancellation()))
+        assertEquals(expected.copy(geminiModel = "gemini-example"), probe(cap = configured).read(CallCancellation()))
     }
 
     @Test fun rejectsMalformedOrDuplicateOptionalCapabilities() {
         for (prefix in listOf(
             """{"gemini_model":{},""",
+            """{"gemini_model":"configured-model",""",
+            """{"gemini_error":null,""",
             """{"gemini_error":null,"gemini_error":null,""",
             """{"unknown_capability":null,""",
         )) {
@@ -56,8 +58,31 @@ class BackendProbeTest {
         }
     }
 
-    @Test fun unauthorizedHealthIsNotReportedAsConnected() {
+    @Test fun unauthorizedReadinessIsNotReportedAsConnected() {
         val transport = ApiTransport { _, _ -> ApiTransport.Response(401, emptyMap(), byteArrayOf()) }
         assertThrows(IOException::class.java) { BackendProbe(transport).read(CallCancellation()) }
+    }
+
+    @Test fun googleOnlyReadinessKeepsTesseractFalseAndNeverSendsInference() {
+        val paths = mutableListOf<String>()
+        val cap = capabilities.replace("[\"invoice\"]", "[\"hoa_don@2.0.0\"]")
+            .replaceFirst("{", """{"gemini_model":"configured-model","gemini_error":null,""")
+        val report = readiness.replace("\"not_ready\"", "\"ready\"")
+        val status = probe(200, cap, paths, report).read(CallCancellation())
+        assertFalse(status.ocrReady)
+        assertEquals("configured-model", status.geminiModel)
+        assertEquals(ProviderReadiness(google = true), status.providersFor("hoa_don"))
+        assertEquals(listOf("/api/v1/readiness", "/api/v1/capabilities"), paths)
+        assertEquals(ProviderReadiness(), probe(cap = cap).read(CallCancellation()).providersFor("hoa_don"))
+    }
+
+    @Test fun legacyCapabilitiesStillAdmitLocalAndDoNotInventAModel() {
+        val cap = capabilities.replace("unconfigured", "tesseract").replace("\"ocr_ready\":false", "\"ocr_ready\":true")
+            .replace("[\"invoice\"]", "[\"hoa_don@1.0.0\",\"don_de_nghi@1.0.0\"]")
+        val status = probe(200, cap, report = readiness.replace("\"not_ready\"", "\"ready\"")).read(CallCancellation())
+        assertNull(status.geminiModel)
+        assertNull(status.geminiError)
+        assertEquals(ProviderReadiness(local = true), status.providersFor("hoa_don"))
+        assertEquals(ProviderReadiness(local = true), status.providersFor("don_de_nghi"))
     }
 }

@@ -68,6 +68,57 @@ class SessionViewModelTest {
 
     @After fun resetDispatcher() = Dispatchers.resetMain()
 
+    @Test fun googleOnlyCapabilitiesRequireLiveOwnershipAndAreClearedOnBackendChange() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val google = BackendStatus(true, false, "session", providerMode = "unconfigured",
+            supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "gemini-example")
+        val first = object : Fake() { override suspend fun probe() = google }
+        first.owner = "a".repeat(32)
+        val second = object : Fake() { override suspend fun probe(): BackendStatus = throw IOException("offline") }
+        var connects = 0
+        val model = SessionViewModel({ if (connects++ == 0) first else second }, true)
+        model.configure(ConnectionSettings.defaults(true)); advanceUntilIdle()
+        assertEquals(ProviderReadiness(google = true), model.state.providersFor("hoa_don"))
+        model.background()
+        assertEquals(ProviderReadiness(), model.state.providersFor("hoa_don"))
+        model.refresh(); advanceUntilIdle()
+        assertTrue(model.state.providersFor("hoa_don").google)
+        model.configure(ConnectionSettings("http://127.0.0.1:18098", "http://localhost:5173"))
+        assertNull(model.state.backend)
+        assertEquals(ProviderReadiness(), model.state.providersFor("hoa_don"))
+        advanceUntilIdle()
+        assertEquals(SessionIssue.CONNECTION, model.state.issue)
+        assertNull(model.state.backend)
+        assertEquals(ProviderReadiness(), model.state.providersFor("hoa_don"))
+        model.configure(ConnectionSettings("", ""))
+        assertEquals(SessionIssue.CONFIGURATION, model.state.issue)
+        assertEquals(ProviderReadiness(), model.state.providersFor("hoa_don"))
+    }
+
+    @Test fun lateOldProbeCannotRestoreGoogleAfterSwitchingToALocalBackend() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val release = CompletableDeferred<Unit>()
+        val first = object : Fake() {
+            override suspend fun probe() = withContext(NonCancellable) {
+                release.await()
+                BackendStatus(true, false, "session", supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "gemini-old")
+            }
+        }
+        val local = BackendStatus(true, true, "session", providerMode = "tesseract",
+            supportedSchemas = setOf("hoa_don@1.0.0"))
+        val second = object : Fake() { override suspend fun probe() = local }
+        second.owner = "b".repeat(32)
+        var connects = 0
+        val model = SessionViewModel({ if (connects++ == 0) first else second }, true)
+        model.configure(ConnectionSettings.defaults(true)); runCurrent()
+        model.configure(ConnectionSettings("http://127.0.0.1:18098", "http://localhost:5173")); runCurrent()
+        assertEquals(ProviderReadiness(local = true), model.state.providersFor("hoa_don"))
+        release.complete(Unit); advanceUntilIdle()
+        assertEquals(local, model.state.backend)
+        assertEquals(second.owner, model.state.ownerId)
+        assertFalse(model.state.providersFor("hoa_don").google)
+    }
+
     @Test fun loginLogoutAndExplicitDisconnectKeepNoPasswordInState() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val fake = Fake(); val model = SessionViewModel({ fake }, true)

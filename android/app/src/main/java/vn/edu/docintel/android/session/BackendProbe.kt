@@ -15,19 +15,13 @@ data class BackendStatus(
     val providerMode: String = "unconfigured",
     val supportedSchemas: Set<String> = emptySet(),
     val features: Map<String, String> = emptyMap(),
+    val geminiModel: String? = null,
+    val geminiError: String? = null,
 )
 
 /** Public, bounded reads only; readiness 503 is a reported state, never a fixture fallback. */
 class BackendProbe(private val transport: ApiTransport) {
     fun read(cancellation: CallCancellation): BackendStatus {
-        JsonContract.read(get("health", setOf(200), cancellation).body()) {
-            fields(setOf("status", "app_version")) {
-                when (it) {
-                    "status" -> expect(text() == "ok")
-                    "app_version" -> text()
-                }
-            }
-        }
         val response = get("readiness", setOf(200, 503), cancellation)
         var ready = false
         var auth = ""
@@ -53,6 +47,9 @@ class BackendProbe(private val transport: ApiTransport) {
         var providerMode = ""
         val schemas = mutableSetOf<String>()
         val features = mutableMapOf<String, String>()
+        var geminiModel: String? = null
+        var geminiError: String? = null
+        val googleFields = mutableSetOf<String>()
         JsonContract.read(get("capabilities", setOf(200), cancellation).body()) {
             fields(
                 required = setOf("provider_mode", "ocr_ready", "max_upload_bytes", "upload_media_types",
@@ -60,7 +57,8 @@ class BackendProbe(private val transport: ApiTransport) {
                 optional = setOf("gemini_model", "gemini_error"),
             ) {
                 when (it) {
-                    "gemini_model", "gemini_error" -> nullableText()
+                    "gemini_model" -> { googleFields.add(it); geminiModel = nullableText() }
+                    "gemini_error" -> { googleFields.add(it); geminiError = nullableText() }
                     "provider_mode" -> { providerMode = text(); expect(providerMode in setOf("unconfigured", "fixture", "tesseract")) }
                     "ocr_ready" -> { expect(peek() == JsonToken.BOOLEAN); ocrReady = nextBoolean() }
                     "max_upload_bytes" -> { expect(peek() == JsonToken.NUMBER); maxBytes = nextLong(); expect(maxBytes > 0) }
@@ -82,8 +80,11 @@ class BackendProbe(private val transport: ApiTransport) {
                 }
             }
         }
+        // Old servers omit both fields. A partial new contract must not grant Google access.
+        expect(googleFields.isEmpty() || googleFields.size == 2)
         return BackendStatus(ready, ocrReady, auth, maxBytes, mediaTypes.toSet(), providerMode,
-            java.util.Collections.unmodifiableSet(schemas), java.util.Collections.unmodifiableMap(features))
+            java.util.Collections.unmodifiableSet(schemas), java.util.Collections.unmodifiableMap(features),
+            geminiModel, geminiError)
     }
 
     private fun get(name: String, statuses: Set<Int>, cancellation: CallCancellation): ApiTransport.Response {
