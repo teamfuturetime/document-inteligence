@@ -10,6 +10,8 @@ from test_export_docx_v2 import expected
 from test_export_xlsx_api import error, query
 from test_export_xlsx_v2_api import invoice_api as invoice_api
 from test_export_xlsx_v2_api import receipts
+from test_product import processed, revision_request
+from test_product import product as product
 
 from docintel.domain.documents import DEFINITIONS
 from docintel.exporting.docx import DOCX_MEDIA_TYPE, INVOICE_HEADERS, ITEM_FIELDS
@@ -132,3 +134,29 @@ def test_docx_query_validation(invoice_api, params):
     api, path, _ = invoice_api
     error(api.get(path + "/export/docx", params=params), 422, "INVALID_REQUEST")
     assert not receipts(api, path)
+
+
+def test_docx_does_not_inherit_excel_encoded_cell_limit(product):
+    api, _ = product
+    doc = processed(api)
+    path = "/api/v1/documents/" + doc["document_id"]
+    value = "\x01" * 5462 + "CUỐI"
+    saved = api.put(
+        path + "/review",
+        json={
+            **revision_request(doc),
+            "fields": {"seller_name": {"is_reviewed": True, "reviewed_value": value}},
+        },
+    )
+    assert saved.status_code == 200
+    doc = saved.json()
+    assert api.post(path + "/confirm", json=revision_request(doc)).status_code == 200
+    error(api.get(path + "/export/xlsx", params=query(doc)), 422, "EXPORT_TOO_LARGE")
+    assert not receipts(api, path)
+    response = api.get(path + "/export/docx", params=query(doc))
+    assert response.status_code == 200
+    report = Document(BytesIO(response.content))
+    text = "".join(v for label, v in rows(report.tables[0]) if label.startswith("Đơn vị bán hàng"))
+    assert text == r"\u0001" * 5462 + "CUỐI"
+    (receipt,) = receipts(api, path)
+    assert receipt["changes"] == {"format": "docx"}
