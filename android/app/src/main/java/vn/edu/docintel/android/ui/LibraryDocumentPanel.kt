@@ -30,7 +30,7 @@ fun LibraryDocumentPanel(state: LibraryUiState, block: LibraryNavigationBlock?, 
         TextButton(onClick = onReload, enabled = block == null && !state.opening && state.phase == LibraryPhase.READY) {
             Text(stringResource(R.string.library_reload_document))
         }
-        TextButton(onClick = onReturn, enabled = block == null && !state.opening) {
+        TextButton(onClick = onReturn, enabled = (block == null || block == LibraryNavigationBlock.UNSAVED_REVIEW) && !state.opening) {
             Text(stringResource(R.string.library_return_upload))
         }
     }

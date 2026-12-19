@@ -31,7 +31,12 @@ class NativeFilterDraftTest {
             assertEquals("a".repeat(32), app.state().selected!!.documentId)
             assertEquals(3L, app.reviewState().snapshot!!.revision); assertTrue(app.reviewState().dirty)
             val another = app.state().page!!.items.first().documentId
-            compose.onNodeWithTag("library-open-$another").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("library-open-$another").performScrollTo().assertIsEnabled().performClick()
+            compose.onNodeWithText("Có chỉnh sửa chưa lưu").assertIsDisplayed()
+            compose.onNodeWithText("Tiếp tục sửa").performClick()
+            assertEquals("a".repeat(32), app.state().selected!!.documentId)
+            assertEquals(3L, app.reviewState().snapshot!!.revision)
+            assertTrue(app.reviewState().dirty)
             compose.onNodeWithTag("review-edit-total_amount").performScrollTo()
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("25")))
             assertEquals(before.toString(), libraryProofStats().toString())

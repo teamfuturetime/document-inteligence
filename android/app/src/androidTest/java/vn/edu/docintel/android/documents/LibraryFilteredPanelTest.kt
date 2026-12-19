@@ -21,7 +21,7 @@ class LibraryFilteredPanelTest {
         val request = PageRequest(filters = filters)
         compose.setContent { DocumentIntelligenceTheme { Column(Modifier.verticalScroll(rememberScrollState())) {
             LibraryPanel(LibraryUiState(LibraryPhase.READY, request, LibraryPage(request, 0, emptyList())),
-                null, {}, {}, {}, { changed = it }, {})
+                null, {}, {}, {}, { changed = it }, onOpen = {})
         } } }
         compose.onNodeWithText("Không có tài liệu khớp với bộ lọc đang chọn.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Trang sau").performScrollTo().assertIsNotEnabled()
@@ -32,7 +32,7 @@ class LibraryFilteredPanelTest {
         var retries = 0
         compose.setContent { DocumentIntelligenceTheme { Column(Modifier.verticalScroll(rememberScrollState())) {
             LibraryPanel(LibraryUiState(LibraryPhase.ERROR, PageRequest(filters = filters),
-                issue = LibraryIssue.CONNECTION_OR_CONTRACT), null, { retries++ }, {}, {}, {}, {})
+                issue = LibraryIssue.CONNECTION_OR_CONTRACT), null, { retries++ }, {}, {}, {}, onOpen = {})
         } } }
         compose.onNodeWithTag("library-filter-type-don_de_nghi").assertIsSelected()
         compose.onNodeWithTag("library-filter-status-succeeded").assertIsSelected()

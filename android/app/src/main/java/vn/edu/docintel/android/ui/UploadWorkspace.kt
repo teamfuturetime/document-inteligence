@@ -34,7 +34,9 @@ import vn.edu.docintel.android.session.SessionViewModel
 import vn.edu.docintel.android.upload.*
 
 @Composable
-fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, upload: UploadViewModel, contextEnabled: Boolean = true) {
+fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, upload: UploadViewModel, contextEnabled: Boolean = true,
+    imageEnabled: Boolean = contextEnabled, onImageAction: (() -> Unit) -> Unit = { it() },
+) {
     val resolver = LocalContext.current.contentResolver
     val activity = LocalActivity.current
     LaunchedEffect(session.ownerRevision, selection.selectionRevision) {
@@ -46,7 +48,7 @@ fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, up
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (activity?.isChangingConfigurations != true) upload.cancel()
     }
-    ImageSelectionPanel(selection, enabled = contextEnabled)
+    ImageSelectionPanel(selection, imageEnabled, onImageAction)
     val image = (selection.state as? SelectionState.Ready)?.value?.image
     val verified = session.state.verified && session.state.ownerId != null
     val ready = session.state.backend?.let { it.ready && it.ocrReady } == true
