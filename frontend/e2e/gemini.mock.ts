@@ -7,7 +7,10 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   page,
 }) => {
   await page.goto('/');
+  const stats = page.getByRole('region', { name: 'Thống kê tài liệu' });
+  await expect(stats).toBeVisible();
   await openWorkspace(page);
+  await expect(stats).toHaveCount(0);
   await expect(page.getByLabel('Nơi xử lý')).toHaveValue('gemini');
   await page
     .getByLabel('PNG/JPG/PDF một trang')
@@ -18,6 +21,12 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   await expect(submit).toBeEnabled();
   await submit.click();
   await expect(page.getByLabel('Số lượng dòng 1')).toHaveValue('1.5');
+  const upload = await page.locator('.upload-panel').boundingBox();
+  const review = await page.locator('.document-detail').boundingBox();
+  const library = await page.locator('.document-list').boundingBox();
+  if (!upload || !review || !library) throw new Error('Thiếu khu vực xử lý tài liệu');
+  expect(upload.y + upload.height).toBeLessThanOrEqual(review.y);
+  expect(review.y + review.height).toBeLessThanOrEqual(library.y);
   await page.getByLabel('Mã hàng dòng 1').fill('');
   await page.getByRole('button', { name: /Thêm dòng/ }).click();
   await page.getByLabel('Tên hàng dòng 2').fill('Mẫu');
