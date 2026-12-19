@@ -57,8 +57,11 @@ fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePref
     val reprocessLocked = reprocessLocksContext(reprocess, libraryOwner, reprocessSource)
     val baseBlock = libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy)
     val block = libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy, reprocessLocked)
-    val mayNavigate = { libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy,
-        reprocessLocksContext(reprocess, libraryOwner, reprocessSource)) == null }
+    val liveBlock = { libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy,
+        reprocessLocksContext(reprocess, libraryOwner, reprocessSource)) }
+    val mayNavigate = { liveBlock() == null }
+    val exit = rememberDraftExit(session, review, library, selection, upload, liveBlock)
+    val canPrompt = block == LibraryNavigationBlock.UNSAVED_REVIEW
     val mayReprocess = { session.state.verified && session.state.ownerId != null && !session.state.busy &&
         libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy) == null }
     val visibleDocument = reprocessState.result ?: libraryState.selected
@@ -77,13 +80,16 @@ fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePref
             themeState?.let { ThemePreferenceControl(it, onThemeSelect) }
             SessionPanel(session)
             if (session.state.verified && session.state.ownerId != null) {
-                LibraryPanel(libraryState, block, library::refresh, library::previous, library::next, onFilters = library::changeFilters) { row -> library.open(row, mayNavigate) }
-                LibraryDocumentPanel(libraryState.copy(selected = visibleDocument), block, { library.reloadSelected(mayNavigate) }, { library.closeSelected(mayNavigate) })
+                LibraryPanel(libraryState, block, library::refresh, library::previous, library::next, onFilters = library::changeFilters,
+                    allowDraftExit = canPrompt) { row -> exit.request { library.open(row, mayNavigate) } }
+                LibraryDocumentPanel(libraryState.copy(selected = visibleDocument), block, { library.reloadSelected(mayNavigate) }, { exit.request { library.closeSelected(mayNavigate) } })
             }
             ReprocessPanel(reprocessState, ReprocessAdmission.ready(session.state.backend, visibleDocument?.documentType ?: ""),
                 visibleDocument?.terminal == true, baseBlock, { reprocess.prepare(mayReprocess) }, { reprocess.confirm(mayReprocess) },
                 reprocess::dismissConfirmation, reprocess::recover, { reprocess.adoptLatest(mayReprocess) }, reprocess::cancel)
-            UploadWorkspace(session, selection, upload, contextEnabled = libraryTarget == null && block == null && !library.state.opening)
+            UploadWorkspace(session, selection, upload, contextEnabled = libraryTarget == null && block == null && !library.state.opening,
+                imageEnabled = libraryTarget == null && !library.state.opening && (block == null || canPrompt),
+                onImageAction = exit::request)
             ReviewWorkspace(session, libraryTarget ?: upload.state.result, review, enabled = !library.state.opening && !reprocessLocked, readsEnabled = !reprocessLocked)
             HistoryPanel(historyState, history::open, history::close, history::refresh)
             Button(onClick = { showAbout = true }) { Text(stringResource(R.string.about_action)) }

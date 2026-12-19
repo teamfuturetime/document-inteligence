@@ -17,9 +17,18 @@ không phải quyền sửa hoặc bằng chứng bản đã confirmed. Queued/r
 failed/unavailable không mở form review. Tải lại tài liệu là GET thủ công, không upload/chạy OCR
 lại. Với succeeded, ReviewWorkspace hiện hành đọc persisted review và giữ null/CAS/confirm/export.
 
-Đổi trang hoặc làm mới danh sách không tự bỏ review đang mở. Mở tài liệu khác, tải lại detail
-hoặc quay về ảnh đang chọn bị khóa khi dirty/busy/needs-comparison/export-pending/upload-busy.
-UI giải thích lý do; chưa có dialog bỏ draft (#191). Trong khi GET mở detail đang chạy, form
+Đổi trang hoặc làm mới danh sách giữ nguyên review đang mở. Khi có chỉnh sửa chưa lưu,
+Back, mở tài liệu khác, quay về ảnh, đổi hoặc bỏ ảnh đều yêu cầu quyết định (#191).
+**Tiếp tục sửa** hoặc đóng hộp thoại giữ bản nháp. Muốn lưu, quay lại biểu mẫu và chọn
+**Lưu**. **Bỏ chỉnh sửa và tiếp tục** bỏ bản nháp trong RAM trước khi thực hiện thao tác
+một lần. Nếu sau đó hủy picker hoặc GET thất bại, bản nháp đã bỏ không được khôi phục.
+
+Khi có bản nháp, tải lại detail và mở lại chính dòng đang chọn vẫn bị khóa. Các khóa khi
+đang xử lý, chờ đối chiếu, upload, reprocess hoặc chờ export luôn được ưu tiên. Xoay màn hình
+hủy yêu cầu đang chờ, giữ draft trong cùng phiên. Logout, 401 và đổi owner/backend hủy yêu
+cầu và tách dữ liệu cũ. Không ghi draft hoặc ý định điều hướng xuống disk.
+
+Trong khi GET mở detail đang chạy, form
 review được ẩn để không nhận keystroke cũ giữa ACK và đổi target; guard cũng được kiểm lại sau GET.
 
 Khi đang review tài liệu thư viện, picker/upload bị khóa. Dùng **Quay về ảnh đang chọn hoặc chọn
