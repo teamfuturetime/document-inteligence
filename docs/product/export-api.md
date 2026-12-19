@@ -1,8 +1,12 @@
 # Hợp đồng mở rộng export — EX-01
 
-Trạng thái: thiết kế [#129](https://github.com/teamfuturetime/document-inteligence/issues/129)
-theo [#128](https://github.com/teamfuturetime/document-inteligence/issues/128), chưa thêm
-route/renderer/frontend. Baseline main `f10b35a`:
+Đặc tả [#129](https://github.com/teamfuturetime/document-inteligence/issues/129)
+theo [#128](https://github.com/teamfuturetime/document-inteligence/issues/128).
+EX-04 [#132](https://github.com/teamfuturetime/document-inteligence/issues/132) triển khai
+API XLSX. Backend hiện chỉ công bố `xlsx` trên route binary. Các định dạng binary khác
+và điều khiển tải XLSX trên web thuộc các issue tiếp theo.
+
+Nguồn triển khai:
 [route JSON](../../backend/src/docintel/api/documents.py),
 [DocumentService](../../backend/src/docintel/services/documents.py),
 [identity gate](../../backend/src/docintel/api/identity.py),
@@ -14,11 +18,12 @@ Chi tiết file ở [format spec](export-formats.md), input synthetic ở
 ## HTTP additive và tương thích
 
 Giữ `GET /api/v1/documents/{document_id}/export?run_id={run_id}&revision={revision}`:
-HTTP200 `application/json`, body `ProductExportArtifact@1.0.0`, attachment
+HTTP200 `application/json`, body `ProductExportArtifact@1.0.0` cho Local/đơn đề nghị
+hoặc `@2.0.0` cho invoice chi tiết từ #216, attachment
 `document-{document_id}-r{revision}.json`, `Cache-Control: no-store` như hiện hành.
 Không redirect sang XLSX, đổi body/schema hay bỏ các JSON guards.
 
-Thiết kế endpoint mới:
+Endpoint binary:
 
 ```text
 GET /api/v1/documents/{document_id}/export/{format}?run_id={run_id}&revision={revision}
@@ -44,10 +49,8 @@ bytes đã render/encode hoàn chỉnh và event thành công đã commit. Khôn
 HTTP200 rồi mới phát hiện overflow/validation failure. Không cache file theo URL/owner
 hoặc lưu output lâu dài; buffer/temp cần cleanup cả success/failure/cancel.
 
-Format chỉ xuất hiện trong OpenAPI/UI sau khi backend tương ứng có implementation
-và tests. Trong EX-01, các route này **chưa tồn tại**: client không được giả định sẵn có.
-Khi route mới được thêm, whitelist enum chỉ gồm formats triển khai; unknown/disabled
-format hoặc thiếu/sai query trả 422 `INVALID_REQUEST`. Server cũ chưa có route trả
+OpenAPI công bố enum `xlsx`. Format chưa hỗ trợ hoặc thiếu/sai query trả
+422 `INVALID_REQUEST`. Server cũ chưa có route trả
 404 `HTTP_ERROR` theo handler hiện hành; không gọi đó là lỗi export thành công.
 
 ## Lỗi và hành vi client
@@ -58,8 +61,8 @@ Giữ envelope JSON cả khi yêu cầu binary; không trả file giả hoặc b
 {
   "error": {
     "code": "EXPORT_TOO_LARGE",
-    "message": "Nội dung quá dài để xuất PNG. Hãy chọn Word hoặc Excel.",
-    "request_id": "synthetic-request-129"
+    "message": "Nội dung vượt giới hạn ô Excel. Hãy tải bản JSON để giữ đầy đủ dữ liệu.",
+    "request_id": "synthetic-xlsx-overflow"
   }
 }
 ```
@@ -78,6 +81,7 @@ trên error response.
 | 409 NOT_CONFIRMED | Latest revision vẫn draft | Review/lưu/xác nhận trước |
 | 422 VALIDATION_FAILED | Bản persisted không đạt validation | Sửa/xác nhận bản hợp lệ; không bypass bằng approved=true |
 | 422 INVALID_REQUEST | Thiếu/sai query hoặc format không trong whitelist mới | Sửa request; không retry cùng input lỗi |
+| 422 EXPORT_TOO_LARGE | Text XLSX sau encoding vượt 32.767 UTF-16 code units trong một ô | Tải JSON với cùng `run_id` và `revision` để lấy dữ liệu đầy đủ; không cắt text, không có receipt XLSX |
 | 422 EXPORT_TOO_LARGE | PNG layout vượt 16000000 pixels | Chọn DOCX/XLSX; không giảm quality hoặc crop |
 | 500 INTERNAL_ERROR | Lỗi font/renderer/encode/persistence ngoài dự kiến | Envelope an toàn; giữ request ID để điều tra; không nói client đã nhận file |
 
@@ -87,11 +91,18 @@ hoặc bỏ auth vì tải file. Gate Origin chung nếu từ chối vẫn giữ
 Frontend ở issue sau đọc `response.ok` trước blob, xử lý envelope, session generation,
 abort/object-URL cleanup theo helper chung; không tự tải response sau logout/đổi user.
 
-Khi thực sự thêm API: tăng app minor version phù hợp additive contract, cập nhật
-FastAPI response binary và errors trong OpenAPI, generator/generated schemas/types,
-examples và endpoint tests đồng bộ theo [contracts workflow](../../contracts/README.md).
-Giữ product/export schema1.0.0 và DB schema2 nếu không đổi cấu trúc; không thêm
-migration chỉ vì định dạng file mới. EX-01 không tăng version hoặc sửa generated tay.
+App 0.8.0 bổ sung response XLSX binary và chuẩn lỗi chung trong OpenAPI, đồng thời
+bổ sung `422 EXPORT_TOO_LARGE` cho giới hạn ô XLSX và ví dụ lỗi trong OpenAPI.
+Product/export schema 1.0.0/2.0.0 từ main và DB schema 2 giữ nguyên.
+
+Ví dụ tải một revision đã xác nhận từ API local, với ID synthetic:
+
+```sh
+curl --fail --remote-header-name --remote-name \
+  "http://127.0.0.1:8000/api/v1/documents/SYNTHETIC_ID/export/xlsx?run_id=SYNTHETIC_RUN&revision=3"
+```
+
+Session mode yêu cầu cookie của phiên hiện hành. Xem [contracts workflow](../../contracts/README.md).
 
 ## Ca HTTP dự kiến khi triển khai
 
@@ -103,8 +114,9 @@ migration chỉ vì định dạng file mới. EX-01 không tăng version hoặc
 | H-04 | Hai tài khoản session, tài liệu của account kia; hoặc cookie expired/revoked | 404 DOCUMENT_NOT_FOUND / 401 AUTH_REQUIRED tương ứng, không có bytes/metadata leak |
 | H-05 | run cũ, revision cũ, latest run queued/failed, revision draft | Tương ứng STALE_RUN / REVISION_CONFLICT / RUN_NOT_READY / NOT_CONFIRMED |
 | H-06 | PNG vượt pixel budget, font thiếu, serializer lỗi | 422 EXPORT_TOO_LARGE hoặc 500 INTERNAL_ERROR; JSON envelope, no attachment, không success event |
+| H-07 | Text XLSX sau encoding đúng 32.767 hoặc vượt giới hạn UTF-16; lỗi renderer ngoài dự kiến | Đúng giới hạn trả HTTP200; vượt giới hạn trả 422 EXPORT_TOO_LARGE; lỗi renderer trả 500 INTERNAL_ERROR. Lỗi có request ID, không attachment/receipt XLSX; JSON cùng run/revision vẫn tải được |
 
-H-01..H-06 là test-case IDs, không requirement IDs hoặc kết quả đã chạy.
+H-01..H-07 là test-case IDs, không requirement IDs hoặc kết quả đã chạy.
 
 ## Snapshot persisted và thời điểm kiểm tra
 
@@ -176,7 +188,7 @@ không xóa source/persisted revision. Chưa có yêu cầu lưu artifact lâu d
 | S-01 | Predicate owner/run/revision/status/validation lần lượt sai trước snapshot | Renderer không chạy; error đúng; không success event |
 | S-02 | Save/reprocess được hold cho tới khi snapshot lấy xong rồi mới tiếp tục | File/metadata/event vẫn đúng snapshot ban đầu; request stale mới sau đó bị chặn; không hỗn hợp hai revisions |
 | S-03 | UI dirty nhưng persisted confirmed hợp lệ; reviewed-null và amount0 được thử riêng | Dirty không vào artifact, null không fallback, zero giữ nguyên |
-| S-04 | Render/encode lỗi; JSON serialization lỗi; PNG overflow | Không exported event; error envelope an toàn, không attachment/partial file |
+| S-04 | Render/encode lỗi; JSON serialization lỗi; XLSX/PNG overflow | Không exported event; error envelope an toàn, không attachment/partial file |
 | S-05 | Event insert/commit rollback; commit thành công nhưng ACK lỗi | Rollback không event; lost-ACK có thể có event nhưng HTTP không báo success; không xóa source/history |
 | S-06 | Success ở json/xlsx/docx/png/pptx; sau đó client disconnect hoặc retry | Mỗi lần tạo thành công ghi format đúng; event không nói saved/downloaded; retry có thể thêm event |
 | S-07 | Render bị hold trong khi request khác cần DB/event loop | Không giữ write transaction hoặc block event loop suốt render; các request độc lập tiến triển trong giới hạn runtime |
@@ -195,3 +207,8 @@ S-01..S-07 bổ sung H/I/A/B cases. Coverage EX-02 cho JSON:
 Đây là workflow tests với inference double, không native OCR/benchmark, không kiểm
 renderer bốn định dạng, pixel overflow hoặc chứng minh client lưu file. Giữ các ca
 đó cho issue renderer và nghiệm thu #140; kết quả lệnh/CI đúng SHA ghi trên PR của #130.
+## Invoice v2 và XLSX
+
+App 0.8.0 hợp nhất invoice v2 từ #216 với XLSX của #132. Workbook invoice v2 phải
+giữ đầy đủ header và items theo [mapping](xlsx-invoice-v2.md); v1 và đơn đề nghị
+giữ layout cũ. Schema JSON 1.0.0/2.0.0, guard và receipt ordering không đổi.
