@@ -66,3 +66,11 @@ instrumented build, lint,126JVM và28native PASS (11history/13library/4shell),44
 Library có3empty-backend/release-default regressions mới; release defaults chỉ debug host.
 Fixture history riêng loopback18184/noOCR. Backend734 ở trên là lượt trước, không rerun cho
 Kotlin/docs sync; CI integration head mới và independent review cập nhật ở PR199.
+
+## Đồng bộ main và đổi base PR199 — 19/12/2026
+
+Merge main70a89b2e4fab77126a3ec36c5e28dcccb1b344bf từ head45d1adc; PR199 chuyển base sang main sau khi library194/source192 đã tích hợp. Không conflict; giữ theme control và history panel ở AppShell, không đổi logic history. Giữ20feature commits và các integration merges, không rewrite/squash.
+
+Fresh build debug/instrumented APK/lint PASS;176/176JVM,40/40nativeAPI36arm64 (11history/13library/9source/4shell/3theme-control),8/8focused backend history/fault/library/source PASS. Contracts29/repository188Markdown/Ruff check và format150files/diff PASS. Native HTTP/auth/SQLite dùng fixture synthetic seed/noOCR;503/hold/empty controlled, release-default composition là debug host. Không claim releaseAPK/API24/real-device/TalkBack/full viewer/OCR. Full734backend ở trên là lịch sử, không phải fresh full-suite local.
+
+CI exact-head mới và review Tuấn cập nhật trên PR199; issue184 còn mở. Lượt này chỉ đồng bộ main/dependency và evidence, không gộp filters/reprocess sibling hoặc tự approve/merge.

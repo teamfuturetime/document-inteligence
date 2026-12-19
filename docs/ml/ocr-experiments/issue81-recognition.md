@@ -66,3 +66,13 @@ Hash SHA-256 của cấu hình chuẩn bị, trước khi chạy:
 | Cấu hình đã resolve PSM 4 | `4f25c524cabd825c9486c992dc7f1a5b79716e4fdd1515ecc83342621893739e` |
 
 Trước phép đo, ghi thêm SHA-256 của file PSM 4 thực tế bằng `Get-FileHash` và lưu đầu ra với biên bản local để đối chiếu cả bytes lẫn hash cấu hình đã resolve.
+
+## Kiểm chứng biên bản sau phép đo
+
+Giải nén bốn JSON synthetic đã nhận từ người chạy vào thư mục có hai mục con `psm6/` và `psm4/`. Mỗi mục chứa `report.json` và `predictions.json` nguyên gốc. Từ checkout có manifest cùng phiên bản, truyền đường dẫn biên bản và thư mục vừa giải nén:
+
+```powershell
+uv run --project backend --locked python scripts/verify_ocr_pilot_receipt.py $receiptPath $outputRoot
+```
+
+Công cụ ràng buộc từng bản ghi với đúng split, loại tài liệu, hash ảnh và annotation trong manifest. Sau đó công cụ đối chiếu hash của bốn JSON, kiểm provenance, tính lại chỉ số theo trường và loại tài liệu, latency và các thay đổi giữa hai cấu hình. Lệnh chỉ đọc file và trả mã lỗi khác 0 khi có sai lệch. Gold chỉ dùng cho kiểm chứng offline. Kiểm tra này không chạy OCR hoặc thay cho quyết định nghiệm thu.
