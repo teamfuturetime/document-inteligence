@@ -76,6 +76,37 @@ afterEach(() => {
 });
 
 describe('Export controls in persisted review', () => {
+  it('keeps unexpected DOCX overflow guidance separate from Excel while retaining diagnostics', async () => {
+    const fetch = vi.fn(async () =>
+      Response.json(
+        {
+          error: {
+            code: 'EXPORT_TOO_LARGE',
+            message: 'Nội dung vượt giới hạn ô Excel.',
+            request_id: 'docx-422',
+          },
+        },
+        { status: 422 },
+      ),
+    );
+    vi.stubGlobal('fetch', fetch);
+    render(editor());
+    fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
+      target: { value: 'docx' },
+    });
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Xuất Word (DOCX) đã xác nhận' })),
+    );
+    const alert = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
+    expect(alert).toHaveTextContent('Không xuất được báo cáo Word.');
+    expect(alert).toHaveTextContent('EXPORT_TOO_LARGE');
+    expect(alert).toHaveTextContent('docx-422');
+    expect(alert).toHaveTextContent('chọn JSON');
+    expect(alert).not.toHaveTextContent('Excel');
+    expect(alert).toHaveFocus();
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
   it('explains Excel overflow, updates retry diagnostics, and requires a separate manual JSON action', async () => {
     const failure = (id: string) =>
       Response.json(

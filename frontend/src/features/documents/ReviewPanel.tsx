@@ -564,13 +564,32 @@ export function ReviewPanel({
           aria-atomic="true"
           className="notice"
         >
-          <strong>{error.message}</strong>
+          <strong>
+            {actionKind === 'export' &&
+            exportFormat === 'docx' &&
+            error instanceof APIError &&
+            error.code === 'EXPORT_TOO_LARGE'
+              ? 'Không xuất được báo cáo Word.'
+              : error.message}
+          </strong>
           {error instanceof APIError && (
             <p>
               Mã: {error.code}
               {error.requestId ? ` · Yêu cầu: ${error.requestId}` : ''}
             </p>
           )}
+          {actionKind === 'export' &&
+            exportFormat === 'docx' &&
+            error instanceof APIError &&
+            error.status !== 401 &&
+            error.status !== 403 &&
+            error.status !== 404 &&
+            error.status !== 409 && (
+              <p>
+                Thử xuất lại Word hoặc chọn JSON trong Định dạng xuất để tải dữ liệu thủ công. Giữ
+                mã yêu cầu khi cần hỗ trợ.
+              </p>
+            )}
           {actionKind === 'export' &&
             exportFormat === 'xlsx' &&
             error instanceof APIError &&
