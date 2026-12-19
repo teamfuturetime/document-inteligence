@@ -1,46 +1,33 @@
 import { Icon } from '../../components/Icon';
 
 const guidance: Record<string, string> = {
-  GEMINI_QUOTA: 'Đã hết hạn mức Google. Kiểm tra quota trước khi chạy lại.',
-  GEMINI_NETWORK: 'Không kết nối được Google. Kiểm tra mạng rồi chạy lại.',
-  GEMINI_TIMEOUT: 'Google phản hồi quá chậm. Thử lại sau.',
-  GEMINI_AUTH: 'Khóa API không hợp lệ hoặc thiếu quyền. Kiểm tra .env.gemini.',
-  GEMINI_INVALID_RESPONSE: 'Kết quả chưa đúng cấu trúc hóa đơn. Kiểm tra ảnh và model.',
-  GEMINI_TRUNCATED: 'Phản hồi bị cắt. Kiểm tra giới hạn token.',
+  GEMINI_QUOTA: 'Đã hết lượt xử lý với Google. Vui lòng thử lại sau.',
+  GEMINI_NETWORK: 'Không kết nối được Google. Hãy kiểm tra mạng rồi thử lại.',
+  GEMINI_TIMEOUT: 'Google phản hồi quá chậm. Vui lòng thử lại sau.',
+  GEMINI_AUTH: 'Chưa có quyền dùng Google. Hãy liên hệ người quản lý.',
+  GEMINI_INVALID_RESPONSE: 'Chưa đọc được hóa đơn. Hãy thử ảnh rõ hơn.',
+  GEMINI_TRUNCATED: 'Chưa đọc được hết nội dung. Hãy thử lại.',
   GEMINI_BLOCKED: 'Google từ chối xử lý nội dung này.',
-  GEMINI_UNAVAILABLE: 'Dịch vụ Google tạm thời không khả dụng.',
-  GEMINI_CONFIG_CHANGED: 'Cấu hình model đã thay đổi. Hãy xác nhận lại khi chạy OCR.',
-  GEMINI_MODEL_UNAVAILABLE: 'Model không khả dụng. Kiểm tra tên model trong .env.gemini.',
-  GEMINI_BAD_REQUEST: 'Google từ chối yêu cầu. Kiểm tra model và định dạng ảnh.',
-  PROVIDER_UNAVAILABLE:
-    'OCR chưa sẵn sàng. Nhờ người quản lý kiểm tra Tesseract và model vie/eng theo README. Sau khi khắc phục, chọn Xử lý lại.',
-  MODEL_HASH_MISMATCH:
-    'Model OCR không đúng phiên bản. Nhờ người quản lý kiểm tra checksum và cài lại model đã pin theo README trước khi chạy lại.',
-  INPUT_CHANGED:
-    'Tệp nguồn đã thay đổi so với bản lưu. Chạy lại trên bản này sẽ không khắc phục được. Giữ bản nháp, nhờ người quản lý kiểm tra hoặc tự chọn tải lên tệp gốc thành tài liệu mới.',
-  PROCESSING_INTERRUPTED:
-    'OCR bị gián đoạn khi ứng dụng dừng. Sau khi ứng dụng ổn định, chọn Xử lý lại để tạo lần xử lý mới.',
-  PROCESSING_TIMEOUT:
-    'OCR vượt thời gian xử lý. Thử ảnh rõ nét hoặc PDF một trang có kích thước nhỏ hơn trong giới hạn tải lên; hoặc chọn Xử lý lại. Nếu lặp lại, nhờ người quản lý kiểm tra tài nguyên.',
-  INVALID_OCR_OUTPUT:
-    'Kết quả OCR không hợp lệ. Chọn Xử lý lại; nếu lỗi lặp lại, nhờ người quản lý kiểm tra engine và model.',
-  PROVIDER_FAILED:
-    'Engine OCR không xử lý được tài liệu. Kiểm tra tệp có đọc được và chọn Xử lý lại; nếu vẫn lỗi, nhờ người quản lý kiểm tra engine.',
-  INVALID_DOCUMENT:
-    'Không đọc được tài liệu. Giữ bản nháp và tự chọn tải lên ảnh PNG/JPEG hoặc PDF một trang hợp lệ thành tài liệu mới.',
-  UNSUPPORTED_MEDIA_TYPE:
-    'Định dạng tệp chưa được hỗ trợ. Tự chọn ảnh PNG/JPEG hoặc PDF một trang hợp lệ. Chỉ đổi phần mở rộng không chuyển đổi định dạng.',
-  INVALID_PDF: 'Không đọc được PDF. Tự chọn bản PDF một trang hợp lệ hoặc ảnh PNG/JPEG.',
-  PDF_ENCRYPTED: 'PDF có mã hóa. Tự chọn bản PDF một trang không mã hóa.',
-  PDF_PAGE_COUNT: 'PDF phải có đúng một trang. Tự chọn bản PDF một trang phù hợp.',
-  FILE_TOO_LARGE:
-    'Tệp vượt giới hạn dung lượng. Tự chọn tệp nhỏ hơn trong giới hạn tải lên; tài liệu và bản nháp hiện tại được giữ.',
-  IMAGE_TOO_LARGE:
-    'Tài liệu vượt giới hạn số điểm ảnh. Tự chọn ảnh hoặc PDF một trang có kích thước nhỏ hơn và giữ tệp gốc để đối chiếu.',
-  UNSUPPORTED_SCHEMA:
-    'Loại tài liệu chưa được hỗ trợ. Tự chọn loại tài liệu được hỗ trợ khi tải ảnh mới.',
-  PROCESSING_FAILED:
-    'OCR chưa hoàn tất do lỗi xử lý. Chọn Xử lý lại khi đã sẵn sàng; nếu lặp lại, nhờ người quản lý kiểm tra.',
+  GEMINI_UNAVAILABLE: 'Google tạm thời không khả dụng.',
+  GEMINI_CONFIG_CHANGED: 'Dịch vụ đã thay đổi. Bấm Xử lý lại để tiếp tục.',
+  GEMINI_MODEL_UNAVAILABLE: 'Dịch vụ này tạm thời không khả dụng.',
+  GEMINI_BAD_REQUEST: 'Google không xử lý được tệp. Hãy kiểm tra định dạng ảnh.',
+  PROVIDER_UNAVAILABLE: 'Dịch vụ chưa sẵn sàng. Vui lòng thử lại sau.',
+  MODEL_HASH_MISMATCH: 'Dịch vụ cần được cập nhật. Hãy liên hệ người quản lý.',
+  INPUT_CHANGED: 'Tệp gốc đã thay đổi. Hãy chọn lại tệp.',
+  PROCESSING_INTERRUPTED: 'Quá trình xử lý bị gián đoạn. Bấm Xử lý lại để tiếp tục.',
+  PROCESSING_TIMEOUT: 'Xử lý mất quá nhiều thời gian. Hãy thử lại hoặc chọn tệp nhỏ hơn.',
+  INVALID_OCR_OUTPUT: 'Kết quả không hợp lệ. Hãy thử lại với ảnh rõ hơn.',
+  PROVIDER_FAILED: 'Không đọc được nội dung. Hãy kiểm tra tệp rồi thử lại.',
+  INVALID_DOCUMENT: 'Không đọc được tài liệu. Hãy chọn tệp khác.',
+  UNSUPPORTED_MEDIA_TYPE: 'Hãy chọn ảnh PNG/JPEG hoặc PDF một trang.',
+  INVALID_PDF: 'Không đọc được PDF. Hãy chọn tệp khác.',
+  PDF_ENCRYPTED: 'Hãy chọn PDF một trang không mã hóa.',
+  PDF_PAGE_COUNT: 'PDF phải có đúng một trang.',
+  FILE_TOO_LARGE: 'Tệp vượt giới hạn dung lượng. Hãy chọn tệp nhỏ hơn.',
+  IMAGE_TOO_LARGE: 'Ảnh quá lớn. Hãy giảm kích thước ảnh rồi thử lại.',
+  UNSUPPORTED_SCHEMA: 'Loại tài liệu này chưa được hỗ trợ.',
+  PROCESSING_FAILED: 'Có lỗi xử lý tài liệu. Vui lòng thử lại.',
 };
 
 export function OcrErrorGuidance({
@@ -56,16 +43,13 @@ export function OcrErrorGuidance({
         <Icon name="alert" size={20} />
       </span>
       <div className="ocr-error-body">
-        <strong className="ocr-error-title">Cần xử lý lỗi OCR</strong>
+        <strong className="ocr-error-title">Chưa thể xử lý tài liệu</strong>
         <p>
           {code && Object.hasOwn(guidance, code)
             ? guidance[code]
-            : 'Chưa xác định được lỗi OCR. Giữ bản nháp và nhờ người quản lý kiểm tra trước khi chọn Xử lý lại.'}
+            : 'Chưa xác định được nguyên nhân. Hãy liên hệ người quản lý.'}
         </p>
-        <p className="ocr-error-note">
-          Bản lưu và chỉnh sửa hiện tại được giữ. Hệ thống không tự gửi lại thao tác ghi. Hãy lưu
-          hoặc đối chiếu chỉnh sửa trước khi chạy OCR lại.
-        </p>
+        <p className="ocr-error-note">Bản đã lưu vẫn được giữ nguyên.</p>
         {requestId && /^[a-zA-Z0-9_-]{1,128}$/.test(requestId) && (
           <p className="ocr-error-request">
             Mã yêu cầu hỗ trợ: <code>{requestId}</code>
