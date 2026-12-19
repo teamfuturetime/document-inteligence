@@ -17,7 +17,7 @@ import vn.edu.docintel.android.session.SessionViewModel
 import vn.edu.docintel.android.upload.ProductDocument
 
 @Composable
-fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model: ReviewViewModel) {
+fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model: ReviewViewModel, enabled: Boolean = true) {
     val resolver = LocalContext.current.contentResolver
     val activity = LocalActivity.current
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
@@ -45,7 +45,7 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (activity?.isChangingConfigurations != true) model.pause() }
     // Gate synchronously, before effects: a previous owner's state never gets one frame in the new UI.
-    if (resumed && verified && target != null && model.isBoundTo(key)) ReviewPanel(model) {
+    if (enabled && resumed && verified && target != null && model.isBoundTo(key)) ReviewPanel(model) {
         model.prepareExport()?.let(launcher::launch)
     }
 }
