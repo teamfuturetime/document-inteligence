@@ -48,7 +48,14 @@ def read_report(artifact):
 
 
 def rows(table):
-    return [tuple(cell.text for cell in row.cells) for row in table.rows]
+    return [tuple(logical_text(cell) for cell in row.cells) for row in table.rows]
+
+
+def logical_text(cell):
+    return "\n".join(
+        "".join(run.text for run in paragraph.runs if run.style.name != "Export Soft Break")
+        for paragraph in cell.paragraphs
+    )
 
 
 @pytest.mark.parametrize("amount", [0, 999_999_999_999_999, 9_007_199_254_740_991])
@@ -134,3 +141,30 @@ def test_required_null_cannot_be_rendered_as_a_confirmed_value(kind, field):
     invalid = artifact.model_copy(update={"data": artifact.data.model_copy(update={field: None})})
     with pytest.raises(ValueError, match="required confirmed export field is null"):
         render_docx(invalid)
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["Đề nghị xác nhận dữ liệu mẫu. " * 500 + "HẾT-ĐƠN", "M" * 15992 + " HẾT-ĐƠN"],
+    ids=["paragraph", "unbroken-token"],
+)
+def test_long_content_survives_natural_pagination_layout(content):
+    document = read_report(snapshot("don_de_nghi", request_content=content))
+    cell = document.tables[0].cell(6, 1)
+    assert logical_text(cell) == content
+    assert cell.text.endswith("HẾT-ĐƠN")
+    assert ("\u200b" in cell.text) == content.startswith("M")
+    assert not document.tables[0]._tbl.xpath(".//w:cantSplit | .//w:br")
+
+
+def test_soft_breaks_do_not_split_escape_tokens_or_graphemes():
+    emoji = "👩\u200d🔬"
+    source = "M" * 23 + "\x01" + "N" * 17 + "\\" + emoji * 18 + "\u200bHẾT"
+    document = read_report(snapshot("don_de_nghi", request_content=source))
+    cell = document.tables[0].cell(6, 1)
+    chunks = [run.text for run in cell.paragraphs[0].runs if run.style.name != "Export Soft Break"]
+    assert chunks[0] == "M" * 23
+    assert chunks[1].startswith(r"\u0001")
+    assert chunks[2].startswith("\\\\" + emoji)
+    assert sum(chunk.count(emoji) for chunk in chunks) == 18
+    assert logical_text(cell) == "M" * 23 + r"\u0001" + "N" * 17 + "\\\\" + emoji * 18 + "\u200bHẾT"

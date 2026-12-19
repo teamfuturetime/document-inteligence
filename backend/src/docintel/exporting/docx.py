@@ -1,22 +1,31 @@
 """Render an editable Word report from an accepted export snapshot."""
 
-from collections.abc import Iterable
+import re
+from collections.abc import Iterable, Iterator
 from io import BytesIO
 
+import regex
 from docx import Document
 from docx.document import Document as WordDocument
 from docx.enum.section import WD_ORIENT
+from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Mm, Pt, RGBColor
+from docx.text.paragraph import Paragraph
 
 from docintel.domain.documents import DEFINITIONS, ProductExportArtifact
 from docintel.exporting.text import encode_text
 
 _TITLES = {"hoa_don": "Báo cáo hóa đơn", "don_de_nghi": "Báo cáo đơn đề nghị"}
 _FONT = "Noto Sans"
+_SOFT_BREAK_STYLE = "Export Soft Break"
+# Give wide glyphs room inside the 120 mm value column, including cell padding.
+_WORD_CHUNK_LENGTH = 24
+_LONG_WORD = re.compile(rf"\S{{{_WORD_CHUNK_LENGTH + 1},}}")
+_TEXT_UNIT = regex.compile(r"\\\\|\\u[0-9A-F]{4}|\X")
 
 
 def _configure_page(document: WordDocument) -> None:
@@ -26,6 +35,7 @@ def _configure_page(document: WordDocument) -> None:
     section.page_height = Mm(297)
     section.top_margin = section.bottom_margin = Mm(20)
     section.left_margin = section.right_margin = Mm(20)
+    document.styles.add_style(_SOFT_BREAK_STYLE, WD_STYLE_TYPE.CHARACTER)
 
     for name, size, bold in (("Normal", 11, False), ("Title", 18, True), ("Heading 1", 13, True)):
         style = document.styles[name]
@@ -46,6 +56,26 @@ def _configure_page(document: WordDocument) -> None:
     page_number = OxmlElement("w:fldSimple")
     page_number.set(qn("w:instr"), "PAGE")
     footer._p.append(page_number)
+
+
+def _soft_break_offsets(text: str) -> Iterator[int]:
+    for word in _LONG_WORD.finditer(text):
+        start = word.start()
+        for unit in _TEXT_UNIT.finditer(text, word.start(), word.end()):
+            if unit.end() - start > _WORD_CHUNK_LENGTH and unit.start() > start:
+                yield unit.start()
+                start = unit.start()
+
+
+def _write_text(paragraph: Paragraph, text: str, *, bold: bool) -> None:
+    encoded = encode_text(text)
+    start = 0
+    for offset in _soft_break_offsets(encoded):
+        paragraph.add_run(encoded[start:offset]).bold = bold
+        # A dedicated style distinguishes inserted breaks from a source U+200B.
+        paragraph.add_run("\u200b", style=_SOFT_BREAK_STYLE)
+        start = offset
+    paragraph.add_run(encoded[start:]).bold = bold
 
 
 def _add_table(
@@ -73,7 +103,7 @@ def _add_table(
             paragraph.paragraph_format.keep_with_next = index == 0
             if value is None:
                 raise ValueError("A required confirmed export field is null")
-            paragraph.add_run(encode_text(str(value))).bold = index == 0
+            _write_text(paragraph, str(value), bold=index == 0)
 
 
 def render_docx(artifact: ProductExportArtifact) -> bytes:
