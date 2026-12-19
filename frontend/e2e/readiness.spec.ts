@@ -209,7 +209,6 @@ for (const width of [1280, 390])
       mimeType: 'image/png',
       buffer: Buffer.from('synthetic'),
     });
-    await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
     const upload = page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true });
     await expect(upload).toBeDisabled();
     api.phase('ready');

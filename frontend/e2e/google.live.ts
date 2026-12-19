@@ -11,7 +11,6 @@ test('Live Google HD10: consent, review, confirmation and exported values', asyn
     .setInputFiles(
       fileURLToPath(new URL('../../data/gemini-invoices/images/HD10.png', import.meta.url)),
     );
-  await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
   await page.getByRole('checkbox', { name: /Tôi đồng ý gửi/ }).check();
   await page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true }).click();
   await expect(page.getByLabel('Số lượng dòng 2')).toBeVisible({ timeout: 200000 });

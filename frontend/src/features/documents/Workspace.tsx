@@ -49,7 +49,6 @@ export function Workspace({
   const retryRemote = document?.run.metadata?.provider === 'gemini';
   const retryReady = retryRemote ? !!capabilities?.gemini_model : !!capabilities?.ocr_ready;
   const [origin, setOrigin] = useState('synthetic');
-  const [acknowledged, setAcknowledged] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [fileAnnouncement, setFileAnnouncement] = useState('');
@@ -203,8 +202,7 @@ export function Workspace({
     }
   }
   async function upload() {
-    if (!backendReady || !available || (remote && !consent) || busy || !file || !acknowledged)
-      return;
+    if (!backendReady || !available || (remote && !consent) || busy || !file) return;
     const signal = operations.current.signal;
     if (dirty) {
       setError('Hãy lưu hoặc bỏ chỉnh sửa trước khi tải tài liệu khác.');
@@ -528,9 +526,7 @@ export function Workspace({
           </label>
           <button
             className="primary"
-            disabled={
-              !backendReady || busy || !file || !acknowledged || !available || (remote && !consent)
-            }
+            disabled={!backendReady || busy || !file || !available || (remote && !consent)}
             onClick={() => void upload()}
           >
             {busy ? 'Đang gửi…' : uploadError?.retryable ? 'Thử tải lại' : 'Tải lên và nhận dạng'}
@@ -566,15 +562,6 @@ export function Workspace({
             phí. Chỉ dùng dữ liệu được phép chia sẻ.
           </label>
         )}
-        <label className="data-ack">
-          <input
-            type="checkbox"
-            checked={acknowledged}
-            disabled={busy}
-            onChange={(event) => setAcknowledged(event.target.checked)}
-          />
-          Tôi xác nhận đây là dữ liệu synthetic/sample hợp lệ, không chứa hồ sơ cá nhân thật.
-        </label>
         <p
           className="visually-hidden"
           role="status"
@@ -586,7 +573,8 @@ export function Workspace({
         </p>
         <p id={uploadHintId} className="subtle">
           Tối đa {maxUploadMiB} MiB · một trang ·{' '}
-          {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy.
+          {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy. Chỉ dùng mẫu được
+          phép, không chứa thông tin cá nhân thật.
         </p>
         {!available && (
           <p role="status" className="upload-unavailable">

@@ -126,7 +126,6 @@ describe('Theo dõi trạng thái OCR', () => {
         fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), {
           target: { files: [new File(['sample'], 'synthetic.png', { type: 'image/png' })] },
         });
-        fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận/ }));
       } else {
         await open('invoice-b');
         const original = vi.mocked(fetch).getMockImplementation()!;
@@ -261,7 +260,6 @@ describe('Gửi lại upload', () => {
       .mockResolvedValueOnce(response(document('uploaded', 'succeeded')));
     mockWorkspace(sendUpload);
     select(new File(['a'], 'sample.png', { type: 'image/png' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận/ }));
 
     await send();
     expect(screen.getByRole('alert')).toHaveTextContent('Mất kết nối khi tải tệp');
@@ -286,7 +284,6 @@ describe('Gửi lại upload', () => {
     mockWorkspace(sendUpload);
     const options = { type: 'image/png', lastModified: 123 };
     select(new File(['a'], 'sample.png', options));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận/ }));
     await send();
 
     select(new File(['b'], 'sample.png', options));
@@ -309,7 +306,6 @@ it('requires separate consent bound to the selected invoice without local OCR', 
       target: { files: [new File(['test'], name, { type: 'image/png' })] },
     });
   choose('first.png');
-  fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận/ }));
   const submit = screen.getByRole('button', { name: /Tải lên và nhận dạng/ });
   const consent = screen.getByRole('checkbox', { name: /Tôi đồng ý gửi/ });
   expect(submit).toBeDisabled();

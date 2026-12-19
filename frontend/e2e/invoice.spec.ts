@@ -44,7 +44,6 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
         .getByLabel('PNG/JPG/PDF một trang')
         .setInputFiles(fileURLToPath(new URL(inputPath + filename, import.meta.url)));
     }
-    await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
     await page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true }).click();
     const review = page.getByRole('region', { name: 'Kiểm tra và sửa kết quả' });
     const seller = page.locator('#field-seller_name');

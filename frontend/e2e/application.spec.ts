@@ -17,7 +17,6 @@ test('native application: seven fields, leading-zero ID, null reload and persist
     .setInputFiles(
       fileURLToPath(new URL('../../data/fixtures/images/' + filename, import.meta.url)),
     );
-  await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
   const uploaded = page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' &&

@@ -14,7 +14,6 @@ test('Google mock without Tesseract: consent, decimal quantity, persisted rows a
     .setInputFiles(
       fileURLToPath(new URL('../../data/gemini-invoices/images/HD04.png', import.meta.url)),
     );
-  await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
   const submit = page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true });
   await expect(submit).toBeDisabled();
   await page.getByRole('checkbox', { name: /Tôi đồng ý gửi/ }).check();

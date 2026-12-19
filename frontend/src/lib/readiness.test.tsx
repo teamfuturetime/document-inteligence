@@ -119,7 +119,6 @@ describe('Live readiness lifecycle', () => {
     fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), {
       target: { files: [new File(['sample'], 'sample.png', { type: 'image/png' })] },
     });
-    fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận/ }));
     expect(screen.getByRole('status', { name: 'Trạng thái backend' })).toHaveTextContent(
       'Chưa sẵn sàng',
     );
