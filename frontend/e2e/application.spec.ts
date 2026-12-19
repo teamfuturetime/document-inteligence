@@ -22,7 +22,7 @@ test('native application: seven fields, leading-zero ID, null reload and persist
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/v1/documents',
   );
-  await page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true }).click();
+  await page.getByRole('button', { name: 'Xử lý', exact: true }).click();
   const accepted = await uploaded;
   expect(accepted.status()).toBe(202);
   const name = page.locator('#field-full_name');

@@ -209,7 +209,7 @@ for (const width of [1280, 390])
       mimeType: 'image/png',
       buffer: Buffer.from('synthetic'),
     });
-    const upload = page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true });
+    const upload = page.getByRole('button', { name: 'Xử lý', exact: true });
     await expect(upload).toBeDisabled();
     api.phase('ready');
     await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
@@ -248,7 +248,7 @@ for (const width of [1280, 390])
     await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
     await page.clock.runFor(1000);
     await expect(status(page)).toContainText('Chưa sẵn sàng');
-    await expect(page.getByRole('button', { name: 'Thử tải lại', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Xử lý', exact: true })).toBeDisabled();
     await expect(input).toHaveValue('');
     api.phase('ready');
     await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
@@ -266,7 +266,7 @@ for (const width of [1280, 390])
       reviewed_value: null,
     });
     await expect(page.getByText('Đã lưu nháp trên máy chủ.', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Thử tải lại', exact: true }).click();
+    await page.getByRole('button', { name: 'Xử lý', exact: true }).click();
     await expect.poll(() => api.stats.uploads).toBe(2);
     expect(api.stats.keys[1]).toBe(api.stats.keys[0]);
     await expect(status(page)).toHaveAttribute('aria-live', 'polite');

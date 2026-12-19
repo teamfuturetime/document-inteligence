@@ -296,7 +296,7 @@ async function upload(page: Page, format: 'png' | 'pdf' = 'png') {
           )
         : image,
     );
-  await page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true }).click();
+  await page.getByRole('button', { name: 'Xử lý', exact: true }).click();
   await expect(page.locator('#field-seller_name')).toBeEnabled({ timeout: 45_000 });
   const list = await (await page.request.get('/api/v1/documents')).json();
   const document = await (

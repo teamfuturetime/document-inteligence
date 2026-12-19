@@ -135,7 +135,7 @@ describe('Theo dõi trạng thái OCR', () => {
       }
       const action = () =>
         screen.getByRole('button', {
-          name: kind === 'upload' ? /Tải lên và nhận dạng|Đang gửi/ : 'Chạy OCR lại',
+          name: kind === 'upload' ? /^(Xử lý|Đang xử lý…)$/ : 'Xử lý lại',
         });
       fireEvent.click(action());
       expect(send).toHaveBeenCalledTimes(1);
@@ -249,7 +249,7 @@ describe('Gửi lại upload', () => {
 
   async function send() {
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /Tải lên và nhận dạng|Thử tải lại/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Xử lý' }));
     });
   }
 
@@ -263,7 +263,7 @@ describe('Gửi lại upload', () => {
 
     await send();
     expect(screen.getByRole('alert')).toHaveTextContent('Mất kết nối khi tải tệp');
-    expect(screen.getByRole('button', { name: 'Thử tải lại' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Xử lý' })).toBeEnabled();
     await send();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     const keys = sendUpload.mock.calls.map(([options]) =>
@@ -273,7 +273,7 @@ describe('Gửi lại upload', () => {
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
     expect(screen.getByRole('heading', { name: 'uploaded.png' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Tải lên và nhận dạng' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Xử lý' })).toBeDisabled();
   });
 
   it('dùng khóa mới khi chọn file khác nội dung dù metadata giống nhau', async () => {
@@ -305,7 +305,7 @@ it('sends only the selected invoice when the Google action is clicked', async ()
     fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), {
       target: { files: [new File(['test'], name, { type: 'image/png' })] },
     });
-  const submit = screen.getByRole('button', { name: 'Gửi đến Google để nhận dạng' });
+  const submit = screen.getByRole('button', { name: 'Xử lý' });
   expect(submit).toBeDisabled();
   choose('first.png');
   expect(submit).toBeEnabled();

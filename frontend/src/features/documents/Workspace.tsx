@@ -61,9 +61,7 @@ export function Workspace({
   const [error, setError] = useState('');
   const [retryError, setRetryError] = useState<{ code: string; requestId?: string } | null>(null);
   const [pollErrorRunId, setPollErrorRunId] = useState<string | null>(null);
-  const [uploadError, setUploadError] = useState<{ message: string; retryable: boolean } | null>(
-    null,
-  );
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const operations = useRef(new AbortController());
@@ -209,10 +207,7 @@ export function Workspace({
     }
     const maximum = capabilities?.max_upload_bytes ?? 5_242_880;
     if (file.size > maximum) {
-      setUploadError({
-        message: `Tệp vượt giới hạn ${(maximum / 1024 / 1024).toFixed(0)} MiB.`,
-        retryable: false,
-      });
+      setUploadError(`Tệp vượt giới hạn ${maxUploadMiB} MiB.`);
       return;
     }
     let attempt = uploadAttempt.current;
@@ -259,14 +254,8 @@ export function Workspace({
       if (signal.aborted || sequence !== operationRevision.current) return;
       setUploadError(
         reason instanceof APIError
-          ? {
-              message: reason.message,
-              retryable: reason.status === 408 || reason.status === 429 || reason.status >= 500,
-            }
-          : {
-              message: 'Mất kết nối khi tải tệp. Bạn có thể gửi lại tệp đang chọn.',
-              retryable: true,
-            },
+          ? reason.message
+          : 'Mất kết nối khi tải tệp. Bấm Xử lý để thử lại.',
       );
     } finally {
       if (sequence === operationRevision.current) setBusy(false);
@@ -517,15 +506,7 @@ export function Workspace({
             aria-describedby={uploadHintId}
             onClick={() => void upload()}
           >
-            {busy
-              ? 'Đang gửi…'
-              : remote
-                ? uploadError?.retryable
-                  ? 'Thử gửi lại đến Google'
-                  : 'Gửi đến Google để nhận dạng'
-                : uploadError?.retryable
-                  ? 'Thử tải lại'
-                  : 'Tải lên và nhận dạng'}
+            {busy ? 'Đang xử lý…' : 'Xử lý'}
           </button>
         </div>
         {file && (
@@ -543,7 +524,7 @@ export function Workspace({
         )}
         {uploadError && (
           <p className="notice" role="alert">
-            {uploadError.message}
+            {uploadError}
           </p>
         )}
         <p
@@ -559,7 +540,7 @@ export function Workspace({
           Tối đa {maxUploadMiB} MiB · một trang ·{' '}
           {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy. Chỉ dùng mẫu được
           phép, không chứa thông tin cá nhân thật.
-          {remote && ' Google có thể dùng model dự phòng và phát sinh phí.'}
+          {remote && ' Tệp sẽ được gửi đến Google và có thể phát sinh phí.'}
         </p>
         {!available && (
           <p role="status" className="upload-unavailable">
@@ -803,7 +784,7 @@ export function Workspace({
                 }
                 onClick={() => void retryOCR()}
               >
-                {retryRemote ? 'Gửi lại đến Google' : 'Chạy OCR lại'}
+                Xử lý lại
               </button>
             </Toolbar>
           </div>

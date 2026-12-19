@@ -13,7 +13,7 @@ test('Live Google HD10: direct send, review, confirmation and exported values', 
     .setInputFiles(
       fileURLToPath(new URL('../../data/gemini-invoices/images/HD10.png', import.meta.url)),
     );
-  await page.getByRole('button', { name: 'Gửi đến Google để nhận dạng', exact: true }).click();
+  await page.getByRole('button', { name: 'Xử lý', exact: true }).click();
   await expect(page.getByLabel('Số lượng dòng 2')).toBeVisible({ timeout: 200000 });
   await page.getByRole('button', { name: 'Xác nhận bản lưu', exact: true }).click();
   const download = page.waitForEvent('download');

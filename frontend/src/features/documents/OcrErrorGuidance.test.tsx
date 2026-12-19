@@ -79,7 +79,7 @@ it.each([
   fireEvent.click(await screen.findByRole('button', { name: 'Mở tài liệu' }));
   await screen.findByText(/OCR vượt thời gian/);
   expect(writes).not.toHaveBeenCalled();
-  const retry = screen.getByRole('button', { name: 'Chạy OCR lại' });
+  const retry = screen.getByRole('button', { name: 'Xử lý lại' });
   expect(retry.hasAttribute('disabled')).toBe(historical);
   if (!historical) {
     retry.focus();

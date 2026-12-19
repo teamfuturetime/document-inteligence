@@ -122,10 +122,10 @@ describe('Live readiness lifecycle', () => {
     expect(screen.getByRole('status', { name: 'Trạng thái backend' })).toHaveTextContent(
       'Chưa sẵn sàng',
     );
-    expect(screen.getByRole('button', { name: 'Tải lên và nhận dạng' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Xử lý' })).toBeDisabled();
     expect(capability).toHaveBeenCalledTimes(1);
     await advance(1000);
-    expect(screen.getByRole('button', { name: 'Tải lên và nhận dạng' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Xử lý' })).toBeEnabled();
     expect(capability).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('status', { name: 'Trạng thái backend' })).toHaveAttribute(
       'aria-atomic',

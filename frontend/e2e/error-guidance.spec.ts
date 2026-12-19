@@ -41,7 +41,7 @@ test('failed OCR requires explicit keyboard retry before review (HTTP/inference 
   await expect(page.getByRole('alert')).toContainText('OCR vượt thời gian');
   await page.waitForTimeout(1500);
   expect(writes).toBe(0);
-  const retry = page.getByRole('button', { name: 'Chạy OCR lại', exact: true });
+  const retry = page.getByRole('button', { name: 'Xử lý lại', exact: true });
   await retry.focus();
   await expect(retry).toBeFocused();
   await page.keyboard.press('Enter');

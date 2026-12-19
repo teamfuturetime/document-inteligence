@@ -14,7 +14,7 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
     .setInputFiles(
       fileURLToPath(new URL('../../data/gemini-invoices/images/HD04.png', import.meta.url)),
     );
-  const submit = page.getByRole('button', { name: 'Gửi đến Google để nhận dạng', exact: true });
+  const submit = page.getByRole('button', { name: 'Xử lý', exact: true });
   await expect(submit).toBeEnabled();
   await submit.click();
   await expect(page.getByLabel('Số lượng dòng 1')).toHaveValue('1.5');
@@ -43,7 +43,7 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
       response.url().endsWith('/documents/' + artifact.document_id + '/runs') &&
       response.request().method() === 'POST',
   );
-  await page.getByRole('button', { name: 'Gửi lại đến Google' }).click();
+  await page.getByRole('button', { name: 'Xử lý lại' }).click();
   const response = await retry;
   expect(dialogs).toEqual([]);
   expect(response.status()).toBe(202);
