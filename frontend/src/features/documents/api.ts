@@ -61,7 +61,8 @@ export async function downloadExport(
     run_id: document.run.run_id,
     revision: String(document.review.revision),
   });
-  return downloadFile(`/documents/${document.document_id}/export?${query}`, filename, signal);
+  const endpoint = format === 'json' ? '/export' : `/export/${format}`;
+  return downloadFile(`/documents/${document.document_id}${endpoint}?${query}`, filename, signal);
 }
 
 export const statusLabels: Record<string, string> = {

@@ -146,7 +146,7 @@ describe('Export controls in persisted review', () => {
     },
   );
 
-  it('offers only JSON and keeps the existing endpoint, run/revision, Blob and filename', async () => {
+  it('defaults to JSON alongside Excel and keeps the JSON endpoint, run/revision, Blob and filename', async () => {
     const artifact = {
       document_id: '000131',
       run_id: 'run',
@@ -157,7 +157,10 @@ describe('Export controls in persisted review', () => {
     vi.stubGlobal('fetch', fetch);
     render(editor());
     expect(screen.getByRole('combobox', { name: 'Định dạng xuất' })).toHaveValue('json');
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['JSON']);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'JSON',
+      'Excel (XLSX)',
+    ]);
     let name = '';
     vi.mocked(HTMLAnchorElement.prototype.click).mockImplementation(function (
       this: HTMLAnchorElement,

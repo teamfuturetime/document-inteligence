@@ -66,7 +66,7 @@ describe('Binary download transport', () => {
     },
   );
 
-  it.each(['xlsx', 'docx', 'png', 'pptx', 'JSON', '__proto__'])(
+  it.each(['docx', 'png', 'pptx', 'JSON', '__proto__'])(
     'rejects an unimplemented format even if called outside the control (%s)',
     (format) => {
       expect(() => exportFilename('000131', 2, format as ExportFormat)).toThrow('chưa được hỗ trợ');

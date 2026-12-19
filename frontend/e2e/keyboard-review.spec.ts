@@ -270,7 +270,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     );
     const format = page.getByRole('combobox', { name: 'Định dạng xuất' });
     await tabTo(page, format);
-    expect(await format.locator('option').allTextContents()).toEqual(['JSON']);
+    expect(await format.locator('option').allTextContents()).toEqual(['JSON', 'Excel (XLSX)']);
     await page.keyboard.press('Home');
     await expect(format).toHaveValue('json');
     await page.keyboard.press('Tab');
