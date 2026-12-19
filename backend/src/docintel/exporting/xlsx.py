@@ -47,6 +47,16 @@ INVOICE_HEADERS = (
     ("cash_received", "Tiền khách đưa"),
     ("change_amount", "Tiền thừa"),
 )
+ITEM_COLUMNS = (
+    ("line_no", "STT"),
+    ("product_code", "Mã hàng"),
+    ("product_name", "Tên hàng"),
+    ("unit", "Đơn vị"),
+    ("quantity", "Số lượng"),
+    ("unit_price", "Đơn giá"),
+    ("discount_amount", "Giảm giá"),
+    ("line_amount", "Thành tiền"),
+)
 
 
 class XlsxCellLimitError(ValueError):
@@ -141,10 +151,24 @@ def render_xlsx(artifact: ProductExportArtifact) -> bytes:
             cell.comment = Comment(encode_text(PRECISION_WARNING), "DocIntel")
 
     if isinstance(artifact.data, DetailedInvoice):
+        expected = {field.field_id for field in DEFINITIONS["hoa_don"]}
+        expected.update(key for key, _ in INVOICE_HEADERS)
+        if set(values) != expected | {"items"}:
+            raise ValueError("Unmapped invoice export fields")
         for column, (key, label) in enumerate(INVOICE_HEADERS, start=6):
             write_cell(data, 1, column, label)
             write_cell(data, 2, column, values[key])
             data.column_dimensions[get_column_letter(column)].width = 24
+        items = workbook.create_sheet("Hang hoa")
+        items.freeze_panes = "A2"
+        for column, (_, label) in enumerate(ITEM_COLUMNS, start=1):
+            write_cell(items, 1, column, label)
+            items.column_dimensions[get_column_letter(column)].width = 24
+        for row, item in enumerate(values["items"], start=2):
+            if set(item) != {key for key, _ in ITEM_COLUMNS}:
+                raise ValueError("Unmapped invoice item fields")
+            for column, (key, _) in enumerate(ITEM_COLUMNS, start=1):
+                write_cell(items, row, column, item[key])
 
     for row, (key, value) in enumerate(metadata, start=2):
         write_cell(info, row, 1, key)
