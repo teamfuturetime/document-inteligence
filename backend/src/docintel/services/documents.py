@@ -259,23 +259,38 @@ class DocumentService:
         provider: str = "local",
         send_to_google: bool = False,
     ) -> DocumentDetail:
+        if (provider == "gemini") != send_to_google:
+            raise ProductError(422, "GEMINI_CONSENT", "Cần đồng ý gửi hóa đơn tới Google.")
         digest = hashlib.sha256(data).hexdigest()
+
+        def find_previous(connection):
+            if not idempotency_key:
+                return None
+            previous = connection.execute(
+                "SELECT * FROM documents WHERE idempotency_key=? AND owner_id=?",
+                (idempotency_key, self.owner_id),
+            ).fetchone()
+            if previous is None:
+                return None
+            # Check the original upload even after the owner has reprocessed the file.
+            initial = connection.execute(
+                "SELECT result_json FROM runs WHERE document_id=? ORDER BY rowid LIMIT 1",
+                (previous["document_id"],),
+            ).fetchone()
+            meta = json.loads(initial["result_json"] or "{}").get("metadata", {})
+            original = "gemini" if meta.get("provider") == "gemini" else "local"
+            if (
+                previous["input_sha256"],
+                previous["document_type"],
+                previous["data_origin"],
+                original,
+            ) != (digest, document_type, data_origin, provider):
+                raise ProductError(409, "IDEMPOTENCY_CONFLICT", "Khóa đã dùng cho yêu cầu khác.")
+            return previous
+
         with self.repository.transaction() as connection:
-            existing = (
-                connection.execute(
-                    "SELECT * FROM documents WHERE idempotency_key=? AND owner_id=?",
-                    (idempotency_key, self.owner_id),
-                ).fetchone()
-                if idempotency_key
-                else None
-            )
+            existing = find_previous(connection)
         if existing:
-            if (existing["input_sha256"], existing["document_type"], existing["data_origin"]) != (
-                digest,
-                document_type,
-                data_origin,
-            ):
-                raise ProductError(409, "IDEMPOTENCY_CONFLICT", "Khóa đã dùng cho tài liệu khác.")
             return self.detail(existing["document_id"])
         route = self.route(document_type, provider, send_to_google)
         try:
@@ -303,23 +318,8 @@ class DocumentService:
             database_started = True
             with self.repository.transaction(write=True) as connection:
                 # Serialize the retry decision with admission, before capacity rejection.
-                replay = (
-                    connection.execute(
-                        "SELECT * FROM documents WHERE idempotency_key=? AND owner_id=?",
-                        (idempotency_key, self.owner_id),
-                    ).fetchone()
-                    if idempotency_key
-                    else None
-                )
+                replay = find_previous(connection)
                 if replay:
-                    if (replay["input_sha256"], replay["document_type"], replay["data_origin"]) != (
-                        digest,
-                        document_type,
-                        data_origin,
-                    ):
-                        raise ProductError(
-                            409, "IDEMPOTENCY_CONFLICT", "Khóa đã dùng cho tài liệu khác."
-                        )
                     self.discard_failed_upload(document_id)
                     return self.detail(replay["document_id"])
                 self.check_capacity(connection)

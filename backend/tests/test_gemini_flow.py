@@ -66,6 +66,16 @@ def test_consent_to_confirmed_export(monkeypatch, tmp_path):
         assert result.status_code == 202, result.text
         doc = result.json()
         service = api.app.state.documents
+        assert upload().status_code == 422
+        assert upload("&send_to_google=true").json()["document_id"] == doc["document_id"]
+        assert (
+            api.post(
+                path + query.split("&provider")[0],
+                content=stream.getvalue(),
+                headers={"Content-Type": "application/octet-stream", "Idempotency-Key": "run1"},
+            ).status_code
+            == 409
+        )
         assert service.process_next()
         assert calls == ["gemini-test"]
         url = path + "/" + doc["document_id"]
