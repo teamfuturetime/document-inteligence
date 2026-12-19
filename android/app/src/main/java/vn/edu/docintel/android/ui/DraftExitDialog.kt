@@ -29,19 +29,21 @@ internal fun rememberDraftExit(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val owner = session.ownerRevision
     val access = session.state
-    val editing = review.state
+    val snapshot = review.state.snapshot
     val page = library.state
     val image = selection.selectionRevision
     val result = upload.state.result
     val liveBlock by rememberUpdatedState(block)
-    val guard = remember(lifecycle, owner, access, editing, page, image, result) {
+    // Match remember's structural keys. Resume can return equal data in new instances.
+    // Owner and selection generations still invalidate an equal-looking replacement.
+    val guard = remember(lifecycle, owner, access, snapshot, page, image, result) {
         DraftExit(
             current = {
                 lifecycle.currentState == Lifecycle.State.RESUMED &&
-                    owner == session.ownerRevision && session.state === access &&
-                    review.state === editing && library.state === page && !page.opening &&
-                    selection.selectionRevision == image && upload.state.result === result &&
-                    (!editing.dirty || (editing.canEdit && access.verified && access.ownerId != null && !access.busy))
+                    owner == session.ownerRevision && session.state == access &&
+                    review.state.snapshot == snapshot && library.state == page && !page.opening &&
+                    selection.selectionRevision == image && upload.state.result == result &&
+                    (!review.state.dirty || (review.state.canEdit && access.verified && access.ownerId != null && !access.busy))
             },
             block = { liveBlock() },
             discard = review::discard,
@@ -60,19 +62,22 @@ private fun DraftBack(guard: DraftExit, block: () -> LibraryNavigationBlock?) {
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher ?: return
     val context = LocalContext.current
     val liveBlock by rememberUpdatedState(block)
-    val intercept = block() != null
-    DisposableEffect(owner, dispatcher, guard, intercept) {
-        val callback = object : OnBackPressedCallback(intercept) {
+    // Back can arrive in the same main-loop turn as the first edit, before recomposition.
+    DisposableEffect(owner, dispatcher, guard) {
+        val callback = object : OnBackPressedCallback(true) {
+            private fun forward() {
+                isEnabled = false
+                try { dispatcher.onBackPressed() } finally { isEnabled = true }
+            }
+
             override fun handleOnBackPressed() {
                 val reason = liveBlock()
-                if (reason != null && reason != LibraryNavigationBlock.UNSAVED_REVIEW) {
+                if (reason == null) return forward()
+                if (reason != LibraryNavigationBlock.UNSAVED_REVIEW) {
                     Toast.makeText(context, libraryBlockLabel(reason), Toast.LENGTH_SHORT).show()
                     return
                 }
-                guard.request {
-                    isEnabled = false
-                    try { dispatcher.onBackPressed() } finally { isEnabled = true }
-                }
+                guard.request { forward() }
             }
         }
         dispatcher.addCallback(owner, callback)
