@@ -1,5 +1,82 @@
 {
   "$defs": {
+    "Edit": {
+      "additionalProperties": false,
+      "properties": {
+        "is_reviewed": {
+          "const": true,
+          "title": "Is Reviewed",
+          "type": "boolean"
+        },
+        "reviewed_value": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewed Value"
+        }
+      },
+      "required": [
+        "is_reviewed",
+        "reviewed_value"
+      ],
+      "title": "Edit",
+      "type": "object"
+    },
+    "EditedRow": {
+      "additionalProperties": false,
+      "properties": {
+        "cells": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Edit"
+          },
+          "title": "Cells",
+          "type": "object"
+        },
+        "row_id": {
+          "pattern": "^[a-f0-9]{32}$",
+          "title": "Row Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "row_id",
+        "cells"
+      ],
+      "title": "EditedRow",
+      "type": "object"
+    },
+    "InvoiceEdits": {
+      "additionalProperties": false,
+      "properties": {
+        "header": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Edit"
+          },
+          "title": "Header",
+          "type": "object"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/EditedRow"
+          },
+          "maxItems": 200,
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "header",
+        "rows"
+      ],
+      "title": "InvoiceEdits",
+      "type": "object"
+    },
     "ProductIssue": {
       "additionalProperties": false,
       "properties": {
@@ -137,6 +214,47 @@
       },
       "title": "Fields",
       "type": "object"
+    },
+    "invoice_edits": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InvoiceEdits"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "invoice_errors": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Invoice Errors"
+    },
+    "invoice_warnings": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Invoice Warnings"
     },
     "review_status": {
       "enum": [

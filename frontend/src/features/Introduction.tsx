@@ -1,3 +1,4 @@
+import { DocumentInsights } from './documents/DocumentInsights';
 import type { useLiveReadiness } from '../lib/readiness';
 import type { Capabilities } from '../lib/api';
 import { Button } from '../components/Button';
@@ -15,7 +16,9 @@ export function Introduction({
   connectionStatus: ReturnType<typeof useLiveReadiness>['status'];
 }) {
   const readinessTone =
-    connectionStatus === 'ready' && capabilities?.ocr_ready ? 'success' : 'warning';
+    connectionStatus === 'ready' && (capabilities?.ocr_ready || capabilities?.gemini_model)
+      ? 'success'
+      : 'warning';
   const readinessLabel =
     connectionStatus === 'reconnecting'
       ? 'Đang kết nối lại OCR'
@@ -45,20 +48,20 @@ export function Introduction({
           <div className="hero-preview-heading">
             <span className="hero-preview-title">
               <Icon name="document" size={16} />
-              <span>Ảnh hóa đơn synthetic</span>
+              <span>Hóa đơn mẫu</span>
             </span>
             <div className="hero-preview-pills">
               <span className="hero-meta-pill preview-page">1 trang</span>
-              <span className="hero-meta-pill">Synthetic</span>
+              <span className="hero-meta-pill">8 mặt hàng</span>
             </div>
           </div>
           <div className="hero-paper-frame">
             <div className="hero-paper">
               <img
-                src="/samples/invoice-synthetic.png"
-                width={1200}
-                height={1550}
-                alt="Hóa đơn synthetic minh họa; không phải kết quả OCR"
+                src="/samples/invoice-may-mart.webp"
+                width={1254}
+                height={1254}
+                alt="Hóa đơn giả lập Mây Mart gồm 8 mặt hàng, tổng 500.000 đồng"
                 fetchPriority="high"
                 decoding="async"
               />
@@ -66,6 +69,7 @@ export function Introduction({
           </div>
         </div>
       </section>
+      {connectionStatus === 'ready' && <DocumentInsights />}
       <section className="section intro-status">
         <div className="section-heading">
           <div>
@@ -82,7 +86,7 @@ export function Introduction({
               <Icon name="document" />
             </span>
             <h3>Nhận dạng tài liệu</h3>
-            <p>Tesseract đọc ảnh hoặc PDF đánh máy một trang. Kết quả luôn cần được đối chiếu.</p>
+            <p>Đọc ảnh hoặc PDF một trang bằng OCR đã cấu hình. Kết quả luôn cần được đối chiếu.</p>
           </article>
           <article>
             <span className="capability-icon" aria-hidden="true">
@@ -102,10 +106,11 @@ export function Introduction({
         <div className="intro-readiness-strip" data-tone={readinessTone}>
           <span className="readiness-indicator" aria-hidden="true" />
           <p className="subtle">
-            {capabilities
-              ? `Provider hiện tại: ${capabilities.provider_mode}.`
-              : 'Đang chờ khả năng backend.'}{' '}
-            Không tự thay provider lỗi bằng kết quả giả.
+            {!capabilities
+              ? 'Đang kiểm tra kết nối…'
+              : readinessTone === 'success'
+                ? 'Bạn có thể tải tài liệu lên để xử lý.'
+                : 'Vui lòng thử lại sau.'}
           </p>
         </div>
       </section>
@@ -149,8 +154,8 @@ export function Introduction({
         <div className="scope-note">
           <strong>Phạm vi hiện hành</strong>
           <p>
-            Hóa đơn 5 trường và đơn đề nghị 7 trường, một trang đánh máy. Chưa hỗ trợ chữ viết tay
-            hoặc triển khai công khai.
+            Hóa đơn và đơn đề nghị 7 trường, một trang đánh máy. Chưa hỗ trợ chữ viết tay hoặc triển
+            khai công khai.
           </p>
           <span className="subtle">
             Các định dạng xuất bổ sung được triển khai theo từng issue; giao diện hiện chỉ cung cấp

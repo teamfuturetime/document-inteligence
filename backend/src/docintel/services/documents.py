@@ -14,11 +14,14 @@ from document_pipeline.errors import PipelineError
 from document_pipeline.preprocessing import prepare_image
 from document_pipeline.service import DocumentPipeline
 from document_pipeline.tesseract import probe
+from pydantic import ValidationError
 
+from docintel.adapters.gemini import GeminiAttemptsFailed, read_invoice
 from docintel.adapters.pipeline import to_domain
 from docintel.config import Settings
 from docintel.domain.documents import (
     DEFINITIONS,
+    DetailedInvoice,
     DocumentDetail,
     DocumentHistory,
     DocumentList,
@@ -35,6 +38,7 @@ from docintel.domain.documents import (
     effective_values,
     validate_values,
 )
+from docintel.domain.invoice import InvoiceDetails, InvoiceEdits, check_totals
 from docintel.domain.models import FinalApplicationData, Provenance
 from docintel.repositories.sqlite import DocumentRepository, now
 from docintel.services.notifications import DocumentConfirmed
@@ -91,12 +95,27 @@ def machine_run(row) -> ProductRun:
 def revision_view(row, run: ProductRun, document_type: str) -> ProductRevision | None:
     if row is None:
         return None
-    fields = {
-        key: ProductReviewedField.model_validate(value)
-        for key, value in json.loads(row["fields_json"]).items()
-    }
+    stored = json.loads(row["fields_json"])
+    edits = None
+    errors = []
+    warnings = []
+    if run.invoice is not None:
+        edits = InvoiceEdits.model_validate(stored.pop("_invoice"))
+    fields = {key: ProductReviewedField.model_validate(value) for key, value in stored.items()}
     data = effective_values(document_type, run.fields, fields)
+    if edits:
+        try:
+            details = InvoiceDetails.model_validate(edits.resolve(run.invoice))
+            warnings = check_totals(details, data.get("total_amount"))
+        except ValidationError as exc:
+            for err in exc.errors(include_input=False):
+                loc = err["loc"]
+                path = f"Dòng {loc[1] + 1} · {loc[2]}" if loc[0] == "items" else loc[0]
+                errors.append(f"{path} sai định dạng.")
     return ProductRevision(
+        invoice_edits=edits,
+        invoice_errors=errors,
+        invoice_warnings=warnings,
         revision=row["revision"],
         review_status=row["review_status"],
         fields=fields,
@@ -212,6 +231,24 @@ class DocumentService:
             is_latest_run=selected == document["latest_run_id"],
         )
 
+    def route(self, document_type, provider, send_to_google):
+        if provider == "local" and not send_to_google:
+            self.ensure_ready()
+            return None
+        if provider != "gemini" or document_type != "hoa_don" or not send_to_google:
+            raise ProductError(422, "GEMINI_CONSENT", "Cần đồng ý gửi hóa đơn tới Google.")
+        if self.settings.gemini_error:
+            raise ProductError(503, self.settings.gemini_error, "Kiểm tra cấu hình .env.gemini.")
+        return json.dumps(
+            {
+                "metadata": {
+                    "provider": "gemini",
+                    "model": self.settings.gemini_model,
+                    "fallback": self.settings.gemini_fallback_model,
+                }
+            }
+        )
+
     def upload(
         self,
         data: bytes,
@@ -219,26 +256,43 @@ class DocumentService:
         data_origin: str,
         filename: str,
         idempotency_key: str | None,
+        provider: str = "local",
+        send_to_google: bool = False,
     ) -> DocumentDetail:
+        if (provider == "gemini") != send_to_google:
+            raise ProductError(422, "GEMINI_CONSENT", "Cần đồng ý gửi hóa đơn tới Google.")
         digest = hashlib.sha256(data).hexdigest()
+
+        def find_previous(connection):
+            if not idempotency_key:
+                return None
+            previous = connection.execute(
+                "SELECT * FROM documents WHERE idempotency_key=? AND owner_id=?",
+                (idempotency_key, self.owner_id),
+            ).fetchone()
+            if previous is None:
+                return None
+            # Check the original upload even after the owner has reprocessed the file.
+            initial = connection.execute(
+                "SELECT result_json FROM runs WHERE document_id=? ORDER BY rowid LIMIT 1",
+                (previous["document_id"],),
+            ).fetchone()
+            meta = json.loads(initial["result_json"] or "{}").get("metadata", {})
+            original = "gemini" if meta.get("provider") == "gemini" else "local"
+            if (
+                previous["input_sha256"],
+                previous["document_type"],
+                previous["data_origin"],
+                original,
+            ) != (digest, document_type, data_origin, provider):
+                raise ProductError(409, "IDEMPOTENCY_CONFLICT", "Khóa đã dùng cho yêu cầu khác.")
+            return previous
+
         with self.repository.transaction() as connection:
-            existing = (
-                connection.execute(
-                    "SELECT * FROM documents WHERE idempotency_key=? AND owner_id=?",
-                    (idempotency_key, self.owner_id),
-                ).fetchone()
-                if idempotency_key
-                else None
-            )
+            existing = find_previous(connection)
         if existing:
-            if (existing["input_sha256"], existing["document_type"], existing["data_origin"]) != (
-                digest,
-                document_type,
-                data_origin,
-            ):
-                raise ProductError(409, "IDEMPOTENCY_CONFLICT", "Khóa đã dùng cho tài liệu khác.")
             return self.detail(existing["document_id"])
-        self.ensure_ready()
+        route = self.route(document_type, provider, send_to_google)
         try:
             page = prepare_image(
                 data,
@@ -264,23 +318,8 @@ class DocumentService:
             database_started = True
             with self.repository.transaction(write=True) as connection:
                 # Serialize the retry decision with admission, before capacity rejection.
-                replay = (
-                    connection.execute(
-                        "SELECT * FROM documents WHERE idempotency_key=? AND owner_id=?",
-                        (idempotency_key, self.owner_id),
-                    ).fetchone()
-                    if idempotency_key
-                    else None
-                )
+                replay = find_previous(connection)
                 if replay:
-                    if (replay["input_sha256"], replay["document_type"], replay["data_origin"]) != (
-                        digest,
-                        document_type,
-                        data_origin,
-                    ):
-                        raise ProductError(
-                            409, "IDEMPOTENCY_CONFLICT", "Khóa đã dùng cho tài liệu khác."
-                        )
                     self.discard_failed_upload(document_id)
                     return self.detail(replay["document_id"])
                 self.check_capacity(connection)
@@ -304,8 +343,9 @@ class DocumentService:
                     ),
                 )
                 connection.execute(
-                    "INSERT INTO runs(run_id,document_id,status,created_at) VALUES(?,?,'queued',?)",
-                    (run_id, document_id, created),
+                    "INSERT INTO runs(run_id,document_id,status,created_at,result_json) "
+                    "VALUES(?,?,'queued',?,?)",
+                    (run_id, document_id, created, route),
                 )
                 event(connection, document_id, run_id, None, "uploaded", {"input_sha256": digest})
         except BaseException as exc:
@@ -343,9 +383,15 @@ class DocumentService:
         if pending >= self.settings.max_pending_runs:
             raise ProductError(429, "QUEUE_FULL", "Hàng đợi đã đầy. Vui lòng thử lại sau.")
 
-    def reprocess(self, document_id: str, expected_run_id: str) -> DocumentDetail:
-        self.detail(document_id)  # Reject foreign IDs before probing the provider.
-        self.ensure_ready()
+    def reprocess(
+        self,
+        document_id: str,
+        expected_run_id: str,
+        provider: str = "local",
+        send_to_google: bool = False,
+    ) -> DocumentDetail:
+        detail = self.detail(document_id)
+        route = self.route(detail.document_type, provider, send_to_google)
         with self.repository.transaction(write=True) as connection:
             document = require(
                 connection.execute(
@@ -363,8 +409,9 @@ class DocumentService:
             self.check_capacity(connection)
             run_id = uuid4().hex
             connection.execute(
-                "INSERT INTO runs(run_id,document_id,status,created_at) VALUES(?,?,'queued',?)",
-                (run_id, document_id, now()),
+                "INSERT INTO runs(run_id,document_id,status,created_at,result_json) "
+                "VALUES(?,?,'queued',?,?)",
+                (run_id, document_id, now(), route),
             )
             connection.execute(
                 "UPDATE documents SET latest_run_id=? WHERE document_id=?", (run_id, document_id)
@@ -431,6 +478,10 @@ class DocumentService:
                 **previous,
                 **{key: field.model_dump() for key, field in request.fields.items()},
             }
+            if request.invoice_edits is not None:
+                if not run.invoice:
+                    raise ProductError(422, "INVALID_FIELD", "Lần xử lý không có bảng hàng.")
+                fields["_invoice"] = request.invoice_edits.model_dump()
             number = row["revision"] + 1
             connection.execute(
                 "INSERT INTO revisions VALUES(?,?,'draft',?,?)",
@@ -459,11 +510,11 @@ class DocumentService:
         with self.repository.transaction(write=True) as connection:
             document, run, row = self.checked_revision(connection, document_id, request)
             review = revision_view(row, run, document["document_type"])
-            if review.validation_issues:
+            if review.validation_issues or review.invoice_errors:
                 raise ProductError(
                     422, "VALIDATION_FAILED", "Cần sửa các trường lỗi trước xác nhận."
                 )
-            self.final_data(document["document_type"], review.effective_data)
+            self.final_data(document["document_type"], review, run)
             if row["review_status"] != "confirmed":
                 connection.execute(
                     "UPDATE revisions SET review_status='confirmed' WHERE run_id=? AND revision=?",
@@ -477,7 +528,12 @@ class DocumentService:
         return ConfirmationResult(self.detail(document_id), notice)
 
     @staticmethod
-    def final_data(document_type: str, values: dict):
+    def final_data(document_type: str, review: ProductRevision, run: ProductRun):
+        values = review.effective_data
+        if run.invoice:
+            return DetailedInvoice.model_validate(
+                {**values, **review.invoice_edits.resolve(run.invoice)}
+            )
         model = FinalInvoiceData if document_type == "hoa_don" else FinalApplicationData
         return model.model_validate(values)
 
@@ -488,14 +544,15 @@ class DocumentService:
             review = revision_view(row, run, document["document_type"])
             if review.review_status != "confirmed":
                 raise ProductError(409, "NOT_CONFIRMED", "Cần xác nhận bản đã lưu trước khi xuất.")
-            if review.validation_issues:
+            if review.validation_issues or review.invoice_errors:
                 raise ProductError(422, "VALIDATION_FAILED", "Bản lưu không đạt validation.")
             return ProductExportArtifact(
+                schema_version="2.0.0" if run.invoice else "1.0.0",
                 document_type=document["document_type"],
                 document_id=document_id,
                 run_id=run.run_id,
                 revision=review.revision,
-                data=self.final_data(document["document_type"], review.effective_data),
+                data=self.final_data(document["document_type"], review, run),
                 provenance=Provenance(
                     data_origin=document["data_origin"], prediction_source="model"
                 ),
@@ -623,7 +680,18 @@ class DocumentService:
                 data = stream.read(self.settings.max_upload_bytes + 1)
             if hashlib.sha256(data).hexdigest() != row["input_sha256"]:
                 raise PipelineError("INPUT_CHANGED", "Dữ liệu nguồn không khớp checksum đã lưu.")
-            result = to_domain(self.pipeline.run(data, row["document_type"]))
+            route = machine_run(row).metadata
+            if route.get("provider") == "gemini":
+                if (
+                    route["model"] != self.settings.gemini_model
+                    or self.settings.gemini_error
+                    or route.get("fallback", "") != self.settings.gemini_fallback_model
+                ):
+                    raise PipelineError("GEMINI_CONFIG_CHANGED", "Cấu hình Gemini đã thay đổi.")
+                page = prepare_image(data, self.pipeline_config)
+                result = read_invoice(self.settings, page.png)
+            else:
+                result = to_domain(self.pipeline.run(data, row["document_type"]))
             with self.repository.transaction(write=True) as connection:
                 connection.execute(
                     "UPDATE runs SET status='succeeded',finished_at=?,result_json=? WHERE run_id=?",
@@ -633,6 +701,11 @@ class DocumentService:
                     definition.field_id: {"is_reviewed": False, "reviewed_value": None}
                     for definition in DEFINITIONS[row["document_type"]]
                 }
+                if "invoice" in result:
+                    from docintel.domain.invoice import InvoiceMachine
+
+                    machine = InvoiceMachine.model_validate(result["invoice"])
+                    fields["_invoice"] = InvoiceEdits.initial(machine).model_dump()
                 connection.execute(
                     "INSERT INTO revisions VALUES(?,1,'draft',?,?)",
                     (row["run_id"], json.dumps(fields), now()),
@@ -645,10 +718,14 @@ class DocumentService:
                 if code in ("PROVIDER_UNAVAILABLE", "MODEL_HASH_MISMATCH")
                 else "failed"
             )
+            failure = row["result_json"]
+            if isinstance(exc, GeminiAttemptsFailed):
+                failure = json.dumps({"metadata": exc.metadata})
             with self.repository.transaction(write=True) as connection:
                 connection.execute(
-                    "UPDATE runs SET status=?,finished_at=?,error_code=? WHERE run_id=?",
-                    (status, now(), code, row["run_id"]),
+                    "UPDATE runs SET status=?,finished_at=?,error_code=?,result_json=? "
+                    "WHERE run_id=?",
+                    (status, now(), code, failure, row["run_id"]),
                 )
                 event(
                     connection,

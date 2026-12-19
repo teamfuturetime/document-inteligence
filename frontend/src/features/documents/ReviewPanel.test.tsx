@@ -168,7 +168,7 @@ describe('Keyboard focus and announcements', () => {
       });
       const exportButton = screen.getByRole('button', { name: 'Xuất JSON đã xác nhận' });
       expect(screen.getByRole('status', { name: 'Trạng thái lưu' })).toHaveTextContent(
-        'Đã xác nhận bản lưu. Có thể xuất JSON.',
+        'Đã xác nhận bản lưu. Có thể xuất tệp.',
       );
       expect(exportButton).toBeEnabled();
       expect(moveFocus ? other : exportButton).toHaveFocus();
@@ -964,6 +964,65 @@ describe('Review product data', () => {
     expect(body.fields.seller_name.reviewed_value).toBe('Bản của tôi');
   });
 
+  it('preserves a review conflict when comparison fails and blocks saving until compared', async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            error: {
+              code: 'REVISION_CONFLICT',
+              message: 'Review conflict.',
+              request_id: 'review-A',
+            },
+          },
+          { status: 409 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            error: {
+              code: 'NETWORK_ERROR',
+              message: 'Comparison failed.',
+              request_id: 'compare-B',
+            },
+          },
+          { status: 500 },
+        ),
+      );
+    vi.stubGlobal('fetch', fetch);
+    render(
+      <ReviewPanel
+        document={document()}
+        onUpdated={vi.fn()}
+        onDirtyChange={vi.fn()}
+        onFieldChange={vi.fn()}
+      />,
+    );
+    const input = screen.getByLabelText('Đơn vị bán hàng *');
+    fireEvent.change(input, { target: { value: 'Keep my edits' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Đối chiếu bản mới' }));
+    });
+    const error = screen.getByRole('alert', { name: 'Lỗi lưu bản rà soát' });
+    expect(error).toHaveTextContent('REVISION_CONFLICT');
+    expect(error).toHaveTextContent('review-A');
+    expect(error).not.toHaveTextContent('compare-B');
+    expect(input).toHaveValue('Keep my edits');
+    expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Đối chiếu bản mới' })).toBeEnabled();
+    fireEvent.change(input, { target: { value: 'More edits' } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it('old runs are read-only and cannot export or overwrite current review', () => {
     render(
       <ReviewPanel
@@ -1169,4 +1228,55 @@ describe('Review progress, shortcuts, and history timeline', () => {
     fireEvent.click(buttons[1]);
     expect(onSelectRun).toHaveBeenCalledWith('run-old');
   });
+});
+
+it('saves row identity and explicit null edits alongside the current revision', async () => {
+  const doc = document();
+  const row_id = 'a'.repeat(32);
+  doc.run.invoice = {
+    header: {},
+    rows: [
+      {
+        row_id,
+        cells: {
+          product_code: {
+            observation: 'found',
+            raw_value: '001',
+            normalized_value: '001',
+          },
+        },
+      },
+    ],
+  };
+  doc.review!.invoice_edits = { header: {}, rows: [{ row_id, cells: {} }] };
+  const updated = vi.fn();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify(doc))),
+  );
+  render(
+    <ReviewPanel
+      document={doc}
+      onUpdated={updated}
+      onDirtyChange={vi.fn()}
+      onFieldChange={vi.fn()}
+    />,
+  );
+  const cell = screen.getByLabelText('Mã hàng dòng 1');
+  expect(cell).toHaveValue('001');
+  fireEvent.change(cell, { target: { value: '' } });
+  expect(cell).toHaveValue('');
+  fireEvent.click(screen.getByText('+ Thêm dòng'));
+  expect(screen.getByLabelText('Mã hàng dòng 2')).toHaveValue('');
+  fireEvent.click(screen.getByLabelText('Xóa dòng 2'));
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' })));
+  const request = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'PUT');
+  expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({
+    expected_revision: 1,
+    fields: {},
+    invoice_edits: {
+      rows: [{ row_id, cells: { product_code: { is_reviewed: true, reviewed_value: null } } }],
+    },
+  });
+  vi.unstubAllGlobals();
 });

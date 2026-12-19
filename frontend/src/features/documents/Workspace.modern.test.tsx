@@ -194,11 +194,12 @@ describe('Workspace modern upload and document list', () => {
 
     const dropzone = container.querySelector('.file-picker') as HTMLLabelElement;
     expect(dropzone).toHaveAttribute('data-drag-active', 'false');
-    expect(within(dropzone).getByText('PDF 1 trang')).toBeInTheDocument();
+    expect(within(dropzone).getByText('Kéo thả hoặc chọn tệp')).toBeInTheDocument();
+    expect(within(dropzone).getByText(/PNG, JPEG, PDF 1 trang · Tối đa/)).toBeInTheDocument();
 
     fireEvent.dragEnter(dropzone);
     expect(dropzone).toHaveAttribute('data-drag-active', 'true');
-    expect(within(dropzone).getByText('Thả tệp vào đây để tải lên')).toBeInTheDocument();
+    expect(within(dropzone).getByText('Thả tệp tại đây')).toBeInTheDocument();
 
     fireEvent.dragLeave(dropzone);
     expect(dropzone).toHaveAttribute('data-drag-active', 'false');
@@ -209,6 +210,7 @@ describe('Workspace modern upload and document list', () => {
 
     fireEvent.drop(dropzone, { dataTransfer: { files: [droppedFile] } });
     expect(dropzone).toHaveAttribute('data-drag-active', 'false');
+    expect(within(dropzone).getByText('Chọn tệp khác')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Tệp đã chọn' })).toHaveTextContent(
       'dropped-invoice.png',
     );

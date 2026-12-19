@@ -51,4 +51,18 @@
     <string name="review_keep_local">Giữ bản sửa trên revision mới</string>
     <string name="review_use_server">Bỏ bản sửa và dùng server</string>
     <string name="review_new_run">Run đã thay đổi: không áp bản sửa cũ sang run mới.</string>
+    <string name="review_progress_label">Tiến độ đối chiếu</string>
+    <string name="review_progress_count">Đã đối chiếu %1$d/%2$d trường</string>
+    <string name="review_progress_errors">Số trường có lỗi: %1$d</string>
+    <string name="review_field_previous">Trường trước</string>
+    <string name="review_field_next">Trường tiếp</string>
+    <string name="review_field_check">Tới trường cần kiểm tra</string>
+    <string name="review_field_previous_destination">Trường trước: %1$s</string>
+    <string name="review_field_next_destination">Trường tiếp: %1$s</string>
+    <string name="review_field_check_destination">Tới trường cần kiểm tra: %1$s</string>
+    <string name="review_field_reviewed">Đã đối chiếu</string>
+    <string name="review_field_reviewed_with_error">Đã đối chiếu, có lỗi</string>
+    <string name="review_field_unreviewed_with_error">Chưa đối chiếu, có lỗi</string>
+    <string name="review_not_reviewed_plain">Chưa đối chiếu</string>
+    <string name="review_field_error_detail">%1$s (%2$s)</string>
 </resources>
