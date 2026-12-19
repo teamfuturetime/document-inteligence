@@ -66,16 +66,20 @@ internal object JsonContract {
     }
 }
 
-internal fun JsonReader.fields(required: Set<String>, field: JsonReader.(String) -> Unit) {
+internal fun JsonReader.fields(
+    required: Set<String>,
+    optional: Set<String> = emptySet(),
+    field: JsonReader.(String) -> Unit,
+) {
     val seen = mutableSetOf<String>()
     beginObject()
     while (hasNext()) {
         val key = nextName()
-        if (key !in required || !seen.add(key)) throw IOException("Unexpected or duplicate JSON field")
+        if ((key !in required && key !in optional) || !seen.add(key)) throw IOException("Unexpected or duplicate JSON field")
         field(key)
     }
     endObject()
-    if (seen != required) throw IOException("Missing backend JSON field")
+    if (!seen.containsAll(required)) throw IOException("Missing backend JSON field")
 }
 
 internal fun JsonReader.text(): String {
