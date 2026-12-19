@@ -45,6 +45,8 @@ for style in ('regular', 'bold'):
     assert hashlib.sha256(data).hexdigest() == item['sha256']
     assert ImageFont.truetype(BytesIO(data), 32).getname() == ('Noto Sans', style.title())
 assert root.joinpath('README.md').is_file()
+from docintel.exporting.png_fonts import load_fonts
+assert set(load_fonts()) == {'title', 'label', 'value', 'metadata'}
 """
     subprocess.run(
         [sys.executable, "-c", code, str(target)],
