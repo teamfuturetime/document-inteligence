@@ -18,6 +18,7 @@ from docintel.domain.documents import (
     FinalInvoiceData,
     ProductExportArtifact,
 )
+from docintel.domain.invoice import MONEY
 from docintel.exporting.text import encode_text
 
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -106,6 +107,25 @@ def write_cell(sheet, row: int, column: int, value: str | int | None):
     return cell
 
 
+def write_invoice_cell(sheet, row, column, value, path, key, metadata):
+    cell = write_cell(sheet, row, column, value)
+    if value is None:
+        metadata.append(("xlsx.null." + path, "true"))
+    elif value == "":
+        metadata.append(("xlsx.empty_text." + path, "true"))
+    elif key in MONEY:
+        exact = value <= MAX_EXACT_AMOUNT
+        if path != "data.total_amount":  # Keep the existing v1 metadata key only once.
+            metadata.append((path + "_exact", str(value)))
+        metadata.append(("xlsx.precision." + path, "exact_numeric" if exact else "use_exact_text"))
+        if not exact:
+            warning = (
+                f"Excel có thể làm tròn số tiền; dùng {path}_exact hoặc JSON để lấy giá trị đầy đủ."
+            )
+            cell.comment = Comment(encode_text(warning), "DocIntel")
+    return cell
+
+
 def render_xlsx(artifact: ProductExportArtifact) -> bytes:
     workbook = Workbook()
     data = workbook.active
@@ -143,7 +163,18 @@ def render_xlsx(artifact: ProductExportArtifact) -> bytes:
 
     for column, field in enumerate(DEFINITIONS[artifact.document_type], start=1):
         write_cell(data, 1, column, field.label)
-        cell = write_cell(data, 2, column, values[field.field_id])
+        if isinstance(artifact.data, DetailedInvoice):
+            cell = write_invoice_cell(
+                data,
+                2,
+                column,
+                values[field.field_id],
+                "data." + field.field_id,
+                field.field_id,
+                metadata,
+            )
+        else:
+            cell = write_cell(data, 2, column, values[field.field_id])
         data.column_dimensions[get_column_letter(column)].width = (
             60 if field.field_id == "request_content" else 24
         )
@@ -157,7 +188,7 @@ def render_xlsx(artifact: ProductExportArtifact) -> bytes:
             raise ValueError("Unmapped invoice export fields")
         for column, (key, label) in enumerate(INVOICE_HEADERS, start=6):
             write_cell(data, 1, column, label)
-            write_cell(data, 2, column, values[key])
+            write_invoice_cell(data, 2, column, values[key], "data." + key, key, metadata)
             data.column_dimensions[get_column_letter(column)].width = 24
         items = workbook.create_sheet("Hang hoa")
         items.freeze_panes = "A2"
@@ -168,7 +199,8 @@ def render_xlsx(artifact: ProductExportArtifact) -> bytes:
             if set(item) != {key for key, _ in ITEM_COLUMNS}:
                 raise ValueError("Unmapped invoice item fields")
             for column, (key, _) in enumerate(ITEM_COLUMNS, start=1):
-                write_cell(items, row, column, item[key])
+                path = f"data.items[{row - 2}].{key}"
+                write_invoice_cell(items, row, column, item[key], path, key, metadata)
 
     for row, (key, value) in enumerate(metadata, start=2):
         write_cell(info, row, 1, key)

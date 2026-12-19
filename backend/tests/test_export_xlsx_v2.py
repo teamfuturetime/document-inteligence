@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 from test_export_xlsx import workbook
 
 from docintel.config import ROOT
@@ -114,3 +115,79 @@ def test_empty_items_have_headers_without_invented_rows():
     book = workbook(render_xlsx(snapshot_v2(items=[])))
     sheet = book["Hang hoa"]
     assert sheet.max_row == 1 and sheet.max_column == 8
+
+
+@pytest.mark.parametrize("amount", [0, 999999999999999, 1000000000000000, 9007199254740991])
+def test_every_nonnull_money_has_exact_metadata_and_precision_warning(amount):
+    item = {
+        "line_no": 1,
+        "product_code": "001",
+        "product_name": "Mẫu",
+        "unit": "kg",
+        "quantity": "1.00000000",
+        "unit_price": amount,
+        "discount_amount": amount,
+        "line_amount": amount,
+    }
+    book = workbook(
+        render_xlsx(
+            snapshot_v2(
+                total_amount=amount,
+                subtotal=amount,
+                discount_amount=amount,
+                tax_amount=amount,
+                service_fee=amount,
+                cash_received=amount,
+                change_amount=amount,
+                items=[item],
+            )
+        )
+    )
+    info = dict(list(book["Thong tin"].values)[1:])
+    paths = {
+        "data.total_amount": ("Du lieu", "D2"),
+        "data.subtotal": ("Du lieu", "M2"),
+        "data.discount_amount": ("Du lieu", "N2"),
+        "data.tax_amount": ("Du lieu", "P2"),
+        "data.service_fee": ("Du lieu", "R2"),
+        "data.cash_received": ("Du lieu", "T2"),
+        "data.change_amount": ("Du lieu", "U2"),
+        "data.items[0].unit_price": ("Hang hoa", "F2"),
+        "data.items[0].discount_amount": ("Hang hoa", "G2"),
+        "data.items[0].line_amount": ("Hang hoa", "H2"),
+    }
+    for path, (sheet, coordinate) in paths.items():
+        cell = book[sheet][coordinate]
+        assert info[path + "_exact"] == str(amount)
+        assert cell.data_type == "n"
+        if amount <= 999999999999999:
+            assert info["xlsx.precision." + path] == "exact_numeric"
+            assert cell.value == amount and cell.comment is None
+        else:
+            assert info["xlsx.precision." + path] == "use_exact_text"
+            assert path + "_exact" in cell.comment.text
+
+
+def test_null_zero_and_empty_text_have_distinct_lossless_metadata():
+    item = {
+        "line_no": 1,
+        "product_code": None,
+        "product_name": "",
+        "unit": None,
+        "quantity": "0.00000000",
+        "unit_price": None,
+        "discount_amount": 0,
+        "line_amount": 0,
+    }
+    book = workbook(render_xlsx(snapshot_v2(buyer_name=None, buyer_address="", items=[item])))
+    info = dict(list(book["Thong tin"].values)[1:])
+    assert info["xlsx.null.data.buyer_name"] == "true"
+    assert info["xlsx.empty_text.data.buyer_address"] == "true"
+    assert info["xlsx.null.data.items[0].product_code"] == "true"
+    assert info["xlsx.empty_text.data.items[0].product_name"] == "true"
+    assert info["xlsx.null.data.items[0].unit_price"] == "true"
+    assert "data.items[0].unit_price_exact" not in info
+    assert "xlsx.null.data.items[0].discount_amount" not in info
+    assert info["data.items[0].discount_amount_exact"] == "0"
+    assert book["Hang hoa"]["G2"].value == 0
+    assert book["Hang hoa"]["E2"].value == "0.00000000"
