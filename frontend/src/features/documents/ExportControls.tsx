@@ -55,6 +55,11 @@ export function ExportControls({
             ? `Thử xuất lại ${label}`
             : `Xuất ${label} đã xác nhận`}
       </button>
+      {format === 'docx' && (
+        <p>
+          Word là báo cáo chỉnh sửa được từ dữ liệu đã xác nhận, không phải bản khôi phục ảnh gốc.
+        </p>
+      )}
     </div>
   );
 }
