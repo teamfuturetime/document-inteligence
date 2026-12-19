@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { refreshSession } from '../../lib/session';
 import { ReviewPanel } from './ReviewPanel';
 import type { DocumentDetail } from './api';
+import { exportFormats } from './exportFormats';
 
 function detail(): DocumentDetail {
   return {
@@ -50,6 +51,7 @@ function editor(document = detail(), backendReady = true) {
   );
 }
 const exportButton = () => screen.getByRole('button', { name: 'Xuất JSON đã xác nhận' });
+const labelFor = (format: string) => exportFormats.find((item) => item.value === format)!.label;
 
 beforeEach(async () => {
   localStorage.clear();
@@ -176,43 +178,56 @@ describe('Export controls in persisted review', () => {
       expect(fetch).not.toHaveBeenCalled();
     },
   );
-  it('switches format without replaying or relabelling stale export diagnostics', async () => {
-    const fetch = vi
-      .fn()
-      .mockResolvedValueOnce(
-        Response.json(
-          { error: { code: 'REVISION_CONFLICT', message: 'Old conflict', request_id: 'json-A' } },
-          { status: 409 },
-        ),
-      )
-      .mockResolvedValueOnce(
-        Response.json(
-          { error: { code: 'INTERNAL_ERROR', message: 'New Excel failure', request_id: 'xlsx-B' } },
-          { status: 500 },
+  it.each(['xlsx', 'docx'] as const)(
+    'switches to %s without replaying or relabelling stale export diagnostics',
+    async (format) => {
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json(
+            { error: { code: 'REVISION_CONFLICT', message: 'Old conflict', request_id: 'json-A' } },
+            { status: 409 },
+          ),
+        )
+        .mockResolvedValueOnce(
+          Response.json(
+            {
+              error: {
+                code: 'INTERNAL_ERROR',
+                message: 'New format failure',
+                request_id: `${format}-B`,
+              },
+            },
+            { status: 500 },
+          ),
+        );
+      vi.stubGlobal('fetch', fetch);
+      render(editor());
+      await act(async () => fireEvent.click(exportButton()));
+      expect(screen.getByRole('alert', { name: 'Lỗi xuất tệp' })).toHaveTextContent('json-A');
+      fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
+        target: { value: format },
+      });
+      expect(screen.queryByRole('alert', { name: 'Lỗi xuất tệp' })).not.toBeInTheDocument();
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await act(async () =>
+        fireEvent.click(
+          screen.getByRole('button', {
+            name: `Xuất ${format === 'xlsx' ? 'Excel (XLSX)' : 'Word (DOCX)'} đã xác nhận`,
+          }),
         ),
       );
-    vi.stubGlobal('fetch', fetch);
-    render(editor());
-    await act(async () => fireEvent.click(exportButton()));
-    expect(screen.getByRole('alert', { name: 'Lỗi xuất tệp' })).toHaveTextContent('json-A');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
-      target: { value: 'xlsx' },
-    });
-    expect(screen.queryByRole('alert', { name: 'Lỗi xuất tệp' })).not.toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledTimes(1);
-    await act(async () =>
-      fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel (XLSX) đã xác nhận' })),
-    );
-    const alert = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
-    expect(alert).toHaveTextContent('INTERNAL_ERROR');
-    expect(alert).toHaveTextContent('xlsx-B');
-    expect(alert).not.toHaveTextContent('json-A');
-    expect(alert).toHaveFocus();
-    expect(fetch.mock.calls[1][0]).toBe(
-      '/api/v1/documents/000131/export/xlsx?run_id=run&revision=2',
-    );
-    expect(URL.createObjectURL).not.toHaveBeenCalled();
-  });
+      const alert = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
+      expect(alert).toHaveTextContent('INTERNAL_ERROR');
+      expect(alert).toHaveTextContent(`${format}-B`);
+      expect(alert).not.toHaveTextContent('json-A');
+      expect(alert).toHaveFocus();
+      expect(fetch.mock.calls[1][0]).toBe(
+        `/api/v1/documents/000131/export/${format}?run_id=run&revision=2`,
+      );
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+    },
+  );
   it('labels a subsequent save failure as review feedback after an export failure', async () => {
     const fetch = vi.fn(async () =>
       Response.json(
@@ -495,62 +510,70 @@ describe('Export controls in persisted review', () => {
     expect(exportButton()).toBeEnabled();
   });
 
-  it('announces the latest export error and request ID when retrying after a conflict', async () => {
-    const fetch = vi
-      .fn()
-      .mockResolvedValueOnce(
-        Response.json(
-          {
-            error: {
-              code: 'REVISION_CONFLICT',
-              message: 'Revision conflict.',
-              request_id: 'request-A',
+  it.each(['json', 'docx'])(
+    'announces the latest %s export error and request ID when retrying after a conflict',
+    async (format) => {
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json(
+            {
+              error: {
+                code: 'REVISION_CONFLICT',
+                message: 'Revision conflict.',
+                request_id: 'request-A',
+              },
             },
-          },
-          { status: 409 },
-        ),
-      )
-      .mockResolvedValueOnce(
-        Response.json(
-          {
-            error: {
-              code: 'EXPORT_FAILED',
-              message: 'Export failed.',
-              request_id: 'request-B',
+            { status: 409 },
+          ),
+        )
+        .mockResolvedValueOnce(
+          Response.json(
+            {
+              error: {
+                code: 'EXPORT_FAILED',
+                message: 'Export failed.',
+                request_id: 'request-B',
+              },
             },
-          },
-          { status: 500 },
-        ),
-      );
-    vi.stubGlobal('fetch', fetch);
-    render(editor());
-    await act(async () => {
-      fireEvent.click(exportButton());
-    });
-    const firstError = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
-    expect(firstError).toHaveTextContent('REVISION_CONFLICT');
-    expect(firstError).toHaveTextContent('request-A');
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
-    expect(fetch).toHaveBeenCalledOnce();
-    await act(async () => {
-      const retry = screen.getByRole('button', { name: 'Thử xuất lại JSON' });
-      retry.focus();
-      fireEvent.click(retry);
-    });
-    expect(fetch).toHaveBeenCalledTimes(2);
-    const latestError = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
-    expect(latestError).toHaveTextContent('EXPORT_FAILED');
-    expect(latestError).toHaveTextContent('Export failed.');
-    expect(latestError).toHaveTextContent('request-B');
-    expect(latestError).not.toHaveTextContent('REVISION_CONFLICT');
-    expect(latestError).not.toHaveTextContent('request-A');
-    expect(latestError).toHaveAttribute('aria-atomic', 'true');
-    expect(latestError).toHaveFocus();
-    expect(URL.createObjectURL).not.toHaveBeenCalled();
-    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
-  });
+            { status: 500 },
+          ),
+        );
+      vi.stubGlobal('fetch', fetch);
+      render(editor());
+      fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
+        target: { value: format },
+      });
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: `Xuất ${labelFor(format)} đã xác nhận` }),
+        );
+      });
+      const firstError = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
+      expect(firstError).toHaveTextContent('REVISION_CONFLICT');
+      expect(firstError).toHaveTextContent('request-A');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(fetch).toHaveBeenCalledOnce();
+      await act(async () => {
+        const retry = screen.getByRole('button', { name: `Thử xuất lại ${labelFor(format)}` });
+        retry.focus();
+        fireEvent.click(retry);
+      });
+      expect(fetch).toHaveBeenCalledTimes(2);
+      const latestError = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
+      expect(latestError).toHaveTextContent('EXPORT_FAILED');
+      expect(latestError).toHaveTextContent('Export failed.');
+      expect(latestError).toHaveTextContent('request-B');
+      expect(latestError).not.toHaveTextContent('REVISION_CONFLICT');
+      expect(latestError).not.toHaveTextContent('request-A');
+      expect(latestError).toHaveAttribute('aria-atomic', 'true');
+      expect(latestError).toHaveFocus();
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+    },
+  );
 
   it('aborts a pending export on disconnect and never replays it after reconnect', async () => {
     let finish!: (blob: Blob) => void;
