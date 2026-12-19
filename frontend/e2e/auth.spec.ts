@@ -676,41 +676,81 @@ test('logout waits for focus verification without replaying a click', async ({ b
 });
 
 test('shared cookie changes clear another tab, and revoked sessions remove the workspace', async ({
-  browser,
+  context,
 }) => {
-  const context = await browser.newContext({ baseURL });
-  try {
-    const first = await context.newPage();
+  const first = await context.newPage();
+  const second = await context.newPage();
+  const loginButton = (page: Page) => page.getByRole('button', { name: 'Đăng nhập', exact: true });
+  const waitForWorkspace = async (page: Page, owner: string) => {
+    const account = page.getByRole('region', { name: 'Tài khoản hiện tại' });
+    await expect(account).toContainText(owner);
+    await expect(page.getByRole('status', { name: 'Trạng thái backend' })).toContainText(
+      'Sẵn sàng —',
+    );
+    await expect(account).toHaveAttribute('data-session-state', 'active');
+  };
+
+  const doc = await test.step('Open the same authenticated session in two tabs', async () => {
+    await first.bringToFront();
     await workspace(first);
     await login(first, 'gamma');
-    const doc = await upload(first);
-    const second = await context.newPage();
+    await waitForWorkspace(first, 'gamma');
+    const uploaded = await upload(first);
+    await second.bringToFront();
     await workspace(second);
-    await expect(second.getByRole('region', { name: 'Tài khoản hiện tại' })).toContainText('gamma');
-    const loggedOut = second.waitForResponse(
-      (response) => response.url().endsWith('/auth/logout') && response.status() === 204,
-    );
-    await second.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
-    await loggedOut;
+    await waitForWorkspace(second, 'gamma');
+    return uploaded;
+  });
+
+  await test.step('Log out in the second tab and verify the first tab clears the editor', async () => {
+    const [response] = await Promise.all([
+      second.waitForResponse(
+        (res) => res.url().endsWith('/auth/logout') && res.request().method() === 'POST',
+        { timeout: 20_000 },
+      ),
+      second.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
+    ]);
+    expect(response.status()).toBe(204);
+    await expect(loginButton(second)).toBeVisible();
     expect((await (await first.request.get('/api/v1/auth/session')).json()).user).toBeNull();
-    await expect(first.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
+    await expect(loginButton(first)).toBeVisible();
     await expect(first.locator('#field-seller_name')).toHaveCount(0);
+  });
+
+  await test.step('Verify the new owner cannot read the previous document', async () => {
     await login(second, 'delta');
     await expect(first.getByRole('region', { name: 'Tài khoản hiện tại' })).toContainText('delta');
+    await first.bringToFront();
+    await waitForWorkspace(first, 'delta');
     expect((await first.request.get(`/api/v1/documents/${doc.document_id}`)).status()).toBe(404);
-    await upload(first);
+  });
+
+  await test.step('Revoke the session while refreshing the document and verify the 401 clears the editor', async () => {
+    const own = await upload(first);
     const session = await (await first.request.get('/api/v1/auth/session')).json();
-    expect(
-      (
-        await first.request.post('/api/v1/auth/logout', {
+    const path = `/api/v1/documents/${own.document_id}`;
+    // Revoke only after the click so a background request cannot remove the button first.
+    // Both logout and the protected GET still go to the native backend.
+    await first.route(
+      '**' + path,
+      async (route) => {
+        const logout = await first.request.post('/api/v1/auth/logout', {
           headers: { 'X-CSRF-Token': session.csrf_token, Origin: baseURL },
-        })
-      ).status(),
-    ).toBe(204);
-    await first.getByRole('button', { name: 'Tải bản mới nhất', exact: true }).click();
-    await expect(first.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
+        });
+        expect(logout.status()).toBe(204);
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    const [response] = await Promise.all([
+      first.waitForResponse(
+        (res) => new URL(res.url()).pathname === path && res.request().method() === 'GET',
+        { timeout: 20_000 },
+      ),
+      first.getByRole('button', { name: 'Tải bản mới nhất', exact: true }).click(),
+    ]);
+    expect(response.status()).toBe(401);
+    await expect(loginButton(first)).toBeVisible();
     await expect(first.locator('#field-seller_name')).toHaveCount(0);
-  } finally {
-    await context.close();
-  }
+  });
 });
