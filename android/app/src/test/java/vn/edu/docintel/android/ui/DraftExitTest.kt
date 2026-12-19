@@ -2,6 +2,7 @@ package vn.edu.docintel.android.ui
 
 import org.junit.Assert.*
 import org.junit.Test
+import vn.edu.docintel.android.documents.libraryNavigationBlock
 import vn.edu.docintel.android.documents.LibraryNavigationBlock
 import vn.edu.docintel.android.documents.LibraryNavigationBlock.UNSAVED_REVIEW
 
@@ -10,6 +11,19 @@ class DraftExitTest {
     private var block: LibraryNavigationBlock? = UNSAVED_REVIEW
     private val events = mutableListOf<String>()
     private val guard = DraftExit({ current }, { block }) { events.add("discard"); block = null }
+
+    @Test fun dirtyCannotOverrideBusyConflictOrExport() {
+        val dirty = vn.edu.docintel.android.review.ReviewUiState(draft = mapOf(
+            "seller_name" to vn.edu.docintel.android.review.ReviewDecision(true, vn.edu.docintel.android.upload.DocumentValue.Missing)
+        ))
+        assertEquals(UNSAVED_REVIEW, libraryNavigationBlock(dirty, false))
+        assertEquals(LibraryNavigationBlock.EXPORT_PENDING, libraryNavigationBlock(dirty, true))
+        assertEquals(LibraryNavigationBlock.UPLOAD_BUSY, libraryNavigationBlock(dirty, false, uploadBusy = true))
+        assertEquals(LibraryNavigationBlock.REPROCESS_PENDING, libraryNavigationBlock(dirty, false, reprocessPending = true))
+        assertEquals(LibraryNavigationBlock.COMPARISON_REQUIRED, libraryNavigationBlock(dirty.copy(needsComparison = true), false))
+        assertEquals(LibraryNavigationBlock.REVIEW_BUSY,
+            libraryNavigationBlock(dirty.copy(activity = vn.edu.docintel.android.review.ReviewActivity.SAVE), false))
+    }
 
     @Test fun cleanNeedsNoTicket() {
         block = null
