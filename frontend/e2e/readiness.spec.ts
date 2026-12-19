@@ -423,7 +423,7 @@ for (const failure of ['not_ready', 'offline'] as const)
       failure === 'not_ready' ? 'OCR thật: chưa sẵn sàng' : 'OCR thật: đang kết nối lại',
     );
     // The cached capabilities remain true: the fix must use live status, not clear metadata.
-    await expect(page.locator('.intro-status')).toContainText('Provider hiện tại: tesseract.');
+    await expect(page.locator('.intro-status')).not.toContainText(/provider|tesseract/i);
     expect(api.stats.capabilities).toBe(capabilityReads);
     expect(api.stats.uploads).toBe(0);
     expect(api.stats.reviews).toBe(0);

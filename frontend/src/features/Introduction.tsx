@@ -106,10 +106,11 @@ export function Introduction({
         <div className="intro-readiness-strip" data-tone={readinessTone}>
           <span className="readiness-indicator" aria-hidden="true" />
           <p className="subtle">
-            {capabilities
-              ? `Provider hiện tại: ${capabilities.gemini_model ?? capabilities.provider_mode}.`
-              : 'Đang chờ khả năng backend.'}{' '}
-            Không tự thay provider lỗi bằng kết quả giả.
+            {!capabilities
+              ? 'Đang kiểm tra kết nối…'
+              : readinessTone === 'success'
+                ? 'Bạn có thể tải tài liệu lên để xử lý.'
+                : 'Vui lòng thử lại sau.'}
           </p>
         </div>
       </section>

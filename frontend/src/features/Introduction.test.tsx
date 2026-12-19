@@ -20,7 +20,7 @@ describe('Introduction', () => {
   it('renders ready OCR status with success tone when connection and OCR are ready', () => {
     const { container } = render(
       <Introduction
-        capabilities={makeCapabilities()}
+        capabilities={makeCapabilities({ gemini_model: 'gemini-private' })}
         connectionStatus="ready"
         onStart={vi.fn()}
         onDemo={vi.fn()}
@@ -34,7 +34,7 @@ describe('Introduction', () => {
       'data-tone',
       'success',
     );
-    expect(screen.getByText(/Provider hiện tại: tesseract\./)).toBeVisible();
+    expect(container).not.toHaveTextContent(/tesseract|gemini-private/i);
   });
 
   it('renders warning tone when OCR is not ready in fixture or unconfigured mode', () => {
@@ -54,7 +54,7 @@ describe('Introduction', () => {
       'data-tone',
       'warning',
     );
-    expect(screen.getByText(/Provider hiện tại: fixture\./)).toBeVisible();
+    expect(container).not.toHaveTextContent(/fixture/i);
   });
 
   it('shows reconnecting warning without stale green even if cached ocr_ready is true', () => {
@@ -75,7 +75,7 @@ describe('Introduction', () => {
       'data-tone',
       'warning',
     );
-    expect(screen.getByText(/Provider hiện tại: tesseract\./)).toBeVisible();
+    expect(container).not.toHaveTextContent(/tesseract|gemini-private/i);
   });
 
   it('shows backend waiting message when capabilities are not loaded yet', () => {
@@ -91,7 +91,7 @@ describe('Introduction', () => {
     const statusPill = container.querySelector('.intro-status .status-pill');
     expect(statusPill).toHaveTextContent('OCR chưa sẵn sàng');
     expect(statusPill).toHaveClass('tone-warning');
-    expect(screen.getByText(/Đang chờ khả năng backend\./)).toBeVisible();
+    expect(screen.getByText(/Đang kiểm tra kết nối/)).toBeVisible();
   });
 
   it('renders hero preview, four workflow steps, disclaimers, and invokes CTA handlers', () => {
