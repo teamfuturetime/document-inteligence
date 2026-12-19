@@ -11,8 +11,9 @@ vào Git, hội thoại, ảnh chụp, Vite hoặc báo cáo lỗi.
 
 Chạy `python3 scripts/dev.py backend` và `python3 scripts/dev.py frontend`
 ở hai terminal. Mở [web local](http://127.0.0.1:5173), chọn **Xử lý tài liệu**
-→ **Hóa đơn** → **Google**. Tải PNG, JPEG hoặc PDF một trang, kiểm tra quyền
-chia sẻ và tích cả hai xác nhận. Có thể thử ảnh trong
+→ **Hóa đơn** → **Google**. Chọn PNG, JPEG hoặc PDF một trang có quyền
+chia sẻ rồi bấm **Xử lý**. Chọn hoặc đổi tệp chưa gửi ảnh.
+Không cần tích ô xác nhận riêng. Có thể thử ảnh trong
 [data/gemini-invoices/images](../../data/gemini-invoices/images).
 
 Backend đọc `.env`, sau đó `.env.gemini`. Biến môi trường tiến trình ưu tiên
@@ -43,7 +44,8 @@ chi tiêu theo ngày ở ứng dụng. Xem [ADR 0014](../decisions/0014-gemini-i
 
 ## Đối chiếu
 
-Lịch sử cho biết model và lỗi dẫn tới dự phòng. Mỗi lần xử lý lại cần đồng ý mới.
+Lịch sử cho biết model và lỗi dẫn tới dự phòng. Bấm **Xử lý lại**
+để tạo lần xử lý mới ngay, không có hộp thoại xác nhận. Thao tác có thể phát sinh phí.
 Kiểm tra số 0 đầu, số lượng thập phân, giảm giá từng dòng và toàn đơn.
 Giữ trống khi thiếu giá trị. Chọn giá đã gồm thuế hoặc thuế cộng ngoài khi có
 căn cứ. Cảnh báo số học tính trên bản lưu gần nhất, không tự sửa dự đoán.

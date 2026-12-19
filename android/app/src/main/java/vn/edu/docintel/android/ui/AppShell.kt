@@ -62,7 +62,7 @@ fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePref
             themeState?.let { ThemePreferenceControl(it, onThemeSelect) }
             SessionPanel(session)
             if (session.state.verified && session.state.ownerId != null) {
-                LibraryPanel(libraryState, block, library::refresh, library::previous, library::next) { row -> library.open(row, mayNavigate) }
+                LibraryPanel(libraryState, block, library::refresh, library::previous, library::next, onFilters = library::changeFilters) { row -> library.open(row, mayNavigate) }
                 LibraryDocumentPanel(libraryState, block, { library.reloadSelected(mayNavigate) }, { library.closeSelected(mayNavigate) })
             }
             UploadWorkspace(session, selection, upload, contextEnabled = libraryTarget == null && block == null && !library.state.opening)

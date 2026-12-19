@@ -143,10 +143,14 @@
     font-size: 42px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .intro-hero {
     grid-template-columns: 1fr;
     padding: 36px var(--content-gutter);
+  }
+  .hero-preview {
+    width: min(100%, 484px);
+    justify-self: center;
   }
   .intro-copy {
     max-width: 620px;

@@ -45,9 +45,7 @@ test('theme layout and actual file-picker handshake across six widths (presentat
     await expect(page.getByRole('group', { name: 'Tệp đã chọn' })).toContainText('hoa_don_007.png');
     await page.getByRole('button', { name: 'Bỏ tệp đã chọn' }).click();
     await expect(page.getByRole('group', { name: 'Tệp đã chọn' })).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true }),
-    ).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Xử lý', exact: true })).toBeDisabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

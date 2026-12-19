@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from anyio import WouldBlock
 from fastapi import APIRouter, Depends, Header, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from docintel.api.identity import require_identity
@@ -23,10 +23,13 @@ from docintel.domain.documents import (
     ReviewRequest,
     RevisionRequest,
 )
-from docintel.services.documents import DocumentService
+from docintel.exporting.xlsx import XLSX_MEDIA_TYPE, XlsxCellLimitError, render_xlsx
+from docintel.services.documents import DocumentService, ProductError
 from docintel.services.notifications import notify_safely
 
 router = APIRouter(prefix="/api/v1", tags=["product"], dependencies=[Depends(require_identity)])
+XLSX_OVERFLOW_CODE = "EXPORT_TOO_LARGE"
+XLSX_OVERFLOW_MESSAGE = "Nội dung vượt giới hạn ô Excel. Hãy tải bản JSON để giữ đầy đủ dữ liệu."
 
 
 def service(request: Request) -> DocumentService:
@@ -207,6 +210,76 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
         },
     )
     documents.record_export(artifact, "json")
+    return response
+
+
+@router.get(
+    "/documents/{document_id}/export/{format}",
+    response_class=Response,
+    responses={
+        200: {
+            "description": (
+                "Confirmed document workbook. Invoice v1 and application keep two sheets; "
+                "invoice v2 includes all headers and persisted items in Hang hoa. "
+                "Nullable fields and exact monetary metadata are preserved."
+            ),
+            "content": {XLSX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}},
+            "headers": {
+                "Content-Disposition": {
+                    "schema": {"type": "string"},
+                    "example": 'attachment; filename="document-synthetic-id-r3.xlsx"',
+                },
+                "Cache-Control": {"schema": {"type": "string", "const": "no-store"}},
+                "X-Content-Type-Options": {"schema": {"type": "string", "const": "nosniff"}},
+                "X-Request-ID": {"schema": {"type": "string"}},
+            },
+        },
+        422: {
+            "model": ErrorEnvelope,
+            "description": (
+                "Invalid request, invalid confirmed data, or XLSX text exceeds the cell limit "
+                "after encoding. Use JSON export for XLSX cell overflow."
+            ),
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "xlsx_cell_overflow": {
+                            "value": {
+                                "error": {
+                                    "code": XLSX_OVERFLOW_CODE,
+                                    "message": XLSX_OVERFLOW_MESSAGE,
+                                    "request_id": "synthetic-xlsx-overflow",
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        },
+    },
+)
+def export_binary(
+    request: Request,
+    document_id: str,
+    format: Literal["xlsx"],
+    run_id: Annotated[str, Query(min_length=1, pattern=r"^\S+$")],
+    revision: Annotated[int, Query(ge=1)],
+) -> Response:
+    documents = service(request)
+    artifact = documents.export_snapshot(
+        document_id, RevisionRequest(run_id=run_id, expected_revision=revision)
+    )
+    try:
+        payload = render_xlsx(artifact)
+    except XlsxCellLimitError as exc:
+        raise ProductError(422, XLSX_OVERFLOW_CODE, XLSX_OVERFLOW_MESSAGE) from exc
+    filename = f"document-{artifact.document_id}-r{artifact.revision}.{format}"
+    response = Response(
+        payload,
+        media_type=XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+    documents.record_export(artifact, format)
     return response
 
 

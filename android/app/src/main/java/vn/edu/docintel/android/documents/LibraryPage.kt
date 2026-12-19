@@ -19,6 +19,8 @@ data class LibraryPage(val request: PageRequest, val total: Int, val items: List
             libraryCheck(rows.size <= limit && rows.size.toLong() <= maxOf(0L, total.toLong() - offset))
             val items = rows.map(LibrarySummary::fromWire)
             libraryCheck(items.map { it.documentId }.toSet().size == items.size)
+            // Never hide mismatched rows locally and present a fabricated total/page.
+            libraryCheck(items.all(expected.filters::matches))
             return LibraryPage(expected, total, Collections.unmodifiableList(items))
         }
     }

@@ -49,8 +49,7 @@
 .review-panel h2 {
   scroll-margin-top: 100px;
 }
-.history-panel summary:focus-visible,
-.run-metadata summary:focus-visible {
+.history-panel summary:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
   border-radius: 6px;

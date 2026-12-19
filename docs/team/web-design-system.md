@@ -43,6 +43,6 @@ test, build. Browser chính có native invoice PNG/JPEG/PDF và application; aut
 keyboard/readiness/error/autosave dùng doubles có nhãn rõ. Theme test kiểm sáu chiều rộng,
 filechooser thật, skip link, Escape/focus và reduced motion; không chứng minh chất lượng AI.
 
-Ảnh demo `frontend/public/samples/invoice-synthetic.png` có provenance cạnh ảnh; chỉ synthetic.
+Trang Giới thiệu dùng hóa đơn giả lập `frontend/public/samples/invoice-may-mart.webp`. Nguồn và SHA-256 nằm trong `invoice-may-mart.provenance.json` cạnh ảnh.
 DB/uploads/models, browser traces, screenshots và `.taste-skill/` ở local/ignored. Không đưa
 thông tin người dùng thật vào ảnh review. Xem [kết quả nghiệm thu theme](../testing/web-theme-verification.md).
