@@ -23,6 +23,7 @@ from docintel.domain.documents import (
     ReviewRequest,
     RevisionRequest,
 )
+from docintel.exporting.docx import DOCX_MEDIA_TYPE, render_docx
 from docintel.exporting.xlsx import XLSX_MEDIA_TYPE, XlsxCellLimitError, render_xlsx
 from docintel.services.documents import DocumentService, ProductError
 from docintel.services.notifications import notify_safely
@@ -219,11 +220,13 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
     responses={
         200: {
             "description": (
-                "Confirmed document workbook. Invoice v1 and application keep two sheets; "
-                "invoice v2 includes all headers and persisted items in Hang hoa. "
-                "Nullable fields and exact monetary metadata are preserved."
+                "Confirmed XLSX workbook or editable A4 DOCX report. Both preserve invoice "
+                "v1, all invoice v2 headers/items, application fields and snapshot metadata."
             ),
-            "content": {XLSX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}},
+            "content": {
+                mime: {"schema": {"type": "string", "format": "binary"}}
+                for mime in (XLSX_MEDIA_TYPE, DOCX_MEDIA_TYPE)
+            },
             "headers": {
                 "Content-Disposition": {
                     "schema": {"type": "string"},
@@ -261,7 +264,7 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
 def export_binary(
     request: Request,
     document_id: str,
-    format: Literal["xlsx"],
+    format: Literal["xlsx", "docx"],
     run_id: Annotated[str, Query(min_length=1, pattern=r"^\S+$")],
     revision: Annotated[int, Query(ge=1)],
 ) -> Response:
@@ -269,14 +272,19 @@ def export_binary(
     artifact = documents.export_snapshot(
         document_id, RevisionRequest(run_id=run_id, expected_revision=revision)
     )
-    try:
-        payload = render_xlsx(artifact)
-    except XlsxCellLimitError as exc:
-        raise ProductError(422, XLSX_OVERFLOW_CODE, XLSX_OVERFLOW_MESSAGE) from exc
+    if format == "docx":
+        payload = render_docx(artifact)
+        media_type = DOCX_MEDIA_TYPE
+    else:
+        try:
+            payload = render_xlsx(artifact)
+        except XlsxCellLimitError as exc:
+            raise ProductError(422, XLSX_OVERFLOW_CODE, XLSX_OVERFLOW_MESSAGE) from exc
+        media_type = XLSX_MEDIA_TYPE
     filename = f"document-{artifact.document_id}-r{artifact.revision}.{format}"
     response = Response(
         payload,
-        media_type=XLSX_MEDIA_TYPE,
+        media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
     documents.record_export(artifact, format)
