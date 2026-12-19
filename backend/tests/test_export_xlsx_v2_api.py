@@ -224,9 +224,12 @@ def test_v2_session_rejects_foreign_owner(invoice_api):
 
 
 @pytest.mark.parametrize("invoice_api", ["local"], indirect=True)
-def test_v2_accepted_items_and_receipt_survive_a_new_persisted_revision(invoice_api, monkeypatch):
+@pytest.mark.parametrize("format_name", ["xlsx", "docx"])
+def test_v2_accepted_items_and_receipt_survive_a_new_persisted_revision(
+    invoice_api, monkeypatch, format_name
+):
     api, path, doc = invoice_api
-    render = routes.render_xlsx
+    render = getattr(routes, "render_" + format_name)
     entered, release = Event(), Event()
 
     def hold(artifact):
@@ -234,9 +237,9 @@ def test_v2_accepted_items_and_receipt_survive_a_new_persisted_revision(invoice_
         assert release.wait(10)
         return render(artifact)
 
-    monkeypatch.setattr(routes, "render_xlsx", hold)
+    monkeypatch.setattr(routes, "render_" + format_name, hold)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        pending = pool.submit(api.get, path + "/export/xlsx", params=query(doc))
+        pending = pool.submit(api.get, path + "/export/" + format_name, params=query(doc))
         try:
             assert entered.wait(5)
             edits = doc["review"]["invoice_edits"]
@@ -255,17 +258,32 @@ def test_v2_accepted_items_and_receipt_survive_a_new_persisted_revision(invoice_
                 },
             )
             assert changed.status_code == 200, changed.text
-            error(api.get(path + "/export/xlsx", params=query(doc)), 409, "REVISION_CONFLICT")
+            error(
+                api.get(path + "/export/" + format_name, params=query(doc)),
+                409,
+                "REVISION_CONFLICT",
+            )
         finally:
             release.set()
         response = pending.result(timeout=5)
     assert response.status_code == 200
-    book = workbook(response.content)
-    assert book["Hang hoa"]["E2"].value == "1.5"
-    assert book["Hang hoa"]["B3"].value is None
-    assert dict(list(book["Thong tin"].values)[1:])["revision"] == 2
+    if format_name == "xlsx":
+        book = workbook(response.content)
+        assert book["Hang hoa"]["E2"].value == "1.5"
+        assert book["Hang hoa"]["B3"].value is None
+        assert dict(list(book["Thong tin"].values)[1:])["revision"] == 2
+    else:
+        from io import BytesIO
+
+        from docx import Document
+        from test_export_docx import rows
+
+        report = Document(BytesIO(response.content))
+        assert ("Số lượng", "1.5") in rows(report.tables[1])
+        assert ("Mã hàng (chưa có giá trị)", "") in rows(report.tables[2])
+        assert ("Bản sửa đổi", "2") in rows(report.tables[-1])
     (event,) = receipts(api, path)
-    assert event["revision"] == 2 and event["changes"] == {"format": "xlsx"}
+    assert event["revision"] == 2 and event["changes"] == {"format": format_name}
     latest = api.get(path).json()
     assert latest["review"]["revision"] == 3
     assert (
