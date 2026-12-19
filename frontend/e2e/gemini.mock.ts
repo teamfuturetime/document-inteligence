@@ -71,3 +71,34 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   });
   expect((await response.json()).run.run_id).not.toBe(artifact.run_id);
 });
+
+test('Local and Server switch by click and keyboard on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await openWorkspace(page);
+  const group = page.getByRole('radiogroup', { name: 'Nơi xử lý' });
+  const local = group.getByRole('radio', { name: 'Local' });
+  const server = group.getByRole('radio', { name: 'Server' });
+  await expect(group).toBeInViewport();
+  await expect(server).toBeChecked();
+  const offset = () =>
+    group.evaluate((element) => {
+      const style = getComputedStyle(element, '::before');
+      return new DOMMatrix(style.transform === 'none' ? undefined : style.transform).m41;
+    });
+  const width = await local.evaluate((input) => input.getBoundingClientRect().width);
+  expect(width).toBeGreaterThanOrEqual(44);
+  await expect.poll(offset).toBeCloseTo(width);
+  await local.click();
+  await expect(local).toBeChecked();
+  await expect.poll(offset).toBe(0);
+  await local.press('ArrowRight');
+  await expect(server).toBeFocused();
+  await expect(server).toBeChecked();
+  await expect.poll(offset).toBeCloseTo(width);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await server.press('ArrowLeft');
+  await expect(local).toBeChecked();
+  expect(await offset()).toBe(0);
+});
