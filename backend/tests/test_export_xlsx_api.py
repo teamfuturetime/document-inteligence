@@ -169,7 +169,8 @@ def test_session_identity_and_owner(session_api, monkeypatch):
         ("reviewed-null", 422, "VALIDATION_FAILED"),
     ],
 )
-def test_persisted_guards(product, monkeypatch, fault, status, code):
+@pytest.mark.parametrize("format_name", ["xlsx", "png"])
+def test_persisted_guards(product, monkeypatch, fault, status, code, format_name):
     api, _ = product
     document = processed(api)
     path = "/api/v1/documents/" + document["document_id"]
@@ -196,8 +197,8 @@ def test_persisted_guards(product, monkeypatch, fault, status, code):
         params["run_id"] = "superseded"
     elif fault == "revision":
         params["revision"] = 2
-    monkeypatch.setattr(routes, "render_xlsx", unexpected_renderer)
-    error(api.get(path + "/export/xlsx", params=params), status, code)
+    monkeypatch.setattr(routes, "render_" + format_name, unexpected_renderer)
+    error(api.get(path + "/export/" + format_name, params=params), status, code)
     assert not exports(service, document["document_id"])
 
 
