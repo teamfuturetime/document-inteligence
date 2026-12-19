@@ -9,6 +9,7 @@ import statistics
 from pathlib import Path
 
 from docintel.config import ROOT
+from docintel.domain.documents import DEFINITIONS
 from docintel.evaluation.product import evaluate, safe_file
 from document_pipeline.config import PipelineConfig
 from PIL import Image
@@ -104,6 +105,14 @@ def verify_split(records: list[dict], expected: dict, name: str) -> None:
             json.dumps(record["gold"], sort_keys=True),
             json.dumps(gold, sort_keys=True),
             f"{name} {sample} canonical gold",
+        )
+        field_ids = [field["field_id"] for field in prediction["fields"]]
+        if len(field_ids) != len(set(field_ids)):
+            raise ValueError(f"Duplicate prediction field ID: {name} {sample}")
+        expect(
+            set(field_ids),
+            {field.field_id for field in DEFINITIONS[kind]},
+            f"{name} {sample} prediction field schema",
         )
 
 

@@ -101,6 +101,7 @@ def split_bundle(tmp_path):
             "image_width": 10,
             "image_height": 20,
             "metadata": {"input_sha256": image_hash},
+            "fields": [{"field_id": field.field_id} for field in DEFINITIONS["hoa_don"]],
         },
     }
     return manifest, receipt, record
@@ -192,6 +193,10 @@ def test_rejects_changed_annotation_bytes(tmp_path, split_bundle):
         (1.0, "sample", "excerpt_missing", "Missing receipt evidence excerpt"),
         (1.0, "sample", "excerpt_duplicate", "unique excerpts"),
         (1.0, "sample", "token_stream_summary", "paired identical token streams"),
+        (1.0, "sample", "duplicate_field_control", "Duplicate prediction field ID: control"),
+        (1.0, "sample", "duplicate_field_pilot", "Duplicate prediction field ID: pilot"),
+        (1.0, "sample", "missing_field", "prediction field schema"),
+        (1.0, "sample", "unknown_field", "prediction field schema"),
     ],
 )
 def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value, tamper, error):
@@ -247,6 +252,15 @@ def test_verify_paired_bundle(tmp_path, metrics_bundle, pilot_scale, case_value,
         )
         for field in prediction["fields"]:
             field["evidence_token_ids"] = ["word-1"]
+        if tamper == f"duplicate_field_{name}":
+            currency = next(
+                field for field in prediction["fields"] if field["field_id"] == "currency"
+            )
+            prediction["fields"].insert(0, {**currency, "normalized_value": "VND"})
+        if name == "pilot" and tamper == "missing_field":
+            prediction["fields"].pop()
+        if name == "pilot" and tamper == "unknown_field":
+            prediction["fields"].append({**prediction["fields"][0], "field_id": "unknown"})
         scale = config.get("scale", 1.0)
         prediction["metadata"] = {
             **provenance,
