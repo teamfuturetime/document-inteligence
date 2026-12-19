@@ -1,3 +1,4 @@
+import { DocumentInsights } from './documents/DocumentInsights';
 import type { useLiveReadiness } from '../lib/readiness';
 import type { Capabilities } from '../lib/api';
 import { Button } from '../components/Button';
@@ -68,6 +69,7 @@ export function Introduction({
           </div>
         </div>
       </section>
+      {connectionStatus === 'ready' && <DocumentInsights />}
       <section className="section intro-status">
         <div className="section-heading">
           <div>

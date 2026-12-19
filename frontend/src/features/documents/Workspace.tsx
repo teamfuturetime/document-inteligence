@@ -10,7 +10,7 @@ import { OcrErrorGuidance } from './OcrErrorGuidance';
 import { ReviewPanel } from './ReviewPanel';
 import { SourcePreview } from './SourcePreview';
 import { APIError, jsonRequest, request, statusLabels } from './api';
-import type { DocumentDetail, DocumentList, ProductInsights, ProductSchema } from './api';
+import type { DocumentDetail, DocumentList, ProductSchema } from './api';
 
 const POLL_INTERVAL_MS = 1200;
 const MAX_POLL_INTERVAL_MS = 9600;
@@ -38,7 +38,6 @@ export function Workspace({
   const [schemas, setSchemas] = useState<ProductSchema[]>([]);
   const [list, setList] = useState<DocumentList | null>(null);
   const [document, setDocument] = useState<DocumentDetail | null>(null);
-  const [insights, setInsights] = useState<ProductInsights | null>(null);
   const [type, setType] = useState('hoa_don');
   const [choice, setChoice] = useState<'local' | 'gemini' | null>(null);
   const remote =
@@ -108,13 +107,6 @@ export function Workspace({
     request<DocumentList>(`/documents?${query}`, { signal: controller.signal })
       .then((value) => {
         if (!controller.signal.aborted) setList(value);
-      })
-      .catch((reason: Error) => {
-        if (!controller.signal.aborted) setError(reason.message);
-      });
-    request<ProductInsights>('/insights', { signal: controller.signal })
-      .then((value) => {
-        if (!controller.signal.aborted) setInsights(value);
       })
       .catch((reason: Error) => {
         if (!controller.signal.aborted) setError(reason.message);
@@ -313,47 +305,6 @@ export function Workspace({
             Tải lại danh sách
           </button>
         </div>
-      )}
-      {insights && (
-        <section className="insight-grid" aria-label="Thống kê vận hành">
-          <article className="insight-card" data-tone="accent">
-            <div className="insight-card-header">
-              <span className="insight-card-icon" aria-hidden="true">
-                <Icon name="document" size={18} />
-              </span>
-              <span className="insight-card-label">Tài liệu</span>
-            </div>
-            <strong>{insights.documents}</strong>
-          </article>
-          <article className="insight-card" data-tone="info">
-            <div className="insight-card-header">
-              <span className="insight-card-icon" aria-hidden="true">
-                <Icon name="layers" size={18} />
-              </span>
-              <span className="insight-card-label">Lần xử lý thành công</span>
-            </div>
-            <strong>{insights.completed_runs}</strong>
-          </article>
-          <article className="insight-card" data-tone="success">
-            <div className="insight-card-header">
-              <span className="insight-card-icon" aria-hidden="true">
-                <Icon name="check" size={18} />
-              </span>
-              <span className="insight-card-label">Tài liệu đã xác nhận</span>
-            </div>
-            <strong>{insights.confirmed_documents}</strong>
-          </article>
-          <article className="insight-card" data-tone="warning">
-            <div className="insight-card-header">
-              <span className="insight-card-icon" aria-hidden="true">
-                <Icon name="sparkles" size={18} />
-              </span>
-              <span className="insight-card-label">Trường đã sửa</span>
-            </div>
-            <strong>{insights.corrected_fields}</strong>
-          </article>
-          <p className="subtle">{insights.notice}</p>
-        </section>
       )}
       <Panel className="upload-panel" aria-label="Tải tài liệu" aria-busy={busy}>
         <div className="panel-heading upload-heading">
