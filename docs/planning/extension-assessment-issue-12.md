@@ -2,6 +2,24 @@
 
 Đề xuất cho [#12](https://github.com/teamfuturetime/document-inteligence/issues/12), dựa trên nền hóa đơn và đơn đề nghị tại `main@921541d`. Căn cứ phân loại theo đọc mã nguồn, test và tài liệu của nhánh gốc. Lượt này không chạy lại engine bên ngoài, gọi dịch vụ hoặc tải model.
 
+## Cập nhật sau khi tích hợp Gemini ngày 19/12/2026
+
+Tại `main@e3420d6`, [PR #216](https://github.com/teamfuturetime/document-inteligence/pull/216) đã vào main qua merge commit `51b22ca`. Bảng khảo sát bên dưới là đánh giá các nhánh lịch sử trước khi có phần tích hợp này. [ADR0014](../decisions/0014-gemini-invoices.md) vẫn ghi trạng thái đề xuất và [#85](https://github.com/teamfuturetime/document-inteligence/issues/85) chưa nghiệm thu local. Cần phân biệt code đã tích hợp, phạm vi được nhóm chốt và chất lượng đã nghiệm thu.
+
+| Hạng mục #12 | Hiện trạng trên nền chung | Còn cần xác minh/đề nghị |
+| --- | --- | --- |
+| Provider Google và luồng local | [Gemini adapter](../../backend/src/docintel/adapters/gemini.py), [DocumentService](../../backend/src/docintel/services/documents.py) và [ADR0014](../decisions/0014-gemini-invoices.md) kế thừa một backend/SQLite; Local vẫn dùng Tesseract, Google chỉ cho hóa đơn, tối đa một Gemma fallback đã cấu hình. PR #216 giữ lịch sử tác giả và các mốc #208–#215. | Chốt thứ tự tích hợp và tiêu chí nghiệm thu của #207/#40, không dùng trạng thái merged để suy ra đã đạt #85. Kiểm tra chi phí và điều khoản theo quyết định của nhóm trước các lượt gọi thật tiếp theo. |
+| Schema và policy hóa đơn | [Domain hóa đơn v2](../../backend/src/docintel/domain/invoice.py), [domain documents](../../backend/src/docintel/domain/documents.py) và generated contracts phiên bản app 0.7.0 bổ sung dòng hàng và validation tổng. Local và đơn đề nghị vẫn xuất JSON v1; Google có JSON v2. | Policy VT-045 là hướng khác và chưa được port. Nếu cần policy mới phải quyết định version và tương thích v1/v2, revision/confirm/export lịch sử trước khi sửa. Không áp rule hóa đơn cho đơn đề nghị. |
+| DATA-01 và quyền gửi | [API upload/reprocess](../../backend/src/docintel/api/documents.py) giới hạn origin synthetic/sample và có provider/consent. Cấu hình khóa riêng, không gửi tên tệp/gold, SQLite giữ owner và revision. [Test luồng Gemini](../../backend/tests/test_gemini_flow.py) dùng Google mock. | Xác nhận quyền thực tế với mẫu được phép và consent từng lượt; nhãn `data_origin` do client khai không chứng minh nguồn ảnh thật. Kiểm tra thiếu consent, stale run và bảo toàn lịch sử; [PR #230](https://github.com/teamfuturetime/document-inteligence/pull/230) bổ sung hồi quy độc lập, chờ review. Không mở rộng sang dữ liệu cá nhân hoặc provider khác nếu chưa có scope. |
+| Dataset và evidence | [Evidence Gemini](../evidence/gemini-invoices.md) ghi ba ảnh HD04/09/10 synthetic cùng bố cục; kết quả thật được nhóm ghi ở lần thử và HD10 đã được dùng điều chỉnh prompt. Không có confidence hoặc tọa độ Google ở phiên bản này. | Giữ riêng metric Google và Local, pin model/prompt/schema/manifest và lập tập independent riêng trước công bố benchmark. Không coi HD10 sau điều chỉnh là holdout, không mượn điểm #81 cho Google/CCCD/đơn sinh viên. |
+| Không regression local | [PR #195](https://github.com/teamfuturetime/document-inteligence/pull/195) đã tích hợp validation PSM 6/4 trên 30 mẫu Local. [PR #196](https://github.com/teamfuturetime/document-inteligence/pull/196) và [PR #205](https://github.com/teamfuturetime/document-inteligence/pull/205) đang review native preflight và verifier. | Candidate freeze, regression final native và #85 còn chờ. Android hiện chỉ hỗ trợ xác minh JSON v1 theo [runbook](../operations/gemini-invoices.md); nghiệm thu v2 cần task Android riêng. |
+
+Đối chiếu 32 test offline Gemini/config/adapter/invoice cells/document ownership đạt tại cây kiểm thử ghi trong PR #230. Đây là kiểm thử tính năng trên mock, không phải đánh giá model. Lượt đánh giá #12 hiện tại không gọi Google, không chạy holdout, không nhập khóa và không thay default.
+
+**Phạm vi còn mở:** nhu cầu policy, CCCD, đơn sinh viên, OCR.space và provider VLM khác vẫn cần quyết định riêng. Không tạo thêm production app. Đề nghị nhóm xác nhận quan hệ giữa #12, #207 và #85 trước khi giao port mới; #12 tiếp tục theo dõi phần nghiệm thu và phạm vi chưa chốt.
+
+## Khảo sát lịch sử các nhánh trước Gemini
+
 | Phương án | Bằng chứng hiện có và điểm lệch nền | Đề xuất |
 | --- | --- | --- |
 | Chính sách hóa đơn | [VT-045 tại 69106d4](https://github.com/teamfuturetime/document-inteligence/tree/69106d4/backend) có policy JSON `invoice-policy-1`, loader strict/fail-closed và test riêng. Đó là workflow stateless. Nền docintel có `hoa_don`, integer VND và ràng buộc an toàn cho JSON. | Ưu tiên trước nếu nhóm thực sự cần cấu hình mức trần. Port loader/ý tưởng và tests vào domain hiện có, không mang schema khác. |
