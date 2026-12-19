@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from threading import Event
 
 import pytest
+from docx.document import Document as WordDocument
 from fastapi.testclient import TestClient
 from openpyxl.worksheet._writer import WorksheetWriter
 from test_auth_api import ORIGIN, PASSWORD, login
@@ -167,7 +168,8 @@ def test_v2_overflow_returns_422_no_receipt_and_keeps_full_json(invoice_api):
 
 
 @pytest.mark.parametrize("fault", ["renderer", "encoder", "insert", "rollback", "lost-ack"])
-def test_v2_failure_does_not_publish_attachment(invoice_api, monkeypatch, fault):
+@pytest.mark.parametrize("format_name", ["xlsx", "docx"])
+def test_v2_failure_does_not_publish_attachment(invoice_api, monkeypatch, fault, format_name):
     api, path, doc = invoice_api
     before = api.get(path).json()
     repository = api.app.state.documents.repository
@@ -177,9 +179,12 @@ def test_v2_failure_does_not_publish_attachment(invoice_api, monkeypatch, fault)
         raise sqlite3.OperationalError("synthetic private fault")
 
     if fault == "renderer":
-        monkeypatch.setattr(routes, "render_xlsx", fail)
+        monkeypatch.setattr(routes, "render_" + format_name, fail)
     elif fault == "encoder":
-        monkeypatch.setattr(WorksheetWriter, "write_rows", fail)
+        if format_name == "docx":
+            monkeypatch.setattr(WordDocument, "save", fail)
+        else:
+            monkeypatch.setattr(WorksheetWriter, "write_rows", fail)
     elif fault == "insert":
         monkeypatch.setattr(services, "event", fail)
     else:
@@ -194,7 +199,7 @@ def test_v2_failure_does_not_publish_attachment(invoice_api, monkeypatch, fault)
                 fail()
 
         monkeypatch.setattr(repository, "transaction", break_transaction)
-    response = api.get(path + "/export/xlsx", params=query(doc))
+    response = api.get(path + "/export/" + format_name, params=query(doc))
     error(response, 500, "INTERNAL_ERROR")
     assert "private" not in response.text
     events = receipts(api, path)
@@ -203,7 +208,7 @@ def test_v2_failure_does_not_publish_attachment(invoice_api, monkeypatch, fault)
         assert (events[0]["run_id"], events[0]["revision"], events[0]["changes"]) == (
             doc["run"]["run_id"],
             2,
-            {"format": "xlsx"},
+            {"format": format_name},
         )
     assert api.get(path).json() == before
 
