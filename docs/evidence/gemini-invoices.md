@@ -23,3 +23,25 @@ Gemma 4 31B gọi riêng trên HD10 gặp lỗi dịch vụ. Khi mô phỏng l�
 và gọi Gemma thật trên HD10, request hết thời gian chờ 60 giây. Thử đường
 dự phòng trên HD04 với timeout 120 giây trả HTTP 200 và một dòng. Chưa xác minh
 độ đúng từng trường của Gemma. Đây là lý do tách cấu hình timeout dự phòng.
+
+## Đối chiếu lại HD10 trên web với vi-invoice-2
+
+Đã dùng HD10 để điều chỉnh hướng dẫn đọc số 0 ở phần tổng kết. Đây là kiểm tra
+hồi quy trên mẫu phát triển đã xem. Chưa có tập độc lập hoặc bằng chứng
+rằng thay đổi sẽ sửa mọi lần suy luận. Hai mẫu còn lại trong bảng trên dùng
+phiên bản prompt trước đó.
+
+Chromium → upload HD10 qua backend tạm → Google thật → xác nhận revision
+không sửa tay → tải JSON 2.0.0. Trường data khớp toàn bộ nhãn sau khi xuất,
+gồm hai dòng trùng mã, giảm toàn đơn và phí dịch vụ đều bằng 0.
+Model gemini-3.5-flash-lite dùng 1373 token vào và 420 token ra.
+Theo [đơn giá Standard](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite#pricing)
+0,30 USD và 2,50 USD mỗi triệu token tương ứng, lượt này ước tính
+0,0014619 USD nếu tính phí. Không gồm các lần thử khác, Gemma hoặc thuế.
+Chưa đối soát gói tài khoản và hóa đơn thực.
+
+Chạy có chủ đích từ frontend bằng
+`npx --no-install playwright test --config playwright.google-live.config.ts`.
+Có thể phát sinh phí. Chỉ dùng HD10 synthetic đã ghim SHA-256. Tắt trace,
+không tự retry Playwright. Máy chủ dùng loopback 18811 và SQLite tạm.
+Lệnh mặc định `npm run test:gemini` tiếp tục dùng mock.
