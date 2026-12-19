@@ -92,6 +92,12 @@ Kiểm Python fixture và regression theo AGENTS; raw logs/failed attempts/APK/A
 Ghi source SHA/environment/commands/pending thật. Reviewer Tuấn/tuanqtb123-creator review
 độc lập, CI Product/Android đúng head; không self-approve/merge hoặc đóng issue chỉ vì local PASS.
 
+Phần [reprocess #186](document-reprocess.md) tạo run mới bằng expected_run_id sau xác nhận;
+navigation bị khóa khi đang chờ/cần đối chiếu và review dùng target của run mới.
+
+Phần [history #184](document-history.md) bổ sung panel metadata chỉ đọc cho selected document;
+mở/đóng/refresh history giữ nguyên bản review và navigation guards của thư viện.
+
 ## Review correction R194-01 — 19/12/2026
 
 Backend rỗng/whitespace (kể cả defaults release) là `LibraryOwner` chưa cấu hình, không phải

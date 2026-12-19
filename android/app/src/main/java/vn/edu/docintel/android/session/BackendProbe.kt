@@ -13,6 +13,8 @@ data class BackendStatus(
     val maxUploadBytes: Long = 5_242_880,
     val uploadMediaTypes: Set<String> = setOf("image/png", "image/jpeg", "application/pdf"),
     val providerMode: String = "unconfigured",
+    val supportedSchemas: Set<String> = emptySet(),
+    val features: Map<String, String> = emptyMap(),
 )
 
 /** Public, bounded reads only; readiness 503 is a reported state, never a fixture fallback. */
@@ -49,6 +51,8 @@ class BackendProbe(private val transport: ApiTransport) {
         var maxBytes = 0L
         val mediaTypes = mutableSetOf<String>()
         var providerMode = ""
+        val schemas = mutableSetOf<String>()
+        val features = mutableMapOf<String, String>()
         JsonContract.read(get("capabilities", setOf(200), cancellation).body()) {
             fields(
                 required = setOf("provider_mode", "ocr_ready", "max_upload_bytes", "upload_media_types",
@@ -62,20 +66,24 @@ class BackendProbe(private val transport: ApiTransport) {
                     "max_upload_bytes" -> { expect(peek() == JsonToken.NUMBER); maxBytes = nextLong(); expect(maxBytes > 0) }
                     "upload_media_types" -> strings { expect(it in setOf("image/png", "image/jpeg", "application/pdf")); mediaTypes.add(it) }
                     "model_benchmark_status" -> expect(text() == "not_measured")
-                    "supported_schemas" -> strings { }
+                    "supported_schemas" -> strings { schemas.add(it) }
                     "features" -> {
                         beginObject()
                         val seen = mutableSetOf<String>()
                         while (hasNext()) {
-                            expect(seen.add(nextName()))
-                            expect(text() in setOf("implemented", "fixture", "planned", "unavailable"))
+                            val name = nextName()
+                            expect(seen.add(name))
+                            val value = text()
+                            expect(value in setOf("implemented", "fixture", "planned", "unavailable"))
+                            features[name] = value
                         }
                         endObject()
                     }
                 }
             }
         }
-        return BackendStatus(ready, ocrReady, auth, maxBytes, mediaTypes.toSet(), providerMode)
+        return BackendStatus(ready, ocrReady, auth, maxBytes, mediaTypes.toSet(), providerMode,
+            java.util.Collections.unmodifiableSet(schemas), java.util.Collections.unmodifiableMap(features))
     }
 
     private fun get(name: String, statuses: Set<Int>, cancellation: CallCancellation): ApiTransport.Response {

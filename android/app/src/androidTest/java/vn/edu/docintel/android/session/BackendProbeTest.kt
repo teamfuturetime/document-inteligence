@@ -22,7 +22,7 @@ class BackendProbeTest {
 
     @Test fun notReadyIsAnHonestResultAndOnlyThreeReadsAreSent() {
         val paths = mutableListOf<String>()
-        assertEquals(BackendStatus(false, false, "session"), probe(paths = paths).read(CallCancellation()))
+        assertEquals(BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"), features = mapOf("upload" to "implemented")), probe(paths = paths).read(CallCancellation()))
         assertEquals(listOf("/api/v1/health", "/api/v1/readiness", "/api/v1/capabilities"), paths)
     }
 
@@ -36,8 +36,11 @@ class BackendProbeTest {
     @Test fun acceptsVersionedCloudMetadataWithoutChangingLocalReadiness() {
         val disabled = capabilities.replaceFirst("{", """{"gemini_model":null,"gemini_error":"GEMINI_DISABLED",""")
         val configured = capabilities.replaceFirst("{", """{"gemini_model":"gemini-example","gemini_error":null,""")
+        // Reprocess retains admission metadata; optional cloud keys must not erase it.
+        val expected = BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"),
+            features = mapOf("upload" to "implemented"))
         for (response in listOf(disabled, configured)) {
-            assertEquals(BackendStatus(false, false, "session"), probe(cap = response).read(CallCancellation()))
+            assertEquals(expected, probe(cap = response).read(CallCancellation()))
         }
     }
 

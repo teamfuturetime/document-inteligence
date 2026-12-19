@@ -34,6 +34,9 @@ import vn.edu.docintel.android.selection.SelectionViewModel
 import vn.edu.docintel.android.upload.UploadViewModel
 import vn.edu.docintel.android.review.ReviewViewModel
 import vn.edu.docintel.android.documents.*
+import vn.edu.docintel.android.reprocess.*
+import vn.edu.docintel.android.history.HistoryViewModel
+import vn.edu.docintel.android.history.rememberHistoryState
 
 @Composable
 fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePreference) -> Unit = {}) {
@@ -43,11 +46,23 @@ fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePref
     val upload: UploadViewModel = viewModel()
     val review: ReviewViewModel = viewModel()
     val library: LibraryViewModel = viewModel()
+    val reprocess: ReprocessViewModel = viewModel()
+    val history: HistoryViewModel = viewModel()
     val libraryState = rememberLibraryState(session, library)
     val libraryOwner = LibraryOwner(session.ownerRevision, session.settings.baseUrl)
-    val libraryTarget = retainedLibraryDocument(library, libraryOwner)
-    val block = libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy)
-    val mayNavigate = { libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy) == null }
+    val originalLibraryTarget = retainedLibraryDocument(library, libraryOwner)
+    val reprocessState = rememberReprocessState(session, originalLibraryTarget, reprocess)
+    val reprocessSource = originalLibraryTarget?.let(ReprocessTarget::fromDocument)
+    val libraryTarget = retainedReprocessDocument(reprocess, libraryOwner, reprocessSource) ?: originalLibraryTarget
+    val reprocessLocked = reprocessLocksContext(reprocess, libraryOwner, reprocessSource)
+    val baseBlock = libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy)
+    val block = libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy, reprocessLocked)
+    val mayNavigate = { libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy,
+        reprocessLocksContext(reprocess, libraryOwner, reprocessSource)) == null }
+    val mayReprocess = { session.state.verified && session.state.ownerId != null && !session.state.busy &&
+        libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy) == null }
+    val visibleDocument = reprocessState.result ?: libraryState.selected
+    val historyState = rememberHistoryState(session, libraryTarget ?: upload.state.result, history)
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -63,10 +78,14 @@ fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePref
             SessionPanel(session)
             if (session.state.verified && session.state.ownerId != null) {
                 LibraryPanel(libraryState, block, library::refresh, library::previous, library::next, onFilters = library::changeFilters) { row -> library.open(row, mayNavigate) }
-                LibraryDocumentPanel(libraryState, block, { library.reloadSelected(mayNavigate) }, { library.closeSelected(mayNavigate) })
+                LibraryDocumentPanel(libraryState.copy(selected = visibleDocument), block, { library.reloadSelected(mayNavigate) }, { library.closeSelected(mayNavigate) })
             }
+            ReprocessPanel(reprocessState, ReprocessAdmission.ready(session.state.backend, visibleDocument?.documentType ?: ""),
+                visibleDocument?.terminal == true, baseBlock, { reprocess.prepare(mayReprocess) }, { reprocess.confirm(mayReprocess) },
+                reprocess::dismissConfirmation, reprocess::recover, { reprocess.adoptLatest(mayReprocess) }, reprocess::cancel)
             UploadWorkspace(session, selection, upload, contextEnabled = libraryTarget == null && block == null && !library.state.opening)
-            ReviewWorkspace(session, libraryTarget ?: upload.state.result, review, enabled = !library.state.opening)
+            ReviewWorkspace(session, libraryTarget ?: upload.state.result, review, enabled = !library.state.opening && !reprocessLocked, readsEnabled = !reprocessLocked)
+            HistoryPanel(historyState, history::open, history::close, history::refresh)
             Button(onClick = { showAbout = true }) { Text(stringResource(R.string.about_action)) }
         }
     }

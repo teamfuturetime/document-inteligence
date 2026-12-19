@@ -1,0 +1,21 @@
+<resources>
+    <string name="history_title">Lịch sử tài liệu</string>
+    <string name="history_readonly">Chỉ xem metadata. Lịch sử không đổi bản sửa; run cũ không mở để chỉnh sửa. Dấu mới nhất theo detail tài liệu đang mở.</string>
+    <string name="history_open">Mở lịch sử</string>
+    <string name="history_close">Đóng lịch sử</string>
+    <string name="history_refresh">Tải lại lịch sử</string>
+    <string name="history_loading">Đang đọc lịch sử…</string>
+    <string name="history_paused">Lịch sử tạm ẩn khi ứng dụng chưa sẵn sàng.</string>
+    <string name="history_error">Không đọc được lịch sử hoặc phản hồi vượt giới hạn. Bấm Tải lại lịch sử để thử lại.</string>
+    <string name="history_runs">Các lần OCR</string>
+    <string name="history_events">Các thao tác đã ghi nhận</string>
+    <string name="history_no_runs">Chưa có lần OCR trong lịch sử.</string>
+    <string name="history_no_events">Chưa có thao tác trong lịch sử.</string>
+    <string name="history_run_id">Run: %1$s</string>
+    <string name="history_revision">Revision: %1$d</string>
+    <string name="history_latest">Mới nhất theo tài liệu đang mở</string>
+    <string name="history_created">Tạo: %1$s</string>
+    <string name="history_finished">Kết thúc: %1$s</string>
+    <string name="history_more_runs">Xem thêm lần OCR</string>
+    <string name="history_more_events">Xem thêm thao tác</string>
+</resources>
