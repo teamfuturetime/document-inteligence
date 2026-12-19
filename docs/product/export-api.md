@@ -60,8 +60,8 @@ Giữ envelope JSON cả khi yêu cầu binary; không trả file giả hoặc b
 {
   "error": {
     "code": "EXPORT_TOO_LARGE",
-    "message": "Nội dung quá dài để xuất PNG. Hãy chọn Word hoặc Excel.",
-    "request_id": "synthetic-request-129"
+    "message": "Nội dung vượt giới hạn ô Excel. Hãy tải bản JSON để giữ đầy đủ dữ liệu.",
+    "request_id": "synthetic-xlsx-overflow"
   }
 }
 ```
@@ -80,6 +80,7 @@ trên error response.
 | 409 NOT_CONFIRMED | Latest revision vẫn draft | Review/lưu/xác nhận trước |
 | 422 VALIDATION_FAILED | Bản persisted không đạt validation | Sửa/xác nhận bản hợp lệ; không bypass bằng approved=true |
 | 422 INVALID_REQUEST | Thiếu/sai query hoặc format không trong whitelist mới | Sửa request; không retry cùng input lỗi |
+| 422 EXPORT_TOO_LARGE | Text XLSX sau encoding vượt 32.767 UTF-16 code units trong một ô | Tải JSON với cùng `run_id` và `revision` để lấy dữ liệu đầy đủ; không cắt text, không có receipt XLSX |
 | 422 EXPORT_TOO_LARGE | PNG layout vượt 16000000 pixels | Chọn DOCX/XLSX; không giảm quality hoặc crop |
 | 500 INTERNAL_ERROR | Lỗi font/renderer/encode/persistence ngoài dự kiến | Envelope an toàn; giữ request ID để điều tra; không nói client đã nhận file |
 
@@ -89,7 +90,8 @@ hoặc bỏ auth vì tải file. Gate Origin chung nếu từ chối vẫn giữ
 Frontend ở issue sau đọc `response.ok` trước blob, xử lý envelope, session generation,
 abort/object-URL cleanup theo helper chung; không tự tải response sau logout/đổi user.
 
-App 0.7.0 bổ sung response XLSX binary và chuẩn lỗi chung trong OpenAPI.
+App 0.7.0 bổ sung response XLSX binary và chuẩn lỗi chung trong OpenAPI. App 0.7.1
+bổ sung `422 EXPORT_TOO_LARGE` cho giới hạn ô XLSX và ví dụ lỗi trong OpenAPI.
 Product/export schema 1.0.0 và DB schema 2 giữ nguyên.
 
 Ví dụ tải một revision đã xác nhận từ API local, với ID synthetic:
@@ -111,8 +113,9 @@ Session mode yêu cầu cookie của phiên hiện hành. Xem [contracts workflo
 | H-04 | Hai tài khoản session, tài liệu của account kia; hoặc cookie expired/revoked | 404 DOCUMENT_NOT_FOUND / 401 AUTH_REQUIRED tương ứng, không có bytes/metadata leak |
 | H-05 | run cũ, revision cũ, latest run queued/failed, revision draft | Tương ứng STALE_RUN / REVISION_CONFLICT / RUN_NOT_READY / NOT_CONFIRMED |
 | H-06 | PNG vượt pixel budget, font thiếu, serializer lỗi | 422 EXPORT_TOO_LARGE hoặc 500 INTERNAL_ERROR; JSON envelope, no attachment, không success event |
+| H-07 | Text XLSX sau encoding đúng 32.767 hoặc vượt giới hạn UTF-16; lỗi renderer ngoài dự kiến | Đúng giới hạn trả HTTP200; vượt giới hạn trả 422 EXPORT_TOO_LARGE; lỗi renderer trả 500 INTERNAL_ERROR. Lỗi có request ID, không attachment/receipt XLSX; JSON cùng run/revision vẫn tải được |
 
-H-01..H-06 là test-case IDs, không requirement IDs hoặc kết quả đã chạy.
+H-01..H-07 là test-case IDs, không requirement IDs hoặc kết quả đã chạy.
 
 ## Snapshot persisted và thời điểm kiểm tra
 
@@ -184,7 +187,7 @@ không xóa source/persisted revision. Chưa có yêu cầu lưu artifact lâu d
 | S-01 | Predicate owner/run/revision/status/validation lần lượt sai trước snapshot | Renderer không chạy; error đúng; không success event |
 | S-02 | Save/reprocess được hold cho tới khi snapshot lấy xong rồi mới tiếp tục | File/metadata/event vẫn đúng snapshot ban đầu; request stale mới sau đó bị chặn; không hỗn hợp hai revisions |
 | S-03 | UI dirty nhưng persisted confirmed hợp lệ; reviewed-null và amount0 được thử riêng | Dirty không vào artifact, null không fallback, zero giữ nguyên |
-| S-04 | Render/encode lỗi; JSON serialization lỗi; PNG overflow | Không exported event; error envelope an toàn, không attachment/partial file |
+| S-04 | Render/encode lỗi; JSON serialization lỗi; XLSX/PNG overflow | Không exported event; error envelope an toàn, không attachment/partial file |
 | S-05 | Event insert/commit rollback; commit thành công nhưng ACK lỗi | Rollback không event; lost-ACK có thể có event nhưng HTTP không báo success; không xóa source/history |
 | S-06 | Success ở json/xlsx/docx/png/pptx; sau đó client disconnect hoặc retry | Mỗi lần tạo thành công ghi format đúng; event không nói saved/downloaded; retry có thể thêm event |
 | S-07 | Render bị hold trong khi request khác cần DB/event loop | Không giữ write transaction hoặc block event loop suốt render; các request độc lập tiến triển trong giới hạn runtime |

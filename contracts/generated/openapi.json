@@ -1933,7 +1933,7 @@
   },
   "info": {
     "title": "AI-02 Document Intelligence",
-    "version": "0.7.0"
+    "version": "0.7.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -3574,12 +3574,23 @@
           "422": {
             "content": {
               "application/json": {
+                "examples": {
+                  "xlsx_cell_overflow": {
+                    "value": {
+                      "error": {
+                        "code": "EXPORT_TOO_LARGE",
+                        "message": "Nội dung vượt giới hạn ô Excel. Hãy tải bản JSON để giữ đầy đủ dữ liệu.",
+                        "request_id": "synthetic-xlsx-overflow"
+                      }
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             },
-            "description": "Unprocessable Content"
+            "description": "Invalid request, invalid confirmed data, or XLSX text exceeds the cell limit after encoding. Use JSON export for XLSX cell overflow."
           },
           "429": {
             "content": {

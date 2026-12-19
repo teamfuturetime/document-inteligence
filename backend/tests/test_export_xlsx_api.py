@@ -31,9 +31,15 @@ def error(response, status, code):
     assert response.status_code == status
     assert response.headers["content-type"] == "application/json"
     assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
     assert "content-disposition" not in response.headers
-    assert response.json()["error"]["code"] == code
-    assert response.json()["error"]["request_id"] == response.headers["x-request-id"]
+    body = response.json()
+    assert set(body) == {"error"}
+    assert set(body["error"]) == {"code", "message", "request_id"}
+    assert body["error"]["code"] == code
+    assert body["error"]["message"]
+    assert body["error"]["request_id"] == response.headers["x-request-id"]
+    assert response.headers["x-request-id"]
 
 
 @pytest.mark.parametrize("kind", ["hoa_don", "don_de_nghi"])
@@ -207,10 +213,13 @@ def test_failure_has_no_attachment_and_preserves_persisted_data(product, monkeyp
     def fail(*args):
         raise sqlite3.OperationalError("private fault detail")
 
+    def fail_render(*args):
+        raise ValueError("private renderer detail")
+
     if fault == "renderer":
-        monkeypatch.setattr(routes, "render_xlsx", fail)
+        monkeypatch.setattr(routes, "render_xlsx", fail_render)
     elif fault == "encoder":
-        monkeypatch.setattr(WorksheetWriter, "write_rows", fail)
+        monkeypatch.setattr(WorksheetWriter, "write_rows", fail_render)
     elif fault == "insert":
         monkeypatch.setattr(documents, "event", fail)
     else:
@@ -245,11 +254,20 @@ def test_failure_has_no_attachment_and_preserves_persisted_data(product, monkeyp
     assert service.detail(document_id) == before
 
 
-def test_persisted_text_that_exceeds_workbook_budget_can_still_export_json(product):
+@pytest.mark.parametrize(
+    ("seller", "fits"),
+    [
+        pytest.param("\x01" * 5461 + "B", True, id="bmp-boundary"),
+        pytest.param("\x01" * 5462, False, id="bmp-overflow"),
+        pytest.param("😀" * 15_000 + "\x01" * 461 + "B", True, id="utf16-boundary"),
+        pytest.param("😀" * 15_000 + "\x01" * 461 + "BC", False, id="utf16-overflow"),
+    ],
+)
+def test_persisted_text_at_xlsx_cell_limit_can_still_export_json(product, seller, fits):
     api, _ = product
     document = processed(api)
-    path = "/api/v1/documents/" + document["document_id"]
-    seller = "\x01" * 5462
+    document_id = document["document_id"]
+    path = "/api/v1/documents/" + document_id
     saved = api.put(
         path + "/review",
         json={
@@ -260,17 +278,32 @@ def test_persisted_text_that_exceeds_workbook_budget_can_still_export_json(produ
     assert saved.status_code == 200
     assert api.post(path + "/confirm", json=revision_request(saved.json())).status_code == 200
     params = query(saved.json())
-    client = TestClient(api.app, raise_server_exceptions=False)
-    try:
-        response = client.get(path + "/export/xlsx", params=params)
-    finally:
-        client.close()
-    error(response, 500, "INTERNAL_ERROR")
     service = api.app.state.documents
-    assert not exports(service, document["document_id"])
+    response = api.get(path + "/export/xlsx", params=params)
+    if fits:
+        assert response.status_code == 200
+        cell = workbook(response.content)["Du lieu"]["C2"]
+        assert cell.value == seller.replace("\x01", r"\u0001")
+        assert len(cell.value.encode("utf-16-le")) // 2 == 32767
+        (receipt,) = exports(service, document_id)
+        assert receipt.changes == {"format": "xlsx"}
+    else:
+        error(response, 422, "EXPORT_TOO_LARGE")
+        assert "JSON" in response.json()["error"]["message"]
+        assert not exports(service, document_id)
     response = api.get(path + "/export", params=params)
     assert response.status_code == 200
-    assert response.json()["data"]["seller_name"] == seller
+    artifact = response.json()
+    assert (artifact["document_id"], artifact["run_id"], artifact["revision"]) == (
+        document_id,
+        params["run_id"],
+        params["revision"],
+    )
+    assert artifact["review_status"] == "confirmed"
+    assert artifact["data"]["seller_name"] == seller
+    assert {item.changes["format"] for item in exports(service, document_id)} == (
+        {"xlsx", "json"} if fits else {"json"}
+    )
 
 
 @pytest.mark.parametrize("mutation", ["save", "reprocess"])

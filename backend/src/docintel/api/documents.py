@@ -23,11 +23,13 @@ from docintel.domain.documents import (
     ReviewRequest,
     RevisionRequest,
 )
-from docintel.exporting.xlsx import XLSX_MEDIA_TYPE, render_xlsx
-from docintel.services.documents import DocumentService
+from docintel.exporting.xlsx import XLSX_MEDIA_TYPE, XlsxCellLimitError, render_xlsx
+from docintel.services.documents import DocumentService, ProductError
 from docintel.services.notifications import notify_safely
 
 router = APIRouter(prefix="/api/v1", tags=["product"], dependencies=[Depends(require_identity)])
+XLSX_OVERFLOW_CODE = "EXPORT_TOO_LARGE"
+XLSX_OVERFLOW_MESSAGE = "Nội dung vượt giới hạn ô Excel. Hãy tải bản JSON để giữ đầy đủ dữ liệu."
 
 
 def service(request: Request) -> DocumentService:
@@ -214,6 +216,28 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
                 "X-Request-ID": {"schema": {"type": "string"}},
             },
         },
+        422: {
+            "model": ErrorEnvelope,
+            "description": (
+                "Invalid request, invalid confirmed data, or XLSX text exceeds the cell limit "
+                "after encoding. Use JSON export for XLSX cell overflow."
+            ),
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "xlsx_cell_overflow": {
+                            "value": {
+                                "error": {
+                                    "code": XLSX_OVERFLOW_CODE,
+                                    "message": XLSX_OVERFLOW_MESSAGE,
+                                    "request_id": "synthetic-xlsx-overflow",
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        },
     },
 )
 def export_binary(
@@ -227,9 +251,13 @@ def export_binary(
     artifact = documents.export_snapshot(
         document_id, RevisionRequest(run_id=run_id, expected_revision=revision)
     )
+    try:
+        payload = render_xlsx(artifact)
+    except XlsxCellLimitError as exc:
+        raise ProductError(422, XLSX_OVERFLOW_CODE, XLSX_OVERFLOW_MESSAGE) from exc
     filename = f"document-{artifact.document_id}-r{artifact.revision}.{format}"
     response = Response(
-        render_xlsx(artifact),
+        payload,
         media_type=XLSX_MEDIA_TYPE,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
