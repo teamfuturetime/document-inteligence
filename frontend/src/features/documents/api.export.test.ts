@@ -32,14 +32,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('registers JSON first and Excel with canonical extensions only', () => {
-  expect(exportFormats.map((item) => item.value)).toEqual(['json', 'xlsx']);
+it('registers JSON first, Excel and Word with canonical extensions only', () => {
+  expect(exportFormats.map((item) => item.value)).toEqual(['json', 'xlsx', 'docx']);
   expect(exportFilename('000133', 2, 'xlsx')).toBe('document-000133-r2.xlsx');
-  expect(() => exportFilename('000133', 2, 'docx' as ExportFormat)).toThrow();
+  expect(exportFilename('000135', 3, 'docx')).toBe('document-000135-r3.docx');
+  expect(() => exportFilename('000133', 2, 'png' as ExportFormat)).toThrow();
   expect(() => exportFilename('../private', 2, 'xlsx')).toThrow();
 });
 
-it.each(['json', 'xlsx'] as const)(
+it.each(['json', 'xlsx', 'docx'] as const)(
   'downloads %s server bytes with persisted query and filename',
   async (format) => {
     const bytes = new Uint8Array([0x50, 0x4b, 0, 255, 17]);
@@ -57,7 +58,7 @@ it.each(['json', 'xlsx'] as const)(
       filename = this.download;
     });
     await downloadExport(document, undefined, format);
-    const suffix = format === 'json' ? '' : '/xlsx';
+    const suffix = format === 'json' ? '' : `/${format}`;
     expect(fetch).toHaveBeenCalledExactlyOnceWith(
       `/api/v1/documents/000133/export${suffix}?run_id=run%2F%2B%3F%26&revision=2`,
       expect.objectContaining({ credentials: 'same-origin', signal: expect.any(AbortSignal) }),
@@ -78,37 +79,44 @@ it('uses the existing JSON endpoint when format is omitted', async () => {
   expect(fetch.mock.calls[0][0]).toContain('/export?');
 });
 
-it.each([401, 403, 404, 409, 422])(
-  'preserves XLSX HTTP %s diagnostics without a download or replay',
-  async (status) => {
-    const fetch = vi.fn(async () =>
-      Response.json(
-        {
-          error: {
-            code: 'EXPORT_REJECTED',
-            message: 'Không tải được tệp.',
-            request_id: `xlsx-${status}`,
-          },
+it.each(
+  (['xlsx', 'docx'] as const).flatMap((format) =>
+    [401, 403, 404, 409, 422, 500].map((status) => [format, status] as const),
+  ),
+)('preserves %s HTTP %s diagnostics without a download or replay', async (format, status) => {
+  const fetch = vi.fn(async () =>
+    Response.json(
+      {
+        error: {
+          code: 'EXPORT_REJECTED',
+          message: 'Không tải được tệp.',
+          request_id: `${format}-${status}`,
         },
-        { status },
-      ),
-    );
-    vi.stubGlobal('fetch', fetch);
-    await expect(downloadExport(document, undefined, 'xlsx')).rejects.toMatchObject({
-      status,
-      code: 'EXPORT_REJECTED',
-      requestId: `xlsx-${status}`,
-    });
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(fetch).toHaveBeenCalledOnce();
-    expect(URL.createObjectURL).not.toHaveBeenCalled();
-    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
-  },
-);
+      },
+      { status },
+    ),
+  );
+  vi.stubGlobal('fetch', fetch);
+  await expect(downloadExport(document, undefined, format)).rejects.toMatchObject({
+    status,
+    code: 'EXPORT_REJECTED',
+    requestId: `${format}-${status}`,
+  });
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(URL.createObjectURL).not.toHaveBeenCalled();
+  expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+});
 
-it.each(['abort', 'logout', 'switch', 'verify', 'reconnect'])(
-  'cancels late XLSX bytes after %s and requires a new explicit download',
-  async (interruption) => {
+it.each(
+  (['xlsx', 'docx'] as const).flatMap((format) =>
+    ['abort', 'logout', 'switch', 'verify', 'reconnect'].map(
+      (interruption) => [format, interruption] as const,
+    ),
+  ),
+)(
+  'cancels late %s bytes after %s and requires a new explicit download',
+  async (format, interruption) => {
     const alpha = {
       mode: 'session',
       user: { id: 'a'.repeat(32), username: 'alpha' },
@@ -134,7 +142,7 @@ it.each(['abort', 'logout', 'switch', 'verify', 'reconnect'])(
       if (path.endsWith('/auth/logout')) return new Response('{}');
       if (path.endsWith('/auth/login')) return Response.json(beta);
       exports++;
-      expect(path).toContain('/export/xlsx?');
+      expect(path).toContain(`/export/${format}?`);
       if (exports > 1) return new Response(new Uint8Array([0x50, 0x4b]));
       transport = options!.signal!;
       return {
@@ -148,7 +156,7 @@ it.each(['abort', 'logout', 'switch', 'verify', 'reconnect'])(
     });
     vi.stubGlobal('fetch', fetch);
     const controller = new AbortController();
-    const pending = downloadExport(document, controller.signal, 'xlsx');
+    const pending = downloadExport(document, controller.signal, format);
     await bodyStarted;
     if (interruption === 'abort') controller.abort();
     else if (interruption === 'logout') await logout();
@@ -167,17 +175,20 @@ it.each(['abort', 'logout', 'switch', 'verify', 'reconnect'])(
     expect(URL.createObjectURL).not.toHaveBeenCalled();
     await refreshSession();
     expect(exports).toBe(1);
-    await downloadExport(document, undefined, 'xlsx');
+    await downloadExport(document, undefined, format);
     expect(exports).toBe(2);
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce();
   },
 );
 
-it('does not fetch an already cancelled XLSX request', async () => {
-  const fetch = vi.fn();
-  vi.stubGlobal('fetch', fetch);
-  await expect(downloadExport(document, AbortSignal.abort(), 'xlsx')).rejects.toMatchObject({
-    name: 'AbortError',
-  });
-  expect(fetch).not.toHaveBeenCalled();
-});
+it.each(['xlsx', 'docx'] as const)(
+  'does not fetch an already cancelled %s request',
+  async (format) => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    await expect(downloadExport(document, AbortSignal.abort(), format)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  },
+);

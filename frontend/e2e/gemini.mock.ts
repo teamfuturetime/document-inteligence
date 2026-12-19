@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { openWorkspace } from './navigation';
 import { checkXlsxDownload } from './xlsx-download';
+import { checkDocxDownload } from './docx-download';
 
 test('Google mock without Tesseract: direct send, decimal quantity, persisted rows and v2 JSON', async ({
   page,
@@ -40,13 +41,21 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   await page.getByRole('button', { name: /Thêm dòng/ }).click();
   await page.getByLabel('Tên hàng dòng 2').fill('Mẫu');
   await page.getByRole('button', { name: 'Xóa dòng 2' }).click();
+  await page.getByLabel('Số lượng dòng 1').fill('0001.25000000');
+  for (const line of [2, 3]) {
+    await page.getByRole('button', { name: /Thêm dòng/ }).click();
+    await page.getByLabel(`Mã hàng dòng ${line}`).fill('000DUP');
+    await page.getByLabel(`Tên hàng dòng ${line}`).fill(`Hàng mẫu Ánh ${line} & <Unicode>`);
+    await page.getByLabel(`Số lượng dòng ${line}`).fill('0');
+    await page.getByLabel(`Giảm giá dòng ${line}`, { exact: true }).fill('0');
+  }
   await expect(page.getByText('Đã lưu nháp trên máy chủ.')).toBeVisible();
   await page.getByRole('button', { name: 'Tải bản mới nhất' }).click();
   await expect(page.getByLabel('Mã hàng dòng 1', { exact: true })).toHaveValue('');
   await page.getByRole('button', { name: 'Xác nhận bản lưu', exact: true }).click();
   const formats = page.getByRole('combobox', { name: 'Định dạng xuất' });
   await expect(formats).toHaveValue('json');
-  await expect(formats.getByRole('option')).toHaveText(['JSON', 'Excel (XLSX)']);
+  await expect(formats.getByRole('option')).toHaveText(['JSON', 'Excel (XLSX)', 'Word (DOCX)']);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Xuất JSON đã xác nhận' }).click();
   const file = await download;
@@ -55,9 +64,21 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
     `document-${artifact.document_id}-r${artifact.revision}.json`,
   );
   expect(artifact.schema_version).toBe('2.0.0');
-  expect(artifact.data.items).toHaveLength(1);
-  expect(artifact.data.items[0]).toMatchObject({ quantity: '1.5', product_code: null });
+  expect(artifact.data.items).toHaveLength(3);
+  expect(artifact.data.items[0]).toMatchObject({ quantity: '0001.25000000', product_code: null });
+  expect(
+    artifact.data.items
+      .slice(1)
+      .map((item: { product_code: string; quantity: string }) => [
+        item.product_code,
+        item.quantity,
+      ]),
+  ).toEqual([
+    ['000DUP', '0'],
+    ['000DUP', '0'],
+  ]);
   await checkXlsxDownload(page, testInfo, artifact);
+  await checkDocxDownload(page, testInfo, artifact);
 
   const dialogs: string[] = [];
   page.on('dialog', async (dialog) => {

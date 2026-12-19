@@ -478,6 +478,12 @@
   color: var(--ink-secondary);
   font-size: 13px;
 }
+.export-controls p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
 .review-actions button.export-action:not(:disabled) {
   background: var(--ink);
   border-color: var(--ink);

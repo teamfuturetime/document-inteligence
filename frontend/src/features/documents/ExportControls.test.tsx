@@ -41,3 +41,16 @@ it.each(['disabled', 'downloading'] as const)('locks selector and action while %
   expect(props.onExport).not.toHaveBeenCalled();
   expect(props.onFormatChange).not.toHaveBeenCalled();
 });
+
+it('describes Word as an editable confirmed-data report and requires explicit export', () => {
+  const props = controls();
+  const select = screen.getByRole('combobox', { name: 'Định dạng xuất' });
+  expect(select).toHaveValue('json');
+  fireEvent.change(select, { target: { value: 'docx' } });
+  expect(screen.getByText(/Word là báo cáo chỉnh sửa được từ dữ liệu đã xác nhận/)).toBeVisible();
+  expect(props.onExport).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Xuất Word (DOCX) đã xác nhận' }));
+  expect(props.onExport).toHaveBeenCalledExactlyOnceWith('docx');
+  fireEvent.change(select, { target: { value: 'xlsx' } });
+  expect(screen.queryByText(/Word là báo cáo chỉnh sửa được/)).not.toBeInTheDocument();
+});

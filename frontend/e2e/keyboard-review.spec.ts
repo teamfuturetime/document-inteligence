@@ -22,7 +22,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
 )) {
   test(`keyboard review, null, recovery, conflict and confirmed export at ${width}px, moved focus ${moveFocus} (HTTP doubles)`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.setViewportSize({ width, height: 850 });
     const colorScheme = width === 390 ? 'dark' : 'light';
     await page.emulateMedia({ colorScheme });
@@ -66,6 +66,8 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     let writes = 0;
     let exportRequests = 0;
     let xlsxRequests = 0;
+    let docxRequests = 0;
+    let finishDocx: (() => void) | undefined;
     let finishXlsx: (() => void) | undefined;
     await page.route('**/keyboard-image?*', (route) =>
       route.fulfill({
@@ -148,6 +150,28 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
         current = { ...current, review: { ...current.review!, review_status: 'confirmed' } };
         await new Promise<void>((resolve) => (finishConfirm = resolve));
         value = current;
+      } else if (path.endsWith('/export/docx')) {
+        docxRequests++;
+        const query = new URL(route.request().url()).searchParams;
+        expect(query.get('run_id')).toBe('run');
+        expect(query.get('revision')).toBe(String(current.review!.revision));
+        if (docxRequests === 1)
+          return route.fulfill({
+            status: 500,
+            json: {
+              error: {
+                code: 'INTERNAL_ERROR',
+                message: 'Synthetic Word failure',
+                request_id: 'keyboard-docx-1',
+              },
+            },
+          });
+        await new Promise<void>((resolve) => (finishDocx = resolve));
+        return route.fulfill({
+          contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          body: Buffer.from([0x50, 0x4b, 135, 0, 255]),
+          headers: { 'Content-Disposition': 'attachment; filename="wrong.json"' },
+        });
       } else if (path.endsWith('/export/xlsx')) {
         xlsxRequests++;
         const query = new URL(route.request().url()).searchParams;
@@ -294,7 +318,11 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     );
     const format = page.getByRole('combobox', { name: 'Định dạng xuất' });
     await tabTo(page, format);
-    expect(await format.locator('option').allTextContents()).toEqual(['JSON', 'Excel (XLSX)']);
+    expect(await format.locator('option').allTextContents()).toEqual([
+      'JSON',
+      'Excel (XLSX)',
+      'Word (DOCX)',
+    ]);
     await page.keyboard.press('Home');
     await expect(format).toHaveValue('json');
     await page.keyboard.press('Tab');
@@ -329,6 +357,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     // Excel payload is an explicit HTTP double; native workbook readback runs separately.
     await tabTo(page, format);
     await page.keyboard.press('End');
+    await page.keyboard.press('ArrowUp');
     await expect(format).toHaveValue('xlsx');
     await page.keyboard.press('Tab');
     const excel = button('Xuất Excel (XLSX) đã xác nhận');
@@ -367,6 +396,36 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     expect(Buffer.concat(bytes)).toEqual(Buffer.from([0x50, 0x4b, 0, 255, 17]));
     await expect(moveFocus ? source : excel).toBeFocused();
     expect(exportRequests).toBe(2); // No automatic JSON fallback after either error.
+    // Explicit HTTP double, independently covered by native DOCX package readback.
+    await tabTo(page, format);
+    await page.keyboard.press('End');
+    await expect(format).toHaveValue('docx');
+    await page.keyboard.press('Tab');
+    const word = button('Xuất Word (DOCX) đã xác nhận');
+    await expect(word).toBeFocused();
+    await expect(word).toHaveCSS(
+      'background-color',
+      colorScheme === 'dark' ? 'rgb(241, 245, 249)' : 'rgb(15, 23, 42)',
+    );
+    expect(await exportControls.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await exportControls.screenshot({ path: testInfo.outputPath('word-controls.png') });
+    await page.keyboard.press('Enter');
+    await expect(exportError).toBeFocused();
+    await expect(exportError).toContainText('keyboard-docx-1');
+    await expect(exportError).not.toContainText('Excel');
+    const wordDownload = page.waitForEvent('download');
+    await activate('Thử xuất lại Word (DOCX)', 'Space');
+    await expect.poll(() => docxRequests).toBe(2);
+    await expect(format).toBeDisabled();
+    if (moveFocus) await tabTo(page, source);
+    finishDocx!();
+    const docx = await wordDownload;
+    expect(docx.suggestedFilename()).toBe(`document-keyboard-r${current.review!.revision}.docx`);
+    const docxBytes: Buffer[] = [];
+    for await (const chunk of (await docx.createReadStream())!) docxBytes.push(Buffer.from(chunk));
+    expect(Buffer.concat(docxBytes)).toEqual(Buffer.from([0x50, 0x4b, 135, 0, 255]));
+    await expect(moveFocus ? source : word).toBeFocused();
+    expect(exportRequests).toBe(2);
     await tabTo(page, format);
     await page.keyboard.press('Home');
     await expect(format).toHaveValue('json');
