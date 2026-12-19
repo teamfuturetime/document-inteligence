@@ -8,6 +8,7 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Phát triển/PR/review | [CONTRIBUTING](../CONTRIBUTING.md), [GitHub approval package](governance/github-setup.md) |
 | Nhận việc và phối hợp môn học trên GitHub | [Hướng dẫn thành viên](team/github-collaboration.md), [quy ước agent](../AGENTS.md) |
 | Trao đổi và chốt quyết định trên Discussions | [Hướng dẫn thành viên/agent và prompt dùng ngay](team/github-discussions.md) |
+| Source Android #185 | [Integration/runbook](../android/docs/source-evidence.md), [local validation và giới hạn](reports/android-source-185-2026-12-18.md) |
 | Thư viện Android #182 | [Flow/runbook](../android/docs/document-library.md), [validation và giới hạn](reports/android-library-182-2026-12-18.md) |
 | Android song song | [Client](../android/README.md), [phân công/review chéo](team/android-delivery.md), [ADR0012](decisions/0012-parallel-android-client.md) |
 | Session Android #96 | [Contract/core preparation](../android/docs/session-api.md), [kiểm chứng và pending](reports/android-session-preparation-2026-12-04.md) |
