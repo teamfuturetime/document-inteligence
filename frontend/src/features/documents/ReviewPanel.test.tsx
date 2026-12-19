@@ -1170,3 +1170,54 @@ describe('Review progress, shortcuts, and history timeline', () => {
     expect(onSelectRun).toHaveBeenCalledWith('run-old');
   });
 });
+
+it('saves row identity and explicit null edits alongside the current revision', async () => {
+  const doc = document();
+  const row_id = 'a'.repeat(32);
+  doc.run.invoice = {
+    header: {},
+    rows: [
+      {
+        row_id,
+        cells: {
+          product_code: {
+            observation: 'found',
+            raw_value: '001',
+            normalized_value: '001',
+          },
+        },
+      },
+    ],
+  };
+  doc.review!.invoice_edits = { header: {}, rows: [{ row_id, cells: {} }] };
+  const updated = vi.fn();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify(doc))),
+  );
+  render(
+    <ReviewPanel
+      document={doc}
+      onUpdated={updated}
+      onDirtyChange={vi.fn()}
+      onFieldChange={vi.fn()}
+    />,
+  );
+  const cell = screen.getByLabelText('Mã hàng dòng 1');
+  expect(cell).toHaveValue('001');
+  fireEvent.change(cell, { target: { value: '' } });
+  expect(cell).toHaveValue('');
+  fireEvent.click(screen.getByText('+ Thêm dòng'));
+  expect(screen.getByLabelText('Mã hàng dòng 2')).toHaveValue('');
+  fireEvent.click(screen.getByLabelText('Xóa dòng 2'));
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Lưu nháp' })));
+  const request = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'PUT');
+  expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({
+    expected_revision: 1,
+    fields: {},
+    invoice_edits: {
+      rows: [{ row_id, cells: { product_code: { is_reviewed: true, reviewed_value: null } } }],
+    },
+  });
+  vi.unstubAllGlobals();
+});
