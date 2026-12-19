@@ -120,5 +120,36 @@ def test_long_items_continue_with_labels_and_repeated_identity_without_data_loss
         if row.cells[0].text.startswith("Tên hàng"):
             assert row._tr.trPr.find(qn("w:cantSplit")) is not None
     assert all(
-        p.style.paragraph_format.keep_with_next for p in report.paragraphs if p.style.name == "Heading 1"
+        p.style.paragraph_format.keep_with_next
+        for p in report.paragraphs
+        if p.style.name == "Heading 1"
     )
+
+
+@pytest.mark.parametrize("mapping", ["INVOICE_HEADERS", "ITEM_FIELDS"])
+def test_mapping_guard_rejects_missing_future_or_duplicate_mapping(monkeypatch, mapping):
+    import docintel.exporting.docx as renderer
+
+    original = getattr(renderer, mapping)
+    for replacement in (
+        original[:-1],
+        (*original, ("future_field", "Mới")),
+        (*original, original[0]),
+    ):
+        monkeypatch.setattr(renderer, mapping, replacement)
+        with pytest.raises(ValueError, match="mapping does not match"):
+            renderer.render_docx(snapshot_v2())
+
+
+def test_mapping_guard_checks_actual_serialized_keys():
+    from docintel.exporting.docx import _check_mapping
+
+    artifact = snapshot_v2()
+    data = artifact.data.model_dump()
+    data["future_field"] = "must not disappear"
+    with pytest.raises(ValueError, match="unmapped fields"):
+        _check_mapping(artifact, data)
+    del data["future_field"]
+    data["items"][0]["future_item"] = "must not disappear"
+    with pytest.raises(ValueError, match="unmapped fields"):
+        _check_mapping(artifact, data)

@@ -18,6 +18,7 @@ from docx.shared import Mm, Pt, RGBColor
 from docx.text.paragraph import Paragraph
 
 from docintel.domain.documents import DEFINITIONS, ProductExportArtifact
+from docintel.domain.invoice import HEAD, Item
 from docintel.exporting.text import encode_text
 
 _TITLES = {"hoa_don": "Báo cáo hóa đơn", "don_de_nghi": "Báo cáo đơn đề nghị"}
@@ -70,6 +71,21 @@ def _optional_rows(mapping, data):
             if type(value) not in (str, int):
                 raise ValueError("An export value must be exact text or an integer")
             yield label, value
+
+
+def _check_mapping(artifact: ProductExportArtifact, data: dict) -> None:
+    keys = {field.field_id for field in DEFINITIONS[artifact.document_type]}
+    if artifact.schema_version == "2.0.0":
+        if tuple(key for key, _ in INVOICE_HEADERS) != HEAD or tuple(
+            key for key, _ in ITEM_FIELDS
+        ) != tuple(Item.model_fields):
+            raise ValueError("DOCX invoice mapping does not match the domain schema")
+        keys.update(key for key, _ in INVOICE_HEADERS)
+        keys.add("items")
+        if any(set(item) != set(Item.model_fields) for item in data["items"]):
+            raise ValueError("DOCX item contains unmapped fields")
+    if set(data) != keys:
+        raise ValueError("DOCX data contains unmapped fields")
 
 
 def _configure_page(document: WordDocument) -> None:
@@ -186,6 +202,8 @@ def _add_table(
 
 def render_docx(artifact: ProductExportArtifact) -> bytes:
     """Create a complete DOCX package without opening a file or reading external data."""
+    data = artifact.data.model_dump()
+    _check_mapping(artifact, data)
     document = Document()
     _configure_page(document)
     title = _TITLES[artifact.document_type]
@@ -197,7 +215,6 @@ def render_docx(artifact: ProductExportArtifact) -> bytes:
     )
     document.add_paragraph(encode_text(intro)).paragraph_format.keep_with_next = True
 
-    data = artifact.data.model_dump()
     if artifact.schema_version == "2.0.0":
         document.add_paragraph(
             "Quy ước: nhãn (chưa có giá trị) là null; nhãn (chuỗi rỗng) là văn bản rỗng. "
