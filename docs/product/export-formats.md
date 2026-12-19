@@ -163,8 +163,10 @@ Excel/LibreOffice với phiên bản được ghi nhận; readback thư viện c
 
 ## DOCX — báo cáo A4 và nội dung dài
 
-Triển khai dự kiến tại [#134](https://github.com/teamfuturetime/document-inteligence/issues/134)
-bằng python-docx, pin version/lock lúc triển khai. File `.docx` là báo cáo A4 portrait
+Triển khai tại [#134](https://github.com/teamfuturetime/document-inteligence/issues/134)
+bằng python-docx 1.2.0, pin version/lock. Invoice v2 theo
+[mapping DOCX v2](docx-invoice-v2.md), bổ sung đủ 21 header và tám trường mỗi item;
+v1/application giữ layout sau. File `.docx` là báo cáo A4 portrait
 (210 × 297 mm), margin 20 mm bốn phía; không phụ thuộc khổ giấy mặc định của máy render.
 Style dùng Noto Sans 11 pt, title 18 pt bold; ghi font family trong document styles.
 Font thực tế và phiên bản Word/LibreOffice dùng để visual review phải được ghi nhận;
@@ -173,7 +175,7 @@ không coi tên font trong XML là bằng chứng font đã có trên máy ngư�
 Thứ tự nội dung: tiêu đề, loại/nguồn synthetic hoặc sample, bảng dữ liệu hai cột
 `Trường` / `Giá trị`, rồi phần `Thông tin xuất` chứa đủ chín metadata chung.
 Bảng dữ liệu rộng 170 mm, cột nhãn 50 mm và giá trị 120 mm, wrap text, căn top.
-Hóa đơn có đúng 5 trường, đơn đề nghị đúng 7 trường theo mapping; tổng tiền in đủ
+Hóa đơn v1 có đúng 5 trường, đơn đề nghị đúng 7 trường theo mapping; tổng tiền in đủ
 decimal digits, không số mũ. Metadata ID/timestamp có thể wrap, không cắt ID.
 Không nhúng source image, HTML, macro, link tự động hoặc merge dữ liệu nhiều tài liệu.
 
@@ -183,6 +185,8 @@ Hàng dài **được phép tách qua trang**; không đặt `cantSplit` cho c�
 16000 ký tự. Header bảng lặp lại trên trang tiếp; nhãn luôn nhận diện được với phần
 giá trị tương ứng. Tiêu đề giữ cùng phần đầu bảng, không ép toàn bảng lên một trang.
 Footer số trang là field do template cố định sinh, không nhận field code từ dữ liệu.
+Implementation chia nội dung dài thành các fragment có nhãn tiếp nối, giữ từng
+fragment vừa trang và các hàng ngắn v2 nguyên vẹn; không giữ cả bảng trên một trang.
 
 Wrap ưu tiên ranh giới từ; token dài hơn chiều rộng cột phải có soft break trình bày
 để không tràn lề. Soft break không thay persisted data. Khi đọc lại nội dung để so
@@ -196,6 +200,7 @@ Kiểm khi triển khai: đọc text/table/section từ ZIP OOXML và python-doc
 nhãn, chín metadata, token dài, đủ Unicode/sentinel. Render Word hoặc LibreOffice
 để kiểm mọi trang: không clipping/overlap/overflow, header đúng, trang cuối còn đủ
 dữ liệu. Ghi tool/font versions và hash file render, không dùng parse test thay visual review.
+Evidence #134: [bảy HTTP downloads, readback và 34 trang LibreOffice](../reports/docx-export-134-2026-12-20.md).
 
 ## PNG — phiếu 1600 px, font và giới hạn
 
