@@ -7,7 +7,9 @@ import { getSessionSnapshot } from '../../lib/session';
 import { APIError, downloadExport, jsonRequest, request, statusLabels } from './api';
 import type { DocumentDetail, ProductFieldId, ReviewRequest } from './api';
 
-type Changes = ReviewRequest['fields'];
+import { InvoiceEditor } from './InvoiceEditor';
+type Changes = Partial<Record<ProductFieldId, ReviewRequest['fields'][string]>> &
+  Pick<ReviewRequest, 'invoice_edits'>;
 
 function isFieldReviewed(
   key: ProductFieldId,
@@ -67,6 +69,18 @@ function recover(document: DocumentDetail, identity: string): Changes {
       )
         result[definition.field_id] = field;
     }
+    const invoice = value.fields.invoice_edits;
+    if (
+      document.run.invoice &&
+      invoice?.header &&
+      Array.isArray(invoice.rows) &&
+      invoice.rows.length <= 200 &&
+      invoice.rows.every(
+        (row: { row_id?: string; cells?: unknown }) =>
+          row?.cells && typeof row.row_id === 'string' && /^[a-f0-9]{32}$/.test(row.row_id),
+      )
+    )
+      result.invoice_edits = invoice;
     return result;
   } catch {
     return {};
@@ -308,6 +322,7 @@ export function ReviewPanel({
     const current = () => mounted.current && sequence === operationRevision.current;
     const focusOrigin = window.document.activeElement;
     const snapshot = changesRef.current;
+    const { invoice_edits, ...fields } = snapshot;
     inFlight.current = true;
     setSaving(true);
     setError(null);
@@ -319,7 +334,8 @@ export function ReviewPanel({
           run_id: base.run.run_id,
           expected_revision: review.revision,
           expected_status: review.review_status,
-          fields: snapshot,
+          fields,
+          invoice_edits,
         },
         signal,
       );
@@ -577,6 +593,18 @@ export function ReviewPanel({
               </tbody>
             </table>
           </div>
+          {changes.invoice_edits && conflict.run.invoice && conflict.review?.invoice_edits && (
+            <details>
+              <summary>Bảng hàng trên máy chủ · giữ chỉnh sửa sẽ thay toàn bộ bảng này</summary>
+              <InvoiceEditor
+                machine={conflict.run.invoice}
+                edits={conflict.review.invoice_edits}
+                disabled
+                onFocus={onFieldChange}
+                onChange={() => {}}
+              />
+            </details>
+          )}
           <div className="conflict-actions">
             {conflict.run.run_id === base.run.run_id && conflict.review && (
               <button
@@ -755,6 +783,27 @@ export function ReviewPanel({
           );
         })}
       </div>
+      {base.run.invoice && review?.invoice_edits && (
+        <>
+          <InvoiceEditor
+            machine={base.run.invoice}
+            edits={changes.invoice_edits ?? review.invoice_edits}
+            disabled={!editable}
+            onFocus={onFieldChange}
+            onChange={(invoice_edits) => setChanges((old) => ({ ...old, invoice_edits }))}
+          />
+          {review.invoice_errors?.map((message) => (
+            <p role="alert" key={message}>
+              {message}
+            </p>
+          ))}
+          {review.invoice_warnings?.map((message) => (
+            <p className="notice" key={message}>
+              {message}
+            </p>
+          ))}
+        </>
+      )}
       <div className="review-actions" role="group" aria-label="Lưu xác nhận và xuất">
         <button
           className="primary"
@@ -788,6 +837,7 @@ export function ReviewPanel({
             saving ||
             dirty ||
             issues.length > 0 ||
+            !!review?.invoice_errors?.length ||
             review?.review_status === 'confirmed'
           }
           onClick={() => {

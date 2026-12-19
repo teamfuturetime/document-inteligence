@@ -1,0 +1,39 @@
+{
+  "sample_id": "HD04",
+  "data_origin": "synthetic",
+  "data": {
+    "invoice_time": null,
+    "seller_address": null,
+    "seller_tax_id": null,
+    "seller_phone": null,
+    "buyer_name": null,
+    "buyer_address": null,
+    "buyer_tax_id": null,
+    "subtotal": 45000,
+    "discount_amount": 0,
+    "tax_rate": null,
+    "tax_amount": null,
+    "tax_included": null,
+    "service_fee": 0,
+    "payment_method": null,
+    "cash_received": null,
+    "change_amount": null,
+    "items": [
+      {
+        "line_no": 1,
+        "product_code": "R01",
+        "product_name": "Táo đỏ",
+        "unit": "kg",
+        "quantity": "1.5",
+        "unit_price": 30000,
+        "discount_amount": 0,
+        "line_amount": 45000
+      }
+    ],
+    "invoice_number": "00004",
+    "invoice_date": "2026-12-12",
+    "seller_name": "Cửa hàng Mẫu",
+    "total_amount": 45000,
+    "currency": "VND"
+  }
+}
