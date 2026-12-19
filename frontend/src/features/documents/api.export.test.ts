@@ -72,7 +72,7 @@ it.each(['json', 'xlsx'] as const)(
 );
 
 it('uses the existing JSON endpoint when format is omitted', async () => {
-  const fetch = vi.fn(async (_path: string) => new Response('{}'));
+  const fetch = vi.fn<(path: string) => Promise<Response>>().mockResolvedValue(new Response('{}'));
   vi.stubGlobal('fetch', fetch);
   await downloadExport(document);
   expect(fetch.mock.calls[0][0]).toContain('/export?');

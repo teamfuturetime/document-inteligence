@@ -2,10 +2,11 @@ import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { openWorkspace } from './navigation';
+import { checkXlsxDownload } from './xlsx-download';
 
 test('Google mock without Tesseract: direct send, decimal quantity, persisted rows and v2 JSON', async ({
   page,
-}) => {
+}, testInfo) => {
   await page.goto('/');
   const stats = page.getByRole('region', { name: 'Thống kê tài liệu' });
   await expect(stats).toBeVisible();
@@ -56,6 +57,7 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   expect(artifact.schema_version).toBe('2.0.0');
   expect(artifact.data.items).toHaveLength(1);
   expect(artifact.data.items[0]).toMatchObject({ quantity: '1.5', product_code: null });
+  await checkXlsxDownload(page, testInfo, artifact);
 
   const dialogs: string[] = [];
   page.on('dialog', async (dialog) => {
