@@ -48,13 +48,23 @@ def generate(settings: Settings, png: bytes):
         "maxOutputTokens": settings.gemini_max_output_tokens,
         "temperature": settings.gemini_temperature,
     }
+    prompt = PROMPT
+    if settings.gemini_model == "gemma-4-31b-it":
+        # Gemma uses text output. Validate the same shape locally.
+        generation.pop("responseSchema")
+        generation.pop("responseMimeType")
+        shape = dict.fromkeys(BASE + HEAD)
+        shape["items"] = [dict.fromkeys(COLUMNS)]
+        prompt += "\nChỉ trả JSON, đủ khóa như mẫu, không Markdown. Chuỗi hoặc null: " + json.dumps(
+            shape
+        )
     body = json.dumps(
         {
             "contents": [
                 {
                     "role": "user",
                     "parts": [
-                        {"text": PROMPT},
+                        {"text": prompt},
                         {
                             "inlineData": {
                                 "mimeType": "image/png",
@@ -108,7 +118,7 @@ def generate(settings: Settings, png: bytes):
         conn.close()
 
 
-def read_invoice(settings: Settings, png: bytes):
+def single_invoice(settings: Settings, png: bytes):
     started = monotonic()
     response = generate(settings, png)
     try:
@@ -117,9 +127,12 @@ def read_invoice(settings: Settings, png: bytes):
         candidate = response["candidates"][0]
         if candidate["finishReason"] != "STOP":
             raise fail("TRUNCATED" if candidate["finishReason"] == "MAX_TOKENS" else "BLOCKED")
-        raw = json.loads(
-            "".join(p["text"] for p in candidate["content"]["parts"] if not p.get("thought"))
-        )
+        text = "".join(
+            p["text"] for p in candidate["content"]["parts"] if not p.get("thought")
+        ).strip()
+        if text.startswith("```") and text.endswith("```"):
+            text = text[3:-3].removeprefix("json").strip()
+        raw = json.loads(text)
 
         def cells(keys, source):
             if (
@@ -164,3 +177,48 @@ def read_invoice(settings: Settings, png: bytes):
         }
     except KeyError, IndexError, ValueError, TypeError, AttributeError, RecursionError:
         raise fail("INVALID_RESPONSE") from None
+
+
+class GeminiAttemptsFailed(PipelineError):
+    def __init__(self, code, metadata):
+        super().__init__(code, "Cả hai model đều không xử lý được ảnh.")
+        self.metadata = metadata
+
+
+def read_invoice(settings: Settings, png: bytes):
+    started = monotonic()
+    try:
+        return single_invoice(settings, png)
+    except PipelineError as primary:
+        fallback = settings.gemini_fallback_model
+        if (
+            not fallback
+            or fallback == settings.gemini_model
+            or settings.gemini_error
+            or primary.code
+            not in {
+                "GEMINI_MODEL_UNAVAILABLE",
+                "GEMINI_TIMEOUT",
+                "GEMINI_NETWORK",
+                "GEMINI_QUOTA",
+                "GEMINI_UNAVAILABLE",
+                "GEMINI_INVALID_RESPONSE",
+                "GEMINI_TRUNCATED",
+                "GEMINI_BAD_REQUEST",
+            }
+        ):
+            raise
+        metadata = {
+            "provider": "gemini",
+            "primary_model": settings.gemini_model,
+            "primary_error": primary.code,
+            "model": fallback,
+            "prompt_version": PROMPT_VERSION,
+        }
+        try:
+            result = single_invoice(settings.model_copy(update={"gemini_model": fallback}), png)
+        except PipelineError as secondary:
+            raise GeminiAttemptsFailed(secondary.code, metadata) from None
+        result["metadata"].update(metadata, elapsed_ms=round((monotonic() - started) * 1000))
+        result["warnings"].append(f"Đã chuyển sang {fallback} sau lỗi {primary.code}.")
+        return result

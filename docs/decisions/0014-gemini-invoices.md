@@ -7,13 +7,17 @@ Kế thừa ADR0008, 0010, 0011, 0012. Giữ FOUNDATION và đơn đề nghị �
 Web → FastAPI (owner, giới hạn upload, đồng ý cho từng lần gửi) → SQLite queued
 → worker xác minh SHA và render một trang → Gemini generateContent → validation
 → dự đoán bất biến → review theo revision → confirmed JSON. Local đi qua cùng
-hàng đợi nhưng chỉ gọi Tesseract. Không tự chuyển provider, model hoặc retry.
+hàng đợi nhưng chỉ gọi Tesseract. Không chuyển sang Local hoặc thử lại cùng model. Theo yêu cầu bổ sung của
+owner, cho phép một lần dự phòng tới Gemma 4 31B trong cùng Google API khi
+lỗi model, quota, mạng, timeout, kết quả sai cấu trúc hoặc bị cắt. Không thử
+lại khi sai khóa, thiếu quyền, nội dung bị chặn hay cấu hình sai. Lưu lý do
+và model thực tế, kể cả khi cả hai thất bại.
 
 Chỉ DATA-01 synthetic/sample hợp lệ được phép gửi. Không gửi dữ liệu cá nhân,
 bí mật, tên tệp, đáp án hoặc bản sửa. Không dùng Files API. Google có thể dùng
 dữ liệu dịch vụ miễn phí để cải thiện dịch vụ. Xác minh điều khoản, lưu giữ,
-hạn mức và giá của dự án trước khi cho phép gửi. Mỗi run tối đa một request,
-mặc định 5 MiB đầu vào, 16 triệu pixel, 60 giây, 8192 token đầu ra. Không cam
+hạn mức và giá của dự án trước khi cho phép gửi. Mỗi run tối đa hai request,
+mặc định 5 MiB đầu vào, 16 triệu pixel, 60 giây mỗi request, 8192 token đầu ra. Không cam
 kết miễn phí. Thiếu cấu hình chặn trước khi xếp hàng. Mất mạng, lỗi khóa,
 quota, timeout hoặc phản hồi sai phải báo lỗi để người dùng quyết định chạy lại.
 

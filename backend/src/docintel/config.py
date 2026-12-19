@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     )
     gemini_models: list[str] = Field(default_factory=list)
     gemini_model: str = ""
+    gemini_fallback_model: str = ""
     gemini_temperature: float = Field(default=0, ge=0, le=2)
     gemini_max_output_tokens: int = Field(default=8192, ge=1, le=65536)
     gemini_timeout_seconds: float = Field(default=60, gt=0, le=120)
@@ -33,8 +34,12 @@ class Settings(BaseSettings):
             return "GEMINI_DISABLED"
         if (
             self.gemini_model not in self.gemini_models
+            or (self.gemini_fallback_model and self.gemini_fallback_model not in self.gemini_models)
             or len(set(self.gemini_models)) != len(self.gemini_models)
-            or any(not re.fullmatch(r"gemini-[a-zA-Z0-9._-]{1,96}", m) for m in self.gemini_models)
+            or any(
+                not re.fullmatch(r"(?:gemini-[a-zA-Z0-9._-]{1,96}|gemma-4-31b-it)", m)
+                for m in self.gemini_models
+            )
         ):
             return "GEMINI_INVALID_MODEL"
         if not self.gemini_api_key.get_secret_value().strip():

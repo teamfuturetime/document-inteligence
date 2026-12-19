@@ -53,3 +53,41 @@ def test_truncated(remote):
     with pytest.raises(PipelineError) as error:
         gemini.read_invoice(settings, b"image")
     assert error.value.code == "GEMINI_TRUNCATED"
+
+
+@pytest.mark.parametrize(("status", "count"), [(429, 2), (503, 2), (401, 1), (403, 1)])
+def test_fallback_is_bounded(remote, status, count):
+    settings, conn = remote
+    settings.gemini_models.append("gemma-4-31b-it")
+    settings.gemini_fallback_model = "gemma-4-31b-it"
+    conn.getresponse.return_value.status = status
+    with pytest.raises(PipelineError):
+        gemini.read_invoice(settings, b"image")
+    assert conn.request.call_count == count
+    if count == 2:
+        assert "gemma-4-31b-it" in conn.request.call_args.args[1]
+
+
+def test_gemma_text_fallback(remote):
+    settings, conn = remote
+    settings.gemini_models.append("gemma-4-31b-it")
+    settings.gemini_fallback_model = "gemma-4-31b-it"
+    primary = MagicMock(status=503)
+    fallback = MagicMock(status=200)
+    raw = dict.fromkeys(gemini.BASE + gemini.HEAD)
+    raw.update(items=[], invoice_number="0001")
+    fallback.read.return_value = json.dumps(
+        {
+            "candidates": [
+                {
+                    "finishReason": "STOP",
+                    "content": {"parts": [{"text": "```json\n" + json.dumps(raw) + "\n```"}]},
+                }
+            ]
+        }
+    )
+    conn.getresponse.side_effect = [primary, fallback]
+    result = gemini.read_invoice(settings, b"image")
+    assert result["metadata"]["primary_error"] == "GEMINI_UNAVAILABLE"
+    assert result["metadata"]["model"] == "gemma-4-31b-it"
+    assert result["fields"][0]["normalized_value"] == "0001"

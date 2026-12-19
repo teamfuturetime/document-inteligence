@@ -16,7 +16,7 @@ from document_pipeline.service import DocumentPipeline
 from document_pipeline.tesseract import probe
 from pydantic import ValidationError
 
-from docintel.adapters.gemini import read_invoice
+from docintel.adapters.gemini import GeminiAttemptsFailed, read_invoice
 from docintel.adapters.pipeline import to_domain
 from docintel.config import Settings
 from docintel.domain.documents import (
@@ -239,7 +239,15 @@ class DocumentService:
             raise ProductError(422, "GEMINI_CONSENT", "Cần đồng ý gửi hóa đơn tới Google.")
         if self.settings.gemini_error:
             raise ProductError(503, self.settings.gemini_error, "Kiểm tra cấu hình .env.gemini.")
-        return json.dumps({"metadata": {"provider": "gemini", "model": self.settings.gemini_model}})
+        return json.dumps(
+            {
+                "metadata": {
+                    "provider": "gemini",
+                    "model": self.settings.gemini_model,
+                    "fallback": self.settings.gemini_fallback_model,
+                }
+            }
+        )
 
     def upload(
         self,
@@ -674,7 +682,11 @@ class DocumentService:
                 raise PipelineError("INPUT_CHANGED", "Dữ liệu nguồn không khớp checksum đã lưu.")
             route = machine_run(row).metadata
             if route.get("provider") == "gemini":
-                if route["model"] != self.settings.gemini_model or self.settings.gemini_error:
+                if (
+                    route["model"] != self.settings.gemini_model
+                    or self.settings.gemini_error
+                    or route.get("fallback", "") != self.settings.gemini_fallback_model
+                ):
                     raise PipelineError("GEMINI_CONFIG_CHANGED", "Cấu hình Gemini đã thay đổi.")
                 page = prepare_image(data, self.pipeline_config)
                 result = read_invoice(self.settings, page.png)
@@ -706,10 +718,14 @@ class DocumentService:
                 if code in ("PROVIDER_UNAVAILABLE", "MODEL_HASH_MISMATCH")
                 else "failed"
             )
+            failure = row["result_json"]
+            if isinstance(exc, GeminiAttemptsFailed):
+                failure = json.dumps({"metadata": exc.metadata})
             with self.repository.transaction(write=True) as connection:
                 connection.execute(
-                    "UPDATE runs SET status=?,finished_at=?,error_code=? WHERE run_id=?",
-                    (status, now(), code, row["run_id"]),
+                    "UPDATE runs SET status=?,finished_at=?,error_code=?,result_json=? "
+                    "WHERE run_id=?",
+                    (status, now(), code, failure, row["run_id"]),
                 )
                 event(
                     connection,
