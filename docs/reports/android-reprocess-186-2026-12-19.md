@@ -146,3 +146,45 @@ APK test cuối đạt22/22 và54/54, không sleep, tăng timeout hoặc bỏ as
 Native dùng synthetic seeded data, admission/completion/faults controlled, ocr_executed=false.
 Không worker/Tesseract/OCR thật, release APK/API24/real-device/TalkBack/fullviewer/SAF acceptance.
 CI đúng head mới và yêu cầu Tuấn review cập nhật trên PR206; không tự approve/merge/đóng186.
+
+## Correction R206-01 — callback 409 đã vào hàng đợi
+
+Sửa trên reviewed head `ec75fcddd9aa48f6646e49be75e74f95ca849ebd`. Nhánh confirm trước
+đây nhận HTTP409 rồi ghi PREPARING/CONFLICT trước khi readComparison kiểm tra binding/epoch.
+Nếu Main callback đã xếp hàng trước cancel/pause/đổi context, coroutine vẫn có thể nhận lỗi
+đó sau khi bị hủy, ghi đè RECOVERY_REQUIRED hoặc IDLE rồi không còn công việc hoàn tất nó.
+
+Thêm guard `binding !== capture || epoch != generation` ngay đầu catch Exception của confirm,
+trước phân loại lỗi, cập nhật state hoặc gọi readComparison. Callback cũ trở về ngay; callback
+409 còn hiệu lực giữ một GET đối chiếu và chờ người dùng adopt, không replay POST.
+
+`ReprocessQueuedConflictTest` dùng ReprocessViewModel/ReprocessRepository/ReviewIo workers
+thật và dispatcher Main có hàng đợi kiểm soát. Giữ runnable lỗi đã được worker enqueue rồi
+mới invalidate, không mô phỏng bằng delay/sleep hoặc chỉ hủy trước khi worker trả kết quả.
+Payload/transport functions trong JVM là controlled, không phải HTTP/network proof.
+
+Trước sửa **7 ca / 6 FAIL**, đúng sáu ca cancel, pause, owner, backend, document, clear bị đổi
+thành PREPARING; ca409 còn hiệu lực PASS. Sau sửa **7/7 PASS**: giữ nguyên toàn bộ state,
+không thêm verify/GET/probe/POST từ callback cũ, binding mới vẫn IDLE/không khóa context.
+Cancel còn manual GET recovery; pause không đọc trước resume và explicit recovery. Positive
+control giữ một POST, một preparation GET và một comparison GET, không tự gửi lại.
+
+Validation fresh của correction, cùng macOS13.5arm64/JDK21.0.1/SDK36/toolchain ở trên:
+
+- Full **239/239 JVM**,0failure/error/skip; debug APK/instrumentation APK/lintDebug PASS qua
+  cùng lệnh Gradle --offline --no-daemon đã ghi ở phần trước.
+- **22/22 native API36 arm64**,63.619s:17Reprocess và5BackendProbe trên APK sửa; kiểm HTTP/
+  CAS/auth/CSRF/SQLite cùng conflict/cancel/owner/recovery/no-replay. Bảy queued-callback cases
+  mới thuộc JVM; không nhận22native là tái hiện deterministic cùng hàng đợi Main đó.
+- **6/6 backend reprocess fixture tests**,1.83s; contracts29/repository200Markdown/diff PASS.
+  Dùng lại Python3.14.5 venv task đã sync --locked ở lượt trước; backend/schema không đổi.
+
+Giữ XML/log RED ngoài Git. Lệnh instrumentation đầu báo Unable to find instrumentation info,
+chưa chạy test nào. Đối chiếu pm list instrumentation thấy runner rồi gọi lại trên cùng APK,
+đạt22/22; không tính lượt chưa khởi chạy vào kết quả. Không đổi assertions/timeouts để che lỗi.
+
+Fixture reprocess runtime riêng loopback18186, synthetic seed và admission/completion controlled,
+ocr_executed=false; không chạy Tesseract/OCR thật.76native/17backend ở mục trước là evidence của
+ec75fcd, không phải lượt chạy lại trên correction này. Không full backend/native toàn app, release/
+API24/real-device/TalkBack/SAF/fullviewer acceptance. CI head sửa và Tuấn re-review cập nhật ở
+PR206; tác giả không tự dismiss/approve review, resolve finding thay reviewer hoặc merge.

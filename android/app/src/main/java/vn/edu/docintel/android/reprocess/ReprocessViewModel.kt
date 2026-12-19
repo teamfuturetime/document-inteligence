@@ -107,6 +107,7 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
             } catch (_: TimeoutCancellationException) { attemptFailure(capture, generation, ReprocessIssue.TIMEOUT)
             } catch (canceled: CancellationException) { throw canceled
             } catch (failure: Exception) {
+                if (binding !== capture || epoch != generation) return@launch
                 val issue = when (failure) {
                     is SessionClient.StaleSessionException, is SessionClient.StatusException -> ReprocessIssue.AUTHENTICATION
                     is ReprocessNotReadyException -> ReprocessIssue.NOT_READY
