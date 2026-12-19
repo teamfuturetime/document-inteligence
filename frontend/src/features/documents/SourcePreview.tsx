@@ -52,7 +52,13 @@ export function SourcePreview({
   );
   const label = labelsByField.get(active) ?? active;
   const field = (document.run.fields ?? []).find((item) => item.field_id === active);
-  const activeSpanIds = new Set(field?.evidence_span_ids ?? []);
+  const [row, column] = active.split(':');
+  const invoice = document.run.invoice;
+  const cell =
+    row === 'header'
+      ? invoice?.header[column]
+      : invoice?.rows.find((r) => r.row_id === row)?.cells[column];
+  const activeSpanIds = new Set(field?.evidence_span_ids ?? cell?.evidence_span_ids ?? []);
   const evidence = spans.filter((span) => activeSpanIds.has(span.span_id));
   const inactiveEvidence: Array<{
     fieldId: string;

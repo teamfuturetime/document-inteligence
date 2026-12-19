@@ -1,0 +1,113 @@
+import { expect, test } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { openWorkspace } from './navigation';
+import { checkXlsxDownload } from './xlsx-download';
+
+test('Google mock without Tesseract: direct send, decimal quantity, persisted rows and v2 JSON', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  const stats = page.getByRole('region', { name: 'Thống kê tài liệu' });
+  await expect(stats).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(/google|gemini|gemma/i);
+  await openWorkspace(page);
+  await expect(stats).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'Server' })).toBeChecked();
+  await page
+    .getByLabel('PNG/JPG/PDF một trang')
+    .setInputFiles(
+      fileURLToPath(new URL('../../data/gemini-invoices/images/HD04.png', import.meta.url)),
+    );
+  const submit = page.getByRole('button', { name: 'Xử lý', exact: true });
+  await expect(submit).toBeEnabled();
+  await submit.click();
+  await expect(page.getByLabel('Số lượng dòng 1')).toHaveValue('1.5');
+  const history = page.locator('.history-panel summary');
+  await history.click();
+  await expect(page.getByRole('table', { name: 'Các lần xử lý của tài liệu' })).toContainText(
+    'Server',
+  );
+  await expect(page.locator('body')).not.toContainText(/google|gemini|gemma/i);
+  await history.click();
+  const upload = await page.locator('.upload-panel').boundingBox();
+  const review = await page.locator('.document-detail').boundingBox();
+  const library = await page.locator('.document-list').boundingBox();
+  if (!upload || !review || !library) throw new Error('Thiếu khu vực xử lý tài liệu');
+  expect(upload.y + upload.height).toBeLessThanOrEqual(review.y);
+  expect(review.y + review.height).toBeLessThanOrEqual(library.y);
+  await page.getByLabel('Mã hàng dòng 1').fill('');
+  await page.getByRole('button', { name: /Thêm dòng/ }).click();
+  await page.getByLabel('Tên hàng dòng 2').fill('Mẫu');
+  await page.getByRole('button', { name: 'Xóa dòng 2' }).click();
+  await expect(page.getByText('Đã lưu nháp trên máy chủ.')).toBeVisible();
+  await page.getByRole('button', { name: 'Tải bản mới nhất' }).click();
+  await expect(page.getByLabel('Mã hàng dòng 1', { exact: true })).toHaveValue('');
+  await page.getByRole('button', { name: 'Xác nhận bản lưu', exact: true }).click();
+  const formats = page.getByRole('combobox', { name: 'Định dạng xuất' });
+  await expect(formats).toHaveValue('json');
+  await expect(formats.getByRole('option')).toHaveText(['JSON', 'Excel (XLSX)']);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Xuất JSON đã xác nhận' }).click();
+  const file = await download;
+  const artifact = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(file.suggestedFilename()).toBe(
+    `document-${artifact.document_id}-r${artifact.revision}.json`,
+  );
+  expect(artifact.schema_version).toBe('2.0.0');
+  expect(artifact.data.items).toHaveLength(1);
+  expect(artifact.data.items[0]).toMatchObject({ quantity: '1.5', product_code: null });
+  await checkXlsxDownload(page, testInfo, artifact);
+
+  const dialogs: string[] = [];
+  page.on('dialog', async (dialog) => {
+    dialogs.push(dialog.type());
+    await dialog.dismiss();
+  });
+  const retry = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/documents/' + artifact.document_id + '/runs') &&
+      response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Xử lý lại' }).click();
+  const response = await retry;
+  expect(dialogs).toEqual([]);
+  expect(response.status()).toBe(202);
+  expect(response.request().postDataJSON()).toEqual({
+    expected_run_id: artifact.run_id,
+    provider: 'gemini',
+    send_to_google: true,
+  });
+  expect((await response.json()).run.run_id).not.toBe(artifact.run_id);
+});
+
+test('Local and Server switch by click and keyboard on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await openWorkspace(page);
+  const group = page.getByRole('radiogroup', { name: 'Nơi xử lý' });
+  const local = group.getByRole('radio', { name: 'Local' });
+  const server = group.getByRole('radio', { name: 'Server' });
+  await expect(group).toBeInViewport();
+  await expect(server).toBeChecked();
+  const offset = () =>
+    group.evaluate((element) => {
+      const style = getComputedStyle(element, '::before');
+      return new DOMMatrix(style.transform === 'none' ? undefined : style.transform).m41;
+    });
+  const width = await local.evaluate((input) => input.getBoundingClientRect().width);
+  expect(width).toBeGreaterThanOrEqual(44);
+  await expect.poll(offset).toBeCloseTo(width);
+  await local.click();
+  await expect(local).toBeChecked();
+  await expect.poll(offset).toBe(0);
+  await local.press('ArrowRight');
+  await expect(server).toBeFocused();
+  await expect(server).toBeChecked();
+  await expect.poll(offset).toBeCloseTo(width);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await server.press('ArrowLeft');
+  await expect(local).toBeChecked();
+  expect(await offset()).toBe(0);
+});

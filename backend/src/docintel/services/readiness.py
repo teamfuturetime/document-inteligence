@@ -14,6 +14,8 @@ from docintel.repositories.schema import SCHEMA_VERSION
 
 
 def provider_at_startup(settings: Settings):
+    if not settings.gemini_error:
+        return "ready"
     if settings.provider_mode != "tesseract":
         return settings.provider_mode
     try:

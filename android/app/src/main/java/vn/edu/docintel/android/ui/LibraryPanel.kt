@@ -25,10 +25,13 @@ import vn.edu.docintel.android.documents.*
 @Composable
 fun LibraryPanel(
     state: LibraryUiState, block: LibraryNavigationBlock?, onRefresh: () -> Unit,
-    onPrevious: () -> Unit, onNext: () -> Unit, onOpen: (LibrarySummary) -> Unit,
+    onPrevious: () -> Unit, onNext: () -> Unit, onFilters: ((DocumentFilters) -> Unit)? = null,
+    onOpen: (LibrarySummary) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().testTag("library-panel"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.library_title), Modifier.semantics { heading() })
+        onFilters?.let { change -> LibraryFilterBar(state.request.filters,
+            enabled = !state.opening && state.phase != LibraryPhase.PAUSED, onChange = change) }
         TextButton(onClick = onRefresh, enabled = state.phase != LibraryPhase.LOADING && !state.opening) {
             Text(stringResource(R.string.library_refresh))
         }
@@ -45,7 +48,8 @@ fun LibraryPanel(
         }
         state.page?.let { page ->
             Text(pluralStringResource(R.plurals.library_total, page.total, page.total))
-            if (page.items.isEmpty()) Text(stringResource(R.string.library_empty))
+            if (page.items.isEmpty()) Text(stringResource(
+                if (page.request.filters.active) R.string.library_filter_empty else R.string.library_empty))
             page.items.forEach { row ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -80,6 +84,7 @@ internal fun libraryStatusLabel(status: String) = when (status) {
 }
 private fun libraryIssueLabel(issue: LibraryIssue) = when (issue) {
     LibraryIssue.AUTHENTICATION -> R.string.library_error_auth; LibraryIssue.TIMEOUT -> R.string.library_error_timeout
+    LibraryIssue.LIST_CHANGED -> R.string.library_error_moved
     LibraryIssue.NOT_FOUND -> R.string.library_error_missing; LibraryIssue.NAVIGATION_BLOCKED -> R.string.library_error_navigation
     else -> R.string.library_error_read
 }

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { checkSourceGeometry } from './source-geometry';
+import { checkXlsxDownload } from './xlsx-download';
 
 for (const kind of ['png', 'jpeg', 'pdf'] as const) {
   test(`native invoice ${kind}: upload, persisted edit, conflict, confirm and JSON download`, async ({
@@ -44,8 +45,7 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
         .getByLabel('PNG/JPG/PDF một trang')
         .setInputFiles(fileURLToPath(new URL(inputPath + filename, import.meta.url)));
     }
-    await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
-    await page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true }).click();
+    await page.getByRole('button', { name: 'Xử lý', exact: true }).click();
     const review = page.getByRole('region', { name: 'Kiểm tra và sửa kết quả' });
     const seller = page.locator('#field-seller_name');
     await expect(seller).toBeEnabled({ timeout: 40_000 });
@@ -141,6 +141,7 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
     expect(exported.revision).toBe(detail.review.revision);
     expect(detail.review.review_status).toBe('confirmed');
     expect(detail.run.fields).toEqual(originalPrediction);
+    await checkXlsxDownload(page, testInfo, exported);
     await review.screenshot({ path: testInfo.outputPath(`invoice-${kind}-review.png`) });
     await page.screenshot({
       path: testInfo.outputPath(`invoice-${kind}-confirmed.png`),

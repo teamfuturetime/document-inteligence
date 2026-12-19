@@ -2,7 +2,6 @@ package vn.edu.docintel.android.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -12,17 +11,17 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import vn.edu.docintel.android.R
 import vn.edu.docintel.android.review.*
-import vn.edu.docintel.android.review.reviewDisplay
-import vn.edu.docintel.android.upload.DocumentValue
 
 /** Pure UI: mutations only come from explicit buttons and editor changes. */
 @Composable
 fun ReviewPanel(model: ReviewViewModel, onExport: () -> Unit) {
     val state = model.state
     if (!state.accessVerified) return
-    var confirm by remember { mutableStateOf(false) }
-    var reopen by remember { mutableStateOf(false) }
-    var deletion by remember { mutableStateOf<String?>(null) }
+    val snapshot = state.snapshot
+    var confirm by remember(snapshot?.target) { mutableStateOf(false) }
+    var pendingFocus by remember(snapshot?.target) { mutableStateOf<String?>(null) }
+    var reopen by remember(snapshot?.target) { mutableStateOf(false) }
+    var deletion by remember(snapshot?.target) { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.review_title), Modifier.semantics { heading() })
         Text(stringResource(R.string.review_privacy))
@@ -32,36 +31,35 @@ fun ReviewPanel(model: ReviewViewModel, onExport: () -> Unit) {
             state.notice?.let { Text(stringResource(notice(it))) }
         }
         TextButton(onClick = model::reload, enabled = !state.busy, modifier = Modifier.testTag("review-reload")) { Text(stringResource(R.string.review_reload)) }
-        val snapshot = state.snapshot
         if (snapshot != null) {
             Text(stringResource(R.string.review_identity, snapshot.target.documentId, snapshot.target.runId, snapshot.revision.toString(), snapshot.status))
             Text(stringResource(if (state.dirty) R.string.review_unsaved else R.string.review_persisted))
-            snapshot.definitions.forEach { definition ->
+            val progress = state.progressFor(snapshot)
+            val validationByField = snapshot.validation.groupBy { it.fieldId }
+            ReviewProgressSummary(progress)
+            ReviewCheckFieldAction(progress.nextToCheck(), "review-check-first") { pendingFocus = it }
+            snapshot.definitions.forEachIndexed { index, definition ->
                 val id = definition.id
-                val persisted = snapshot.decisions[id]
-                val local = state.draft[id]
-                val value = local?.let { if (it.isReviewed) it.value else snapshot.machine[id] } ?: snapshot.effective[id] ?: DocumentValue.Missing
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(definition.label, Modifier.semantics { heading() })
-                        Text(stringResource(R.string.review_machine, reviewDisplay(snapshot.machine[id] ?: DocumentValue.Missing)))
-                        snapshot.confidence[id]?.let { Text(stringResource(R.string.review_confidence, it.score?.toString() ?: "null", it.method)) }
-                        Text(stringResource(R.string.review_decision, persisted?.let { if (it.isReviewed) reviewDisplay(it.value) else stringResource(R.string.review_not_reviewed) } ?: stringResource(R.string.review_absent)))
-                        Text(stringResource(R.string.review_effective, reviewDisplay(snapshot.effective[id] ?: DocumentValue.Missing)))
-                        if (local != null) Text(stringResource(R.string.review_local, if (local.isReviewed) reviewDisplay(local.value) else stringResource(R.string.review_restore)))
-                        OutlinedTextField(
-                            value = when (value) { is DocumentValue.Text -> value.text; is DocumentValue.Integer -> value.number.toString(); DocumentValue.Missing -> "" },
-                            onValueChange = { model.edit(id, it) }, label = { Text(stringResource(R.string.review_edit, definition.label)) },
-                            enabled = state.canEdit, modifier = Modifier.fillMaxWidth().testTag("review-edit-$id"),
-                        )
-                        TextButton(onClick = { deletion = id }, enabled = state.canEdit, modifier = Modifier.testTag("review-null-$id")) { Text(stringResource(R.string.review_delete)) }
-                        TextButton(onClick = { model.restoreMachine(id) }, enabled = state.canEdit) { Text(stringResource(R.string.review_restore)) }
+                key(snapshot.target, id) {
+                    ReviewFieldCard(
+                        model, snapshot, definition, progress.fields[index], validationByField[id].orEmpty(),
+                        focusRequested = pendingFocus == id,
+                        onFocusHandled = { if (pendingFocus == id) pendingFocus = null },
+                        onDelete = { deletion = id },
+                    ) {
+                        ReviewFieldNavigation(progress, index) { pendingFocus = it }
+                        if (progress.total > 1) {
+                            ReviewCheckFieldAction(progress.nextToCheck(id), "review-check-$id") { pendingFocus = it }
+                        }
                     }
                 }
             }
-            snapshot.validation.forEach { Text(stringResource(R.string.review_validation, it.fieldId, it.code), color = MaterialTheme.colorScheme.error) }
+            val knownFields = progress.fields.mapTo(mutableSetOf()) { it.id }
+            snapshot.validation.filterNot { it.fieldId in knownFields }.forEach {
+                Text(stringResource(R.string.review_validation, it.fieldId, it.code), color = MaterialTheme.colorScheme.error)
+            }
             state.comparison?.let { ReviewComparisonPanel(it, model) }
-            TextButton(onClick = model::discard, enabled = state.canEdit && state.dirty) { Text(stringResource(R.string.review_discard)) }
+            TextButton(onClick = model::discard, enabled = state.canEdit && state.dirty, modifier = Modifier.testTag("review-discard")) { Text(stringResource(R.string.review_discard)) }
             Button(onClick = { if (snapshot.confirmed) reopen = true else model.save() }, enabled = state.canSave, modifier = Modifier.testTag("review-save")) { Text(stringResource(R.string.review_save)) }
             Button(onClick = { confirm = true }, enabled = state.canConfirm, modifier = Modifier.testTag("review-confirm")) { Text(stringResource(R.string.review_confirm)) }
             Button(onClick = onExport, enabled = state.canExport, modifier = Modifier.testTag("review-export")) { Text(stringResource(R.string.review_export)) }

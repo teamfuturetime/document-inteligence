@@ -39,7 +39,7 @@ function deferredResponse() {
   return { promise, resolve };
 }
 
-function mockWorkspace(sendUpload?: (options?: RequestInit) => Promise<Response>) {
+function mockWorkspace(sendUpload?: (options?: RequestInit) => Promise<Response>, google = false) {
   const queued = document('invoice-a', 'queued');
   const completed = document('invoice-b', 'succeeded');
   const poll = vi.fn<(options?: RequestInit) => Promise<Response>>();
@@ -71,14 +71,15 @@ function mockWorkspace(sendUpload?: (options?: RequestInit) => Promise<Response>
       }
     }),
   );
-  const editor = (backendReady = true) => (
+  const editor = (backendReady = true, server = google) => (
     <Workspace
       backendReady={backendReady}
       capabilities={{
         features: {},
         max_upload_bytes: 5_242_880,
         model_benchmark_status: 'not_measured',
-        ocr_ready: true,
+        ocr_ready: !server,
+        gemini_model: server ? 'gemini-test' : null,
         provider_mode: 'tesseract',
         supported_schemas: [],
         upload_media_types: ['image/png', 'image/jpeg'],
@@ -87,7 +88,9 @@ function mockWorkspace(sendUpload?: (options?: RequestInit) => Promise<Response>
     />
   );
   const view = render(editor());
-  return Object.assign(poll, { setReady: (ready: boolean) => view.rerender(editor(ready)) });
+  return Object.assign(poll, {
+    setReady: (ready: boolean, server = google) => view.rerender(editor(ready, server)),
+  });
 }
 
 async function open(id: string) {
@@ -125,7 +128,6 @@ describe('Theo dõi trạng thái OCR', () => {
         fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), {
           target: { files: [new File(['sample'], 'synthetic.png', { type: 'image/png' })] },
         });
-        fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận/ }));
       } else {
         await open('invoice-b');
         const original = vi.mocked(fetch).getMockImplementation()!;
@@ -135,7 +137,7 @@ describe('Theo dõi trạng thái OCR', () => {
       }
       const action = () =>
         screen.getByRole('button', {
-          name: kind === 'upload' ? /Tải lên và nhận dạng|Đang gửi/ : 'Chạy OCR lại',
+          name: kind === 'upload' ? /^(Xử lý|Đang xử lý…)$/ : 'Xử lý lại',
         });
       fireEvent.click(action());
       expect(send).toHaveBeenCalledTimes(1);
@@ -249,7 +251,7 @@ describe('Gửi lại upload', () => {
 
   async function send() {
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /Tải lên và nhận dạng|Thử tải lại/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Xử lý' }));
     });
   }
 
@@ -260,11 +262,10 @@ describe('Gửi lại upload', () => {
       .mockResolvedValueOnce(response(document('uploaded', 'succeeded')));
     mockWorkspace(sendUpload);
     select(new File(['a'], 'sample.png', { type: 'image/png' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận/ }));
 
     await send();
     expect(screen.getByRole('alert')).toHaveTextContent('Mất kết nối khi tải tệp');
-    expect(screen.getByRole('button', { name: 'Thử tải lại' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Xử lý' })).toBeEnabled();
     await send();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     const keys = sendUpload.mock.calls.map(([options]) =>
@@ -274,7 +275,7 @@ describe('Gửi lại upload', () => {
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
     expect(screen.getByRole('heading', { name: 'uploaded.png' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Tải lên và nhận dạng' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Xử lý' })).toBeDisabled();
   });
 
   it('dùng khóa mới khi chọn file khác nội dung dù metadata giống nhau', async () => {
@@ -285,7 +286,6 @@ describe('Gửi lại upload', () => {
     mockWorkspace(sendUpload);
     const options = { type: 'image/png', lastModified: 123 };
     select(new File(['a'], 'sample.png', options));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận/ }));
     await send();
 
     select(new File(['b'], 'sample.png', options));
@@ -299,3 +299,74 @@ describe('Gửi lại upload', () => {
     expect(keys[1]).not.toBe(keys[0]);
   });
 });
+
+it('sends only the selected invoice when server processing is selected', async () => {
+  const send = vi.fn().mockResolvedValue(response(document('uploaded', 'succeeded')));
+  mockWorkspace(send, true);
+  const local = screen.getByRole('radio', { name: 'Local' });
+  const server = screen.getByRole('radio', { name: 'Server' });
+  expect(server).toBeChecked();
+  fireEvent.click(local);
+  expect(local).toBeChecked();
+  expect(server).not.toBeChecked();
+  expect(screen.queryByText(/dịch vụ bên ngoài/)).not.toBeInTheDocument();
+  fireEvent.click(server);
+  expect(server).toBeChecked();
+  expect(screen.getByText(/dịch vụ bên ngoài/)).toBeVisible();
+  const choose = (name: string) =>
+    fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), {
+      target: { files: [new File(['test'], name, { type: 'image/png' })] },
+    });
+  const submit = screen.getByRole('button', { name: 'Xử lý' });
+  expect(submit).toBeDisabled();
+  choose('first.png');
+  expect(submit).toBeEnabled();
+  choose('second.png');
+  expect(
+    screen.queryByRole('checkbox', { name: /Tôi đồng ý|Tôi xác nhận/ }),
+  ).not.toBeInTheDocument();
+  expect(send).not.toHaveBeenCalled();
+  await act(async () => fireEvent.click(submit));
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][0].body.name).toBe('second.png');
+  expect(
+    vi
+      .mocked(fetch)
+      .mock.calls.some(([path]) => String(path).includes('provider=gemini&send_to_google=true')),
+  ).toBe(true);
+});
+
+it.each(['default', 'explicit'])(
+  'keeps the file and waits for manual Local selection after losing %s Server',
+  async (selection) => {
+    const send = vi.fn().mockResolvedValue(response(document('uploaded', 'succeeded')));
+    const workspace = mockWorkspace(send, true);
+    const local = () => screen.getByRole('radio', { name: 'Local' });
+    const server = () => screen.getByRole('radio', { name: 'Server' });
+    if (selection === 'explicit') {
+      fireEvent.click(local());
+      fireEvent.click(server());
+    }
+    const file = new File(['synthetic'], 'HD09.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), { target: { files: [file] } });
+    const submit = screen.getByRole('button', { name: 'Xử lý' });
+    expect(submit).toBeEnabled();
+    workspace.setReady(false);
+    await act(async () => workspace.setReady(true, false));
+    expect(submit).toBeDisabled();
+    expect(server()).toBeChecked();
+    expect(server()).toBeDisabled();
+    expect(local()).toBeEnabled();
+    fireEvent.click(local());
+    expect(local()).toBeChecked();
+    expect(server()).toBeDisabled();
+    expect(submit).toBeEnabled();
+    expect(send).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(submit));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].body).toBe(file);
+    const post = vi.mocked(fetch).mock.calls.find(([, options]) => options?.method === 'POST');
+    expect(post).toBeDefined();
+    expect(String(post?.[0])).not.toMatch(/provider=gemini|send_to_google/);
+  },
+);

@@ -1,4 +1,5 @@
 import asyncio
+import re
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
@@ -24,6 +25,9 @@ from docintel.services.notifications import LoggingConfirmationNotifier
 from docintel.services.readiness import inspect_readiness, provider_at_startup
 from docintel.services.worker import LocalInferenceWorker
 
+_BINARY_EXPORT_PATH = re.compile(r"/api/v1/documents/[^/]+/export/[^/]+")
+_BINARY_EXPORT_HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+
 
 def create_app(settings: Settings | None = None, *, start_worker: bool = True) -> FastAPI:
     config = settings or Settings()
@@ -44,7 +48,7 @@ def create_app(settings: Settings | None = None, *, start_worker: bool = True) -
             application.state.upload_limiter = CapacityLimiter(config.max_concurrent_uploads)
             application.state.upload_tasks = set()
             application.state.provider_readiness = provider_at_startup(config)
-            if start_worker and config.provider_mode == "tesseract":
+            if start_worker and (config.provider_mode == "tesseract" or not config.gemini_error):
                 candidate = LocalInferenceWorker(application.state.documents)
                 candidate.start()
                 worker = candidate
@@ -89,6 +93,9 @@ def create_app(settings: Settings | None = None, *, start_worker: bool = True) -
     @application.middleware("http")
     async def request_identifier(request: Request, call_next):
         request.state.request_id = str(uuid4())
+        request.state.binary_export = request.method == "GET" and bool(
+            _BINARY_EXPORT_PATH.fullmatch(request.url.path)
+        )
         if request.method in {"POST", "PUT", "DELETE", "PATCH"}:
             origin = request.headers.get("origin")
             if origin and origin not in config.cors_origins:
@@ -107,6 +114,8 @@ def create_app(settings: Settings | None = None, *, start_worker: bool = True) -
         response.headers["X-Request-ID"] = request.state.request_id
         if config.auth_mode == "session" or request.url.path.startswith("/api/v1/auth/"):
             response.headers["Cache-Control"] = "no-store"
+        if request.state.binary_export:
+            response.headers.update(_BINARY_EXPORT_HEADERS)
         return response
 
     @application.exception_handler(ProductError)
@@ -154,9 +163,12 @@ def create_app(settings: Settings | None = None, *, start_worker: bool = True) -
     @application.exception_handler(Exception)
     async def unexpected_error(request: Request, exc: Exception):
         request_id = getattr(request.state, "request_id", str(uuid4()))
+        headers = {"X-Request-ID": request_id}
+        if getattr(request.state, "binary_export", False):
+            headers.update(_BINARY_EXPORT_HEADERS)
         return JSONResponse(
             status_code=500,
-            headers={"X-Request-ID": request_id},
+            headers=headers,
             content={
                 "error": {
                     "code": "INTERNAL_ERROR",
@@ -196,9 +208,12 @@ def create_app(settings: Settings | None = None, *, start_worker: bool = True) -
         return Capabilities(
             provider_mode=config.provider_mode,
             ocr_ready=ready,
+            gemini_error=config.gemini_error,
+            gemini_model=config.gemini_model if not config.gemini_error else None,
             max_upload_bytes=config.max_upload_bytes,
             upload_media_types=["image/png", "image/jpeg", "application/pdf"],
-            supported_schemas=["don_de_nghi@1.0.0", "hoa_don@1.0.0"],
+            supported_schemas=["don_de_nghi@1.0.0", "hoa_don@1.0.0"]
+            + (["hoa_don@2.0.0"] if not config.gemini_error else []),
             features={
                 "normalization": "implemented",
                 "validation": "implemented",

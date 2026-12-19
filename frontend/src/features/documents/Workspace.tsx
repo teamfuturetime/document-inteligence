@@ -10,7 +10,7 @@ import { OcrErrorGuidance } from './OcrErrorGuidance';
 import { ReviewPanel } from './ReviewPanel';
 import { SourcePreview } from './SourcePreview';
 import { APIError, jsonRequest, request, statusLabels } from './api';
-import type { DocumentDetail, DocumentList, ProductInsights, ProductSchema } from './api';
+import type { DocumentDetail, DocumentList, ProductSchema } from './api';
 
 const POLL_INTERVAL_MS = 1200;
 const MAX_POLL_INTERVAL_MS = 9600;
@@ -35,13 +35,20 @@ export function Workspace({
   const uploadLabel = pdfEnabled ? 'PNG/JPG/PDF một trang' : 'Ảnh PNG/JPG một trang';
   const maxUploadMiB = ((capabilities?.max_upload_bytes ?? 5_242_880) / 1024 / 1024).toFixed(0);
   const uploadHintId = useId();
+  const providerGroup = useId();
   const [schemas, setSchemas] = useState<ProductSchema[]>([]);
   const [list, setList] = useState<DocumentList | null>(null);
   const [document, setDocument] = useState<DocumentDetail | null>(null);
-  const [insights, setInsights] = useState<ProductInsights | null>(null);
   const [type, setType] = useState('hoa_don');
+  const [choice, setChoice] = useState<'local' | 'gemini' | null>(null);
+  const serverReady = !!capabilities?.gemini_model;
+  // Use the first capabilities response as the default. Recovery must never switch modes.
+  if (choice === null && capabilities) setChoice(serverReady ? 'gemini' : 'local');
+  const remote = type === 'hoa_don' && choice === 'gemini';
+  const available = remote ? serverReady : !!capabilities?.ocr_ready;
+  const retryRemote = document?.run.metadata?.provider === 'gemini';
+  const retryReady = retryRemote ? !!capabilities?.gemini_model : !!capabilities?.ocr_ready;
   const [origin, setOrigin] = useState('synthetic');
-  const [acknowledged, setAcknowledged] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [fileAnnouncement, setFileAnnouncement] = useState('');
@@ -55,9 +62,7 @@ export function Workspace({
   const [error, setError] = useState('');
   const [retryError, setRetryError] = useState<{ code: string; requestId?: string } | null>(null);
   const [pollErrorRunId, setPollErrorRunId] = useState<string | null>(null);
-  const [uploadError, setUploadError] = useState<{ message: string; retryable: boolean } | null>(
-    null,
-  );
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const operations = useRef(new AbortController());
@@ -104,13 +109,6 @@ export function Workspace({
     request<DocumentList>(`/documents?${query}`, { signal: controller.signal })
       .then((value) => {
         if (!controller.signal.aborted) setList(value);
-      })
-      .catch((reason: Error) => {
-        if (!controller.signal.aborted) setError(reason.message);
-      });
-    request<ProductInsights>('/insights', { signal: controller.signal })
-      .then((value) => {
-        if (!controller.signal.aborted) setInsights(value);
       })
       .catch((reason: Error) => {
         if (!controller.signal.aborted) setError(reason.message);
@@ -195,7 +193,7 @@ export function Workspace({
     }
   }
   async function upload() {
-    if (!backendReady || !capabilities?.ocr_ready || busy || !file || !acknowledged) return;
+    if (!backendReady || !available || busy || !file) return;
     const signal = operations.current.signal;
     if (dirty) {
       setError('Hãy lưu hoặc bỏ chỉnh sửa trước khi tải tài liệu khác.');
@@ -203,15 +201,17 @@ export function Workspace({
     }
     const maximum = capabilities?.max_upload_bytes ?? 5_242_880;
     if (file.size > maximum) {
-      setUploadError({
-        message: `Tệp vượt giới hạn ${(maximum / 1024 / 1024).toFixed(0)} MiB.`,
-        retryable: false,
-      });
+      setUploadError(`Tệp vượt giới hạn ${maxUploadMiB} MiB.`);
       return;
     }
     let attempt = uploadAttempt.current;
-    if (!attempt || attempt.file !== file || attempt.type !== type || attempt.origin !== origin) {
-      attempt = { file, type, origin, key: crypto.randomUUID() };
+    if (
+      !attempt ||
+      attempt.file !== file ||
+      attempt.type !== type + remote ||
+      attempt.origin !== origin
+    ) {
+      attempt = { file, type: type + remote, origin, key: crypto.randomUUID() };
       uploadAttempt.current = attempt;
     }
     setBusy(true);
@@ -224,6 +224,10 @@ export function Workspace({
         data_origin: origin,
         filename: file.name,
       });
+      if (remote) {
+        query.set('provider', 'gemini');
+        query.set('send_to_google', 'true');
+      }
       const result = await request<DocumentDetail>(`/documents?${query}`, {
         method: 'POST',
         signal,
@@ -244,28 +248,15 @@ export function Workspace({
       if (signal.aborted || sequence !== operationRevision.current) return;
       setUploadError(
         reason instanceof APIError
-          ? {
-              message: reason.message,
-              retryable: reason.status === 408 || reason.status === 429 || reason.status >= 500,
-            }
-          : {
-              message: 'Mất kết nối khi tải tệp. Bạn có thể gửi lại tệp đang chọn.',
-              retryable: true,
-            },
+          ? reason.message
+          : 'Mất kết nối khi tải tệp. Bấm Xử lý để thử lại.',
       );
     } finally {
       if (sequence === operationRevision.current) setBusy(false);
     }
   }
   async function retryOCR() {
-    if (
-      !backendReady ||
-      busy ||
-      dirty ||
-      processing ||
-      !document?.is_latest_run ||
-      !capabilities?.ocr_ready
-    )
+    if (!backendReady || busy || dirty || processing || !document?.is_latest_run || !retryReady)
       return;
     const signal = operations.current.signal;
     const sequence = ++operationRevision.current;
@@ -276,7 +267,10 @@ export function Workspace({
       const result = await jsonRequest<DocumentDetail>(
         `/documents/${document.document_id}/runs`,
         'POST',
-        { expected_run_id: document.latest_run_id },
+        {
+          expected_run_id: document.latest_run_id,
+          ...(retryRemote ? { provider: 'gemini', send_to_google: true } : {}),
+        },
         signal,
       );
       if (!signal.aborted && sequence === operationRevision.current) updated(result);
@@ -295,13 +289,10 @@ export function Workspace({
     <div className="product-workspace">
       <section className="workspace-heading">
         <div>
-          <p className="eyebrow">KHÔNG GIAN LÀM VIỆC</p>
-          <h1>Từ ảnh nguồn đến dữ liệu đã kiểm tra.</h1>
-          <p>Nhận dạng thật, giữ bằng chứng và xuất đúng bản bạn xác nhận.</p>
+          <h1>Xử lý tài liệu</h1>
+          <p>Chọn tệp, bấm Xử lý rồi kiểm tra kết quả trước khi xuất.</p>
         </div>
-        <span className="pill">
-          {backendReady && capabilities?.ocr_ready ? 'OCR SẴN SÀNG' : 'OCR CHƯA SẴN SÀNG'}
-        </span>
+        <span className="pill">{backendReady && available ? 'Sẵn sàng' : 'Chưa sẵn sàng'}</span>
       </section>
       {error && (
         <div className="notice" role="alert">
@@ -316,57 +307,38 @@ export function Workspace({
           </button>
         </div>
       )}
-      {insights && (
-        <section className="insight-grid" aria-label="Thống kê vận hành">
-          <article className="insight-card" data-tone="accent">
-            <div className="insight-card-header">
-              <span className="insight-card-icon" aria-hidden="true">
-                <Icon name="document" size={18} />
-              </span>
-              <span className="insight-card-label">Tài liệu</span>
-            </div>
-            <strong>{insights.documents}</strong>
-          </article>
-          <article className="insight-card" data-tone="info">
-            <div className="insight-card-header">
-              <span className="insight-card-icon" aria-hidden="true">
-                <Icon name="layers" size={18} />
-              </span>
-              <span className="insight-card-label">Lần xử lý thành công</span>
-            </div>
-            <strong>{insights.completed_runs}</strong>
-          </article>
-          <article className="insight-card" data-tone="success">
-            <div className="insight-card-header">
-              <span className="insight-card-icon" aria-hidden="true">
-                <Icon name="check" size={18} />
-              </span>
-              <span className="insight-card-label">Tài liệu đã xác nhận</span>
-            </div>
-            <strong>{insights.confirmed_documents}</strong>
-          </article>
-          <article className="insight-card" data-tone="warning">
-            <div className="insight-card-header">
-              <span className="insight-card-icon" aria-hidden="true">
-                <Icon name="sparkles" size={18} />
-              </span>
-              <span className="insight-card-label">Trường đã sửa</span>
-            </div>
-            <strong>{insights.corrected_fields}</strong>
-          </article>
-          <p className="subtle">{insights.notice}</p>
-        </section>
-      )}
       <Panel className="upload-panel" aria-label="Tải tài liệu" aria-busy={busy}>
         <div className="panel-heading upload-heading">
-          <div>
-            <p className="eyebrow">Bước 01 · Tài liệu đầu vào</p>
-            <h2>
-              <Icon name="upload" /> Thêm tài liệu
-            </h2>
-          </div>
-          <StatusPill tone="info">{pdfEnabled ? 'PNG · JPEG · PDF' : 'PNG · JPEG'}</StatusPill>
+          <h2>
+            <Icon name="upload" /> Thêm tài liệu
+          </h2>
+          {type === 'hoa_don' && capabilities && (
+            <div className="provider-choice" role="radiogroup" aria-label="Nơi xử lý">
+              {(['local', 'gemini'] as const).map((mode) => (
+                <label key={mode}>
+                  <input
+                    type="radio"
+                    name={providerGroup}
+                    value={mode}
+                    disabled={busy || (mode === 'gemini' && !serverReady)}
+                    checked={mode === choice}
+                    onChange={() => {
+                      setChoice(mode);
+                      setUploadError(null);
+                    }}
+                  />
+                  <span>{mode === 'local' ? 'Local' : 'Server'}</span>
+                </label>
+              ))}
+            </div>
+          )}
         </div>
+        {type === 'hoa_don' &&
+          !remote &&
+          capabilities?.gemini_error &&
+          capabilities.gemini_error !== 'GEMINI_DISABLED' && (
+            <p className="subtle">Chưa thể xử lý trên server.</p>
+          )}
         <div className="upload-grid">
           <label className="upload-type">
             Loại tài liệu
@@ -380,9 +352,7 @@ export function Workspace({
             >
               {schemas.map((schema) => (
                 <option key={schema.document_type} value={schema.document_type}>
-                  {schema.document_type === 'hoa_don'
-                    ? 'Hóa đơn · 5 trường'
-                    : 'Đơn đề nghị · 7 trường'}
+                  {schema.document_type === 'hoa_don' ? 'Hóa đơn' : 'Đơn đề nghị'}
                 </option>
               ))}
             </select>
@@ -397,8 +367,8 @@ export function Workspace({
                 setUploadError(null);
               }}
             >
-              <option value="synthetic">Tự tạo · danh tính hư cấu</option>
-              <option value="sample">Sample có quyền sử dụng</option>
+              <option value="synthetic">Mẫu tự tạo</option>
+              <option value="sample">Mẫu được phép sử dụng</option>
             </select>
           </label>
           <label
@@ -442,19 +412,10 @@ export function Workspace({
               <Icon name="upload" size={22} />
             </span>
             <span className="file-picker-title">
-              {dragActive ? 'Thả tệp vào đây để tải lên' : uploadLabel}
+              {dragActive ? 'Thả tệp tại đây' : file ? 'Chọn tệp khác' : 'Kéo thả hoặc chọn tệp'}
             </span>
-            <span className="file-picker-subtitle">
-              {dragActive
-                ? 'Thả để chọn tệp đầu vào cho phiên nhận dạng'
-                : 'Kéo thả tệp vào khung này hoặc chọn trực tiếp từ thiết bị'}
-            </span>
-            <span className="file-select-action">{file ? 'Chọn tệp khác' : 'Chọn tệp từ máy'}</span>
-            <span className="upload-format-hints" aria-hidden="true">
-              <span className="upload-format-chip">PNG</span>
-              <span className="upload-format-chip">JPEG</span>
-              {pdfEnabled && <span className="upload-format-chip">PDF 1 trang</span>}
-              <span className="upload-format-chip">Tối đa {maxUploadMiB} MiB</span>
+            <span className="file-picker-subtitle" aria-hidden="true">
+              PNG, JPEG{pdfEnabled && ', PDF 1 trang'} · Tối đa {maxUploadMiB} MiB
             </span>
             <input
               ref={fileInput}
@@ -476,10 +437,11 @@ export function Workspace({
           </label>
           <button
             className="primary"
-            disabled={!backendReady || busy || !file || !acknowledged || !capabilities?.ocr_ready}
+            disabled={!backendReady || busy || !file || !available}
+            aria-describedby={uploadHintId}
             onClick={() => void upload()}
           >
-            {busy ? 'Đang gửi…' : uploadError?.retryable ? 'Thử tải lại' : 'Tải lên và nhận dạng'}
+            {busy ? 'Đang xử lý…' : 'Xử lý'}
           </button>
         </div>
         {file && (
@@ -497,18 +459,9 @@ export function Workspace({
         )}
         {uploadError && (
           <p className="notice" role="alert">
-            {uploadError.message}
+            {uploadError}
           </p>
         )}
-        <label className="data-ack">
-          <input
-            type="checkbox"
-            checked={acknowledged}
-            disabled={busy}
-            onChange={(event) => setAcknowledged(event.target.checked)}
-          />
-          Tôi xác nhận đây là dữ liệu synthetic/sample hợp lệ, không chứa hồ sơ cá nhân thật.
-        </label>
         <p
           className="visually-hidden"
           role="status"
@@ -519,19 +472,105 @@ export function Workspace({
           {fileAnnouncement}
         </p>
         <p id={uploadHintId} className="subtle">
-          Tối đa {maxUploadMiB} MiB · một trang ·{' '}
-          {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy.
+          <span className="visually-hidden">Tối đa {maxUploadMiB} MiB. </span>
+          Chỉ dùng tài liệu mẫu không chứa thông tin cá nhân.
+          {remote &&
+            serverReady &&
+            ' Tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'}
         </p>
-        {!capabilities?.ocr_ready && (
+        {!available && (
           <p role="status" className="upload-unavailable">
-            OCR chưa sẵn sàng. Xem hướng dẫn thiết lập Tesseract/model trong README; không có kết
-            quả giả thay thế.
+            {remote && capabilities?.ocr_ready
+              ? 'Server tạm thời không khả dụng. Bạn có thể chọn Local để xử lý tệp này.'
+              : 'Chưa thể xử lý tài liệu. Vui lòng thử lại sau.'}
           </p>
         )}
       </Panel>
+      {document && (
+        <section className="document-detail">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">ĐANG ĐỐI CHIẾU</p>
+              <h2>{document.filename}</h2>
+              <p className="subtle">
+                Run {document.run.run_id.slice(0, 12)} · {statusLabels[document.run.status]} · SHA{' '}
+                {document.input_sha256.slice(0, 12)}
+              </p>
+            </div>
+            <Toolbar className="inline-actions">
+              <button
+                disabled={!backendReady || busy || dirty}
+                onClick={() => void selectDocument(document.document_id)}
+              >
+                Tải bản mới nhất
+              </button>
+              <button
+                disabled={
+                  !backendReady ||
+                  busy ||
+                  dirty ||
+                  processing ||
+                  !document.is_latest_run ||
+                  !retryReady
+                }
+                onClick={() => void retryOCR()}
+              >
+                Xử lý lại
+              </button>
+            </Toolbar>
+          </div>
+          {retryRemote && (
+            <p className="subtle">
+              {document.is_latest_run && retryReady
+                ? 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
+                : 'Server'}
+            </p>
+          )}
+          {processing && (
+            <p className="processing-state" role="status" data-processing={document.run.status}>
+              <span className="activity-indicator" aria-hidden="true" />
+              {document.run.status === 'queued'
+                ? 'Tài liệu đang chờ xử lý.'
+                : 'OCR đang nhận dạng tài liệu.'}{' '}
+              Bạn có thể mở lại tài liệu sau để xem kết quả.
+            </p>
+          )}
+          {processing && pollErrorRunId === runId && (
+            <p className="notice" role="alert">
+              Chưa cập nhật được trạng thái OCR. Hệ thống sẽ tự thử lại.
+            </p>
+          )}
+          {(retryError || document.run.error_code) && (
+            <OcrErrorGuidance
+              code={retryError?.code ?? document.run.error_code}
+              requestId={retryError?.requestId}
+            />
+          )}
+          <div className="review-workspace">
+            <SourcePreview
+              key={document.document_id}
+              document={document}
+              active={active}
+              onSelectField={setActive}
+            />
+            <ReviewPanel
+              key={`${document.document_id}-${document.run.run_id}`}
+              document={document}
+              backendReady={backendReady}
+              onUpdated={updated}
+              onDirtyChange={onDirtyChange}
+              onFieldChange={setActive}
+            />
+          </div>
+          <HistoryPanel
+            document={document}
+            onSelectRun={(run) => void selectDocument(document.document_id, run)}
+          />
+        </section>
+      )}
       <Panel className="document-list">
         <div className="panel-heading">
-          <h2>Tài liệu trong không gian của bạn</h2>
+          <h2>Tài liệu của bạn</h2>
           <div className="document-controls">
             <div className="document-search">
               <span className="document-search-icon" aria-hidden="true">
@@ -735,87 +774,6 @@ export function Workspace({
           </nav>
         )}
       </Panel>
-      {document && (
-        <section className="document-detail">
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">ĐANG ĐỐI CHIẾU</p>
-              <h2>{document.filename}</h2>
-              <p className="subtle">
-                Run {document.run.run_id.slice(0, 12)} · {statusLabels[document.run.status]} · SHA{' '}
-                {document.input_sha256.slice(0, 12)}
-              </p>
-            </div>
-            <Toolbar className="inline-actions">
-              <button
-                disabled={!backendReady || busy || dirty}
-                onClick={() => void selectDocument(document.document_id)}
-              >
-                Tải bản mới nhất
-              </button>
-              <button
-                disabled={
-                  !backendReady ||
-                  busy ||
-                  dirty ||
-                  processing ||
-                  !document.is_latest_run ||
-                  !capabilities?.ocr_ready
-                }
-                onClick={() => void retryOCR()}
-              >
-                Chạy OCR lại
-              </button>
-            </Toolbar>
-          </div>
-          {processing && (
-            <p className="processing-state" role="status" data-processing={document.run.status}>
-              <span className="activity-indicator" aria-hidden="true" />
-              {document.run.status === 'queued'
-                ? 'Tài liệu đang chờ xử lý.'
-                : 'OCR đang nhận dạng tài liệu.'}{' '}
-              Bạn có thể mở lại tài liệu sau để xem kết quả.
-            </p>
-          )}
-          {processing && pollErrorRunId === runId && (
-            <p className="notice" role="alert">
-              Chưa cập nhật được trạng thái OCR. Hệ thống sẽ tự thử lại.
-            </p>
-          )}
-          {(retryError || document.run.error_code) && (
-            <OcrErrorGuidance
-              code={retryError?.code ?? document.run.error_code}
-              requestId={retryError?.requestId}
-            />
-          )}
-          <div className="review-workspace">
-            <SourcePreview
-              key={document.document_id}
-              document={document}
-              active={active}
-              onSelectField={setActive}
-            />
-            <ReviewPanel
-              key={`${document.document_id}-${document.run.run_id}`}
-              document={document}
-              backendReady={backendReady}
-              onUpdated={updated}
-              onDirtyChange={onDirtyChange}
-              onFieldChange={setActive}
-            />
-          </div>
-          <HistoryPanel
-            document={document}
-            onSelectRun={(run) => void selectDocument(document.document_id, run)}
-          />
-          {document.run.metadata && (
-            <details className="run-metadata">
-              <summary>Phiên bản và thông tin lần chạy</summary>
-              <pre>{JSON.stringify(document.run.metadata, null, 2)}</pre>
-            </details>
-          )}
-        </section>
-      )}
     </div>
   );
 }

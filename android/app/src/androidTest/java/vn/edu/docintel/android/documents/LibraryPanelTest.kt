@@ -17,7 +17,7 @@ class LibraryPanelTest {
         val item = row; var opened: LibrarySummary? = null; var next = 0
         val page = LibraryPage(PageRequest(), 11, listOf(item))
         compose.setContent { DocumentIntelligenceTheme {
-            LibraryPanel(LibraryUiState(LibraryPhase.READY, page = page), null, {}, {}, { next++ }, { opened = it })
+            LibraryPanel(LibraryUiState(LibraryPhase.READY, page = page), null, {}, {}, { next++ }, onOpen = { opened = it })
         } }
         compose.onNodeWithText(item.filename).assertExists()
         compose.onNodeWithTag("library-open-${item.documentId}").performClick()
@@ -30,7 +30,7 @@ class LibraryPanelTest {
         val item = row; val page = LibraryPage(PageRequest(), 11, listOf(item))
         compose.setContent { DocumentIntelligenceTheme {
             LibraryPanel(LibraryUiState(LibraryPhase.READY, page = page), LibraryNavigationBlock.UNSAVED_REVIEW,
-                {}, {}, {}, { fail("Blocked navigation dispatched") })
+                {}, {}, {}, onOpen = { fail("Blocked navigation dispatched") })
         } }
         compose.onNodeWithTag("library-open-${item.documentId}").assertIsNotEnabled()
         compose.onNodeWithText("Trang sau").assertIsEnabled()

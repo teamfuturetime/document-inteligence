@@ -95,3 +95,54 @@ Fresh debug/instrumented build/lint PASS;183/183JVM,48/48nativeAPI36arm64 (16rep
 Lượt build đầu JVM/Gradle daemon crash tại C1 CompilerThread0; giữ hs_err/log ngoàiGit, chạy lại --no-daemon cùng JDK/pins/code đạt. Lượt native đầu47/48: pending-export case kiểm nút trước khi session refresh sau cancel hoàn tất. Privacy gate ẩn panel khi chưa verified là hành vi hiện có; harness chỉ đợi hết export ticket nên assertion có race. Sửa chờ session verified/not-busy và đúng một nút chuẩn bị xuất hiện, giữ assertion nút enabled và thêm kiểm không POST sau cancel. Giữ timeout5s, không sleep/retry hoặc nới assertions. Targeted guards2/2 rồi full48/48 đạt; không cộng subset vào48. Full build/lint/JVM chạy lại sau sửa test đạt.
 
 Product POST/CAS/auth/CSRF/SQLite là thật nhưng admission/readiness/capabilities/completion là controlled synthetic, ocr_executed=false; không Tesseract/OCR worker. Truncated ACK không physical outage, export ticket không systemSAF, release-default composition chỉ debughost. Không claim release/API24/real-device/TalkBack/fullviewer/nativeOCR/quality. CI exact-head và review độc lập Tuấn cập nhật trên PR206; issue186 còn mở.
+
+## Xử lý conflict với main sau PR199 — 19/12/2026
+
+PR206 tại `aa3fdfd2b20ee30417340834844daae008612c1a` bị CONFLICTING/DIRTY, chưa có
+official review hoặc inline finding. Ghép main `e7d5e5a4ca4b22d2106fdb6cc9979d659b17d997`
+đã chứa History199, Filters197 và Review progress203. Resolve bốn file AppShell,
+ReviewWorkspace, Android README và document-library; giữ lịch sử, không rewrite/squash.
+
+AppShell giữ filter callback, HistoryPanel và toàn bộ Reprocess/context/privacy gates.
+History và Review cùng nhận effective target, bao gồm result của run mới; retained identity
+không được render khi session/lifecycle không hợp lệ. ReviewWorkspace giữ cả readsEnabled
+trong lúc reprocess khóa context và `key` theo owner/document/run/input của main để reset
+focus/navigation khi đổi target. Không đổi backend production/schema/toolchain/permissions.
+
+Thêm native regression chọn filter hóa đơn, mở History, chạy lại đúng một POST/run, đối chiếu
+latest History và Review sang run mới, progress0/N và giữ filter. Refresh History đọc event
+processed với nhãn tiếng Việt, không tăng posts/runs/revisions/events/document_writes.
+BackendProbe test giữ schemas/features admission khi nhận optional Gemini metadata, thay vì
+kỳ vọng rỗng của test main trước khi Reprocess lưu metadata này. Không nới parser/admission.
+
+Validation trên macOS13.5arm64/JDK21.0.1/Gradle8.13/AGP8.13.2/SDK36/BuildTools35, AVD API36
+riêng/emulator36.1.9. Debug APK, instrumentation APK, lintDebug và **232/232 JVM** đạt,
+0fail/error/skip. Chạy từ root với JDK/SDK/cache task theo Android README:
+
+```sh
+android/gradlew -p android --offline --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --console=plain
+```
+
+**76/76 native unique tests** trên APK cuối, hai lượt không trùng:
+
+- **22/22**,60.924s:17Reprocess và5BackendProbe; libraryProofBaseUrl trỏ fixture reprocess
+  loopback18186 với --controlled-admission. Bao gồm regression ghép mới, CAS/auth/CSRF,
+  unknown ACK/409 GET-only recovery, owner/pause/recreation, draft và pending export guards.
+- **54/54**,108.325s:12History,13Library,9Source,4Shell,3ThemeControl và13ReviewProgressNavigation.
+  Dùng history fault fixture riêng loopback18184 và source fixture riêng18185. Không cộng
+  các lượt lỗi trước vào76 hoặc gọi đây là full native toàn app/Filters suite.
+
+Môi trường Python3.14.5 riêng tạo bằng `UV_PROJECT_ENVIRONMENT=<task-venv> uv sync --project
+backend --locked`. **17/17 focused backend tests**,9.21s: reprocess/history/history_fault/filter/
+library/source fixtures. Contracts29, repository200Markdown, Ruff check/format171files và diff
+check đạt. Full736backend ở trên là lịch sử; không rerun full backend/pipeline local lượt này.
+
+Giữ log ngoài Git: lượt native Reprocess đầu **16/17**, ca mới mong processed event trước manual
+refresh dù snapshot được lấy khi run còn pending; sửa test theo snapshot/manual refresh đã đặc tả,
+giữ assertion processed sau refresh. Lượt Probe đầu **4/5**, test optional cloud keys vẫn kỳ vọng
+schemas/features rỗng; sửa expected giữ nguyên metadata admission của payload. Chạy lại trên
+APK test cuối đạt22/22 và54/54, không sleep, tăng timeout hoặc bỏ assertion để che lỗi.
+
+Native dùng synthetic seeded data, admission/completion/faults controlled, ocr_executed=false.
+Không worker/Tesseract/OCR thật, release APK/API24/real-device/TalkBack/fullviewer/SAF acceptance.
+CI đúng head mới và yêu cầu Tuấn review cập nhật trên PR206; không tự approve/merge/đóng186.

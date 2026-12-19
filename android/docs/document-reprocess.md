@@ -30,7 +30,11 @@ nút này vào kết quả upload chưa được mở qua thư viện; không c�
 
 - Khi chuẩn bị/gửi/theo dõi/cần đối chiếu, library/picker/context navigation bị khóa; ReviewWorkspace
   tạm dừng reads và ẩn form cũ. Điều này tránh revalidate run cũ tạo comparison khác chặn recovery.
-  Tham số readsEnabled mặc địnhtrue giữ consumer cũ; GET history/filter ở sibling PR không bị gộp.
+  Tham số readsEnabled mặc địnhtrue giữ consumer cũ; giữ `key` theo owner/document/run/input để
+  reset focus/navigation khi đổi target. Bộ lọc vẫn truy vấn danh sách mà không đổi selected target.
+- History và Review dùng cùng target hiệu lực, gồm run mới sau ACK/adopt. History đang mở đọc lại
+  khi target đổi; snapshot có thể được lấy lúc run mới còn pending. Sau completion dùng **Tải lại
+  lịch sử** để đọc event/trạng thái mới, không tự poll history hoặc tạo thêm POST OCR.
 - Kết quả run mới cấp target mới cho review và status panel. Old draft/review/export ticket không
   chuyển sang run mới; succeeded mới đọc persisted review của chính nó. New draft chưa confirmed
   không có quyền export. Backend giữ nguyên run/revision/history cũ.

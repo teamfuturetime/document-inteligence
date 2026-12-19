@@ -35,6 +35,13 @@ class LocalInferenceWorker:
 
     def close(self):
         self.stop.set()
-        self.thread.join(timeout=self.service.settings.provider_timeout_seconds + 5)
+        self.thread.join(
+            timeout=max(
+                self.service.settings.provider_timeout_seconds,
+                self.service.settings.gemini_timeout_seconds
+                + self.service.settings.gemini_fallback_timeout_seconds,
+            )
+            + 5
+        )
         if not self.thread.is_alive():
             self.lock.release()

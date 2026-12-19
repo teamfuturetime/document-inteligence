@@ -33,6 +33,29 @@ class BackendProbeTest {
         }
     }
 
+    @Test fun acceptsVersionedCloudMetadataWithoutChangingLocalReadiness() {
+        val disabled = capabilities.replaceFirst("{", """{"gemini_model":null,"gemini_error":"GEMINI_DISABLED",""")
+        val configured = capabilities.replaceFirst("{", """{"gemini_model":"gemini-example","gemini_error":null,""")
+        // Reprocess retains admission metadata; optional cloud keys must not erase it.
+        val expected = BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"),
+            features = mapOf("upload" to "implemented"))
+        for (response in listOf(disabled, configured)) {
+            assertEquals(expected, probe(cap = response).read(CallCancellation()))
+        }
+    }
+
+    @Test fun rejectsMalformedOrDuplicateOptionalCapabilities() {
+        for (prefix in listOf(
+            """{"gemini_model":{},""",
+            """{"gemini_error":null,"gemini_error":null,""",
+            """{"unknown_capability":null,""",
+        )) {
+            assertThrows(IOException::class.java) {
+                probe(cap = capabilities.replaceFirst("{", prefix)).read(CallCancellation())
+            }
+        }
+    }
+
     @Test fun unauthorizedHealthIsNotReportedAsConnected() {
         val transport = ApiTransport { _, _ -> ApiTransport.Response(401, emptyMap(), byteArrayOf()) }
         assertThrows(IOException::class.java) { BackendProbe(transport).read(CallCancellation()) }
