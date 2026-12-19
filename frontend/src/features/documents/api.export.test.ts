@@ -40,7 +40,7 @@ it('registers JSON first, Excel and Word with canonical extensions only', () => 
   expect(() => exportFilename('../private', 2, 'xlsx')).toThrow();
 });
 
-it.each(['json', 'xlsx'] as const)(
+it.each(['json', 'xlsx', 'docx'] as const)(
   'downloads %s server bytes with persisted query and filename',
   async (format) => {
     const bytes = new Uint8Array([0x50, 0x4b, 0, 255, 17]);
@@ -58,7 +58,7 @@ it.each(['json', 'xlsx'] as const)(
       filename = this.download;
     });
     await downloadExport(document, undefined, format);
-    const suffix = format === 'json' ? '' : '/xlsx';
+    const suffix = format === 'json' ? '' : `/${format}`;
     expect(fetch).toHaveBeenCalledExactlyOnceWith(
       `/api/v1/documents/000133/export${suffix}?run_id=run%2F%2B%3F%26&revision=2`,
       expect.objectContaining({ credentials: 'same-origin', signal: expect.any(AbortSignal) }),
@@ -79,33 +79,34 @@ it('uses the existing JSON endpoint when format is omitted', async () => {
   expect(fetch.mock.calls[0][0]).toContain('/export?');
 });
 
-it.each([401, 403, 404, 409, 422])(
-  'preserves XLSX HTTP %s diagnostics without a download or replay',
-  async (status) => {
-    const fetch = vi.fn(async () =>
-      Response.json(
-        {
-          error: {
-            code: 'EXPORT_REJECTED',
-            message: 'Không tải được tệp.',
-            request_id: `xlsx-${status}`,
-          },
+it.each(
+  (['xlsx', 'docx'] as const).flatMap((format) =>
+    [401, 403, 404, 409, 422, 500].map((status) => [format, status] as const),
+  ),
+)('preserves %s HTTP %s diagnostics without a download or replay', async (format, status) => {
+  const fetch = vi.fn(async () =>
+    Response.json(
+      {
+        error: {
+          code: 'EXPORT_REJECTED',
+          message: 'Không tải được tệp.',
+          request_id: `${format}-${status}`,
         },
-        { status },
-      ),
-    );
-    vi.stubGlobal('fetch', fetch);
-    await expect(downloadExport(document, undefined, 'xlsx')).rejects.toMatchObject({
-      status,
-      code: 'EXPORT_REJECTED',
-      requestId: `xlsx-${status}`,
-    });
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(fetch).toHaveBeenCalledOnce();
-    expect(URL.createObjectURL).not.toHaveBeenCalled();
-    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
-  },
-);
+      },
+      { status },
+    ),
+  );
+  vi.stubGlobal('fetch', fetch);
+  await expect(downloadExport(document, undefined, format)).rejects.toMatchObject({
+    status,
+    code: 'EXPORT_REJECTED',
+    requestId: `${format}-${status}`,
+  });
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(URL.createObjectURL).not.toHaveBeenCalled();
+  expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+});
 
 it.each(['abort', 'logout', 'switch', 'verify', 'reconnect'])(
   'cancels late XLSX bytes after %s and requires a new explicit download',
