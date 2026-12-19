@@ -26,6 +26,10 @@ _ALIGNMENT = Alignment(wrap_text=True, vertical="top")
 _HEADER_FONT = Font(bold=True)
 
 
+class XlsxCellLimitError(ValueError):
+    """Encoded text cannot fit in an XLSX cell without data loss."""
+
+
 class _BufferedExcelWriter(ExcelWriter):
     """Keep worksheet XML in request memory, including on serialization failure."""
 
@@ -48,7 +52,7 @@ def write_cell(sheet, row: int, column: int, value: str | int):
     if isinstance(value, str):
         encoded = encode_text(value)
         if len(encoded.encode("utf-16-le")) // 2 > CELL_LIMIT:
-            raise ValueError("Export text exceeds the XLSX cell limit")
+            raise XlsxCellLimitError("Export text exceeds the XLSX cell limit")
         # Keep literal _xHHHH_ text across independent OOXML <t> runs so Excel
         # cannot decode it as an ST_Xstring escape. The runs have no style overrides.
         parts = _XSTRING_BOUNDARY.split(encoded)

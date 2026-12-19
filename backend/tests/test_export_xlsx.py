@@ -12,7 +12,7 @@ from openpyxl.worksheet import _writer
 
 from docintel.domain.documents import ProductExportArtifact
 from docintel.exporting.text import encode_text
-from docintel.exporting.xlsx import render_xlsx
+from docintel.exporting.xlsx import XlsxCellLimitError, render_xlsx
 
 INVOICE = {
     "invoice_number": "0000123",
@@ -228,8 +228,9 @@ def test_all_escape_scalars_and_invalid_surrogates():
         artifact = snapshot().model_copy(
             update={"data": snapshot().data.model_copy(update={"seller_name": surrogate})}
         )
-        with pytest.raises(ValueError, match="surrogate"):
+        with pytest.raises(ValueError, match="surrogate") as error:
             render_xlsx(artifact)
+        assert not isinstance(error.value, XlsxCellLimitError)
 
 
 @pytest.mark.parametrize(
@@ -254,7 +255,7 @@ def test_keeps_long_content_and_cell_boundary(source):
     ids=["bmp-overflow", "all-controls", "utf16-overflow"],
 )
 def test_rejects_cell_overflow_after_encoding(source):
-    with pytest.raises(ValueError, match="cell limit"):
+    with pytest.raises(XlsxCellLimitError, match="cell limit"):
         render_xlsx(snapshot("don_de_nghi", request_content=source))
 
 
