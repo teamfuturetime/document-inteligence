@@ -1,9 +1,10 @@
+import re
 import shutil
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -11,8 +12,35 @@ ROOT = Path(__file__).resolve().parents[3]
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="DOCINTEL_", env_file=ROOT / ".env", extra="ignore"
+        env_prefix="DOCINTEL_",
+        env_file=(ROOT / ".env", ROOT / ".env.gemini"),
+        extra="ignore",
+        hide_input_in_errors=True,
     )
+    gemini_enabled: bool = False
+    gemini_api_key: SecretStr = Field(
+        default_factory=lambda: SecretStr(""), repr=False, exclude=True
+    )
+    gemini_models: list[str] = Field(default_factory=list)
+    gemini_model: str = ""
+    gemini_temperature: float = Field(default=0, ge=0, le=2)
+    gemini_max_output_tokens: int = Field(default=8192, ge=1, le=65536)
+    gemini_timeout_seconds: float = Field(default=60, gt=0, le=120)
+
+    @property
+    def gemini_error(self) -> str | None:
+        if self.provider_mode == "fixture" or not self.gemini_enabled:
+            return "GEMINI_DISABLED"
+        if (
+            self.gemini_model not in self.gemini_models
+            or len(set(self.gemini_models)) != len(self.gemini_models)
+            or any(not re.fullmatch(r"gemini-[a-zA-Z0-9._-]{1,96}", m) for m in self.gemini_models)
+        ):
+            return "GEMINI_INVALID_MODEL"
+        if not self.gemini_api_key.get_secret_value().strip():
+            return "GEMINI_MISSING_KEY"
+        return None
+
     provider_mode: Literal["unconfigured", "fixture", "tesseract"] = "unconfigured"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     max_upload_bytes: int = Field(default=5_242_880, gt=0, le=20_971_520)
