@@ -1,5 +1,262 @@
 {
   "$defs": {
+    "DetailedInvoice": {
+      "additionalProperties": false,
+      "properties": {
+        "buyer_address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Buyer Address"
+        },
+        "buyer_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Buyer Name"
+        },
+        "buyer_tax_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Buyer Tax Id"
+        },
+        "cash_received": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cash Received"
+        },
+        "change_amount": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Change Amount"
+        },
+        "currency": {
+          "const": "VND",
+          "title": "Currency",
+          "type": "string"
+        },
+        "discount_amount": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Discount Amount"
+        },
+        "invoice_date": {
+          "title": "Invoice Date",
+          "type": "string"
+        },
+        "invoice_number": {
+          "minLength": 1,
+          "title": "Invoice Number",
+          "type": "string"
+        },
+        "invoice_time": {
+          "anyOf": [
+            {
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Invoice Time"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Item"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "payment_method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Payment Method"
+        },
+        "seller_address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Seller Address"
+        },
+        "seller_name": {
+          "minLength": 1,
+          "title": "Seller Name",
+          "type": "string"
+        },
+        "seller_phone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Seller Phone"
+        },
+        "seller_tax_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Seller Tax Id"
+        },
+        "service_fee": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Service Fee"
+        },
+        "subtotal": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Subtotal"
+        },
+        "tax_amount": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tax Amount"
+        },
+        "tax_included": {
+          "anyOf": [
+            {
+              "enum": [
+                "yes",
+                "no"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tax Included"
+        },
+        "tax_rate": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{1,16}(\\.[0-9]{1,8})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tax Rate"
+        },
+        "total_amount": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Total Amount",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "invoice_time",
+        "seller_address",
+        "seller_tax_id",
+        "seller_phone",
+        "buyer_name",
+        "buyer_address",
+        "buyer_tax_id",
+        "subtotal",
+        "discount_amount",
+        "tax_rate",
+        "tax_amount",
+        "tax_included",
+        "service_fee",
+        "payment_method",
+        "cash_received",
+        "change_amount",
+        "items",
+        "invoice_number",
+        "invoice_date",
+        "seller_name",
+        "total_amount",
+        "currency"
+      ],
+      "title": "DetailedInvoice",
+      "type": "object"
+    },
     "FinalApplicationData": {
       "additionalProperties": false,
       "properties": {
@@ -90,6 +347,112 @@
       "title": "FinalInvoiceData",
       "type": "object"
     },
+    "Item": {
+      "additionalProperties": false,
+      "properties": {
+        "discount_amount": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Discount Amount"
+        },
+        "line_amount": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Line Amount"
+        },
+        "line_no": {
+          "minimum": 1,
+          "title": "Line No",
+          "type": "integer"
+        },
+        "product_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Product Code"
+        },
+        "product_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Product Name"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{1,16}(\\.[0-9]{1,8})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Quantity"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit"
+        },
+        "unit_price": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit Price"
+        }
+      },
+      "required": [
+        "line_no",
+        "product_code",
+        "product_name",
+        "unit",
+        "quantity",
+        "unit_price",
+        "discount_amount",
+        "line_amount"
+      ],
+      "title": "Item",
+      "type": "object"
+    },
     "Provenance": {
       "additionalProperties": false,
       "properties": {
@@ -124,6 +487,9 @@
   "properties": {
     "data": {
       "anyOf": [
+        {
+          "$ref": "#/$defs/DetailedInvoice"
+        },
         {
           "$ref": "#/$defs/FinalInvoiceData"
         },
@@ -169,8 +535,11 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "1.0.0",
       "default": "1.0.0",
+      "enum": [
+        "1.0.0",
+        "2.0.0"
+      ],
       "title": "Schema Version",
       "type": "string"
     }
