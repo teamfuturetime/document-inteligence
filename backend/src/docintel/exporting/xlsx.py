@@ -12,7 +12,12 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet._writer import WorksheetWriter
 from openpyxl.writer.excel import ExcelWriter
 
-from docintel.domain.documents import DEFINITIONS, FinalInvoiceData, ProductExportArtifact
+from docintel.domain.documents import (
+    DEFINITIONS,
+    DetailedInvoice,
+    FinalInvoiceData,
+    ProductExportArtifact,
+)
 from docintel.exporting.text import encode_text
 
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -24,6 +29,24 @@ PRECISION_WARNING = (
 _XSTRING_BOUNDARY = re.compile(r"(?<=_)(?=x[0-9a-fA-F]{4}_)")
 _ALIGNMENT = Alignment(wrap_text=True, vertical="top")
 _HEADER_FONT = Font(bold=True)
+INVOICE_HEADERS = (
+    ("invoice_time", "Giờ (HH:mm)"),
+    ("seller_address", "Địa chỉ bên bán"),
+    ("seller_tax_id", "MST bên bán"),
+    ("seller_phone", "Số điện thoại"),
+    ("buyer_name", "Tên bên mua"),
+    ("buyer_address", "Địa chỉ bên mua"),
+    ("buyer_tax_id", "MST bên mua"),
+    ("subtotal", "Tổng tiền hàng"),
+    ("discount_amount", "Giảm giá toàn đơn"),
+    ("tax_rate", "Thuế suất (%)"),
+    ("tax_amount", "Tiền thuế"),
+    ("tax_included", "Giá đã gồm thuế"),
+    ("service_fee", "Phí dịch vụ"),
+    ("payment_method", "Thanh toán bằng"),
+    ("cash_received", "Tiền khách đưa"),
+    ("change_amount", "Tiền thừa"),
+)
 
 
 class XlsxCellLimitError(ValueError):
@@ -47,7 +70,7 @@ class _BufferedExcelWriter(ExcelWriter):
         self.manifest.append(sheet)
 
 
-def write_cell(sheet, row: int, column: int, value: str | int):
+def write_cell(sheet, row: int, column: int, value: str | int | None):
     cell = sheet.cell(row, column)
     if isinstance(value, str):
         encoded = encode_text(value)
@@ -58,6 +81,9 @@ def write_cell(sheet, row: int, column: int, value: str | int):
         parts = _XSTRING_BOUNDARY.split(encoded)
         cell.value = CellRichText(parts) if len(parts) > 1 else encoded
         cell.data_type = "s"
+        cell.number_format = "@"
+    elif value is None:
+        cell.value = None
         cell.number_format = "@"
     elif type(value) is int:
         cell.value = value
@@ -113,6 +139,12 @@ def render_xlsx(artifact: ProductExportArtifact) -> bytes:
         )
         if field.field_id == "total_amount" and values[field.field_id] > MAX_EXACT_AMOUNT:
             cell.comment = Comment(encode_text(PRECISION_WARNING), "DocIntel")
+
+    if isinstance(artifact.data, DetailedInvoice):
+        for column, (key, label) in enumerate(INVOICE_HEADERS, start=6):
+            write_cell(data, 1, column, label)
+            write_cell(data, 2, column, values[key])
+            data.column_dimensions[get_column_letter(column)].width = 24
 
     for row, (key, value) in enumerate(metadata, start=2):
         write_cell(info, row, 1, key)
