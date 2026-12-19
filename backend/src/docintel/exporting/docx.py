@@ -47,6 +47,16 @@ INVOICE_HEADERS = (
     ("cash_received", "Tiền khách đưa"),
     ("change_amount", "Tiền thừa"),
 )
+ITEM_FIELDS = (
+    ("line_no", "STT"),
+    ("product_code", "Mã hàng"),
+    ("product_name", "Tên hàng"),
+    ("unit", "Đơn vị"),
+    ("quantity", "Số lượng"),
+    ("unit_price", "Đơn giá"),
+    ("discount_amount", "Giảm giá"),
+    ("line_amount", "Thành tiền"),
+)
 
 
 def _optional_rows(mapping, data):
@@ -194,6 +204,13 @@ def render_docx(artifact: ProductExportArtifact) -> bytes:
         ("Trường", "Giá trị"),
         fields,
     )
+    if artifact.schema_version == "2.0.0":
+        document.add_heading("Hàng hóa", level=1)
+        if not data["items"]:
+            document.add_paragraph("Không có dòng hàng trong dữ liệu đã xác nhận.")
+        for position, item in enumerate(data["items"], start=1):
+            document.add_heading(f"Dòng hàng {position} · STT {item['line_no']}", level=1)
+            _add_table(document, ("Trường hàng hóa", "Giá trị"), _optional_rows(ITEM_FIELDS, item))
     document.add_heading(encode_text("Thông tin xuất"), level=1)
     _add_table(
         document,
