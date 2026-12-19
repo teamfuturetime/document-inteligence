@@ -52,7 +52,13 @@ function api() {
       if (path.endsWith('/document-schemas')) return response([]);
       if (path.includes('/documents?'))
         return response({ items: [], total: 0, limit: 10, offset: 0 });
-      if (path.endsWith('/insights')) return response({ documents: 0 });
+      if (path.endsWith('/insights'))
+        return response({
+          documents: 12,
+          completed_runs: 14,
+          confirmed_documents: 8,
+          corrected_fields: 3,
+        });
       throw new Error(`Unexpected ${path}`);
     }),
   );
@@ -60,6 +66,39 @@ function api() {
 }
 
 describe('Live readiness lifecycle', () => {
+  it('shows fresh statistics only on the introduction page', async () => {
+    api();
+    render(<App />);
+    await advance();
+    const stats = screen.getByRole('region', { name: 'Thống kê tài liệu' });
+    expect(Array.from(stats.querySelectorAll('strong'), (item) => item.textContent)).toEqual([
+      '12',
+      '14',
+      '8',
+      '3',
+    ]);
+    expect(count('/insights')).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Xử lý tài liệu' }));
+    await advance();
+    expect(stats).not.toBeInTheDocument();
+    expect(count('/insights')).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Giới thiệu' }));
+    await advance();
+    expect(count('/insights')).toBe(2);
+  });
+  it('does not request private statistics before login', async () => {
+    api();
+    const original = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((path, options) =>
+      String(path).endsWith('/auth/session')
+        ? Promise.resolve(response({ ...local, mode: 'session' }))
+        : original(path, options),
+    );
+    render(<App />);
+    await advance();
+    expect(count('/insights')).toBe(0);
+    expect(screen.queryByRole('region', { name: 'Thống kê tài liệu' })).not.toBeInTheDocument();
+  });
   it('parses 200/503 using the generated model and rejects mismatched/malformed bodies', async () => {
     for (const [body, status, valid] of [
       [ready, 200, true],
@@ -119,14 +158,13 @@ describe('Live readiness lifecycle', () => {
     fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), {
       target: { files: [new File(['sample'], 'sample.png', { type: 'image/png' })] },
     });
-    fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận/ }));
     expect(screen.getByRole('status', { name: 'Trạng thái backend' })).toHaveTextContent(
       'Chưa sẵn sàng',
     );
-    expect(screen.getByRole('button', { name: 'Tải lên và nhận dạng' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Xử lý' })).toBeDisabled();
     expect(capability).toHaveBeenCalledTimes(1);
     await advance(1000);
-    expect(screen.getByRole('button', { name: 'Tải lên và nhận dạng' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Xử lý' })).toBeEnabled();
     expect(capability).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('status', { name: 'Trạng thái backend' })).toHaveAttribute(
       'aria-atomic',

@@ -83,7 +83,10 @@ describe('Giao diện foundation trung thực', () => {
     );
     mockAPI();
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
-    expect(await screen.findByText(/Provider: fixture/)).toBeVisible();
+    expect(
+      await screen.findByText(/Chưa sẵn sàng — backend đang trả lời/, {}, { timeout: 2500 }),
+    ).toBeVisible();
+    expect(screen.getByRole('contentinfo')).not.toHaveTextContent(/provider|fixture/i);
   });
 
   it('hiển thị catalogue trống', async () => {
