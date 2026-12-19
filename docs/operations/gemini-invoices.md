@@ -60,3 +60,12 @@ Không có hộp tọa độ hoặc confidence từ hai model trong phiên bản
   Đối chiếu dòng theo vị trí, không dùng mã hàng làm khóa. Chênh lệch số lượng là
   chênh lệch ròng, có thể bỏ sót trường hợp vừa thiếu vừa thừa.
 - [Kết quả thử ba ảnh](../evidence/gemini-invoices.md) chỉ dùng để kiểm tra chức năng.
+
+## Giới hạn Android
+
+Giữ luồng Google trên web. Android hiện chỉ xác minh JSON 1.0.0 trong
+[ReviewExports.kt](../../android/app/src/main/java/vn/edu/docintel/android/review/ReviewExports.kt).
+Chỉ dùng Android với hóa đơn Local và đơn đề nghị v1. Không xác nhận hóa đơn
+Gemini từ Android vì màn hình đó chưa đối chiếu được các ô chi tiết.
+Nghiệm thu Android v2 cần hiển thị bảng trước khi xác nhận và kiểm tra snapshot
+đầy đủ, gồm số dòng và từng ô, trước khi cho phép lưu export.
