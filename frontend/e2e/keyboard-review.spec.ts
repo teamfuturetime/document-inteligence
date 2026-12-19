@@ -24,6 +24,8 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     page,
   }) => {
     await page.setViewportSize({ width, height: 850 });
+    const colorScheme = width === 390 ? 'dark' : 'light';
+    await page.emulateMedia({ colorScheme });
     let current: DocumentDetail = {
       document_id: 'keyboard',
       document_type: 'hoa_don',
@@ -258,6 +260,14 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     );
     await expect(button('Xuất JSON đã xác nhận')).toBeEnabled();
     await expect(moveFocus ? source : button('Xuất JSON đã xác nhận')).toBeFocused();
+    const exportControls = page.getByRole('group', { name: 'Xuất tệp' });
+    await expect(exportControls.getByRole('button', { name: 'Xuất JSON đã xác nhận' })).toHaveCSS(
+      'background-color',
+      colorScheme === 'dark' ? 'rgb(241, 245, 249)' : 'rgb(15, 23, 42)',
+    );
+    expect(await exportControls.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+      await exportControls.evaluate((element) => element.clientWidth),
+    );
     const format = page.getByRole('combobox', { name: 'Định dạng xuất' });
     await tabTo(page, format);
     expect(await format.locator('option').allTextContents()).toEqual(['JSON']);
