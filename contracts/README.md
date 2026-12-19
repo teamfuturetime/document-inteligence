@@ -15,6 +15,7 @@ Export Google dùng [2.0.0](examples/invoice-v2.json), Local và đơn đề ngh
 1.0.0. SQLite schema 2 dùng result_json và fields_json. Không chạy bản cũ
 trên runtime đã có bảng hàng, hãy sao lưu trước thử nghiệm.
 
+## App 0.8.0 — XLSX v1/v2
 
 App **0.8.0** thêm `GET /api/v1/documents/{document_id}/export/xlsx` qua route binary,
 với `run_id` và `revision` bắt buộc. OpenAPI chỉ hỗ trợ `xlsx` trên route mới
@@ -24,7 +25,10 @@ Xem [ví dụ tải XLSX](../docs/product/export-api.md#lỗi-và-hành-vi-clien
 
 App **0.8.0** công bố `422 EXPORT_TOO_LARGE` cho XLSX khi chuỗi sau encoding vượt
 giới hạn ô. OpenAPI có ví dụ `ErrorEnvelope` cho trường hợp này. Cùng run/revision có
-thể tải JSON để lấy dữ liệu đầy đủ.
+thể tải JSON để lấy dữ liệu đầy đủ. XLSX invoice v2 có đủ header và `Hang hoa`
+theo [mapping](../docs/product/xlsx-invoice-v2.md); nullable paths, exact decimal
+text và exact monetary metadata không đổi dữ liệu JSON. Không thêm format vào UI
+trước #133. [Excel roundtrip evidence](../docs/reports/xlsx-invoice-v2-2026-12-19.md).
 
 Thiết kế mở rộng export XLSX/DOCX/PNG/PPTX ở [EX-01 API/snapshot spec](../docs/product/export-api.md)
 và [ADR0013](../docs/decisions/0013-confirmed-document-export-formats.md) mô tả các

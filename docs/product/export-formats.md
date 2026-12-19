@@ -16,8 +16,9 @@ Nguồn đối chiếu: main `f10b35a`, [DEFINITIONS và ProductExportArtifact](
 
 Mỗi file là một báo cáo cố định cho **một** `hoa_don` hoặc `don_de_nghi`.
 Renderer chỉ đọc `ProductExportArtifact` của revision persisted, confirmed và hợp lệ;
-không đọc form chưa lưu, raw OCR, ảnh nguồn hoặc gold. Không batch, line items,
-custom template, phục dựng bố cục gốc hoặc Android export UI.
+không đọc form chưa lưu, raw OCR, ảnh nguồn hoặc gold. Không batch, custom template,
+phục dựng bố cục gốc hoặc Android export UI. Line items chỉ áp dụng cho XLSX invoice v2
+theo mở rộng #132 ở đầu tài liệu; mapping dưới đây là v1.
 Giữ MVP-04/MVP-05/MVP-06 và DATA-01 trong [SRS](../requirements/srs.md).
 
 Thứ tự dưới đây là thứ tự DEFINITIONS; nhãn phải giữ nguyên dấu tiếng Việt.
@@ -112,7 +113,7 @@ thì trả lỗi an toàn, không file một phần hoặc success event (PNG th
 
 EX-04 [#132](https://github.com/teamfuturetime/document-inteligence/issues/132)
 dùng openpyxl 3.1.5 theo backend lockfile.
-Workbook `.xlsx` có đúng hai sheet theo thứ tự `Du lieu`, `Thong tin`; không hidden
+Workbook v1 `.xlsx` có đúng hai sheet theo thứ tự `Du lieu`, `Thong tin`; không hidden
 sheet, macro, công thức, external link hoặc ảnh nguồn.
 
 `Du lieu`: hàng 1 là các nhãn trong bảng mapping; hàng 2 là đúng một dòng dữ liệu.

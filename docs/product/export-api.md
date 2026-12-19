@@ -18,7 +18,8 @@ Chi tiết file ở [format spec](export-formats.md), input synthetic ở
 ## HTTP additive và tương thích
 
 Giữ `GET /api/v1/documents/{document_id}/export?run_id={run_id}&revision={revision}`:
-HTTP200 `application/json`, body `ProductExportArtifact@1.0.0`, attachment
+HTTP200 `application/json`, body `ProductExportArtifact@1.0.0` cho Local/đơn đề nghị
+hoặc `@2.0.0` cho invoice chi tiết từ #216, attachment
 `document-{document_id}-r{revision}.json`, `Cache-Control: no-store` như hiện hành.
 Không redirect sang XLSX, đổi body/schema hay bỏ các JSON guards.
 
@@ -90,9 +91,9 @@ hoặc bỏ auth vì tải file. Gate Origin chung nếu từ chối vẫn giữ
 Frontend ở issue sau đọc `response.ok` trước blob, xử lý envelope, session generation,
 abort/object-URL cleanup theo helper chung; không tự tải response sau logout/đổi user.
 
-App 0.7.0 bổ sung response XLSX binary và chuẩn lỗi chung trong OpenAPI. App 0.7.1
+App 0.8.0 bổ sung response XLSX binary và chuẩn lỗi chung trong OpenAPI, đồng thời
 bổ sung `422 EXPORT_TOO_LARGE` cho giới hạn ô XLSX và ví dụ lỗi trong OpenAPI.
-Product/export schema 1.0.0 và DB schema 2 giữ nguyên.
+Product/export schema 1.0.0/2.0.0 từ main và DB schema 2 giữ nguyên.
 
 Ví dụ tải một revision đã xác nhận từ API local, với ID synthetic:
 
@@ -206,9 +207,8 @@ S-01..S-07 bổ sung H/I/A/B cases. Coverage EX-02 cho JSON:
 Đây là workflow tests với inference double, không native OCR/benchmark, không kiểm
 renderer bốn định dạng, pixel overflow hoặc chứng minh client lưu file. Giữ các ca
 đó cho issue renderer và nghiệm thu #140; kết quả lệnh/CI đúng SHA ghi trên PR của #130.
-# Invoice v2 và XLSX
+## Invoice v2 và XLSX
 
 App 0.8.0 hợp nhất invoice v2 từ #216 với XLSX của #132. Workbook invoice v2 phải
 giữ đầy đủ header và items theo [mapping](xlsx-invoice-v2.md); v1 và đơn đề nghị
 giữ layout cũ. Schema JSON 1.0.0/2.0.0, guard và receipt ordering không đổi.
-
