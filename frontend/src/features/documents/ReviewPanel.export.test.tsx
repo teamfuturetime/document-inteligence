@@ -76,6 +76,43 @@ afterEach(() => {
 });
 
 describe('Export controls in persisted review', () => {
+  it('switches format without replaying or relabelling stale export diagnostics', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { code: 'REVISION_CONFLICT', message: 'Old conflict', request_id: 'json-A' } },
+          { status: 409 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { code: 'INTERNAL_ERROR', message: 'New Excel failure', request_id: 'xlsx-B' } },
+          { status: 500 },
+        ),
+      );
+    vi.stubGlobal('fetch', fetch);
+    render(editor());
+    await act(async () => fireEvent.click(exportButton()));
+    expect(screen.getByRole('alert', { name: 'Lỗi xuất tệp' })).toHaveTextContent('json-A');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
+      target: { value: 'xlsx' },
+    });
+    expect(screen.queryByRole('alert', { name: 'Lỗi xuất tệp' })).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel (XLSX) đã xác nhận' })),
+    );
+    const alert = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
+    expect(alert).toHaveTextContent('INTERNAL_ERROR');
+    expect(alert).toHaveTextContent('xlsx-B');
+    expect(alert).not.toHaveTextContent('json-A');
+    expect(alert).toHaveFocus();
+    expect(fetch.mock.calls[1][0]).toBe(
+      '/api/v1/documents/000131/export/xlsx?run_id=run&revision=2',
+    );
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
   it('labels a subsequent save failure as review feedback after an export failure', async () => {
     const fetch = vi.fn(async () =>
       Response.json(

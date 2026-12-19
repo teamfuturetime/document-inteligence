@@ -920,6 +920,12 @@ export function ReviewPanel({
           downloading={busy && actionKind === 'export'}
           failed={!!error && actionKind === 'export'}
           onExport={exportFile}
+          onFormatChange={() => {
+            if (actionKind === 'export') {
+              setError(null);
+              setMessage('');
+            }
+          }}
         />
       </div>
       <p

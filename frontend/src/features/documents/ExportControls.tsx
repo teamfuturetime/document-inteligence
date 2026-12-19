@@ -9,12 +9,14 @@ export function ExportControls({
   downloading,
   failed,
   onExport,
+  onFormatChange,
 }: {
   buttonRef: Ref<HTMLButtonElement>;
   disabled: boolean;
   downloading: boolean;
   failed: boolean;
   onExport: (format: ExportFormat) => void;
+  onFormatChange: () => void;
 }) {
   const id = useId();
   const [format, setFormat] = useState<ExportFormat>('json');
@@ -27,8 +29,12 @@ export function ExportControls({
         value={format}
         disabled={disabled || downloading}
         onChange={(event) => {
+          if (disabled || downloading) return;
           const selected = exportFormats.find((item) => item.value === event.target.value);
-          if (selected) setFormat(selected.value);
+          if (selected && selected.value !== format) {
+            setFormat(selected.value);
+            onFormatChange();
+          }
         }}
       >
         {exportFormats.map((item) => (
