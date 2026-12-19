@@ -61,3 +61,32 @@ Fresh debug/instrumented build, lint và117JVM PASS;31native PASS (24documents c
 release-default regressions +4shell). Release defaults chỉ debug host, không release APK. Fixture
 filters riêng loopback18183, synthetic/noOCR; backend/pipeline733 ở trên là lượt trước, không rerun
 backend cho thay đổi Kotlin/docs này. Integration commit/head CI mới cập nhật trên PR197.
+
+## Đồng bộ main và chuyển PR197 về main — 19/12/2026
+
+Dependency library182/PR194 và source185/PR192 đã vào main. Lượt này merge
+`main@70a89b2e4fab77126a3ec36c5e28dcccb1b344bf` vào nhánh filters từ
+`c2a57572b8418a4b6aafd394391ebbb801e84951`, đổi base PR197 từ nhánh library sang `main`.
+Không có xung đột; AppShell giữ cả theme control và callback đổi filters. Mã filters,
+LibraryViewModel và LibraryPanel không đổi so với c2a5757. Giữ20feature commits cùng
+integration merge trước đó; không rebase, squash, force-push hoặc đổi authorship.
+
+Fresh validation trên code/test sau tích hợp, cùng môi trường macOS/JDK/SDK/API36 ở trên:
+
+- `:app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug`
+  PASS; **167/167 JVM**,0failures/errors/skips. Không dùng compile instrumentation làm native PASS.
+- **43/43 native API36arm64 PASS** trên cùng APK:27documents/library/filters (gồm3empty-backend/
+  release-default composition),9source,4shell và3theme-control. Kiểm global/combined query,
+  reset offset, empty/clear, giữ dirty draft, manual retry, old-response race, bounded refresh,
+  recreation/owner/logout và source/context regressions. Filters fixture ở loopback18183,
+  source fixture18185; tài liệu/review/PNG synthetic, auth/TCP/SQLite thật, không worker/OCR.
+- **7/7 focused backend tests PASS** cho `test_android_filter_fixture.py`,
+  `test_android_library_fixture.py` và `test_android_source_fixture.py` trên checkout tích hợp.
+  Đây không phải lượt rerun full733backend/pipeline lịch sử ở trên.
+- Contracts29, repository188Markdown, Ruff check/format148files và staged diff check PASS.
+  Không sửa schema/domain/permissions/toolchain hoặc logic filters để tích hợp.
+
+Controlled503/hold/shrink và debug-host release-default composition giữ đúng giới hạn đã ghi;
+không claim physical outage, releaseAPK, API24, real-device, TalkBack, full viewer hoặc OCR.
+Lượt bàn giao này chỉ cập nhật dependency/base và evidence. CI Product/Android trên head mới
+và independent review của Tuấn được cập nhật tại PR197; issue183 còn mở cho tới tích hợp/nghiệm thu.
