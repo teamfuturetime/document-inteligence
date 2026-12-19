@@ -125,16 +125,23 @@ describe('Export controls in persisted review', () => {
     'blocks %s when persisted invoice v2 has validation errors',
     (format) => {
       const document = detail();
-      document.review!.invoice_errors = ['Sai định dạng số lượng.'];
       const fetch = vi.fn();
       vi.stubGlobal('fetch', fetch);
-      render(editor(document));
-      expect(screen.getByRole('button', { name: 'Xuất JSON đã xác nhận' })).toBeDisabled();
-      // Disabled selectors cannot bypass the persisted validation gate.
+      const view = render(editor(document));
       fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
         target: { value: format },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Xuất JSON đã xác nhận' }));
+      view.rerender(
+        editor({
+          ...document,
+          review: { ...document.review!, invoice_errors: ['Sai định dạng số lượng.'] },
+        }),
+      );
+      const button = screen.getByRole('button', {
+        name: format === 'json' ? 'Xuất JSON đã xác nhận' : 'Xuất Excel (XLSX) đã xác nhận',
+      });
+      expect(button).toBeDisabled();
+      fireEvent.click(button);
       expect(fetch).not.toHaveBeenCalled();
     },
   );
@@ -311,9 +318,13 @@ describe('Export controls in persisted review', () => {
     },
   );
 
-  it.each([false, true])(
-    'keeps invoice rows and v2 server bytes behind export guards (dirty row: %s)',
-    async (dirtyRow) => {
+  it.each(
+    [false, true].flatMap((dirty) =>
+      (['json', 'xlsx'] as const).map((format) => [dirty, format] as const),
+    ),
+  )(
+    'keeps invoice rows and server bytes behind export guards (dirty row: %s, format: %s)',
+    async (dirtyRow, format) => {
       const document = detail();
       const row_id = 'b'.repeat(32);
       document.run.invoice = {
@@ -331,42 +342,57 @@ describe('Export controls in persisted review', () => {
         header: {},
         rows: [{ row_id, cells: { product_code: { is_reviewed: true, reviewed_value: null } } }],
       };
-      const bytes = JSON.stringify({
-        schema_version: '2.0.0',
-        document_id: document.document_id,
-        run_id: document.run.run_id,
-        revision: document.review!.revision,
-        data: { items: [{ product_code: null, quantity: '1.5', discount_amount: 0 }] },
-      });
+      const bytes =
+        format === 'xlsx'
+          ? new Uint8Array([0x50, 0x4b, 0, 255, 17])
+          : JSON.stringify({
+              schema_version: '2.0.0',
+              document_id: document.document_id,
+              run_id: document.run.run_id,
+              revision: document.review!.revision,
+              data: { items: [{ product_code: null, quantity: '1.5', discount_amount: 0 }] },
+            });
       let finish!: (response: Response) => void;
       const fetch = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)));
       vi.stubGlobal('fetch', fetch);
       render(editor(document));
+      fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
+        target: { value: format },
+      });
+      const button = () =>
+        screen.getByRole('button', {
+          name: format === 'json' ? 'Xuất JSON đã xác nhận' : 'Xuất Excel (XLSX) đã xác nhận',
+        });
       const cell = screen.getByLabelText('Mã hàng dòng 1');
       expect(cell).toHaveValue('');
-      expect(exportButton()).toBeEnabled();
+      expect(button()).toBeEnabled();
       if (dirtyRow) {
         fireEvent.change(cell, { target: { value: 'Chưa lưu' } });
-        expect(exportButton()).toBeDisabled();
-        fireEvent.click(exportButton());
+        expect(button()).toBeDisabled();
+        fireEvent.click(button());
         expect(fetch).not.toHaveBeenCalled();
         expect(URL.createObjectURL).not.toHaveBeenCalled();
         return;
       }
-      await act(async () => fireEvent.click(exportButton()));
+      await act(async () => {
+        button().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        button().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
       expect(cell).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Xóa dòng 1' })).toBeDisabled();
       expect(screen.getByRole('button', { name: '+ Thêm dòng' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Khôi phục Mã hàng dòng 1' })).toBeDisabled();
       expect(fetch).toHaveBeenCalledExactlyOnceWith(
-        '/api/v1/documents/000131/export?run_id=run&revision=2',
+        `/api/v1/documents/000131/export${format === 'xlsx' ? '/xlsx' : ''}?run_id=run&revision=2`,
         expect.anything(),
       );
       await act(async () => finish(new Response(bytes)));
       const blob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob;
-      expect(await blob.text()).toBe(bytes);
+      if (typeof bytes === 'string') expect(await blob.text()).toBe(bytes);
+      else expect(new Uint8Array(await blob.arrayBuffer())).toEqual(bytes);
       expect(cell).toBeEnabled();
       expect(cell).toHaveValue('');
-      expect(exportButton()).toBeEnabled();
+      expect(button()).toBeEnabled();
     },
   );
 
