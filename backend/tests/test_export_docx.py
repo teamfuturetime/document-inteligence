@@ -258,3 +258,31 @@ def test_save_failure_propagates_and_closes_partial_buffer(monkeypatch):
         render_docx(snapshot())
     (stream,) = streams
     assert stream.closed
+
+
+@pytest.mark.parametrize("document_type", ["hoa_don", "don_de_nghi"])
+def test_legacy_reports_preserve_every_value_metadata_and_input(document_type):
+    from docintel.domain.documents import DEFINITIONS
+    from docintel.exporting.text import encode_text
+
+    artifact = snapshot(document_type)
+    before = artifact.model_dump_json()
+    report = read_report(artifact)
+    assert len(report.tables) == 2
+    data = artifact.data.model_dump()
+    assert rows(report.tables[0])[1:] == [
+        (f.label, encode_text(str(data[f.field_id]))) for f in DEFINITIONS[document_type]
+    ]
+    assert [value for _, value in rows(report.tables[1])[1:]] == [
+        artifact.document_type,
+        artifact.schema_version,
+        artifact.document_id,
+        artifact.run_id,
+        str(artifact.revision),
+        artifact.review_status,
+        artifact.exported_at.isoformat(),
+        artifact.provenance.data_origin,
+        artifact.provenance.prediction_source,
+    ]
+    assert not any("Hàng hóa" == p.text or "Quy ước:" in p.text for p in report.paragraphs)
+    assert artifact.model_dump_json() == before
