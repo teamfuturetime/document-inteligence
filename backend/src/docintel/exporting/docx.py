@@ -218,7 +218,8 @@ def render_docx(artifact: ProductExportArtifact) -> bytes:
     if artifact.schema_version == "2.0.0":
         document.add_paragraph(
             "Quy ước: nhãn (chưa có giá trị) là null; nhãn (chuỗi rỗng) là văn bản rỗng. "
-            "Giá trị 0 và văn bản null được giữ nguyên. Số và mã được trình bày bằng văn bản chính xác."
+            "Giá trị 0 và văn bản null được giữ nguyên. "
+            "Số và mã được trình bày bằng văn bản chính xác."
         )
     fields = [(field.label, data[field.field_id]) for field in DEFINITIONS[artifact.document_type]]
     if artifact.schema_version == "2.0.0":

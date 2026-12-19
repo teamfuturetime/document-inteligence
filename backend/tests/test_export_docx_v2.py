@@ -149,6 +149,10 @@ def test_mapping_guard_checks_actual_serialized_keys():
     data["future_field"] = "must not disappear"
     with pytest.raises(ValueError, match="unmapped fields"):
         _check_mapping(artifact, data)
+    del data["future_field"]
+    data["items"][0]["future_item"] = "must not disappear"
+    with pytest.raises(ValueError, match="unmapped fields"):
+        _check_mapping(artifact, data)
 
 
 @pytest.mark.parametrize(
@@ -187,7 +191,3 @@ def test_v2_unicode_is_encoded_once_without_external_package_content(source):
         assert b"<w:hyperlink" not in body and b"<w:instrText" not in body
         assert b"<w:fldSimple" not in body
     assert artifact.model_dump_json() == before
-    del data["future_field"]
-    data["items"][0]["future_item"] = "must not disappear"
-    with pytest.raises(ValueError, match="unmapped fields"):
-        _check_mapping(artifact, data)
