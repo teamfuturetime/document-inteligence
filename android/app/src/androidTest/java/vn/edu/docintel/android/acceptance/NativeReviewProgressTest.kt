@@ -50,6 +50,17 @@ class NativeReviewProgressTest {
     @Test fun invoiceHasFiveFieldsAndNavigationDoesNotWrite() = walkthrough("invoice", "hoa_don", 5)
     @Test fun applicationHasSevenFieldsAndNavigationDoesNotWrite() = walkthrough("application", "don_de_nghi", 7)
 
+    private fun assertNavigationReached(field: String) {
+        val tag = "review-edit-$field"
+        val editor = compose.onNodeWithTag(tag)
+        // The app owns the animated scroll. Wait for it without scrolling from the test.
+        compose.waitUntil(15_000) {
+            val node = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().singleOrNull()
+            node?.config?.getOrElse(SemanticsProperties.Focused) { false } == true && editor.isDisplayed()
+        }
+        editor.assertIsFocused().assertIsDisplayed()
+    }
+
     private fun verifyThemeSwitchPreservesDraft(
         draft: Map<String, vn.edu.docintel.android.review.ReviewDecision>,
         count: Int,
@@ -127,7 +138,7 @@ class NativeReviewProgressTest {
                 compose.onNodeWithTag("review-progress-count").performScrollTo().assertTextEquals("Đã đối chiếu 0/$count trường")
                 capture("portrait-progress")
                 compose.onNodeWithTag("review-check-first").performScrollTo().performClick()
-                compose.onNodeWithTag("review-edit-$first").assertIsDisplayed().assertIsFocused()
+                assertNavigationReached(first)
                 assertEquals(original, state().snapshot)
                 assertTrue(state().draft.isEmpty())
                 compose.onNodeWithTag("review-edit-$first").performClick()
@@ -139,18 +150,18 @@ class NativeReviewProgressTest {
                 compose.onNodeWithTag("review-edit-$first").performScrollTo().performClick()
                 compose.waitUntil(15_000) { imeVisible() }
                 compose.onNodeWithTag("review-next-$first").performScrollTo().performClick()
-                compose.onNodeWithTag("review-edit-$second").assertIsFocused().assertIsDisplayed()
+                assertNavigationReached(second)
                 assertEquals(draft, state().draft)
                 assertEquals(original.revision, state().snapshot!!.revision)
                 orient(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
-                compose.waitUntil(15_000) { state().accessVerified && !state().busy }
+                compose.awaitReviewNode("review-progress-count", Configuration.ORIENTATION_LANDSCAPE, "issue190-$fixture-landscape")
                 assertEquals(draft, state().draft)
                 compose.onNodeWithTag("review-progress-count").performScrollTo().assertTextEquals("Đã đối chiếu 1/$count trường")
                 capture("landscape-progress")
                 compose.onNodeWithTag("review-previous-$second").performScrollTo().performClick()
-                compose.onNodeWithTag("review-edit-$first").assertIsFocused().assertIsDisplayed()
+                assertNavigationReached(first)
                 compose.onNodeWithTag("review-next-$first").performScrollTo().performClick()
-                compose.onNodeWithTag("review-edit-$second").assertIsFocused().assertIsDisplayed()
+                assertNavigationReached(second)
                 assertEquals(draft, state().draft)
                 compose.onNodeWithTag("review-edit-$second").performScrollTo().performClick()
                 compose.waitUntil(15_000) { imeVisible() }
@@ -167,7 +178,7 @@ class NativeReviewProgressTest {
                 assertTrue("Save is reachable while IME remains visible", imeVisible())
                 capture("landscape-save-ime")
                 compose.activityRule.scenario.recreate()
-                compose.waitUntil(15_000) { state().accessVerified && !state().busy }
+                compose.awaitReviewNode("review-progress-count", Configuration.ORIENTATION_LANDSCAPE, "issue190-$fixture-recreated")
                 assertEquals(draft, state().draft)
                 compose.onNodeWithTag("review-progress-count").performScrollTo()
                     .assertTextEquals("Đã đối chiếu 1/$count trường")
