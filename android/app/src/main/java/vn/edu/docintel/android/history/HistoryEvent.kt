@@ -2,7 +2,8 @@ package vn.edu.docintel.android.history
 
 /** Unknown actions remain visible under a constant fallback, never server-supplied markup/text. */
 enum class HistoryAction(val wire: String?) {
-    UPLOADED("uploaded"), REPROCESS_REQUESTED("reprocess_requested"), REVIEW_SAVED("review_saved"),
+    UPLOADED("uploaded"), REPROCESS_REQUESTED("reprocess_requested"),
+    PROCESSED("processed"), PROCESSING_FAILED("processing_failed"), INTERRUPTED("interrupted"), REVIEW_SAVED("review_saved"),
     CONFIRMED("confirmed"), EXPORTED("exported"), OTHER(null);
 }
 

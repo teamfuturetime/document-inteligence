@@ -9,6 +9,16 @@ internal fun historyEventWire(action: String = "review_saved", revision: Long? =
     "occurred_at" to "2026-12-18T00:00:00Z", "changes" to mapOf("private" to "PRIVATE-CHANGES"),
 )
 class HistoryEventTest {
+    @Test fun currentOcrActionsSurviveHistoryPayloadWithoutBecomingUnknown() {
+        val actions = listOf("processed", "processing_failed", "interrupted")
+        val snapshot = HistorySnapshot.fromWire(mapOf(
+            "runs" to emptyList<Any>(),
+            "events" to (actions + "future_private_action").map { historyEventWire(it, null) },
+        ), historyTarget)
+        assertEquals(actions + listOf(null), snapshot.events.map { it.action.wire })
+        assertEquals(4, snapshot.events.map { HistoryLabels.action(it.action) }.distinct().size)
+        assertFalse(snapshot.events.toString().contains("PRIVATE-CHANGES"))
+    }
     @Test fun knownActionsNullableRevisionAndUnknownFallbackKeepOnlySafeMetadata() {
         val saved = HistoryEvent.fromWire(historyEventWire())
         assertEquals(HistoryAction.REVIEW_SAVED, saved.action); assertEquals(3L, saved.revision)

@@ -7,6 +7,9 @@ object HistoryLabels {
     fun action(value: HistoryAction): Int = when (value) {
         HistoryAction.UPLOADED -> R.string.history_action_uploaded
         HistoryAction.REPROCESS_REQUESTED -> R.string.history_action_reprocess
+        HistoryAction.PROCESSED -> R.string.history_action_processed
+        HistoryAction.PROCESSING_FAILED -> R.string.history_action_processing_failed
+        HistoryAction.INTERRUPTED -> R.string.history_action_interrupted
         HistoryAction.REVIEW_SAVED -> R.string.history_action_saved
         HistoryAction.CONFIRMED -> R.string.history_action_confirmed
         HistoryAction.EXPORTED -> R.string.history_action_exported

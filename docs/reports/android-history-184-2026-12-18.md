@@ -74,3 +74,38 @@ Merge main70a89b2e4fab77126a3ec36c5e28dcccb1b344bf từ head45d1adc; PR199 chuy�
 Fresh build debug/instrumented APK/lint PASS;176/176JVM,40/40nativeAPI36arm64 (11history/13library/9source/4shell/3theme-control),8/8focused backend history/fault/library/source PASS. Contracts29/repository188Markdown/Ruff check và format150files/diff PASS. Native HTTP/auth/SQLite dùng fixture synthetic seed/noOCR;503/hold/empty controlled, release-default composition là debug host. Không claim releaseAPK/API24/real-device/TalkBack/full viewer/OCR. Full734backend ở trên là lịch sử, không phải fresh full-suite local.
 
 CI exact-head mới và review Tuấn cập nhật trên PR199; issue184 còn mở. Lượt này chỉ đồng bộ main/dependency và evidence, không gộp filters/reprocess sibling hoặc tự approve/merge.
+
+## Correction R199-01 — 19/12/2026
+
+Sửa trên reviewed head `330c51842b0092aa2a5264ece22415efa41aab67`. Backend đã ghi
+`processed`, `processing_failed`, `interrupted`, nhưng enum Android thiếu cả ba nên decoder
+đưa về OTHER. Bổ sung ba enum/resource labels riêng; action thật sự chưa biết vẫn có nhãn
+**Thao tác khác**. Không đổi backend/schema, raw changes vẫn bị loại khỏi DTO/UI.
+
+Regression JVM mới nhận history payload với ba action và một future action. Trước sửa,
+`HistoryEventTest` chạy 3 ca, đúng ca mới FAIL: expected ba wire action và null, actual bốn
+null. Sau sửa, **201/201 JVM**, debug APK, instrumented APK và lintDebug PASS qua:
+
+```sh
+android/gradlew -p android --offline --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --console=plain
+```
+
+Native API36 arm64/macOS13.5 cùng toolchain local đã ghi ở trên: **12/12 unique tests**,
+chia hai lượt không trùng. HistoryJsonTest/HistoryPanelTest **5/5** gồm regression JSON bytes
+→ Android reader → DTO → Compose, kiểm đúng ba nhãn tiếng Việt, chỉ một fallback và không
+hiện raw action/PRIVATE-CHANGES. Bốn lớp NativeHistoryProofTest/UiTest/IsolationTest/RecoveryTest
+**7/7** qua fixture history loopback18184: auth/TCP/SQLite, owner/late response, draft/revision,
+readonly stats,503/empty/manual retry/recreation. Ba OCR action trong regression mới là payload
+controlled; fixture backend vẫn seed synthetic, không chạy worker/OCR thật.
+
+Tạo môi trường Python3.14.5 riêng bằng `UV_PROJECT_ENVIRONMENT=<task-venv> uv sync --project
+backend --locked`, không sửa môi trường dùng chung. **4/4** backend history/fault fixture tests,
+contracts29, repository197Markdown, Ruff check/format169files và diff check PASS. Lượt setup
+đầu dùng môi trường cũ thiếu openpyxl, fixture/contracts chưa chạy; lệnh pytest đầu gõ sai
+tên file nên không collect tests. Chạy lại đúng hai file `test_android_history_fixture.py` và
+`test_android_history_fault_fixture.py` trên môi trường locked mới, giữ log lỗi ngoài Git.
+Không lấy các lượt lỗi làm kết quả PASS.
+
+Không rerun full backend/pipeline hoặc native toàn app cho thay đổi nhãn này. Không claim
+API24/releaseAPK/real-device/TalkBack/OCR acceptance. CI của head sửa và yêu cầu Tuấn review
+lại được cập nhật tại PR199; official REQUEST_CHANGES cần reviewer tự đánh giá lại, chưa merge.

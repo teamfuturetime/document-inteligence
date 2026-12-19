@@ -12,7 +12,9 @@ không có thao tác sửa/rollback. Dùng cùng [thư viện #182](document-lib
 - Dấu mới nhất dùng `latest_run_id` từ detail đang mở, không suy từ thứ tự/created_at của history.
   GET history không cập nhật latest detail; UI ghi rõ nguồn của dấu. Muốn đổi detail dùng thao tác
   tải lại tài liệu qua navigation/review guards hiện có.
-- Action chưa biết dùng nhãn cố định **Thao tác khác**, không phản chiếu raw action/changes.
+- Action OCR hiện hành: `processed` → **Đã xử lý OCR xong**, `processing_failed` →
+  **Xử lý OCR thất bại**, `interrupted` → **Xử lý OCR bị gián đoạn**. Action chưa biết
+  dùng nhãn cố định **Thao tác khác**, không phản chiếu raw action/changes.
   DTO chỉ giữ metadata; không giữ prediction fields/spans/provider metadata/changes. Diagnostic
   `toString` che identity/content. Không log response, tên tệp, cookie hoặc dữ liệu review.
 - Parser dùng strict ProductJson reader:2MiB, depth48/node100000, UTF-8/duplicate/trailing checks.
