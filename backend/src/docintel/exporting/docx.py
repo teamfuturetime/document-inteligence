@@ -22,6 +22,7 @@ from docintel.domain.invoice import HEAD, Item
 from docintel.exporting.text import encode_text
 
 _TITLES = {"hoa_don": "Báo cáo hóa đơn", "don_de_nghi": "Báo cáo đơn đề nghị"}
+DOCX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 _FONT = "Noto Sans"
 _SOFT_BREAK_STYLE = "Export Soft Break"
 # Give wide glyphs room inside the 120 mm value column, including cell padding.
