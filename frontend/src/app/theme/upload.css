@@ -247,16 +247,45 @@
 }
 
 .provider-choice {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 20px;
-  padding: 12px 0;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--muted);
-  line-height: 1.65;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: min(100%, 196px);
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+}
+.provider-choice label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+.provider-choice input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
+}
+.provider-choice label:has(:checked) {
+  background: var(--accent);
+  color: var(--ink-inverse);
+  box-shadow: var(--shadow-sm);
+}
+.provider-choice label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.provider-choice:has(:disabled) {
+  opacity: 0.65;
+}
+.provider-choice input:disabled {
+  cursor: not-allowed;
 }
 .upload-unavailable {
   border: 1px solid var(--warning-border);

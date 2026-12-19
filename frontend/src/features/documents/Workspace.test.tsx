@@ -301,8 +301,16 @@ describe('Gửi lại upload', () => {
 it('sends only the selected invoice when server processing is selected', async () => {
   const send = vi.fn().mockResolvedValue(response(document('uploaded', 'succeeded')));
   mockWorkspace(send, true);
-  expect(screen.getByRole('option', { name: 'Local' })).toHaveValue('local');
-  expect(screen.getByLabelText('Nơi xử lý')).toHaveDisplayValue('Server');
+  const local = screen.getByRole('radio', { name: 'Local' });
+  const server = screen.getByRole('radio', { name: 'Server' });
+  expect(server).toBeChecked();
+  fireEvent.click(local);
+  expect(local).toBeChecked();
+  expect(server).not.toBeChecked();
+  expect(screen.queryByText(/dịch vụ bên ngoài/)).not.toBeInTheDocument();
+  fireEvent.click(server);
+  expect(server).toBeChecked();
+  expect(screen.getByText(/dịch vụ bên ngoài/)).toBeVisible();
   const choose = (name: string) =>
     fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), {
       target: { files: [new File(['test'], name, { type: 'image/png' })] },

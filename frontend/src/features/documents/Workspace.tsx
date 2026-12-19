@@ -35,6 +35,7 @@ export function Workspace({
   const uploadLabel = pdfEnabled ? 'PNG/JPG/PDF một trang' : 'Ảnh PNG/JPG một trang';
   const maxUploadMiB = ((capabilities?.max_upload_bytes ?? 5_242_880) / 1024 / 1024).toFixed(0);
   const uploadHintId = useId();
+  const providerGroup = useId();
   const [schemas, setSchemas] = useState<ProductSchema[]>([]);
   const [list, setList] = useState<DocumentList | null>(null);
   const [document, setDocument] = useState<DocumentDetail | null>(null);
@@ -307,29 +308,30 @@ export function Workspace({
       )}
       <Panel className="upload-panel" aria-label="Tải tài liệu" aria-busy={busy}>
         <div className="panel-heading upload-heading">
-          <div>
-            <h2>
-              <Icon name="upload" /> Thêm tài liệu
-            </h2>
-          </div>
+          <h2>
+            <Icon name="upload" /> Thêm tài liệu
+          </h2>
+          {type === 'hoa_don' && capabilities?.gemini_model && (
+            <div className="provider-choice" role="radiogroup" aria-label="Nơi xử lý">
+              {(['local', 'gemini'] as const).map((mode) => (
+                <label key={mode}>
+                  <input
+                    type="radio"
+                    name={providerGroup}
+                    value={mode}
+                    disabled={busy}
+                    checked={mode === (remote ? 'gemini' : 'local')}
+                    onChange={() => {
+                      setChoice(mode);
+                      setUploadError(null);
+                    }}
+                  />
+                  <span>{mode === 'local' ? 'Local' : 'Server'}</span>
+                </label>
+              ))}
+            </div>
+          )}
         </div>
-        {type === 'hoa_don' && capabilities?.gemini_model && (
-          <label className="provider-choice">
-            Nơi xử lý
-            <select
-              aria-label="Nơi xử lý"
-              disabled={busy}
-              value={remote ? 'gemini' : 'local'}
-              onChange={(e) => {
-                setChoice(e.target.value === 'gemini' ? 'gemini' : 'local');
-                setUploadError(null);
-              }}
-            >
-              <option value="gemini">Server</option>
-              <option value="local">Local</option>
-            </select>
-          </label>
-        )}
         {type === 'hoa_don' &&
           capabilities?.gemini_error &&
           capabilities.gemini_error !== 'GEMINI_DISABLED' && (

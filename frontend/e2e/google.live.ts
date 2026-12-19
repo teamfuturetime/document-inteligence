@@ -7,7 +7,7 @@ test('Live Google HD10: direct send, review, confirmation and exported values', 
 }) => {
   await page.goto('/');
   await openWorkspace(page);
-  await expect(page.getByLabel('Nơi xử lý')).toHaveValue('gemini');
+  await expect(page.getByRole('radio', { name: 'Server' })).toBeChecked();
   await page
     .getByLabel('PNG/JPG/PDF một trang')
     .setInputFiles(

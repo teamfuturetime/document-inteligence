@@ -12,7 +12,7 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   await expect(page.locator('body')).not.toContainText(/google|gemini|gemma/i);
   await openWorkspace(page);
   await expect(stats).toHaveCount(0);
-  await expect(page.getByLabel('Nơi xử lý')).toHaveValue('gemini');
+  await expect(page.getByRole('radio', { name: 'Server' })).toBeChecked();
   await page
     .getByLabel('PNG/JPG/PDF một trang')
     .setInputFiles(
