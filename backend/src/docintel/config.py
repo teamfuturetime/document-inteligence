@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     gemini_fallback_model: str = ""
     gemini_temperature: float = Field(default=0, ge=0, le=2)
     gemini_max_output_tokens: int = Field(default=8192, ge=1, le=65536)
+    gemini_fallback_timeout_seconds: float = Field(default=120, gt=0, le=120)
     gemini_timeout_seconds: float = Field(default=60, gt=0, le=120)
 
     @property

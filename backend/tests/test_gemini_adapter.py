@@ -91,3 +91,20 @@ def test_gemma_text_fallback(remote):
     assert result["metadata"]["primary_error"] == "GEMINI_UNAVAILABLE"
     assert result["metadata"]["model"] == "gemma-4-31b-it"
     assert result["fields"][0]["normalized_value"] == "0001"
+
+
+def test_fallback_timeout_is_separate(remote, monkeypatch):
+    settings, _ = remote
+    settings.gemini_models.append("gemma-4-31b-it")
+    settings.gemini_fallback_model = "gemma-4-31b-it"
+    timeouts = []
+
+    def timed_out(settings, png):
+        timeouts.append(settings.gemini_timeout_seconds)
+        raise gemini.fail("TIMEOUT")
+
+    monkeypatch.setattr(gemini, "generate", timed_out)
+    with pytest.raises(gemini.GeminiAttemptsFailed):
+        gemini.read_invoice(settings, b"synthetic")
+    assert timeouts == [60, 120]
+    assert settings.gemini_model == "gemini-test"

@@ -17,7 +17,7 @@ Chỉ DATA-01 synthetic/sample hợp lệ được phép gửi. Không gửi d�
 bí mật, tên tệp, đáp án hoặc bản sửa. Không dùng Files API. Google có thể dùng
 dữ liệu dịch vụ miễn phí để cải thiện dịch vụ. Xác minh điều khoản, lưu giữ,
 hạn mức và giá của dự án trước khi cho phép gửi. Mỗi run tối đa hai request,
-mặc định 5 MiB đầu vào, 16 triệu pixel, 60 giây mỗi request, 8192 token đầu ra. Không cam
+mặc định 5 MiB đầu vào, 16 triệu pixel, 60 giây cho Gemini và 120 giây cho Gemma, 8192 token đầu ra. Không cam
 kết miễn phí. Thiếu cấu hình chặn trước khi xếp hàng. Mất mạng, lỗi khóa,
 quota, timeout hoặc phản hồi sai phải báo lỗi để người dùng quyết định chạy lại.
 

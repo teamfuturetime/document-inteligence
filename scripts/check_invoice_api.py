@@ -49,6 +49,7 @@ def main():
         settings = settings.model_copy(
             update={
                 "gemini_model": settings.gemini_fallback_model,
+                "gemini_timeout_seconds": settings.gemini_fallback_timeout_seconds,
                 "gemini_fallback_model": "",
             }
         )

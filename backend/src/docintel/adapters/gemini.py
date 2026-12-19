@@ -216,7 +216,15 @@ def read_invoice(settings: Settings, png: bytes):
             "prompt_version": PROMPT_VERSION,
         }
         try:
-            result = single_invoice(settings.model_copy(update={"gemini_model": fallback}), png)
+            result = single_invoice(
+                settings.model_copy(
+                    update={
+                        "gemini_model": fallback,
+                        "gemini_timeout_seconds": settings.gemini_fallback_timeout_seconds,
+                    }
+                ),
+                png,
+            )
         except PipelineError as secondary:
             raise GeminiAttemptsFailed(secondary.code, metadata) from None
         result["metadata"].update(metadata, elapsed_ms=round((monotonic() - started) * 1000))

@@ -38,7 +38,8 @@ class LocalInferenceWorker:
         self.thread.join(
             timeout=max(
                 self.service.settings.provider_timeout_seconds,
-                2 * self.service.settings.gemini_timeout_seconds,
+                self.service.settings.gemini_timeout_seconds
+                + self.service.settings.gemini_fallback_timeout_seconds,
             )
             + 5
         )
