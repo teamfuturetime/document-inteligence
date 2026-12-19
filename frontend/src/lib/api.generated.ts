@@ -2423,7 +2423,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Confirmed document workbook */
+            /** @description Confirmed document workbook. Invoice v1 and application keep two sheets; invoice v2 includes all headers and persisted items in Hang hoa. Nullable fields and exact monetary metadata are preserved. */
             200: {
                 headers: {
                     "Cache-Control"?: "no-store";

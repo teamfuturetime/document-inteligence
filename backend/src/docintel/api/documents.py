@@ -218,7 +218,11 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
     response_class=Response,
     responses={
         200: {
-            "description": "Confirmed document workbook",
+            "description": (
+                "Confirmed document workbook. Invoice v1 and application keep two sheets; "
+                "invoice v2 includes all headers and persisted items in Hang hoa. "
+                "Nullable fields and exact monetary metadata are preserved."
+            ),
             "content": {XLSX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}},
             "headers": {
                 "Content-Disposition": {
