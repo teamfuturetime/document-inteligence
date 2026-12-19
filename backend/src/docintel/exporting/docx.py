@@ -67,6 +67,8 @@ def _optional_rows(mapping, data):
         elif value == "":
             yield f"{label} (chuỗi rỗng)", ""
         else:
+            if type(value) not in (str, int):
+                raise ValueError("An export value must be exact text or an integer")
             yield label, value
 
 
@@ -196,6 +198,11 @@ def render_docx(artifact: ProductExportArtifact) -> bytes:
     document.add_paragraph(encode_text(intro)).paragraph_format.keep_with_next = True
 
     data = artifact.data.model_dump()
+    if artifact.schema_version == "2.0.0":
+        document.add_paragraph(
+            "Quy ước: nhãn (chưa có giá trị) là null; nhãn (chuỗi rỗng) là văn bản rỗng. "
+            "Giá trị 0 và văn bản null được giữ nguyên. Số và mã được trình bày bằng văn bản chính xác."
+        )
     fields = [(field.label, data[field.field_id]) for field in DEFINITIONS[artifact.document_type]]
     if artifact.schema_version == "2.0.0":
         fields.extend(_optional_rows(INVOICE_HEADERS, data))

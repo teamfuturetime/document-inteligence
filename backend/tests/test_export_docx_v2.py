@@ -1,5 +1,6 @@
 """Read back the editable report against the exact accepted v2 artifact."""
 
+import pytest
 from test_export_docx import read_report, rows
 from test_export_xlsx_v2 import snapshot_v2
 
@@ -55,3 +56,43 @@ def test_empty_items_are_described_without_fabricated_rows():
     report = read_report(snapshot_v2(items=[]))
     assert len(report.tables) == 2
     assert "Không có dòng hàng trong dữ liệu đã xác nhận." in [p.text for p in report.paragraphs]
+
+
+@pytest.mark.parametrize("value", [None, "", "0", "null", "0000000", "=1+1"])
+def test_optional_states_do_not_collide_with_literal_data(value):
+    base = snapshot_v2().data.items[0].model_dump()
+    artifact = snapshot_v2(buyer_name=value, items=[dict(base, product_code=value)])
+    report = read_report(artifact)
+    assert expected((("buyer_name", "Tên bên mua"),), {"buyer_name": value})[0] in rows(
+        report.tables[0]
+    )
+    assert expected((("product_code", "Mã hàng"),), {"product_code": value})[0] in rows(
+        report.tables[1]
+    )
+    assert any("Quy ước:" in p.text for p in report.paragraphs)
+
+
+def test_exact_numbers_have_no_float_conversion_or_derived_totals():
+    base = snapshot_v2().data.items[0].model_dump()
+    artifact = snapshot_v2(
+        total_amount=9007199254740991,
+        subtotal=None,
+        tax_rate="0000.00000000",
+        items=[
+            dict(
+                base,
+                quantity="0000000000000001.25000000",
+                unit_price=9007199254740991,
+                discount_amount=0,
+                line_amount=None,
+            )
+        ],
+    )
+    report = read_report(artifact)
+    assert ("Tổng thanh toán", "9007199254740991") in rows(report.tables[0])
+    assert ("Tổng tiền hàng (chưa có giá trị)", "") in rows(report.tables[0])
+    assert ("Thuế suất (%)", "0000.00000000") in rows(report.tables[0])
+    assert ("Số lượng", "0000000000000001.25000000") in rows(report.tables[1])
+    assert ("Đơn giá", "9007199254740991") in rows(report.tables[1])
+    assert ("Giảm giá", "0") in rows(report.tables[1])
+    assert ("Thành tiền (chưa có giá trị)", "") in rows(report.tables[1])
