@@ -325,8 +325,8 @@ export function Workspace({
                 setUploadError(null);
               }}
             >
-              <option value="gemini">Xử lý trên server</option>
-              <option value="local">Trên máy</option>
+              <option value="gemini">Server</option>
+              <option value="local">Local</option>
             </select>
           </label>
         )}
@@ -515,7 +515,7 @@ export function Workspace({
             <p className="subtle">
               {document.is_latest_run && retryReady
                 ? 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
-                : 'Xử lý trên server'}
+                : 'Server'}
             </p>
           )}
           {processing && (

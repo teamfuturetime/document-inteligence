@@ -25,7 +25,7 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   const history = page.locator('.history-panel summary');
   await history.click();
   await expect(page.getByRole('table', { name: 'Các lần xử lý của tài liệu' })).toContainText(
-    'Xử lý trên server',
+    'Server',
   );
   await expect(page.locator('body')).not.toContainText(/google|gemini|gemma/i);
   await history.click();
