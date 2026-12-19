@@ -1,8 +1,11 @@
 from datetime import datetime
 from io import BytesIO
+from xml.etree import ElementTree
+from zipfile import ZipFile
 
 import pytest
 from docx import Document
+from docx.document import Document as WordDocument
 from docx.enum.section import WD_ORIENT
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
 from docx.shared import Mm, Pt
@@ -168,3 +171,77 @@ def test_soft_breaks_do_not_split_escape_tokens_or_graphemes():
     assert chunks[2].startswith("\\\\" + emoji)
     assert sum(chunk.count(emoji) for chunk in chunks) == 18
     assert logical_text(cell) == "M" * 23 + r"\u0001" + "N" * 17 + "\\\\" + emoji * 18 + "\u200bHẾT"
+
+
+@pytest.mark.parametrize(
+    ("source", "encoded"),
+    [
+        ("A\x01B", r"A\u0001B"),
+        (r"A\u0001B", r"A\\u0001B"),
+        ("\\", r"\\"),
+        ("\x00\x7f\x85\ufffe\uffff", r"\u0000\u007F\u0085\uFFFE\uFFFF"),
+        ("Ā𐐷😀", "Ā𐐷😀"),
+    ],
+)
+def test_presentation_encoding_applies_to_fields_and_metadata(source, encoded):
+    artifact = snapshot()
+    artifact = artifact.model_copy(
+        update={
+            "document_id": source,
+            "data": artifact.data.model_copy(update={"seller_name": source}),
+        }
+    )
+    document = read_report(artifact)
+    assert logical_text(document.tables[0].cell(3, 1)) == encoded
+    assert logical_text(document.tables[1].cell(3, 1)) == encoded
+    assert artifact.document_id == artifact.data.seller_name == source
+
+
+def test_docx_package_contains_literal_text_and_only_internal_relationships():
+    literal = '=1+1 <tag attr="*&"> https://example.invalid/document'
+    payload = render_docx(snapshot(seller_name=literal))
+    with ZipFile(BytesIO(payload)) as package:
+        assert package.testzip() is None
+        parts = package.namelist()
+        assert not any(
+            part.startswith(("word/media/", "word/embeddings/")) or "vbaproject" in part.lower()
+            for part in parts
+        )
+        for part in parts:
+            if part.endswith(".rels"):
+                assert all(
+                    rel.get("TargetMode") != "External"
+                    for rel in ElementTree.fromstring(package.read(part))
+                )
+        body = package.read("word/document.xml")
+        assert b"&lt;tag" in body and b"&amp;" in body
+        assert b"<w:hyperlink" not in body
+        assert b"<w:instrText" not in body and b"<w:fldSimple" not in body
+    document = Document(BytesIO(payload))
+    assert logical_text(document.tables[0].cell(3, 1)) == literal
+
+
+@pytest.mark.parametrize("surrogate", ["\ud800", "\udfff"])
+def test_invalid_unicode_fails_before_serialization(monkeypatch, surrogate):
+    def unexpected_save(*args):
+        pytest.fail("The renderer attempted to serialize invalid Unicode")
+
+    monkeypatch.setattr(WordDocument, "save", unexpected_save)
+    artifact = snapshot().model_copy(update={"run_id": surrogate})
+    with pytest.raises(ValueError, match="invalid Unicode surrogate"):
+        render_docx(artifact)
+
+
+def test_save_failure_propagates_and_closes_partial_buffer(monkeypatch):
+    streams = []
+
+    def broken_save(self, output):
+        streams.append(output)
+        output.write(b"partial package")
+        raise OSError("synthetic serialization failure")
+
+    monkeypatch.setattr(WordDocument, "save", broken_save)
+    with pytest.raises(OSError, match="synthetic serialization failure"):
+        render_docx(snapshot())
+    (stream,) = streams
+    assert stream.closed
