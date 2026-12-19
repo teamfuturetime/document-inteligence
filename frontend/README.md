@@ -1,5 +1,8 @@
 # Frontend
 
+[Word export workflow and guards](../docs/product/web-docx-export.md) — EX-07 #135;
+JSON remains default, Word downloads an editable report from confirmed server data.
+
 React/TypeScript/Vite. `src/app` là shell/navigation; `src/features/documents` là workflow sản phẩm; FixtureViewer giữ catalogue minh họa riêng. `src/lib/api.generated.ts` sinh từ backend OpenAPI, không sửa tay. Feature API client xử lý error codes và server export; form không tạo JSON cuối từ local state.
 
 Cài và chạy theo [README gốc](../README.md) / scripts/dev.py; không duy trì một chuỗi setup riêng ở đây. Vite proxy `/api` về backend localhost:8000; đổi `API_PROXY_TARGET` nếu dùng cổng riêng. CORS origins backend phải khớp origin thực.
