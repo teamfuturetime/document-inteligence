@@ -34,7 +34,7 @@ import vn.edu.docintel.android.session.SessionViewModel
 import vn.edu.docintel.android.upload.*
 
 @Composable
-fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, upload: UploadViewModel) {
+fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, upload: UploadViewModel, contextEnabled: Boolean = true) {
     val resolver = LocalContext.current.contentResolver
     val activity = LocalActivity.current
     LaunchedEffect(session.ownerRevision, selection.selectionRevision) {
@@ -46,12 +46,13 @@ fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, up
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (activity?.isChangingConfigurations != true) upload.cancel()
     }
-    ImageSelectionPanel(selection)
+    ImageSelectionPanel(selection, enabled = contextEnabled)
     val image = (selection.state as? SelectionState.Ready)?.value?.image
     val verified = session.state.verified && session.state.ownerId != null
     val ready = session.state.backend?.let { it.ready && it.ocrReady } == true
     UploadPanel(
         state = if (verified) upload.state else UploadUiState(),
+        contextEnabled = contextEnabled,
         enabled = verified && ready && image != null,
         onStart = { kind, origin ->
             val client = session.productClient()
@@ -71,6 +72,7 @@ fun UploadPanel(
     state: UploadUiState, enabled: Boolean,
     onStart: (String, String) -> Unit, onRetry: () -> Unit, onCancel: () -> Unit,
     onChoiceChanged: () -> Unit,
+    contextEnabled: Boolean = true,
 ) {
     var kind by rememberSaveable { mutableStateOf("hoa_don") }
     var origin by rememberSaveable { mutableStateOf("synthetic") }
@@ -79,17 +81,17 @@ fun UploadPanel(
         Text(stringResource(R.string.upload_scope))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(kind == "hoa_don", { if (kind != "hoa_don") { kind = "hoa_don"; onChoiceChanged() } },
-                label = { Text(stringResource(R.string.document_invoice)) }, enabled = !state.busy)
+                label = { Text(stringResource(R.string.document_invoice)) }, enabled = contextEnabled && !state.busy)
             FilterChip(kind == "don_de_nghi", { if (kind != "don_de_nghi") { kind = "don_de_nghi"; onChoiceChanged() } },
-                label = { Text(stringResource(R.string.document_application)) }, enabled = !state.busy)
+                label = { Text(stringResource(R.string.document_application)) }, enabled = contextEnabled && !state.busy)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(origin == "synthetic", { if (origin != "synthetic") { origin = "synthetic"; onChoiceChanged() } },
-                label = { Text(stringResource(R.string.origin_synthetic)) }, enabled = !state.busy)
+                label = { Text(stringResource(R.string.origin_synthetic)) }, enabled = contextEnabled && !state.busy)
             FilterChip(origin == "sample", { if (origin != "sample") { origin = "sample"; onChoiceChanged() } },
-                label = { Text(stringResource(R.string.origin_sample)) }, enabled = !state.busy)
+                label = { Text(stringResource(R.string.origin_sample)) }, enabled = contextEnabled && !state.busy)
         }
-        Button(onClick = { onStart(kind, origin) }, enabled = enabled && state.phase == UploadPhase.EMPTY) {
+        Button(onClick = { onStart(kind, origin) }, enabled = contextEnabled && enabled && state.phase == UploadPhase.EMPTY) {
             Text(stringResource(R.string.upload_action))
         }
         if (!enabled && state.phase == UploadPhase.EMPTY) Text(stringResource(R.string.upload_requirements))
@@ -109,7 +111,7 @@ fun UploadPanel(
             state.issue?.let { Text(stringResource(issueText(it))) }
         }
         if (state.busy) TextButton(onClick = onCancel) { Text(stringResource(R.string.upload_cancel)) }
-        if (state.canRetry && !state.busy) Button(onClick = onRetry, enabled = enabled) {
+        if (state.canRetry && !state.busy) Button(onClick = onRetry, enabled = contextEnabled && enabled) {
             Text(stringResource(if (state.result == null) R.string.upload_retry else R.string.upload_resume_poll))
         }
         if (state.phase == UploadPhase.SUCCEEDED) {

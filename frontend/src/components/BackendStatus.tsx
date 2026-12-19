@@ -1,5 +1,7 @@
+import { Button } from './Button';
 import { Icon } from './Icon';
 import type { useLiveReadiness } from '../lib/readiness';
+
 export function BackendStatus({ connection }: { connection: ReturnType<typeof useLiveReadiness> }) {
   return (
     <section
@@ -14,7 +16,7 @@ export function BackendStatus({ connection }: { connection: ReturnType<typeof us
             ? 'Chưa sẵn sàng — backend đang trả lời nhưng chưa thể nhận dạng.'
             : 'Đang kết nối lại backend. Bản nháp được giữ; không tự gửi lại thao tác.'}
       </p>
-      {connection.status !== 'ready' && <button onClick={connection.retry}>Thử lại</button>}
+      {connection.status !== 'ready' && <Button onClick={connection.retry}>Thử lại</Button>}
     </section>
   );
 }

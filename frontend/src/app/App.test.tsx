@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../contracts/examples/fixture-view.json';
 import readiness from '../../../contracts/examples/readiness-not-ready.json';
+import { THEME_STORAGE_KEY, initTheme } from '../lib/theme';
 import { App } from './App';
 
 const capabilities = {
@@ -32,6 +33,10 @@ function mockAPI(options: { mode?: string; empty?: boolean } = {}) {
     }),
   );
 }
+beforeEach(() => {
+  window.localStorage.clear();
+  document.documentElement.removeAttribute('data-theme');
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Giao diện foundation trung thực', () => {
@@ -57,7 +62,7 @@ describe('Giao diện foundation trung thực', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Mẫu minh họa' }));
     expect(await screen.findByText(/Chế độ fixture chưa bật/)).toBeVisible();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByRole('combobox')).not.toBeInTheDocument();
     expect(
       vi
         .mocked(fetch)
@@ -87,5 +92,33 @@ describe('Giao diện foundation trung thực', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mẫu minh họa' }));
     expect(await screen.findByText('Chưa có mẫu minh họa.')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Xuất JSON' })).not.toBeInTheDocument();
+  });
+
+  it('lưu lựa chọn giao diện qua các lần tải lại và chuyển focus về main khi đổi trang', async () => {
+    mockAPI();
+    const cleanup = initTheme();
+    const firstRender = render(<App />);
+
+    const header = screen.getByRole('banner');
+    fireEvent.click(within(header).getByRole('button', { name: 'Chế độ tối' }));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mẫu minh họa' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Đối chiếu theo từng trường' }),
+    ).toBeVisible();
+    expect(screen.getByRole('main')).toHaveFocus();
+
+    firstRender.unmount();
+    cleanup();
+
+    const cleanupSecond = initTheme();
+    render(<App />);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Chế độ tối' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    cleanupSecond();
   });
 });

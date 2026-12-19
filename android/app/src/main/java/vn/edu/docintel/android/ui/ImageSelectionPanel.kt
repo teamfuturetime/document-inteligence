@@ -34,13 +34,13 @@ import vn.edu.docintel.android.selection.SelectionState
 import vn.edu.docintel.android.selection.SelectionViewModel
 
 @Composable
-fun ImageSelectionPanel(model: SelectionViewModel = viewModel()) {
+fun ImageSelectionPanel(model: SelectionViewModel = viewModel(), enabled: Boolean = true) {
     val launcher = rememberLauncherForActivityResult(PickVisualMedia(), model::select)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.revalidate() }
     val state = model.state
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.image_title), modifier = Modifier.semantics { heading() })
-        Button(onClick = { launcher.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }) {
+        Button(onClick = { launcher.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, enabled = enabled) {
             Text(stringResource(if (state is SelectionState.Ready) R.string.image_replace else R.string.image_pick))
         }
         when (state) {
@@ -61,7 +61,7 @@ fun ImageSelectionPanel(model: SelectionViewModel = viewModel()) {
             }
         }
         if (state != SelectionState.Empty) {
-            TextButton(onClick = model::clear) { Text(stringResource(R.string.image_clear)) }
+            TextButton(onClick = model::clear, enabled = enabled) { Text(stringResource(R.string.image_clear)) }
         }
     }
 }
