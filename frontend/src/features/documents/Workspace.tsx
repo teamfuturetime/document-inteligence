@@ -325,7 +325,7 @@ export function Workspace({
                 setUploadError(null);
               }}
             >
-              <option value="gemini">Google</option>
+              <option value="gemini">Xử lý trên server</option>
               <option value="local">Trên máy</option>
             </select>
           </label>
@@ -333,7 +333,7 @@ export function Workspace({
         {type === 'hoa_don' &&
           capabilities?.gemini_error &&
           capabilities.gemini_error !== 'GEMINI_DISABLED' && (
-            <p className="subtle">Google hiện chưa khả dụng.</p>
+            <p className="subtle">Chưa thể xử lý trên server.</p>
           )}
         <div className="upload-grid">
           <label className="upload-type">
@@ -470,7 +470,7 @@ export function Workspace({
         <p id={uploadHintId} className="subtle">
           <span className="visually-hidden">Tối đa {maxUploadMiB} MiB. </span>
           Chỉ dùng tài liệu mẫu không chứa thông tin cá nhân.
-          {remote && ' Tệp sẽ được gửi đến Google và có thể phát sinh phí.'}
+          {remote && ' Tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'}
         </p>
         {!available && (
           <p role="status" className="upload-unavailable">
@@ -514,8 +514,8 @@ export function Workspace({
           {retryRemote && (
             <p className="subtle">
               {document.is_latest_run && retryReady
-                ? 'Khi xử lý lại, tệp sẽ được gửi đến Google và có thể phát sinh phí.'
-                : 'Nơi xử lý: Google'}
+                ? 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
+                : 'Xử lý trên server'}
             </p>
           )}
           {processing && (

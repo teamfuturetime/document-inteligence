@@ -9,7 +9,7 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   await page.goto('/');
   const stats = page.getByRole('region', { name: 'Thống kê tài liệu' });
   await expect(stats).toBeVisible();
-  await expect(page.locator('body')).not.toContainText(/gemini|gemma/i);
+  await expect(page.locator('body')).not.toContainText(/google|gemini|gemma/i);
   await openWorkspace(page);
   await expect(stats).toHaveCount(0);
   await expect(page.getByLabel('Nơi xử lý')).toHaveValue('gemini');
@@ -25,9 +25,9 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   const history = page.locator('.history-panel summary');
   await history.click();
   await expect(page.getByRole('table', { name: 'Các lần xử lý của tài liệu' })).toContainText(
-    'Google',
+    'Xử lý trên server',
   );
-  await expect(page.locator('body')).not.toContainText(/gemini|gemma/i);
+  await expect(page.locator('body')).not.toContainText(/google|gemini|gemma/i);
   await history.click();
   const upload = await page.locator('.upload-panel').boundingBox();
   const review = await page.locator('.document-detail').boundingBox();

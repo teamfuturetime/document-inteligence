@@ -298,9 +298,10 @@ describe('Gửi lại upload', () => {
   });
 });
 
-it('sends only the selected invoice when the Google action is clicked', async () => {
+it('sends only the selected invoice when server processing is selected', async () => {
   const send = vi.fn().mockResolvedValue(response(document('uploaded', 'succeeded')));
   mockWorkspace(send, true);
+  expect(screen.getByLabelText('Nơi xử lý')).toHaveDisplayValue('Xử lý trên server');
   const choose = (name: string) =>
     fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), {
       target: { files: [new File(['test'], name, { type: 'image/png' })] },
