@@ -219,10 +219,31 @@ controlled, ocr_executed=false. Không đổi fixture/backend production hoặc 
 
 Debug APK/instrumentation APK/lintDebug PASS theo các task assembleDebug, assembleDebugAndroidTest,
 lintDebug, --offline --no-daemon cùng JDK21/SDK36/toolchain đã ghi. Repository200Markdown/diff
-check PASS. Không rerun local JVM/backend cho thay đổi androidTest/docs này;239JVM và các số
-backend ở mục trước giữ nguồn/head của chúng. CI trên head mới chạy checks đầy đủ theo workflow.
+check PASS. Ở mốc native-test/docs `3e7ed09` chưa rerun local JVM/backend;239JVM và các số
+backend ở mục trước giữ nguồn/head của chúng. Kết quả CI và bổ sung fixture JVM ngay dưới đây.
 
 Source production Android/backend/contracts giữ nguyên cây87ec847, nên không sửa lại guard
 R206-01 đã được reviewer xác nhận. Raw RED/GREEN/trace/build logs ngoài Git. Local là API36arm64,
 không claim kiểm lại API36x86_64 của Tuấn, API24/release/real-device/SAF/TalkBack hoặc OCR thật.
 PR206/#186 vẫn mở chờ CI head mới và Tuấn re-review R206-02; tác giả không tự resolve/approve/merge.
+
+### Cố định thứ tự fixture JVM sau Android CI — 20/12/2026
+
+[Android CI50514665584](https://github.com/teamfuturetime/document-inteligence/actions/runs/50514665584)
+trên3e7ed09 fail2/239 JVM: pause và backend-change trong ReprocessQueuedConflictTest. XML báo
+Expected a queued Main callback tại bước capture. Product CI50514665445 cùng head PASS.
+Giữ log/XML reports của lượt đỏ ngoài Git, không rerun nguyên head để lấy xanh.
+
+Fixture cũ cho worker trả409 ngay, nhưng suspendCancellableCoroutine có thể hoàn tất inline
+trước khi caller suspend; giả định luôn có một callback Main riêng để take không được bảo đảm.
+Thêm handshake CountDownLatch: worker báo đã vào send rồi chờ; Main chạy xong bước bắt đầu
+submit/caller đã suspend mới cho worker trả lỗi, sau đó capture callback. Finally luôn release
+latch. Giữ nguyên7ca, assertions và timeout5s của fixture, không thêm sleep hoặc đổi production.
+
+Fresh full **239/239 JVM**,0failure/error/skip,12s. Stress JUnitCore trên đúng classpath Gradle
+**100vòng PASS / 700lượt thực thi cùng7ca** với worker thật; đây là kiểm độ ổn định của fixture,
+không là700tests unique hoặc performance benchmark. Helper stress/init script ở ngoài Git.
+
+Native-test và production trees giữ nguyên3e7ed09; bằng chứng targeted2/2 với latency và suite17/17
+ở trên vẫn ứng với cùng source/APK native, không nhận là lượt native mới. R206-01 production guard
+giữ nguyên87ec847. CI mới của head có handshake được cập nhật ở PR206 cùng request re-review.

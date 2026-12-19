@@ -1,5 +1,6 @@
 package vn.edu.docintel.android.reprocess
 
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -93,12 +94,15 @@ class ReprocessQueuedConflictTest {
             race.model.prepare()
             main.until { race.model.state.phase == ReprocessPhase.CONFIRMING }
             race.model.confirm()
-            main.take().run() // Start submit; the real ReviewIo worker produces the HTTP failure.
+            main.take().run() // Suspend submit before letting its ReviewIo worker return the failure.
+            assertTrue(race.submitted.await(5, TimeUnit.SECONDS))
+            race.releaseFailure.countDown()
             race.failure = main.take() // Capture its Main callback without running it yet.
             assertEquals(ReprocessPhase.SUBMITTING, race.model.state.phase)
             assertEquals(1, race.fetches.get()); assertEquals(1, race.posts.get())
             check(race)
         } finally {
+            race.releaseFailure.countDown()
             race.model.clear()
             main.drain()
             Dispatchers.resetMain()
@@ -112,10 +116,16 @@ class ReprocessQueuedConflictTest {
         val posts = AtomicInteger()
         val probes = AtomicInteger()
         val verifies = AtomicInteger()
+        val submitted = CountDownLatch(1)
+        val releaseFailure = CountDownLatch(1)
         val repository = ReprocessRepository({ verifies.incrementAndGet(); Unit },
             { probes.incrementAndGet(); reprocessReady() },
             { _, _ -> byteArrayOf(fetches.incrementAndGet().toByte()) },
-            { _, _ -> posts.incrementAndGet(); throw ReviewHttpException(409) },
+            { _, _ ->
+                posts.incrementAndGet(); submitted.countDown()
+                check(releaseFailure.await(5, TimeUnit.SECONDS)) { "Submit failure was not released" }
+                throw ReviewHttpException(409)
+            },
             { if (it.single() == 1.toByte()) original else latest })
         val model = ReprocessViewModel()
         lateinit var failure: Runnable
