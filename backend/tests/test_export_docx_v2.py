@@ -141,6 +141,14 @@ def test_mapping_guard_rejects_missing_future_or_duplicate_mapping(monkeypatch, 
             renderer.render_docx(snapshot_v2())
 
 
+def test_v2_short_null_labels_cannot_split_away_from_their_value():
+    report = read_report(snapshot_v2(buyer_name=None))
+    for table in report.tables:
+        for row in table.rows:
+            assert row._tr.trPr.find(qn("w:cantSplit")) is not None
+            assert not row._tr.xpath(".//w:trHeight | .//w:noWrap")
+
+
 def test_mapping_guard_checks_actual_serialized_keys():
     from docintel.exporting.docx import _check_mapping
 

@@ -174,7 +174,11 @@ def _table_rows(
 
 
 def _add_table(
-    document: WordDocument, header: tuple[str, str], rows: Iterable[tuple[str, str | int]]
+    document: WordDocument,
+    header: tuple[str, str],
+    rows: Iterable[tuple[str, str | int]],
+    *,
+    keep_rows: bool = False,
 ) -> None:
     table = document.add_table(rows=0, cols=2)
     table.style = "Table Grid"
@@ -190,7 +194,7 @@ def _add_table(
         row = table.add_row()
         if index == 0:
             row._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
-        if continuation:
+        if continuation or keep_rows:
             row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         for cell, width, value in zip(row.cells, widths, (label, text), strict=True):
             cell.width = width
@@ -229,6 +233,7 @@ def render_docx(artifact: ProductExportArtifact) -> bytes:
         document,
         ("Trường", "Giá trị"),
         fields,
+        keep_rows=artifact.schema_version == "2.0.0",
     )
     if artifact.schema_version == "2.0.0":
         document.add_heading("Hàng hóa", level=1)
@@ -240,6 +245,7 @@ def render_docx(artifact: ProductExportArtifact) -> bytes:
                 document,
                 (f"Dòng {position} · STT {item['line_no']}", "Giá trị"),
                 _optional_rows(ITEM_FIELDS, item),
+                keep_rows=True,
             )
     document.add_heading(encode_text("Thông tin xuất"), level=1)
     _add_table(
@@ -256,6 +262,7 @@ def render_docx(artifact: ProductExportArtifact) -> bytes:
             ("Nguồn dữ liệu", artifact.provenance.data_origin),
             ("Nguồn dự đoán", artifact.provenance.prediction_source),
         ),
+        keep_rows=artifact.schema_version == "2.0.0",
     )
 
     with BytesIO() as output:
