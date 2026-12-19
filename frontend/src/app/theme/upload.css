@@ -247,6 +247,7 @@
 }
 
 .provider-choice {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   width: min(100%, 196px);
@@ -272,10 +273,38 @@
   opacity: 0;
   cursor: pointer;
 }
-.provider-choice label:has(:checked) {
+.provider-choice::before {
+  content: '';
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
+  border-radius: var(--radius-sm);
   background: var(--accent);
-  color: var(--ink-inverse);
   box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+.provider-choice:has(input[value='gemini']:checked)::before {
+  transform: translateX(100%);
+}
+.provider-choice label:has(:checked) {
+  color: var(--ink-inverse);
+}
+.provider-choice label:has(:enabled:not(:checked)):hover {
+  color: var(--accent-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .provider-choice::before {
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+  .provider-choice label {
+    transition: color var(--duration-fast) ease;
+  }
+}
+@media (forced-colors: active) {
+  .provider-choice label:has(:checked) {
+    box-shadow: none;
+    border: 2px solid Highlight;
+  }
 }
 .provider-choice label:has(:focus-visible) {
   outline: 2px solid var(--accent);
