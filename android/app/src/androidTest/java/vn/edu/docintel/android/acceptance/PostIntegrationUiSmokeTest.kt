@@ -73,7 +73,7 @@ class PostIntegrationUiSmokeTest {
                 compose.onNodeWithTag("review-edit-seller_name").performScrollTo().assertIsDisplayed()
                 capture("review-portrait")
                 compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
-                compose.waitUntil(15_000) { compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && state().accessVerified && !state().busy }
+                compose.awaitReviewNode("review-edit-seller_name", Configuration.ORIENTATION_LANDSCAPE, "smoke-landscape")
                 compose.onNodeWithTag("review-edit-seller_name").performScrollTo().assertIsDisplayed()
                 capture("review-landscape")
                 compose.onNodeWithTag("review-null-seller_name").performScrollTo().assertIsDisplayed()
@@ -81,7 +81,7 @@ class PostIntegrationUiSmokeTest {
                 assertEquals(initial, state().snapshot)
                 assertEquals("Rotation/read-only refresh must not save/export", before, history())
                 compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
-                compose.waitUntil(15_000) { compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT && state().accessVerified && !state().busy }
+                compose.awaitReviewNode("review-edit-total_amount", Configuration.ORIENTATION_PORTRAIT, "smoke-portrait")
                 compose.onNodeWithTag("review-edit-total_amount").performScrollTo().performTextReplacement("0")
                 compose.onNodeWithTag("review-save").performScrollTo().performClick()
                 compose.waitUntil(15_000) { state().snapshot?.revision == 2L && !state().busy }
@@ -112,7 +112,7 @@ class PostIntegrationUiSmokeTest {
                 // sending the one chooser-cancel Back; a stale root must not replay Back into app.
                 if (imeVisible()) { back(); compose.waitUntil(10_000) { !imeVisible() || resumed() } }
                 if (!resumed()) { back(); compose.waitUntil(10_000) { resumed() } }
-                compose.waitUntil(15_000) { state().accessVerified && !state().busy }
+                compose.awaitReviewNode("review-export", null, "smoke-returned-from-chooser")
                 assertEquals(confirmed, state().snapshot)
                 assertEquals(beforeChooser, history())
                 assertNull(state().exported)
