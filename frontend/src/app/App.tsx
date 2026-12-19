@@ -80,11 +80,11 @@ export function App() {
           OCR thật:{' '}
           {connection.status === 'reconnecting'
             ? 'đang kết nối lại'
-            : connection.status === 'ready' && capabilities?.ocr_ready
+            : connection.status === 'ready' &&
+                (capabilities?.ocr_ready || capabilities?.gemini_model)
               ? 'sẵn sàng'
               : 'chưa sẵn sàng'}{' '}
           · Confidence chưa hiệu chỉnh
-          {capabilities ? ` · Provider: ${capabilities.provider_mode}` : ''}
         </span>
       </footer>
     </div>

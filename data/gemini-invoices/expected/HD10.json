@@ -1,0 +1,49 @@
+{
+  "sample_id": "HD10",
+  "data_origin": "synthetic",
+  "data": {
+    "invoice_time": null,
+    "seller_address": null,
+    "seller_tax_id": null,
+    "seller_phone": null,
+    "buyer_name": null,
+    "buyer_address": null,
+    "buyer_tax_id": null,
+    "subtotal": 57000,
+    "discount_amount": 0,
+    "tax_rate": null,
+    "tax_amount": null,
+    "tax_included": null,
+    "service_fee": 0,
+    "payment_method": null,
+    "cash_received": null,
+    "change_amount": null,
+    "items": [
+      {
+        "line_no": 1,
+        "product_code": "A01",
+        "product_name": "Sữa tươi",
+        "unit": "hộp",
+        "quantity": "2",
+        "unit_price": 20000,
+        "discount_amount": 1000,
+        "line_amount": 39000
+      },
+      {
+        "line_no": 2,
+        "product_code": "A01",
+        "product_name": "Sữa tươi",
+        "unit": "hộp",
+        "quantity": "1",
+        "unit_price": 20000,
+        "discount_amount": 2000,
+        "line_amount": 18000
+      }
+    ],
+    "invoice_number": "00010",
+    "invoice_date": "2026-12-12",
+    "seller_name": "Cửa hàng Mẫu",
+    "total_amount": 57000,
+    "currency": "VND"
+  }
+}

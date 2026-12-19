@@ -10,10 +10,12 @@ from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 from sqlite3 import connect
+from unittest.mock import patch
 
 from docintel.api.app import create_app
 from docintel.config import ROOT, Settings
 from docintel.security import hash_password, new_token
+from document_pipeline.config import PipelineConfig
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -116,7 +118,40 @@ def main():
         "--output", type=Path, default=ROOT / "runtime/verification/product-native.json"
     )
     parser.add_argument("--auth-mode", choices=("local", "session"), default="local")
+    parser.add_argument(
+        "--recognition-config",
+        type=Path,
+        help="Evaluate an explicit recognition candidate in the native verifier only",
+    )
     args = parser.parse_args()
+    if args.recognition_config is None:
+        verify(args)
+        return
+
+    candidate = PipelineConfig.model_validate_json(
+        args.recognition_config.read_text(encoding="utf-8")
+    )
+
+    def candidate_config(**limits):
+        control = PipelineConfig(**limits)
+        differences = {
+            key
+            for key, value in control.model_dump().items()
+            if candidate.model_dump()[key] != value
+        }
+        if differences - {"version", "psm"}:
+            raise ValueError("Recognition verification may change only version and PSM")
+        return candidate.model_copy()
+
+    # Override only config construction inside this temporary native test process.
+    # The worker, engine, storage and HTTP routes still execute their real code.
+    with patch(
+        "docintel.services.documents.PipelineConfig", side_effect=candidate_config
+    ):
+        verify(args, expected_config=candidate)
+
+
+def verify(args, expected_config=None):
     settings = Settings(
         provider_mode="tesseract", auth_mode=args.auth_mode, notification_mode="log"
     )
@@ -312,6 +347,8 @@ def main():
                 202,
             )
             application = wait_for_run(api, application)
+            application_metadata = application["run"]["metadata"]
+            assert application_metadata["prediction_source"] == "model"
             assert len(application["run"]["fields"]) == 7
             check(
                 api.post(
@@ -611,9 +648,18 @@ def main():
         "checked_at": datetime.now(UTC).isoformat(),
         "checks": checks,
         "native_run_metadata": document["run"]["metadata"],
+        "application_native_run_metadata": application_metadata,
         "pdf_native_run_metadata": pdf_metadata,
         "note": "Actual Tesseract inference and HTTP workflow; scripted review is not AI accuracy",
     }
+    if expected_config is not None:
+        for metadata in (
+            report["native_run_metadata"],
+            application_metadata,
+            pdf_metadata,
+        ):
+            assert metadata["config_sha256"] == expected_config.sha256
+            assert metadata["config"] == expected_config.model_dump()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",

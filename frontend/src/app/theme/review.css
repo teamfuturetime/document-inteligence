@@ -466,6 +466,18 @@
 .review-actions button.confirm-action:not(:disabled):hover {
   border-color: var(--success);
 }
+.export-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.export-controls label {
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
 .review-actions button.export-action:not(:disabled) {
   background: var(--ink);
   border-color: var(--ink);

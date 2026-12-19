@@ -280,3 +280,8 @@ history #184 và reprocess #186 là các lát cắt tiếp theo. Không nhận s
 Panel chỉ đọc runs/events của document hiện tại, có run ID/revision/timezone và latest theo
 detail đang mở. [Flow, giới hạn và native history proof](docs/document-history.md). Không sửa
 run cũ, rollback, lưu review hoặc chạy OCR khi xem lịch sử; phụ thuộc thư viện #182.
+## Bộ lọc thư viện #183
+
+Chọn loại/trạng thái để truy vấn trên toàn backend, bỏ lọc, refresh giữ lựa chọn và sửa offset
+trang cuối có giới hạn. [Hành vi, lifecycle và native fault proof](docs/document-filters.md).
+Lọc không thay review đang mở hoặc gửi write; phụ thuộc thư viện #182.

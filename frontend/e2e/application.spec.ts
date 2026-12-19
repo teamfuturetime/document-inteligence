@@ -17,13 +17,12 @@ test('native application: seven fields, leading-zero ID, null reload and persist
     .setInputFiles(
       fileURLToPath(new URL('../../data/fixtures/images/' + filename, import.meta.url)),
     );
-  await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
   const uploaded = page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/v1/documents',
   );
-  await page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true }).click();
+  await page.getByRole('button', { name: 'Xử lý', exact: true }).click();
   const accepted = await uploaded;
   expect(accepted.status()).toBe(202);
   const name = page.locator('#field-full_name');

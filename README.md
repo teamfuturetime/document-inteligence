@@ -4,6 +4,13 @@ Một ứng dụng local: tải ảnh hóa đơn → OCR Tesseract tiếng Việ
 
 **Nền sản phẩm chính trên `main`:** React trong `frontend/`, FastAPI `docintel` trong `backend/`, native pipeline trong `pipeline/`, SQLite cho lịch sử/revisions. Nền kế thừa `nhatquang@a03ea30`, được tích hợp qua [PR #3](https://github.com/teamfuturetime/document-inteligence/pull/3); hướng dẫn nhóm qua [PR #14](https://github.com/teamfuturetime/document-inteligence/pull/14). [Quyết định nền](docs/decisions/0008-primary-invoice-platform.md) · [khảo sát nhánh tại thời điểm consolidation](docs/branch-inventory.md).
 
+## Thử nghiệm Gemini trên web
+
+Xem [cấu hình Google AI Studio và Gemma 4 31B](docs/operations/gemini-invoices.md).
+Dùng `.env.gemini` riêng trên máy. Hóa đơn gửi Google có bảng hàng và JSON v2.
+Local vẫn xử lý trên máy. Chỉ gửi mẫu được phép sau khi xác nhận.
+Đây là đề xuất [ADR 0014](docs/decisions/0014-gemini-invoices.md) trên nhánh thử nghiệm.
+
 ## Android phát triển song song
 
 [Android client](android/README.md) · [Phân công Trí/Tuấn](docs/team/android-delivery.md) · [ADR0012](docs/decisions/0012-parallel-android-client.md). Hiện mới có nền tổ chức; app/build/CI Android được triển khai trong #95, không phải APK đã nghiệm thu.

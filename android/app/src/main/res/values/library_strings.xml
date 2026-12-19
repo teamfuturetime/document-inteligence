@@ -1,4 +1,5 @@
 <resources>
+    <string name="library_error_moved">Danh sách vừa thay đổi trong khi tải. Hãy làm mới từ trang đầu.</string>
     <string name="library_document_title">Tài liệu đang mở</string>
     <string name="library_document_fallback">Tài liệu đã chọn</string>
     <string name="library_reload_document">Tải lại tài liệu đã chọn</string>

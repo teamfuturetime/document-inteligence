@@ -1,0 +1,11 @@
+{
+  "version": "synthetic-v1",
+  "sha256": {
+    "images/HD04.png": "99993266834c70d64534bcd84cef4db301bfbc81af0bc9533c6d1cf3f71c8b34",
+    "expected/HD04.json": "eaf738b9e47c5cf9eef9cd46d1db0374f2fc74687a9c16c988613b797ac32b65",
+    "images/HD09.png": "69d3042bf6b15ec315e7ba8198651be441dc8a54d0d2b1ddd83879ca7bd84892",
+    "expected/HD09.json": "852064a83af4752dfaa250d2dedf6aac51ce8dc7e185b47f6fdabdf17ac38874",
+    "images/HD10.png": "aca2d63182e19486029d340e2351e362d4ad5a13abb79c0a2d13b6eca5ca3a49",
+    "expected/HD10.json": "b459ec304b0870510ee4dea2fe6ee59b10fd13b864f66dc6f358e8a4d8a9653d"
+  }
+}

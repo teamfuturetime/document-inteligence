@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -45,7 +46,7 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (activity?.isChangingConfigurations != true) model.pause() }
     // Gate synchronously, before effects: a previous owner's state never gets one frame in the new UI.
-    if (enabled && resumed && verified && target != null && model.isBoundTo(key)) ReviewPanel(model) {
-        model.prepareExport()?.let(launcher::launch)
+    if (enabled && resumed && verified && target != null && model.isBoundTo(key)) key(key) {
+        ReviewPanel(model) { model.prepareExport()?.let(launcher::launch) }
     }
 }

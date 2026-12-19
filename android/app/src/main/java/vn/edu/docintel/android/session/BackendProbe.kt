@@ -50,8 +50,13 @@ class BackendProbe(private val transport: ApiTransport) {
         val mediaTypes = mutableSetOf<String>()
         var providerMode = ""
         JsonContract.read(get("capabilities", setOf(200), cancellation).body()) {
-            fields(setOf("provider_mode", "ocr_ready", "max_upload_bytes", "upload_media_types", "model_benchmark_status", "supported_schemas", "features")) {
+            fields(
+                required = setOf("provider_mode", "ocr_ready", "max_upload_bytes", "upload_media_types",
+                    "model_benchmark_status", "supported_schemas", "features"),
+                optional = setOf("gemini_model", "gemini_error"),
+            ) {
                 when (it) {
+                    "gemini_model", "gemini_error" -> nullableText()
                     "provider_mode" -> { providerMode = text(); expect(providerMode in setOf("unconfigured", "fixture", "tesseract")) }
                     "ocr_ready" -> { expect(peek() == JsonToken.BOOLEAN); ocrReady = nextBoolean() }
                     "max_upload_bytes" -> { expect(peek() == JsonToken.NUMBER); maxBytes = nextLong(); expect(maxBytes > 0) }
