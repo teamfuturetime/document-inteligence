@@ -21,6 +21,7 @@
     "src",
     "vite.config.ts",
     "playwright.config.ts",
+    "playwright.gemini.config.ts",
     "playwright.autosave.config.ts",
     "playwright.auth.config.ts",
     "playwright.readiness.config.ts",
