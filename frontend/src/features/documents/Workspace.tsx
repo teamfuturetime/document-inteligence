@@ -459,17 +459,10 @@ export function Workspace({
               <Icon name="upload" size={22} />
             </span>
             <span className="file-picker-title">
-              {dragActive ? 'Thả tệp vào đây để tải lên' : uploadLabel}
+              {dragActive ? 'Thả tệp tại đây' : file ? 'Chọn tệp khác' : 'Kéo thả hoặc chọn tệp'}
             </span>
-            <span className="file-picker-subtitle">
-              {dragActive ? 'Thả để chọn tệp' : 'Kéo thả tệp vào đây hoặc chọn từ máy'}
-            </span>
-            <span className="file-select-action">{file ? 'Chọn tệp khác' : 'Chọn tệp từ máy'}</span>
-            <span className="upload-format-hints" aria-hidden="true">
-              <span className="upload-format-chip">PNG</span>
-              <span className="upload-format-chip">JPEG</span>
-              {pdfEnabled && <span className="upload-format-chip">PDF 1 trang</span>}
-              <span className="upload-format-chip">Tối đa {maxUploadMiB} MiB</span>
+            <span className="file-picker-subtitle" aria-hidden="true">
+              PNG, JPEG{pdfEnabled && ', PDF 1 trang'} · Tối đa {maxUploadMiB} MiB
             </span>
             <input
               ref={fileInput}

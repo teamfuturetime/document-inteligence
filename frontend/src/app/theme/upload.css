@@ -100,25 +100,6 @@
   color: var(--muted);
   max-width: 440px;
 }
-.upload-format-hints {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 2px;
-}
-.upload-format-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--ink-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-}
 .file-picker input[type='file'] {
   background: transparent;
   border: 0;
@@ -305,20 +286,6 @@
   position: relative;
   cursor: pointer;
 }
-.file-picker .file-select-action {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 44px;
-  padding: 10px 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  box-shadow: var(--shadow-xs);
-}
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -337,10 +304,6 @@
   .upload-grid .file-picker[data-drag-active='true'] {
     border: 2px solid Highlight;
     box-shadow: none;
-  }
-  .file-picker .file-select-action,
-  .upload-format-chip {
-    border: 1px solid ButtonText;
   }
   .processing-state {
     border: 1px solid CanvasText;
