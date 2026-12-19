@@ -85,3 +85,13 @@ PASS (31reprocess);36native PASS (16reprocess/3probe/13library/4shell), gồm3em
 release-default regressions mới. Release defaults chỉ debug host, chưa release APK. Backend736
 ở trên là lượt trước; Kotlin/docs integration không thay backend, fixture controlled/noOCR giữ
 nguyên. CI integration head mới cập nhật ở PR206, parent194 cần review lại trước tích hợp main.
+
+## Đồng bộ main và đổi base PR206 — 19/12/2026
+
+Merge main70a89b2e4fab77126a3ec36c5e28dcccb1b344bf từ b30e5d0 và chuyển PR206 về main sau library194/source192. Không conflict; giữ theme/source/library cùng reprocess gates. Production reprocess logic không đổi. Giữ20feature commits và các integration merges, không rewrite/squash.
+
+Fresh debug/instrumented build/lint PASS;183/183JVM,48/48nativeAPI36arm64 (16reprocess/3probe/13library/9source/4shell/3theme-control),10/10focused backend reprocess/library/source PASS. Contracts29/repository188Markdown/Ruff check/format148files và diff PASS. Full736backend lịch sử không phải fresh local full-suite này.
+
+Lượt build đầu JVM/Gradle daemon crash tại C1 CompilerThread0; giữ hs_err/log ngoàiGit, chạy lại --no-daemon cùng JDK/pins/code đạt. Lượt native đầu47/48: pending-export case kiểm nút trước khi session refresh sau cancel hoàn tất. Privacy gate ẩn panel khi chưa verified là hành vi hiện có; harness chỉ đợi hết export ticket nên assertion có race. Sửa chờ session verified/not-busy và đúng một nút chuẩn bị xuất hiện, giữ assertion nút enabled và thêm kiểm không POST sau cancel. Giữ timeout5s, không sleep/retry hoặc nới assertions. Targeted guards2/2 rồi full48/48 đạt; không cộng subset vào48. Full build/lint/JVM chạy lại sau sửa test đạt.
+
+Product POST/CAS/auth/CSRF/SQLite là thật nhưng admission/readiness/capabilities/completion là controlled synthetic, ocr_executed=false; không Tesseract/OCR worker. Truncated ACK không physical outage, export ticket không systemSAF, release-default composition chỉ debughost. Không claim release/API24/real-device/TalkBack/fullviewer/nativeOCR/quality. CI exact-head và review độc lập Tuấn cập nhật trên PR206; issue186 còn mở.

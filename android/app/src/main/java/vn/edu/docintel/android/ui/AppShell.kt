@@ -37,7 +37,7 @@ import vn.edu.docintel.android.documents.*
 import vn.edu.docintel.android.reprocess.*
 
 @Composable
-fun AppShell() {
+fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePreference) -> Unit = {}) {
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val session: SessionViewModel = viewModel()
     val selection: SelectionViewModel = viewModel()
@@ -70,6 +70,7 @@ fun AppShell() {
                 modifier = Modifier.semantics { heading() },
             )
             Text(stringResource(R.string.shell_intro), style = MaterialTheme.typography.bodyLarge)
+            themeState?.let { ThemePreferenceControl(it, onThemeSelect) }
             SessionPanel(session)
             if (session.state.verified && session.state.ownerId != null) {
                 LibraryPanel(libraryState, block, library::refresh, library::previous, library::next) { row -> library.open(row, mayNavigate) }

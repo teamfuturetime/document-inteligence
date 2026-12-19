@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2563eb" />
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#090d16" media="(prefers-color-scheme: dark)" />
     <meta
       name="description"
       content="OCR tài liệu tiếng Việt trên máy: đối chiếu ảnh nguồn, sửa và xác nhận dữ liệu trước khi xuất JSON."
@@ -12,6 +13,20 @@
     <meta name="site-kind" content="software" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>DocIntel · OCR tài liệu tiếng Việt</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('docintel.theme');
+          if (pref === 'light' || pref === 'dark') {
+            document.documentElement.setAttribute('data-theme', pref);
+          } else {
+            document.documentElement.removeAttribute('data-theme');
+          }
+        } catch {
+          /* Ignore storage restrictions before React mounts. */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

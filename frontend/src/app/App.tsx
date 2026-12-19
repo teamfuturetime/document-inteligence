@@ -1,5 +1,6 @@
 import { Introduction } from '../features/Introduction';
 import { BackendStatus } from '../components/BackendStatus';
+import { Notice } from '../components/Notice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FixtureViewer } from '../features/FixtureViewer';
 import { AppNavigation } from '../components/AppNavigation';
@@ -40,11 +41,7 @@ export function App() {
       </a>
       <AppNavigation active={page} onNavigate={navigate} blockedMessage={navigationError} />
       <main id="main-content" tabIndex={-1}>
-        {navigationError && (
-          <div role="alert" className="notice">
-            {navigationError}
-          </div>
-        )}
+        {navigationError && <Notice tone="danger" message={navigationError} />}
         <BackendStatus connection={connection} />
         {page === 'intro' ? (
           <Introduction

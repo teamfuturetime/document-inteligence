@@ -79,3 +79,132 @@ test('skip link modal Escape focus and reduced motion work in a real browser (pr
   await expect(drawer).not.toBeVisible();
   await expect(trigger).toBeFocused();
 });
+
+test('theme switching, reload persistence, and dark mode layout across six widths (presentation)', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
+
+  const toggle = page.locator('.app-header').getByRole('button', { name: 'Chế độ tối' });
+  await expect(toggle).toHaveCount(1);
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  expect(
+    await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute('data-theme'),
+      stored: window.localStorage.getItem('docintel.theme'),
+    })),
+  ).toEqual({ attr: null, stored: null });
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  expect(
+    await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute('data-theme'),
+      stored: window.localStorage.getItem('docintel.theme'),
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
+    })),
+  ).toEqual({ attr: 'light', stored: 'light', colorScheme: 'light' });
+  await page.screenshot({ path: testInfo.outputPath('light-intro-1440.png'), fullPage: true });
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  expect(
+    await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute('data-theme'),
+      stored: window.localStorage.getItem('docintel.theme'),
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
+      bg: getComputedStyle(document.body).backgroundColor,
+    })),
+  ).toEqual({
+    attr: 'dark',
+    stored: 'dark',
+    colorScheme: 'dark',
+    bg: 'rgb(9, 13, 22)',
+  });
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  expect(
+    await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute('data-theme'),
+      stored: window.localStorage.getItem('docintel.theme'),
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
+    })),
+  ).toEqual({ attr: 'dark', stored: 'dark', colorScheme: 'dark' });
+  await page.screenshot({ path: testInfo.outputPath('dark-intro-1440.png'), fullPage: true });
+
+  await openWorkspace(page);
+  await expect(page.getByRole('heading', { name: 'Thêm tài liệu' })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('dark-workspace-1440.png'), fullPage: true });
+
+  await toggle.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+  for (const width of [1440, 1024, 820, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(
+      'dark',
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+
+    if (width === 390) {
+      const trigger = page.getByRole('button', { name: 'Mở điều hướng', exact: true });
+      await trigger.click();
+      const drawer = page.getByRole('dialog', { name: 'Điều hướng di động' });
+      await expect(drawer).toBeVisible();
+      await expect(drawer.getByRole('button', { name: 'Chế độ tối' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await drawer.getByRole('button', { name: 'Đóng điều hướng' }).click();
+      await expect(drawer).not.toBeVisible();
+    }
+
+    await openWorkspace(page);
+    await expect(page.getByRole('heading', { name: 'Thêm tài liệu' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+});
+
+test('theme controls share a session-only choice when storage is full', async ({ page }) => {
+  await page.goto('/');
+  const header = page.locator('.app-header');
+  const toggle = header.getByRole('button', { name: 'Chế độ tối' });
+  await page.evaluate(() => localStorage.setItem('docintel.theme', 'system'));
+  await page.evaluate(() => {
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'docintel.theme') throw new DOMException('Full', 'QuotaExceededError');
+      save.call(this, key, value);
+    };
+  });
+  await toggle.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.getByRole('button', { name: 'Mở điều hướng', exact: true }).click();
+  const drawer = page.getByRole('dialog', { name: 'Điều hướng di động' });
+  const drawerToggle = drawer.getByRole('button', { name: 'Chế độ tối' });
+  await expect(drawerToggle).toHaveAttribute('aria-pressed', 'true');
+  await drawerToggle.click();
+  await expect(drawerToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
+});

@@ -41,7 +41,13 @@ class NativeReprocessGuardsTest {
             assertEquals(before.getInt("posts"), reprocessFixture().getInt("posts"))
             app.main { app.review().acceptExportResult(null) { app.session().refresh() } }
             compose.waitUntil(5000) { !app.main { app.review().hasPendingExport } }
+            // Canceling the export revalidates the session; privacy gates hide the panel meanwhile.
+            compose.waitUntil(5000) {
+                app.sessionState().verified && !app.sessionState().busy &&
+                    compose.onAllNodesWithTag("reprocess-prepare").fetchSemanticsNodes().size == 1
+            }
             compose.onNodeWithTag("reprocess-prepare").assertIsEnabled()
+            assertEquals(before.getInt("posts"), reprocessFixture().getInt("posts"))
         } finally {
             app.main { app.review().acceptExportResult(null) { app.session().refresh() } }
             app.cleanup()
