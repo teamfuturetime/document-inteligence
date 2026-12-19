@@ -32,6 +32,7 @@ class NativeReprocessGuardsTest {
         val app = ReprocessUiHarness(compose); app.login()
         try {
             val before = reprocessFixture()
+            val target = app.reviewState().snapshot!!.target
             assertTrue(app.reviewState().canExport)
             assertNotNull(app.main { app.review().prepareExport() })
             assertTrue(app.main { app.review().hasPendingExport })
@@ -41,10 +42,20 @@ class NativeReprocessGuardsTest {
             assertEquals(before.getInt("posts"), reprocessFixture().getInt("posts"))
             app.main { app.review().acceptExportResult(null) { app.session().refresh() } }
             compose.waitUntil(5000) { !app.main { app.review().hasPendingExport } }
-            // Canceling the export revalidates the session; privacy gates hide the panel meanwhile.
+            // Revalidation restores the panel before its review GET and enabled semantics settle.
             compose.waitUntil(5000) {
-                app.sessionState().verified && !app.sessionState().busy &&
-                    compose.onAllNodesWithTag("reprocess-prepare").fetchSemanticsNodes().size == 1
+                val ready = app.main {
+                    val session = app.session().state
+                    val review = app.review()
+                    val state = review.state
+                    session.verified && !session.busy && !review.hasPendingExport &&
+                        state.snapshot?.target == target && state.accessVerified && !state.busy
+                }
+                if (!ready) false else {
+                    val nodes = compose.onAllNodesWithTag("reprocess-prepare")
+                        .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                    nodes.size == 1 && isEnabled().matches(nodes.single())
+                }
             }
             compose.onNodeWithTag("reprocess-prepare").assertIsEnabled()
             assertEquals(before.getInt("posts"), reprocessFixture().getInt("posts"))

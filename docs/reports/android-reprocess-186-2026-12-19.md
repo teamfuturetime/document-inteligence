@@ -188,3 +188,41 @@ ocr_executed=false; không chạy Tesseract/OCR thật.76native/17backend ở m�
 ec75fcd, không phải lượt chạy lại trên correction này. Không full backend/native toàn app, release/
 API24/real-device/TalkBack/SAF/fullviewer acceptance. CI head sửa và Tuấn re-review cập nhật ở
 PR206; tác giả không tự dismiss/approve review, resolve finding thay reviewer hoặc merge.
+
+## Correction R206-02 — đồng bộ pending-export test — 20/12/2026
+
+Tuấn đã VERIFIED_FIXED R206-01 trên head `87ec8477663e3acf287fe12a152edf4349a64d5e`.
+R206-02 là race trong NativeReprocessGuardsTest: sau hủy export, session verified/panel xuất
+hiện trước khi ReviewViewModel tải lại detail xong. REVIEW_BUSY vẫn khóa nút đúng thiết kế.
+
+Test chụp ReviewTarget trước export; sau cancel, predicate đọc cùng Main frame: session verified/
+không busy, không còn ticket, snapshot đúng target, accessVerified và review không busy. Sau đó
+chờ đúng một node reprocess-prepare có enabled semantics. Giữ nguyên assertion disabled khi
+pending, enabled sau cancel, không POST; cả waitUntil5000ms và outer Timeout90s không đổi.
+Không sửa production/navigation lock, thêm sleep hoặc thay assertion bằng kết quả mặc định.
+
+Đối chiếu trên API36arm64/macOS13.5, cùng production APK baseline87ec847 đã cài:
+
+- Test gốc pendingExport chạy riêng **1 ca / 1 FAIL**,5.122s, đúng assertIsEnabled tại dòng49:
+  node có tag reprocess-prepare đã xuất hiện nhưng vẫn Disabled.
+- Sau sửa, targeted NativeReprocessGuardsTest **2/2 PASS**,12.125s trên cùng fixture có GET
+  detail trễ controlled1s. Chỉ cài lại APK test; production APK giữ nguyên. Predicate và mọi
+  assertion vẫn nằm trong ngân sách chờ cũ, không retry assertion/test để đạt PASS.
+- Full package Reprocess trên fixture chuẩn không thêm latency: **17/17 PASS**,62.352s,
+  cùng APK test sửa. Targeted2 là subset của17, không cộng thành19 unique tests.
+
+Latency probe là middleware ASGI tạm ngoài Git, delay1s cho GET /api/v1/documents/{id},
+bao gồm GET sau revalidation; không trì hoãn session hoặc POST. Trace8completed detail requests
+có minimum elapsed1.005s, chỉ là xác minh fault đã bật, không network performance benchmark.
+Fixture latency loopback18186 và fixture suite riêng18188 dùng seed/admission/completion
+controlled, ocr_executed=false. Không đổi fixture/backend production hoặc schema trong Git.
+
+Debug APK/instrumentation APK/lintDebug PASS theo các task assembleDebug, assembleDebugAndroidTest,
+lintDebug, --offline --no-daemon cùng JDK21/SDK36/toolchain đã ghi. Repository200Markdown/diff
+check PASS. Không rerun local JVM/backend cho thay đổi androidTest/docs này;239JVM và các số
+backend ở mục trước giữ nguồn/head của chúng. CI trên head mới chạy checks đầy đủ theo workflow.
+
+Source production Android/backend/contracts giữ nguyên cây87ec847, nên không sửa lại guard
+R206-01 đã được reviewer xác nhận. Raw RED/GREEN/trace/build logs ngoài Git. Local là API36arm64,
+không claim kiểm lại API36x86_64 của Tuấn, API24/release/real-device/SAF/TalkBack hoặc OCR thật.
+PR206/#186 vẫn mở chờ CI head mới và Tuấn re-review R206-02; tác giả không tự resolve/approve/merge.
