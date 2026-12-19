@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { refreshSession } from '../../lib/session';
+import { getSessionSnapshot, login, logout, refreshSession } from '../../lib/session';
 import { downloadExport } from './api';
 import type { DocumentDetail } from './api';
 import { exportFilename, exportFormats } from './exportFormats';
@@ -76,4 +76,108 @@ it('uses the existing JSON endpoint when format is omitted', async () => {
   vi.stubGlobal('fetch', fetch);
   await downloadExport(document);
   expect(fetch.mock.calls[0][0]).toContain('/export?');
+});
+
+it.each([401, 403, 404, 409, 422])(
+  'preserves XLSX HTTP %s diagnostics without a download or replay',
+  async (status) => {
+    const fetch = vi.fn(async () =>
+      Response.json(
+        {
+          error: {
+            code: 'EXPORT_REJECTED',
+            message: 'Không tải được tệp.',
+            request_id: `xlsx-${status}`,
+          },
+        },
+        { status },
+      ),
+    );
+    vi.stubGlobal('fetch', fetch);
+    await expect(downloadExport(document, undefined, 'xlsx')).rejects.toMatchObject({
+      status,
+      code: 'EXPORT_REJECTED',
+      requestId: `xlsx-${status}`,
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+  },
+);
+
+it.each(['abort', 'logout', 'switch', 'verify', 'reconnect'])(
+  'cancels late XLSX bytes after %s and requires a new explicit download',
+  async (interruption) => {
+    const alpha = {
+      mode: 'session',
+      user: { id: 'a'.repeat(32), username: 'alpha' },
+      csrf_token: 'a',
+    };
+    const beta = {
+      mode: 'session',
+      user: { id: 'b'.repeat(32), username: 'beta' },
+      csrf_token: 'b',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json(alpha)),
+    );
+    await refreshSession();
+    let finish!: (blob: Blob) => void;
+    let entered!: () => void;
+    const bodyStarted = new Promise<void>((resolve) => (entered = resolve));
+    let transport!: AbortSignal;
+    let exports = 0;
+    const fetch = vi.fn(async (path: string, options?: RequestInit) => {
+      if (path.endsWith('/auth/session')) return Response.json(alpha);
+      if (path.endsWith('/auth/logout')) return new Response('{}');
+      if (path.endsWith('/auth/login')) return Response.json(beta);
+      exports++;
+      expect(path).toContain('/export/xlsx?');
+      if (exports > 1) return new Response(new Uint8Array([0x50, 0x4b]));
+      transport = options!.signal!;
+      return {
+        ok: true,
+        status: 200,
+        blob: () => {
+          entered();
+          return new Promise<Blob>((resolve) => (finish = resolve));
+        },
+      } as Response;
+    });
+    vi.stubGlobal('fetch', fetch);
+    const controller = new AbortController();
+    const pending = downloadExport(document, controller.signal, 'xlsx');
+    await bodyStarted;
+    if (interruption === 'abort') controller.abort();
+    else if (interruption === 'logout') await logout();
+    else if (interruption === 'switch') await login('beta', 'synthetic-password');
+    else if (interruption === 'reconnect') {
+      fetch.mockRejectedValueOnce(new TypeError('offline'));
+      await refreshSession();
+      expect(getSessionSnapshot().uncertain).toBe(true);
+      await refreshSession();
+    } else await refreshSession();
+    expect(transport.aborted).toBe(true);
+    finish(new Blob(['old workbook']));
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(exports).toBe(1);
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    await refreshSession();
+    expect(exports).toBe(1);
+    await downloadExport(document, undefined, 'xlsx');
+    expect(exports).toBe(2);
+    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce();
+  },
+);
+
+it('does not fetch an already cancelled XLSX request', async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  await expect(downloadExport(document, AbortSignal.abort(), 'xlsx')).rejects.toMatchObject({
+    name: 'AbortError',
+  });
+  expect(fetch).not.toHaveBeenCalled();
 });
