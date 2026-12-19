@@ -108,3 +108,28 @@ def test_fallback_timeout_is_separate(remote, monkeypatch):
         gemini.read_invoice(settings, b"synthetic")
     assert timeouts == [60, 120]
     assert settings.gemini_model == "gemini-test"
+
+
+@pytest.mark.parametrize("printed", [None, "0"])
+def test_summary_zeros_are_independent_of_line_discounts(remote, printed):
+    settings, conn = remote
+    response = conn.getresponse.return_value
+    row = dict.fromkeys(gemini.COLUMNS)
+    row.update(discount_amount="1.000", product_code="001")
+    raw = dict.fromkeys(gemini.BASE + gemini.HEAD)
+    raw.update(items=[row], discount_amount=printed, service_fee=printed)
+    response.status = 200
+    response.read.return_value = json.dumps(
+        {
+            "candidates": [
+                {"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(raw)}]}}
+            ]
+        }
+    )
+    result = gemini.read_invoice(settings, b"image")
+    assert result["metadata"]["prompt_version"] == "vi-invoice-2"
+    assert result["invoice"]["rows"][0]["cells"]["discount_amount"]["normalized_value"] == 1000
+    for key in ("discount_amount", "service_fee"):
+        cell = result["invoice"]["header"][key]
+        assert cell["normalized_value"] == (None if printed is None else 0)
+        assert cell["observation"] == ("unknown" if printed is None else "found")
