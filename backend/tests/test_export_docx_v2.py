@@ -149,6 +149,44 @@ def test_mapping_guard_checks_actual_serialized_keys():
     data["future_field"] = "must not disappear"
     with pytest.raises(ValueError, match="unmapped fields"):
         _check_mapping(artifact, data)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "Nguyễn Ánh 👩‍💻 e\u0301 \u200b & <xml>",
+        "A\x00\x1f\x7f\x85\ufffe\uffffB\\u0000\\",
+        '=HYPERLINK("https://example.invalid", "Mẫu")',
+    ],
+)
+def test_v2_unicode_is_encoded_once_without_external_package_content(source):
+    from io import BytesIO
+    from xml.etree import ElementTree
+    from zipfile import ZipFile
+
+    from docintel.exporting.docx import render_docx
+
+    base = snapshot_v2().data.items[0].model_dump()
+    artifact = snapshot_v2(seller_address=source, items=[dict(base, product_name=source)])
+    before = artifact.model_dump_json()
+    payload = render_docx(artifact)
+    report = read_report(artifact)
+    assert ("Địa chỉ bên bán", encode_text(source)) in rows(report.tables[0])
+    assert ("Tên hàng", encode_text(source)) in rows(report.tables[1])
+    with ZipFile(BytesIO(payload)) as package:
+        assert package.testzip() is None
+        for part in package.namelist():
+            assert not part.startswith(("word/media/", "word/embeddings/"))
+            assert "vbaproject" not in part.lower()
+            if part.endswith(".rels"):
+                assert all(
+                    rel.get("TargetMode") != "External"
+                    for rel in ElementTree.fromstring(package.read(part))
+                )
+        body = package.read("word/document.xml")
+        assert b"<w:hyperlink" not in body and b"<w:instrText" not in body
+        assert b"<w:fldSimple" not in body
+    assert artifact.model_dump_json() == before
     del data["future_field"]
     data["items"][0]["future_item"] = "must not disappear"
     with pytest.raises(ValueError, match="unmapped fields"):
