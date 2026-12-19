@@ -236,3 +236,13 @@ Không tự điền PASS cho các ca thiết kế; kiểm parser không thay vis
 Các ca session/owner/stale/null và render-failure phải chạy qua service/API persisted
 trên SQLite thật khi triển khai, không chỉ dựng artifact trực tiếp bỏ qua guard.
 Giữ final web/AI gates của #85 riêng, không lấy bộ ca synthetic này thay nghiệm thu đó.
+# XLSX invoice v2 — acceptance mở rộng #132
+
+Owner chốt xuất toàn bộ header và bảng hàng theo
+[mapping](../product/xlsx-invoice-v2.md). Invoice v1/đơn đề nghị giữ các ca bên dưới.
+`test_export_xlsx_v2.py` kiểm roundtrip 21 header, 8 item fields, null/zero/empty,
+leading zeros, exact decimal, monetary precision, encoding, UTF-16 boundary và
+200 dòng dài. `test_export_xlsx_v2_api.py` kiểm persisted reviewed-null, JSON v2,
+local/session/foreign owner, HTTP 422, render/encoder/receipt/transaction/lost-ACK
+failures và concurrent row edits. [Excel thực tế](../reports/xlsx-invoice-v2-2026-12-19.md)
+là evidence chức năng synthetic, không nghiệm thu OCR hoặc #140.

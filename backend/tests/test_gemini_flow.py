@@ -9,7 +9,7 @@ from docintel.api.app import create_app
 from docintel.config import Settings
 
 
-def test_consent_to_confirmed_export(monkeypatch, tmp_path):
+def test_consent_to_confirmed_export_and_reprocess(monkeypatch, tmp_path):
     calls = []
 
     def mock(settings, png):
@@ -98,3 +98,40 @@ def test_consent_to_confirmed_export(monkeypatch, tmp_path):
         assert [r["product_code"] for r in export["data"]["items"]] == ["001", None]
         assert export["data"]["items"][1]["quantity"] == "1.5"
         assert "sentinel" not in api.get(url + "/history").text
+
+        # An earlier Google upload consent must not authorize a later run.
+        original_run = request["run_id"]
+        original_detail = api.get(url).json()
+        original_history = api.get(url + "/history").json()
+        new_run_request = {"expected_run_id": original_run, "provider": "gemini"}
+        denied = api.post(url + "/runs", json=new_run_request)
+        assert denied.status_code == 422
+        assert denied.json()["error"]["code"] == "GEMINI_CONSENT"
+        assert api.get(url).json() == original_detail
+        assert api.get(url + "/history").json() == original_history
+        assert not service.process_next()
+        assert calls == ["gemini-test"]
+
+        # A new approval is scoped to the exact latest run and must queue once.
+        new_run_request["send_to_google"] = True
+        queued = api.post(url + "/runs", json=new_run_request)
+        assert queued.status_code == 202
+        new_id = queued.json()["latest_run_id"]
+        assert new_id != original_run
+        conflict = api.post(url + "/runs", json=new_run_request)
+        assert conflict.status_code == 409
+        assert conflict.json()["error"]["code"] == "RUN_CONFLICT"
+        assert api.get(url).json()["latest_run_id"] == new_id
+        assert calls == ["gemini-test"]
+        assert service.process_next()
+        assert not service.process_next()
+        assert calls == ["gemini-test", "gemini-test"]
+
+        current = api.get(url).json()
+        assert current["run"]["run_id"] == new_id
+        assert current["run"]["metadata"]["provider"] == "gemini"
+        assert current["review"]["review_status"] == "draft"
+        archived = api.get(url, params={"run_id": original_run}).json()
+        assert archived["review"] == original_detail["review"]
+        assert archived["run"] == original_detail["run"]
+        assert len(api.get(url + "/history").json()["runs"]) == 2

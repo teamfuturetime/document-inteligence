@@ -1,3 +1,4 @@
+import { DocumentInsights } from './documents/DocumentInsights';
 import type { useLiveReadiness } from '../lib/readiness';
 import type { Capabilities } from '../lib/api';
 import { Button } from '../components/Button';
@@ -47,20 +48,20 @@ export function Introduction({
           <div className="hero-preview-heading">
             <span className="hero-preview-title">
               <Icon name="document" size={16} />
-              <span>Ảnh hóa đơn synthetic</span>
+              <span>Hóa đơn mẫu</span>
             </span>
             <div className="hero-preview-pills">
               <span className="hero-meta-pill preview-page">1 trang</span>
-              <span className="hero-meta-pill">Synthetic</span>
+              <span className="hero-meta-pill">8 mặt hàng</span>
             </div>
           </div>
           <div className="hero-paper-frame">
             <div className="hero-paper">
               <img
-                src="/samples/invoice-synthetic.png"
-                width={1200}
-                height={1550}
-                alt="Hóa đơn synthetic minh họa; không phải kết quả OCR"
+                src="/samples/invoice-may-mart.webp"
+                width={1254}
+                height={1254}
+                alt="Hóa đơn giả lập Mây Mart gồm 8 mặt hàng, tổng 500.000 đồng"
                 fetchPriority="high"
                 decoding="async"
               />
@@ -68,6 +69,7 @@ export function Introduction({
           </div>
         </div>
       </section>
+      {connectionStatus === 'ready' && <DocumentInsights />}
       <section className="section intro-status">
         <div className="section-heading">
           <div>
@@ -104,10 +106,11 @@ export function Introduction({
         <div className="intro-readiness-strip" data-tone={readinessTone}>
           <span className="readiness-indicator" aria-hidden="true" />
           <p className="subtle">
-            {capabilities
-              ? `Provider hiện tại: ${capabilities.gemini_model ?? capabilities.provider_mode}.`
-              : 'Đang chờ khả năng backend.'}{' '}
-            Không tự thay provider lỗi bằng kết quả giả.
+            {!capabilities
+              ? 'Đang kiểm tra kết nối…'
+              : readinessTone === 'success'
+                ? 'Bạn có thể tải tài liệu lên để xử lý.'
+                : 'Vui lòng thử lại sau.'}
           </p>
         </div>
       </section>
