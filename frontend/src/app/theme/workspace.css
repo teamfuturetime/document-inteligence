@@ -109,10 +109,6 @@
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.insight-grid > p {
-  grid-column: 1 / -1;
-  margin: 0;
-}
 @media (forced-colors: active) {
   .insight-grid article {
     border: 1px solid CanvasText;
@@ -164,10 +160,6 @@ a {
 .product-fields textarea {
   display: block;
   width: 100%;
-}
-.run-metadata pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 main > .notice {
   margin: 20px clamp(16px, 3vw, 48px);

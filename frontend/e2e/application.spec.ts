@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { DocumentDetail } from '../src/features/documents/api';
 import { checkSourceGeometry } from './source-geometry';
+import { checkXlsxDownload } from './xlsx-download';
 
 test('native application: seven fields, leading-zero ID, null reload and persisted export', async ({
   page,
@@ -17,13 +18,12 @@ test('native application: seven fields, leading-zero ID, null reload and persist
     .setInputFiles(
       fileURLToPath(new URL('../../data/fixtures/images/' + filename, import.meta.url)),
     );
-  await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
   const uploaded = page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/v1/documents',
   );
-  await page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true }).click();
+  await page.getByRole('button', { name: 'Xử lý', exact: true }).click();
   const accepted = await uploaded;
   expect(accepted.status()).toBe(202);
   const name = page.locator('#field-full_name');
@@ -101,6 +101,7 @@ test('native application: seven fields, leading-zero ID, null reload and persist
   expect(exported.data).toEqual(visible);
   expect(detail.review!.review_status).toBe('confirmed');
   expect(detail.run.fields).toEqual(prediction);
+  await checkXlsxDownload(page, testInfo, exported);
   await review.screenshot({ path: testInfo.outputPath('application-review.png') });
   await page.screenshot({ path: testInfo.outputPath('application-confirmed.png'), fullPage: true });
 });

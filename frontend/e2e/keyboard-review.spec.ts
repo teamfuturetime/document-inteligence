@@ -24,6 +24,8 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     page,
   }) => {
     await page.setViewportSize({ width, height: 850 });
+    const colorScheme = width === 390 ? 'dark' : 'light';
+    await page.emulateMedia({ colorScheme });
     let current: DocumentDetail = {
       document_id: 'keyboard',
       document_type: 'hoa_don',
@@ -62,6 +64,9 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     let finishConfirm: (() => void) | undefined;
     let nullSaved = false;
     let writes = 0;
+    let exportRequests = 0;
+    let xlsxRequests = 0;
+    let finishXlsx: (() => void) | undefined;
     await page.route('**/keyboard-image?*', (route) =>
       route.fulfill({
         contentType: 'image/svg+xml',
@@ -143,7 +148,41 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
         current = { ...current, review: { ...current.review!, review_status: 'confirmed' } };
         await new Promise<void>((resolve) => (finishConfirm = resolve));
         value = current;
+      } else if (path.endsWith('/export/xlsx')) {
+        xlsxRequests++;
+        const query = new URL(route.request().url()).searchParams;
+        expect(query.get('run_id')).toBe('run');
+        expect(query.get('revision')).toBe(String(current.review!.revision));
+        if (xlsxRequests <= 2)
+          return route.fulfill({
+            status: xlsxRequests === 1 ? 422 : 500,
+            json: {
+              error: {
+                code: xlsxRequests === 1 ? 'EXPORT_TOO_LARGE' : 'INTERNAL_ERROR',
+                message: 'Synthetic Excel failure',
+                request_id: `keyboard-xlsx-${xlsxRequests}`,
+              },
+            },
+          });
+        await new Promise<void>((resolve) => (finishXlsx = resolve));
+        return route.fulfill({
+          contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          body: Buffer.from([0x50, 0x4b, 0, 255, 17]),
+          headers: { 'Content-Disposition': 'attachment; filename="wrong.json"' },
+        });
       } else if (path.endsWith('/export')) {
+        exportRequests++;
+        if (exportRequests === 1)
+          return route.fulfill({
+            status: 500,
+            json: {
+              error: {
+                code: 'EXPORT_FAILED',
+                message: 'Không tạo được tệp. Hãy thử xuất lại.',
+                request_id: 'keyboard-export-131',
+              },
+            },
+          });
         const query = new URL(route.request().url()).searchParams;
         expect(query.get('run_id')).toBe('run');
         expect(query.get('revision')).toBe(String(current.review!.revision));
@@ -153,6 +192,12 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
           revision: current.review!.revision,
           data: current.review!.effective_data,
         };
+        return route.fulfill({
+          json: value,
+          headers: {
+            'Content-Disposition': 'attachment; filename="../../wrong-revision.docx"',
+          },
+        });
       }
       await route.fulfill({ json: value });
     });
@@ -239,17 +284,99 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     );
     await expect(button('Xuất JSON đã xác nhận')).toBeEnabled();
     await expect(moveFocus ? source : button('Xuất JSON đã xác nhận')).toBeFocused();
-    if (moveFocus) await tabTo(page, button('Xuất JSON đã xác nhận'));
-    const downloadEvent = page.waitForEvent('download');
+    const exportControls = page.getByRole('group', { name: 'Xuất tệp' });
+    await expect(exportControls.getByRole('button', { name: 'Xuất JSON đã xác nhận' })).toHaveCSS(
+      'background-color',
+      colorScheme === 'dark' ? 'rgb(241, 245, 249)' : 'rgb(15, 23, 42)',
+    );
+    expect(await exportControls.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+      await exportControls.evaluate((element) => element.clientWidth),
+    );
+    const format = page.getByRole('combobox', { name: 'Định dạng xuất' });
+    await tabTo(page, format);
+    expect(await format.locator('option').allTextContents()).toEqual(['JSON', 'Excel (XLSX)']);
+    await page.keyboard.press('Home');
+    await expect(format).toHaveValue('json');
+    await page.keyboard.press('Tab');
+    await expect(button('Xuất JSON đã xác nhận')).toBeFocused();
+    const downloads: string[] = [];
+    page.on('download', (download) => downloads.push(download.suggestedFilename()));
     await page.keyboard.press('Space');
-    const stream = await (await downloadEvent).createReadStream();
+    const exportError = page.getByRole('alert', { name: 'Lỗi xuất tệp' });
+    await expect(exportError).toBeFocused();
+    await expect(exportError).toContainText('keyboard-export-131');
+    expect(exportRequests).toBe(1);
+    expect(downloads).toEqual([]);
+    const downloadEvent = page.waitForEvent('download');
+    await activate('Thử xuất lại JSON', 'Enter');
+    const download = await downloadEvent;
+    expect(download.suggestedFilename()).toBe(
+      `document-keyboard-r${current.review!.revision}.json`,
+    );
+    const stream = await download.createReadStream();
     let json = '';
     for await (const chunk of stream!) json += chunk.toString();
     expect(JSON.parse(json).data.seller_name).toBe('Recovered pending pending');
+    expect(exportRequests).toBe(2);
+    expect(downloads).toEqual([download.suggestedFilename()]);
+    await expect(button('Xuất JSON đã xác nhận')).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(button('Xuất JSON đã xác nhận')).not.toBeFocused();
     await expect(
       page.getByRole('img', { name: 'Bằng chứng OCR: Đơn vị bán hàng' }),
     ).toHaveAccessibleDescription(/chưa có bằng chứng/);
+
+    // Excel payload is an explicit HTTP double; native workbook readback runs separately.
+    await tabTo(page, format);
+    await page.keyboard.press('End');
+    await expect(format).toHaveValue('xlsx');
+    await page.keyboard.press('Tab');
+    const excel = button('Xuất Excel (XLSX) đã xác nhận');
+    await expect(excel).toBeFocused();
+    await expect(excel).toHaveCSS(
+      'background-color',
+      colorScheme === 'dark' ? 'rgb(241, 245, 249)' : 'rgb(15, 23, 42)',
+    );
+    expect(await exportControls.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+      await exportControls.evaluate((element) => element.clientWidth),
+    );
+    await page.keyboard.press('Space');
+    await expect(exportError).toBeFocused();
+    await expect(exportError).toContainText('EXPORT_TOO_LARGE');
+    await expect(exportError).toContainText('keyboard-xlsx-1');
+    await expect(exportError).toContainText('Chọn JSON trong Định dạng xuất');
+    expect(xlsxRequests).toBe(1);
+    expect(downloads).toHaveLength(1);
+    await activate('Thử xuất lại Excel (XLSX)', 'Enter');
+    await expect(exportError).toContainText('INTERNAL_ERROR');
+    await expect(exportError).toContainText('keyboard-xlsx-2');
+    await expect(exportError).not.toContainText('keyboard-xlsx-1');
+    expect(xlsxRequests).toBe(2);
+    expect(downloads).toHaveLength(1);
+    const excelDownload = page.waitForEvent('download');
+    await activate('Thử xuất lại Excel (XLSX)', 'Enter');
+    await expect.poll(() => xlsxRequests).toBe(3);
+    await expect(format).toBeDisabled();
+    await expect(button('Đang tải tệp…')).toBeDisabled();
+    if (moveFocus) await tabTo(page, source);
+    finishXlsx!();
+    const file = await excelDownload;
+    expect(file.suggestedFilename()).toBe(`document-keyboard-r${current.review!.revision}.xlsx`);
+    const bytes: Buffer[] = [];
+    for await (const chunk of (await file.createReadStream())!) bytes.push(Buffer.from(chunk));
+    expect(Buffer.concat(bytes)).toEqual(Buffer.from([0x50, 0x4b, 0, 255, 17]));
+    await expect(moveFocus ? source : excel).toBeFocused();
+    expect(exportRequests).toBe(2); // No automatic JSON fallback after either error.
+    await tabTo(page, format);
+    await page.keyboard.press('Home');
+    await expect(format).toHaveValue('json');
+    expect(exportRequests).toBe(2);
+    await page.keyboard.press('Tab');
+    const manualJson = page.waitForEvent('download');
+    await page.keyboard.press('Enter');
+    expect((await manualJson).suggestedFilename()).toBe(
+      `document-keyboard-r${current.review!.revision}.json`,
+    );
+    expect(exportRequests).toBe(3);
   });
 }

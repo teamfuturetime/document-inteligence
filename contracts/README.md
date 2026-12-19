@@ -1,9 +1,39 @@
 # Nguồn chuẩn hợp đồng
 
+## App 0.7.0 — nhánh thử nghiệm Google
+
+Upload truyền query `provider=gemini&send_to_google=true`. Reprocess truyền
+cùng hai trường trong JSON với expected_run_id. Mặc định Local. Capabilities
+có gemini_model khi đã cấu hình, gemini_error khi không dùng được, ocr_ready
+giữ nghĩa Local. Chỉ hóa đơn dùng Google. Xem [ADR](../docs/decisions/0014-gemini-invoices.md).
+
+ProductRun.invoice giữ bản máy. ReviewRequest.invoice_edits thay toàn bộ bảng
+theo revision, bỏ qua thuộc tính để giữ bản trước. Ô không sửa dùng giá trị máy,
+ô đã sửa với reviewed_value null là xóa. Mỗi dòng có row_id hex 32 ký tự riêng.
+ProductRevision.invoice_errors chặn xác nhận, invoice_warnings chỉ cảnh báo.
+Export Google dùng [2.0.0](examples/invoice-v2.json), Local và đơn đề nghị giữ
+1.0.0. SQLite schema 2 dùng result_json và fields_json. Không chạy bản cũ
+trên runtime đã có bảng hàng, hãy sao lưu trước thử nghiệm.
+
+## App 0.8.0 — XLSX v1/v2
+
+App **0.8.0** thêm `GET /api/v1/documents/{document_id}/export/xlsx` qua route binary,
+với `run_id` và `revision` bắt buộc. OpenAPI chỉ hỗ trợ `xlsx` trên route mới
+và khai báo MIME XLSX, response binary, attachment và ErrorEnvelope.
+JSON export giữ schema 1.0.0 cho Local/đơn đề nghị, schema 2.0.0 cho invoice chi tiết từ #216; DB schema 2 giữ nguyên.
+Xem [ví dụ tải XLSX](../docs/product/export-api.md#lỗi-và-hành-vi-client).
+
+App **0.8.0** công bố `422 EXPORT_TOO_LARGE` cho XLSX khi chuỗi sau encoding vượt
+giới hạn ô. OpenAPI có ví dụ `ErrorEnvelope` cho trường hợp này. Cùng run/revision có
+thể tải JSON để lấy dữ liệu đầy đủ. XLSX invoice v2 có đủ header và `Hang hoa`
+theo [mapping](../docs/product/xlsx-invoice-v2.md); nullable paths, exact decimal
+text và exact monetary metadata không đổi dữ liệu JSON. Không thêm format vào UI
+trước #133. [Excel roundtrip evidence](../docs/reports/xlsx-invoice-v2-2026-12-19.md).
+
 Thiết kế mở rộng export XLSX/DOCX/PNG/PPTX ở [EX-01 API/snapshot spec](../docs/product/export-api.md)
-và [ADR0013](../docs/decisions/0013-confirmed-document-export-formats.md) **chưa phải API
-đang có trong generated OpenAPI**. JSON export hiện hành giữ nguyên; lúc triển khai
-endpoint binary mới phải tăng app version và sinh đồng bộ contracts/types/examples/tests.
+và [ADR0013](../docs/decisions/0013-confirmed-document-export-formats.md) mô tả các
+định dạng triển khai theo từng lát cắt. Các định dạng binary tiếp theo phải cập nhật
+app version và sinh đồng bộ contracts/types/examples/tests khi bổ sung API.
 EX-01 / Issue #129 chỉ đặc tả, không sửa generated hoặc tăng product/export schema1.0.0/DB schema2.
 
 App **0.5.0** bổ sung `GET /api/v1/readiness` từ backend domain `Readiness`:
