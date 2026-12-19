@@ -22,6 +22,7 @@
     "test": "vitest run",
     "contracts:generate": "node scripts/contracts.mjs",
     "contracts:check": "node scripts/contracts.mjs --check",
+    "test:gemini": "playwright test --config playwright.gemini.config.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

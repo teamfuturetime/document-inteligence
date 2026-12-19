@@ -1,0 +1,50 @@
+.invoice-details {
+  min-width: 0;
+  margin-block: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.invoice-details h3 {
+  font-size: 1rem;
+  margin-block: 1.25rem 0.75rem;
+}
+.invoice-header {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 0.9rem;
+}
+.invoice-header span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.invoice-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+.invoice-cell input,
+.invoice-cell select {
+  min-width: 0;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.invoice-cell button {
+  padding-inline: 0.55rem;
+}
+.invoice-details .table-scroll {
+  max-width: 100%;
+  overflow: auto;
+  margin-bottom: 0.75rem;
+}
+.invoice-details td {
+  padding: 0.4rem;
+}
+.invoice-details td .invoice-cell {
+  width: 8rem;
+}
+.invoice-details td:nth-child(3) .invoice-cell {
+  width: 14rem;
+}
+.invoice-details td:nth-child(n + 5) input {
+  text-align: right;
+}

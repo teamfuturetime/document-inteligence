@@ -1,5 +1,21 @@
 # Nguồn chuẩn hợp đồng
 
+## App 0.7.0 — nhánh thử nghiệm Google
+
+Upload truyền query `provider=gemini&send_to_google=true`. Reprocess truyền
+cùng hai trường trong JSON với expected_run_id. Mặc định Local. Capabilities
+có gemini_model khi đã cấu hình, gemini_error khi không dùng được, ocr_ready
+giữ nghĩa Local. Chỉ hóa đơn dùng Google. Xem [ADR](../docs/decisions/0014-gemini-invoices.md).
+
+ProductRun.invoice giữ bản máy. ReviewRequest.invoice_edits thay toàn bộ bảng
+theo revision, bỏ qua thuộc tính để giữ bản trước. Ô không sửa dùng giá trị máy,
+ô đã sửa với reviewed_value null là xóa. Mỗi dòng có row_id hex 32 ký tự riêng.
+ProductRevision.invoice_errors chặn xác nhận, invoice_warnings chỉ cảnh báo.
+Export Google dùng [2.0.0](examples/invoice-v2.json), Local và đơn đề nghị giữ
+1.0.0. SQLite schema 2 dùng result_json và fields_json. Không chạy bản cũ
+trên runtime đã có bảng hàng, hãy sao lưu trước thử nghiệm.
+
+
 Thiết kế mở rộng export XLSX/DOCX/PNG/PPTX ở [EX-01 API/snapshot spec](../docs/product/export-api.md)
 và [ADR0013](../docs/decisions/0013-confirmed-document-export-formats.md) **chưa phải API
 đang có trong generated OpenAPI**. JSON export hiện hành giữ nguyên; lúc triển khai

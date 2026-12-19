@@ -3,6 +3,8 @@ import json
 from docintel import __version__
 from docintel.config import ROOT
 from docintel.domain.auth import SessionState
+from docintel.domain.documents import ProductExportArtifact
+from docintel.domain.invoice import HEAD
 from docintel.domain.models import ExportArtifact
 from docintel.domain.operations import Readiness
 from docintel.services.fixtures import FixtureService
@@ -61,3 +63,30 @@ for status, database, worker, provider in (
         "readiness-" + status.replace("_", "-") + ".json",
         example.model_dump(mode="json"),
     )
+
+invoice = json.loads(
+    (ROOT / "contracts/examples/product-export-synthetic.json").read_text()
+)
+invoice["schema_version"] = "2.0.0"
+invoice["data"].update(dict.fromkeys(HEAD))
+invoice["data"].update(
+    subtotal=1000000,
+    items=[
+        {
+            "line_no": 1,
+            "product_code": "001",
+            "product_name": "Sản phẩm mẫu",
+            "unit": "kg",
+            "quantity": "2.5",
+            "unit_price": 400000,
+            "discount_amount": 0,
+            "line_amount": 1000000,
+        }
+    ],
+)
+write(
+    "invoice-v2.json",
+    ProductExportArtifact.model_validate_json(json.dumps(invoice)).model_dump(
+        mode="json"
+    ),
+)
