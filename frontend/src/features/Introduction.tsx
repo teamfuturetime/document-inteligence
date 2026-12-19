@@ -15,7 +15,9 @@ export function Introduction({
   connectionStatus: ReturnType<typeof useLiveReadiness>['status'];
 }) {
   const readinessTone =
-    connectionStatus === 'ready' && capabilities?.ocr_ready ? 'success' : 'warning';
+    connectionStatus === 'ready' && (capabilities?.ocr_ready || capabilities?.gemini_model)
+      ? 'success'
+      : 'warning';
   const readinessLabel =
     connectionStatus === 'reconnecting'
       ? 'Đang kết nối lại OCR'
@@ -82,7 +84,7 @@ export function Introduction({
               <Icon name="document" />
             </span>
             <h3>Nhận dạng tài liệu</h3>
-            <p>Tesseract đọc ảnh hoặc PDF đánh máy một trang. Kết quả luôn cần được đối chiếu.</p>
+            <p>Đọc ảnh hoặc PDF một trang bằng OCR đã cấu hình. Kết quả luôn cần được đối chiếu.</p>
           </article>
           <article>
             <span className="capability-icon" aria-hidden="true">
@@ -103,7 +105,7 @@ export function Introduction({
           <span className="readiness-indicator" aria-hidden="true" />
           <p className="subtle">
             {capabilities
-              ? `Provider hiện tại: ${capabilities.provider_mode}.`
+              ? `Provider hiện tại: ${capabilities.gemini_model ?? capabilities.provider_mode}.`
               : 'Đang chờ khả năng backend.'}{' '}
             Không tự thay provider lỗi bằng kết quả giả.
           </p>
@@ -149,8 +151,8 @@ export function Introduction({
         <div className="scope-note">
           <strong>Phạm vi hiện hành</strong>
           <p>
-            Hóa đơn 5 trường và đơn đề nghị 7 trường, một trang đánh máy. Chưa hỗ trợ chữ viết tay
-            hoặc triển khai công khai.
+            Hóa đơn và đơn đề nghị 7 trường, một trang đánh máy. Chưa hỗ trợ chữ viết tay hoặc triển
+            khai công khai.
           </p>
           <span className="subtle">
             Các định dạng xuất bổ sung được triển khai theo từng issue; giao diện hiện chỉ cung cấp

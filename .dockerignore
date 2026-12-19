@@ -11,3 +11,5 @@
 **/test-results-auth
 runtime
 artifacts
+
+.env.*

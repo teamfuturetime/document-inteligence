@@ -1,6 +1,17 @@
 import { Icon } from '../../components/Icon';
 
 const guidance: Record<string, string> = {
+  GEMINI_QUOTA: 'Đã hết hạn mức Google. Kiểm tra quota trước khi chạy lại.',
+  GEMINI_NETWORK: 'Không kết nối được Google. Kiểm tra mạng rồi chạy lại.',
+  GEMINI_TIMEOUT: 'Google phản hồi quá chậm. Thử lại sau.',
+  GEMINI_AUTH: 'Khóa API không hợp lệ hoặc thiếu quyền. Kiểm tra .env.gemini.',
+  GEMINI_INVALID_RESPONSE: 'Kết quả chưa đúng cấu trúc hóa đơn. Kiểm tra ảnh và model.',
+  GEMINI_TRUNCATED: 'Phản hồi bị cắt. Kiểm tra giới hạn token.',
+  GEMINI_BLOCKED: 'Google từ chối xử lý nội dung này.',
+  GEMINI_UNAVAILABLE: 'Dịch vụ Google tạm thời không khả dụng.',
+  GEMINI_CONFIG_CHANGED: 'Cấu hình model đã thay đổi. Hãy xác nhận lại khi chạy OCR.',
+  GEMINI_MODEL_UNAVAILABLE: 'Model không khả dụng. Kiểm tra tên model trong .env.gemini.',
+  GEMINI_BAD_REQUEST: 'Google từ chối yêu cầu. Kiểm tra model và định dạng ảnh.',
   PROVIDER_UNAVAILABLE:
     'OCR chưa sẵn sàng. Nhờ người quản lý kiểm tra Tesseract và model vie/eng theo README. Sau khi khắc phục, chọn Chạy OCR lại.',
   MODEL_HASH_MISMATCH:

@@ -1,6 +1,6 @@
 {
   "status": "ready",
-  "app_version": "0.7.1",
+  "app_version": "0.8.0",
   "lifecycle": "running",
   "database": "ready",
   "worker": "ready",

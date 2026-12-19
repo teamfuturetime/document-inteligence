@@ -1,12 +1,28 @@
 # Nguồn chuẩn hợp đồng
 
-App **0.7.0** thêm `GET /api/v1/documents/{document_id}/export/xlsx` qua route binary,
+## App 0.7.0 — nhánh thử nghiệm Google
+
+Upload truyền query `provider=gemini&send_to_google=true`. Reprocess truyền
+cùng hai trường trong JSON với expected_run_id. Mặc định Local. Capabilities
+có gemini_model khi đã cấu hình, gemini_error khi không dùng được, ocr_ready
+giữ nghĩa Local. Chỉ hóa đơn dùng Google. Xem [ADR](../docs/decisions/0014-gemini-invoices.md).
+
+ProductRun.invoice giữ bản máy. ReviewRequest.invoice_edits thay toàn bộ bảng
+theo revision, bỏ qua thuộc tính để giữ bản trước. Ô không sửa dùng giá trị máy,
+ô đã sửa với reviewed_value null là xóa. Mỗi dòng có row_id hex 32 ký tự riêng.
+ProductRevision.invoice_errors chặn xác nhận, invoice_warnings chỉ cảnh báo.
+Export Google dùng [2.0.0](examples/invoice-v2.json), Local và đơn đề nghị giữ
+1.0.0. SQLite schema 2 dùng result_json và fields_json. Không chạy bản cũ
+trên runtime đã có bảng hàng, hãy sao lưu trước thử nghiệm.
+
+
+App **0.8.0** thêm `GET /api/v1/documents/{document_id}/export/xlsx` qua route binary,
 với `run_id` và `revision` bắt buộc. OpenAPI chỉ hỗ trợ `xlsx` trên route mới
 và khai báo MIME XLSX, response binary, attachment và ErrorEnvelope.
-JSON export hiện hành, product/export schema 1.0.0 và DB schema 2 giữ nguyên.
+JSON export giữ schema 1.0.0 cho Local/đơn đề nghị, schema 2.0.0 cho invoice chi tiết từ #216; DB schema 2 giữ nguyên.
 Xem [ví dụ tải XLSX](../docs/product/export-api.md#lỗi-và-hành-vi-client).
 
-App **0.7.1** công bố `422 EXPORT_TOO_LARGE` cho XLSX khi chuỗi sau encoding vượt
+App **0.8.0** công bố `422 EXPORT_TOO_LARGE` cho XLSX khi chuỗi sau encoding vượt
 giới hạn ô. OpenAPI có ví dụ `ErrorEnvelope` cho trường hợp này. Cùng run/revision có
 thể tải JSON để lấy dữ liệu đầy đủ.
 

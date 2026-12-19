@@ -1,5 +1,11 @@
 import type { components } from '../../lib/api.generated';
 import { assertCurrentSession, getSessionSnapshot, sessionFetch } from '../../lib/session';
+import { readAPIError } from './apiError';
+import { downloadFile } from './download';
+import { exportFilename } from './exportFormats';
+import type { ExportFormat } from './exportFormats';
+
+export { APIError } from './apiError';
 
 export type DocumentDetail = components['schemas']['DocumentDetail'];
 export type DocumentList = components['schemas']['DocumentList'];
@@ -9,31 +15,19 @@ export type ProductInsights = components['schemas']['ProductInsights'];
 export type ReviewRequest = components['schemas']['ReviewRequest'];
 export type ProductFieldId = components['schemas']['FieldDefinition']['field_id'];
 
-export class APIError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-    public requestId?: string,
-  ) {
-    super(message);
-  }
-}
-
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   options.signal?.throwIfAborted();
   const { revision, requestEpoch } = getSessionSnapshot();
   const response = await sessionFetch(`/api/v1${path}`, options);
   if (!response.ok) {
-    const payload = await response.json().catch(() => null);
+    const error = await readAPIError(
+      response,
+      'NETWORK_ERROR',
+      `Yêu cầu thất bại (HTTP ${response.status}).`,
+    );
     options.signal?.throwIfAborted();
     if (response.status !== 401) assertCurrentSession(revision, requestEpoch);
-    throw new APIError(
-      response.status,
-      payload?.error?.code ?? 'NETWORK_ERROR',
-      payload?.error?.message ?? `Yêu cầu thất bại (HTTP ${response.status}).`,
-      payload?.error?.request_id,
-    );
+    throw error;
   }
   const result = (await response.json()) as T;
   options.signal?.throwIfAborted();
@@ -58,36 +52,16 @@ export function jsonRequest<T>(
 export async function downloadExport(
   document: DocumentDetail,
   signal?: AbortSignal,
+  format: ExportFormat = 'json',
 ): Promise<void> {
-  const { revision, requestEpoch } = getSessionSnapshot();
   signal?.throwIfAborted();
   if (!document.review) throw new Error('Chưa có bản review.');
+  const filename = exportFilename(document.document_id, document.review.revision, format);
   const query = new URLSearchParams({
     run_id: document.run.run_id,
     revision: String(document.review.revision),
   });
-  const response = await sessionFetch(`/api/v1/documents/${document.document_id}/export?${query}`, {
-    signal,
-  });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => null);
-    signal?.throwIfAborted();
-    if (response.status !== 401) assertCurrentSession(revision, requestEpoch);
-    throw new APIError(
-      response.status,
-      payload?.error?.code ?? 'EXPORT_FAILED',
-      payload?.error?.message ?? 'Không xuất được JSON.',
-    );
-  }
-  const blob = await response.blob();
-  signal?.throwIfAborted();
-  assertCurrentSession(revision, requestEpoch);
-  const url = URL.createObjectURL(blob);
-  const anchor = window.document.createElement('a');
-  anchor.href = url;
-  anchor.download = `document-${document.document_id}-r${document.review.revision}.json`;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return downloadFile(`/documents/${document.document_id}/export?${query}`, filename, signal);
 }
 
 export const statusLabels: Record<string, string> = {
