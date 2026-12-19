@@ -275,6 +275,12 @@ Sau xác minh phiên có thể xem danh sách phân trang và mở lại persist
 [Flow, navigation/lifecycle gates và native library proof](docs/document-library.md); filters #183,
 history #184 và reprocess #186 là các lát cắt tiếp theo. Không nhận seeded review proof là OCR.
 
+## Chạy OCR lại tài liệu #186
+
+Sau khi mở tài liệu thư viện, prepare đọc latest/readiness rồi yêu cầu xác nhận trước một POST
+CAS. 202 được theo dõi bằng GET;409/unknown ACK chỉ đọc và đối chiếu, không tự gửi lại.
+[Flow, context/lifecycle gates và phạm vi controlled proof](docs/document-reprocess.md).
+
 ## Lịch sử tài liệu #184
 
 Panel chỉ đọc runs/events của document hiện tại, có run ID/revision/timezone và latest theo

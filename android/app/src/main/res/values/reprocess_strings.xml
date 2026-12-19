@@ -1,0 +1,31 @@
+<resources>
+    <string name="reprocess_title">Chạy OCR lại</string>
+    <string name="reprocess_explanation">Tạo lần OCR mới cho cùng tài liệu, không gửi lại ảnh. Bản sửa của lần cũ vẫn nằm trong lịch sử.</string>
+    <string name="reprocess_not_ready">Backend chưa sẵn sàng hoặc chưa hỗ trợ schema/OCR cần thiết. Kiểm tra lại kết nối và trạng thái backend.</string>
+    <string name="reprocess_pending">Đợi lần OCR hiện tại kết thúc trước khi tạo lần mới.</string>
+    <string name="reprocess_prepare">Chuẩn bị chạy OCR lại</string>
+    <string name="reprocess_preparing">Đang đọc trạng thái hiện tại…</string>
+    <string name="reprocess_submitting">Đang gửi yêu cầu OCR mới. Chưa xác định đã được nhận hay chưa.</string>
+    <string name="reprocess_polling">Đã nhận yêu cầu, đang theo dõi lần OCR mới. Chưa phải kết quả hoàn tất.</string>
+    <string name="reprocess_succeeded">Lần OCR mới đã hoàn tất. Bản sửa thuộc lần mới.</string>
+    <string name="reprocess_failed">Lần OCR mới thất bại. Chưa có kết quả mới để sửa.</string>
+    <string name="reprocess_unavailable">Lần OCR mới chưa khả dụng. Kiểm tra provider trên backend.</string>
+    <string name="reprocess_uncertain">Chưa xác định kết quả yêu cầu. Đọc trạng thái để đối chiếu; thao tác đọc không gửi yêu cầu OCR mới.</string>
+    <string name="reprocess_comparison">Hãy đối chiếu lần OCR hiện tại trên máy chủ trước khi chuyển sang bản đó.</string>
+    <string name="reprocess_blocked">Có bản sửa hoặc thao tác đang chờ. Hãy xử lý trước khi tiếp tục.</string>
+    <string name="reprocess_rejected">Backend từ chối yêu cầu. Kiểm tra trạng thái rồi chuẩn bị lại khi phù hợp.</string>
+    <string name="reprocess_timeout">Đã hết thời gian chờ. Nếu yêu cầu đã gửi, chỉ đọc trạng thái để đối chiếu.</string>
+    <string name="reprocess_canceled">Đã ngừng chờ trên ứng dụng; lần OCR trên máy chủ có thể vẫn chạy.</string>
+    <string name="reprocess_conflict">Lần OCR đã đổi hoặc còn đang chạy. Cần đọc và đối chiếu bản hiện tại.</string>
+    <string name="reprocess_read_error">Không đọc được trạng thái. Thử đọc lại khi kết nối sẵn sàng.</string>
+    <string name="reprocess_run">Run: %1$s</string>
+    <string name="reprocess_cancel">Ngừng chờ</string>
+    <string name="reprocess_recover">Đọc lại trạng thái</string>
+    <string name="reprocess_adopt">Chuyển sang bản hiện tại</string>
+    <string name="reprocess_confirm_title">Xác nhận chạy OCR lại</string>
+    <string name="reprocess_confirm_message">Tạo lần OCR mới cho tài liệu này? Bản sửa và quyền xuất của lần cũ không chuyển sang lần mới.</string>
+    <string name="reprocess_expected">Lần hiện tại đã đọc: %1$s</string>
+    <string name="reprocess_confirm">Tạo lần OCR mới</string>
+    <string name="reprocess_dismiss">Quay lại</string>
+    <string name="reprocess_context_locked">Đang chờ hoặc cần đối chiếu yêu cầu OCR lại. Hoàn tất bước đó trước khi đổi tài liệu.</string>
+</resources>
