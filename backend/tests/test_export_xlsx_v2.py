@@ -1,14 +1,16 @@
 """Roundtrip the complete persisted v2 invoice without changing v1 workbooks."""
 
 import json
+from io import BytesIO
+from zipfile import ZipFile
 
 import pytest
-from test_export_xlsx import workbook
+from test_export_xlsx import decode, workbook
 
 from docintel.config import ROOT
 from docintel.domain.documents import ProductExportArtifact
 from docintel.domain.invoice import HEAD, Item
-from docintel.exporting.xlsx import INVOICE_HEADERS, ITEM_COLUMNS, render_xlsx
+from docintel.exporting.xlsx import INVOICE_HEADERS, ITEM_COLUMNS, XlsxCellLimitError, render_xlsx
 
 
 def snapshot_v2(**changes):
@@ -191,3 +193,80 @@ def test_null_zero_and_empty_text_have_distinct_lossless_metadata():
     assert info["data.items[0].discount_amount_exact"] == "0"
     assert book["Hang hoa"]["G2"].value == 0
     assert book["Hang hoa"]["E2"].value == "0.00000000"
+
+
+@pytest.mark.parametrize("target", ["header", "item"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "=SUM(A1:A2)",
+        "+1",
+        "-1",
+        "@SUM(A1)",
+        "https://example.invalid/",
+        r"_x0001_\u0001_",
+        "Nguyễn\x00\x01\t\\Ánh😀",
+    ],
+)
+def test_v2_text_is_literal_and_encoding_reversible(target, value):
+    artifact = snapshot_v2()
+    payload = artifact.model_dump(mode="json")
+    if target == "header":
+        payload["data"]["buyer_name"] = value
+        sheet, coordinate = "Du lieu", "J2"
+    else:
+        payload["data"]["items"][0]["product_name"] = value
+        sheet, coordinate = "Hang hoa", "C2"
+    artifact = ProductExportArtifact.model_validate_json(json.dumps(payload))
+    content = render_xlsx(artifact)
+    cell = workbook(content)[sheet][coordinate]
+    assert cell.data_type == "s" and cell.hyperlink is None
+    assert decode(cell.value) == value
+    with ZipFile(BytesIO(content)) as archive:
+        assert not any(
+            "externalLink" in name or "vbaProject" in name for name in archive.namelist()
+        )
+
+
+@pytest.mark.parametrize("target", ["header", "item"])
+@pytest.mark.parametrize("fits", [True, False])
+def test_v2_extended_fields_enforce_utf16_limit_after_encoding(target, fits):
+    value = "😀" * 15000 + "\x01" * 461 + ("B" if fits else "BC")
+    artifact = snapshot_v2()
+    payload = artifact.model_dump(mode="json")
+    if target == "header":
+        payload["data"]["buyer_address"] = value
+        sheet, coordinate = "Du lieu", "K2"
+    else:
+        payload["data"]["items"][0]["product_name"] = value
+        sheet, coordinate = "Hang hoa", "C2"
+    artifact = ProductExportArtifact.model_validate_json(json.dumps(payload))
+    if not fits:
+        with pytest.raises(XlsxCellLimitError):
+            render_xlsx(artifact)
+    else:
+        cell = workbook(render_xlsx(artifact))[sheet][coordinate]
+        assert len(cell.value.encode("utf-16-le")) // 2 == 32767
+        assert decode(cell.value) == value
+
+
+def test_two_hundred_persisted_rows_keep_long_text_and_final_sentinel():
+    rows = [
+        {
+            "line_no": 200 - i,
+            "product_code": "001",
+            "product_name": "Á" * 15990 + " HẾT",
+            "unit": "cái",
+            "quantity": "1234567890123456.12345678",
+            "unit_price": 0,
+            "discount_amount": 0,
+            "line_amount": 0,
+        }
+        for i in range(200)
+    ]
+    book = workbook(render_xlsx(snapshot_v2(items=rows)))
+    sheet = book["Hang hoa"]
+    assert sheet.max_row == 201 and sheet.max_column == 8
+    assert sheet["A2"].value == 200 and sheet["A201"].value == 1
+    assert sheet["C201"].value == "Á" * 15990 + " HẾT"
+    assert sheet["E201"].value == "1234567890123456.12345678"
