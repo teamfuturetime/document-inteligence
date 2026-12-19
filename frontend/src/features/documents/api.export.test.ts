@@ -32,10 +32,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('registers JSON first and Excel with canonical extensions only', () => {
-  expect(exportFormats.map((item) => item.value)).toEqual(['json', 'xlsx']);
+it('registers JSON first, Excel and Word with canonical extensions only', () => {
+  expect(exportFormats.map((item) => item.value)).toEqual(['json', 'xlsx', 'docx']);
   expect(exportFilename('000133', 2, 'xlsx')).toBe('document-000133-r2.xlsx');
-  expect(() => exportFilename('000133', 2, 'docx' as ExportFormat)).toThrow();
+  expect(exportFilename('000135', 3, 'docx')).toBe('document-000135-r3.docx');
+  expect(() => exportFilename('000133', 2, 'png' as ExportFormat)).toThrow();
   expect(() => exportFilename('../private', 2, 'xlsx')).toThrow();
 });
 

@@ -266,6 +266,7 @@ describe('Export controls in persisted review', () => {
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'JSON',
       'Excel (XLSX)',
+      'Word (DOCX)',
     ]);
     let name = '';
     vi.mocked(HTMLAnchorElement.prototype.click).mockImplementation(function (
