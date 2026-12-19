@@ -287,7 +287,6 @@ export function Workspace({
     <div className="product-workspace">
       <section className="workspace-heading">
         <div>
-          <p className="eyebrow">KHÔNG GIAN LÀM VIỆC</p>
           <h1>Xử lý tài liệu</h1>
           <p>Chọn tệp, bấm Xử lý rồi kiểm tra kết quả trước khi xuất.</p>
         </div>
@@ -309,7 +308,6 @@ export function Workspace({
       <Panel className="upload-panel" aria-label="Tải tài liệu" aria-busy={busy}>
         <div className="panel-heading upload-heading">
           <div>
-            <p className="eyebrow">Bước 01 · Tài liệu đầu vào</p>
             <h2>
               <Icon name="upload" /> Thêm tài liệu
             </h2>
@@ -480,6 +478,94 @@ export function Workspace({
           </p>
         )}
       </Panel>
+      {document && (
+        <section className="document-detail">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">ĐANG ĐỐI CHIẾU</p>
+              <h2>{document.filename}</h2>
+              <p className="subtle">
+                Run {document.run.run_id.slice(0, 12)} · {statusLabels[document.run.status]} · SHA{' '}
+                {document.input_sha256.slice(0, 12)}
+              </p>
+            </div>
+            <Toolbar className="inline-actions">
+              <button
+                disabled={!backendReady || busy || dirty}
+                onClick={() => void selectDocument(document.document_id)}
+              >
+                Tải bản mới nhất
+              </button>
+              <button
+                disabled={
+                  !backendReady ||
+                  busy ||
+                  dirty ||
+                  processing ||
+                  !document.is_latest_run ||
+                  !retryReady
+                }
+                onClick={() => void retryOCR()}
+              >
+                Xử lý lại
+              </button>
+            </Toolbar>
+          </div>
+          {retryRemote && (
+            <p className="subtle">
+              {document.is_latest_run && retryReady
+                ? 'Khi xử lý lại, tệp sẽ được gửi đến Google và có thể phát sinh phí.'
+                : 'Nơi xử lý: Google'}
+            </p>
+          )}
+          {processing && (
+            <p className="processing-state" role="status" data-processing={document.run.status}>
+              <span className="activity-indicator" aria-hidden="true" />
+              {document.run.status === 'queued'
+                ? 'Tài liệu đang chờ xử lý.'
+                : 'OCR đang nhận dạng tài liệu.'}{' '}
+              Bạn có thể mở lại tài liệu sau để xem kết quả.
+            </p>
+          )}
+          {processing && pollErrorRunId === runId && (
+            <p className="notice" role="alert">
+              Chưa cập nhật được trạng thái OCR. Hệ thống sẽ tự thử lại.
+            </p>
+          )}
+          {(retryError || document.run.error_code) && (
+            <OcrErrorGuidance
+              code={retryError?.code ?? document.run.error_code}
+              requestId={retryError?.requestId}
+            />
+          )}
+          <div className="review-workspace">
+            <SourcePreview
+              key={document.document_id}
+              document={document}
+              active={active}
+              onSelectField={setActive}
+            />
+            <ReviewPanel
+              key={`${document.document_id}-${document.run.run_id}`}
+              document={document}
+              backendReady={backendReady}
+              onUpdated={updated}
+              onDirtyChange={onDirtyChange}
+              onFieldChange={setActive}
+            />
+          </div>
+          <HistoryPanel
+            document={document}
+            onSelectRun={(run) => void selectDocument(document.document_id, run)}
+          />
+          {document.run.metadata && (
+            <details className="run-metadata">
+              <summary>Phiên bản và thông tin lần chạy</summary>
+              <pre>{JSON.stringify(document.run.metadata, null, 2)}</pre>
+            </details>
+          )}
+        </section>
+      )}
       <Panel className="document-list">
         <div className="panel-heading">
           <h2>Tài liệu của bạn</h2>
@@ -686,94 +772,6 @@ export function Workspace({
           </nav>
         )}
       </Panel>
-      {document && (
-        <section className="document-detail">
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">ĐANG ĐỐI CHIẾU</p>
-              <h2>{document.filename}</h2>
-              <p className="subtle">
-                Run {document.run.run_id.slice(0, 12)} · {statusLabels[document.run.status]} · SHA{' '}
-                {document.input_sha256.slice(0, 12)}
-              </p>
-            </div>
-            <Toolbar className="inline-actions">
-              <button
-                disabled={!backendReady || busy || dirty}
-                onClick={() => void selectDocument(document.document_id)}
-              >
-                Tải bản mới nhất
-              </button>
-              <button
-                disabled={
-                  !backendReady ||
-                  busy ||
-                  dirty ||
-                  processing ||
-                  !document.is_latest_run ||
-                  !retryReady
-                }
-                onClick={() => void retryOCR()}
-              >
-                Xử lý lại
-              </button>
-            </Toolbar>
-          </div>
-          {retryRemote && (
-            <p className="subtle">
-              {document.is_latest_run && retryReady
-                ? 'Khi xử lý lại, tệp sẽ được gửi đến Google và có thể phát sinh phí.'
-                : 'Nơi xử lý: Google'}
-            </p>
-          )}
-          {processing && (
-            <p className="processing-state" role="status" data-processing={document.run.status}>
-              <span className="activity-indicator" aria-hidden="true" />
-              {document.run.status === 'queued'
-                ? 'Tài liệu đang chờ xử lý.'
-                : 'OCR đang nhận dạng tài liệu.'}{' '}
-              Bạn có thể mở lại tài liệu sau để xem kết quả.
-            </p>
-          )}
-          {processing && pollErrorRunId === runId && (
-            <p className="notice" role="alert">
-              Chưa cập nhật được trạng thái OCR. Hệ thống sẽ tự thử lại.
-            </p>
-          )}
-          {(retryError || document.run.error_code) && (
-            <OcrErrorGuidance
-              code={retryError?.code ?? document.run.error_code}
-              requestId={retryError?.requestId}
-            />
-          )}
-          <div className="review-workspace">
-            <SourcePreview
-              key={document.document_id}
-              document={document}
-              active={active}
-              onSelectField={setActive}
-            />
-            <ReviewPanel
-              key={`${document.document_id}-${document.run.run_id}`}
-              document={document}
-              backendReady={backendReady}
-              onUpdated={updated}
-              onDirtyChange={onDirtyChange}
-              onFieldChange={setActive}
-            />
-          </div>
-          <HistoryPanel
-            document={document}
-            onSelectRun={(run) => void selectDocument(document.document_id, run)}
-          />
-          {document.run.metadata && (
-            <details className="run-metadata">
-              <summary>Phiên bản và thông tin lần chạy</summary>
-              <pre>{JSON.stringify(document.run.metadata, null, 2)}</pre>
-            </details>
-          )}
-        </section>
-      )}
     </div>
   );
 }
