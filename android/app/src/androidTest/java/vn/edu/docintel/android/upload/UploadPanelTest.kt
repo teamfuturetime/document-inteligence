@@ -6,11 +6,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import vn.edu.docintel.android.ui.DocumentIntelligenceTheme
 import vn.edu.docintel.android.ui.UploadPanel
+import vn.edu.docintel.android.session.BackendStatus
+import vn.edu.docintel.android.session.SessionUiState
+import vn.edu.docintel.android.session.providersFor
 
 class UploadPanelTest {
     @get:Rule val compose = createComposeRule()
@@ -42,5 +48,46 @@ class UploadPanelTest {
         panel(UploadUiState(UploadPhase.SUCCEEDED, ProductDocument("a".repeat(32), "b".repeat(32), "hoa_don", "synthetic", "c".repeat(64), "succeeded", fields, null, payload)))
         compose.onNodeWithText("Tổng thanh toán: 0").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Số hóa đơn: Chưa đọc được").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun changingDocumentTypeRechecksTheAdvertisedLocalSchema() {
+        val status = BackendStatus(true, true, "session", providerMode = "tesseract",
+            supportedSchemas = setOf("hoa_don@1.0.0"))
+        val starts = mutableListOf<String>()
+        compose.setContent { DocumentIntelligenceTheme {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                UploadPanel(UploadUiState(), true, { type, _ -> starts.add(type) }, {}, {}, {},
+                    isDocumentReady = { status.providersFor(it).local })
+            }
+        } }
+        compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().assertIsEnabled()
+        compose.onNodeWithText("Đơn đề nghị").performScrollTo().performClick()
+        compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Hóa đơn").performScrollTo().performClick()
+        compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().performClick()
+        assertEquals(listOf("hoa_don"), starts)
+    }
+
+    @Test fun googleAvailabilityDoesNotEnableLocalUploadOrSurviveUnverifiedSession() {
+        var access by mutableStateOf(SessionUiState(configured = true, verified = true, ownerId = "a".repeat(32),
+            backend = BackendStatus(true, false, "session", geminiModel = "gemini-example",
+                supportedSchemas = setOf("hoa_don@2.0.0"))))
+        var starts = 0
+        compose.setContent { DocumentIntelligenceTheme {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                UploadPanel(UploadUiState(), true, { _, _ -> starts++ }, {}, {}, {},
+                    isDocumentReady = { access.providersFor(it).local })
+            }
+        } }
+        compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().assertIsNotEnabled()
+        compose.runOnIdle {
+            assertTrue(access.providersFor("hoa_don").google)
+            access = access.copy(backend = access.backend!!.copy(ocrReady = true, providerMode = "tesseract",
+                supportedSchemas = access.backend!!.supportedSchemas + "hoa_don@1.0.0"))
+        }
+        compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().assertIsEnabled()
+        compose.runOnIdle { access = access.copy(verified = false) }
+        compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().assertIsNotEnabled()
+        assertEquals(0, starts)
     }
 }

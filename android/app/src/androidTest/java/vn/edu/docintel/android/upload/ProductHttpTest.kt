@@ -66,9 +66,16 @@ class ProductHttpTest {
 
     @Test fun admissionRequiresRealReadyProviderAndAdvertisedLimits() {
         val operation = operation(session())
+        val ready = BackendStatus(true, true, "session", providerMode = "tesseract",
+            supportedSchemas = setOf("hoa_don@1.0.0"))
         assertThrows(UploadNotReadyException::class.java) { checkAdmission(BackendStatus(false, false, "session"), operation) }
-        assertThrows(UploadNotReadyException::class.java) { checkAdmission(BackendStatus(true, true, "session", providerMode = "fixture"), operation) }
-        assertThrows(UploadNotReadyException::class.java) { checkAdmission(BackendStatus(true, true, "session", 2, providerMode = "tesseract"), operation) }
-        checkAdmission(BackendStatus(true, true, "session", providerMode = "tesseract"), operation)
+        assertThrows(UploadNotReadyException::class.java) { checkAdmission(ready.copy(providerMode = "fixture"), operation) }
+        assertThrows(UploadNotReadyException::class.java) { checkAdmission(ready.copy(maxUploadBytes = 2), operation) }
+        checkAdmission(ready, operation)
+        // Google-only capabilities must not reach the still-Local upload transport.
+        assertThrows(UploadNotReadyException::class.java) {
+            checkAdmission(BackendStatus(true, false, "session", geminiModel = "gemini-example",
+                supportedSchemas = setOf("hoa_don@2.0.0")), operation)
+        }
     }
 }

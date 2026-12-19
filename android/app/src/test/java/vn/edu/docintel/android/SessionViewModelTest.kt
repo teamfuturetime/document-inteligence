@@ -44,6 +44,8 @@ class SessionViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         var unauthorized = false
         val fake = object : Fake() {
+            override suspend fun probe() = BackendStatus(true, false, "session",
+                supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "gemini-example")
             override suspend fun refresh(): SessionCodec.State {
                 if (unauthorized) throw org.docintel.client.SessionClient.StatusException::class.java
                     .getDeclaredConstructor(Int::class.javaPrimitiveType).apply { isAccessible = true }.newInstance(401)
@@ -53,11 +55,13 @@ class SessionViewModelTest {
         fake.owner = "a".repeat(32)
         val model = SessionViewModel({ fake }, true)
         model.configure(ConnectionSettings.defaults(true)); advanceUntilIdle()
+        assertTrue(model.state.providersFor("hoa_don").google)
         val bound = model.ownerRevision
         unauthorized = true
         model.refresh(); advanceUntilIdle()
         assertEquals(SessionIssue.UNAUTHORIZED, model.state.issue)
         assertNull(model.state.ownerId)
+        assertFalse(model.state.providersFor("hoa_don").google)
         assertTrue(model.ownerRevision > bound)
         val retired = model.ownerRevision
         unauthorized = false
