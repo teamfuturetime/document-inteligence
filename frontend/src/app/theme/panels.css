@@ -3,8 +3,7 @@
 .document-list,
 .source-panel,
 .review-panel,
-.history-panel,
-.run-metadata {
+.history-panel {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius);

@@ -1,10 +1,8 @@
-.history-panel,
-.run-metadata {
+.history-panel {
   margin: 24px 0 0;
   padding: 20px 24px;
 }
-.history-panel summary,
-.run-metadata summary {
+.history-panel summary {
   cursor: pointer;
   min-height: 44px;
   font-size: 15px;
@@ -147,17 +145,6 @@
 .history-panel[data-view-state='archived'] {
   border-color: var(--border-strong);
 }
-.run-metadata pre {
-  overflow: auto;
-  padding: 16px;
-  background: var(--surface-soft);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  max-height: 360px;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--ink-secondary);
-}
 .history-panel [role='alert'] {
   color: var(--danger-ink);
   padding: 12px;
@@ -175,8 +162,7 @@
   }
 }
 @media (max-width: 640px) {
-  .history-panel,
-  .run-metadata {
+  .history-panel {
     padding: 16px;
   }
   .history-panel table {

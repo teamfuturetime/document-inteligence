@@ -7,13 +7,13 @@ import { Workspace } from './Workspace';
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([
-  ['PROVIDER_UNAVAILABLE', 'Tesseract'],
-  ['MODEL_HASH_MISMATCH', 'checksum'],
-  ['INPUT_CHANGED', 'không khắc phục'],
+  ['PROVIDER_UNAVAILABLE', 'Dịch vụ chưa sẵn sàng'],
+  ['MODEL_HASH_MISMATCH', 'cần được cập nhật'],
+  ['INPUT_CHANGED', 'Tệp gốc đã thay đổi'],
   ['PROCESSING_INTERRUPTED', 'gián đoạn'],
-  ['PROCESSING_TIMEOUT', 'vượt thời gian'],
+  ['PROCESSING_TIMEOUT', 'mất quá nhiều thời gian'],
   ['INVALID_OCR_OUTPUT', 'không hợp lệ'],
-  ['PROVIDER_FAILED', 'Engine OCR'],
+  ['PROVIDER_FAILED', 'Không đọc được nội dung'],
   ['PROCESSING_FAILED', 'lỗi xử lý'],
   ['INVALID_DOCUMENT', 'Không đọc được'],
   ['UNSUPPORTED_MEDIA_TYPE', 'PNG/JPEG hoặc PDF một trang'],
@@ -21,7 +21,7 @@ it.each([
   ['PDF_ENCRYPTED', 'PDF một trang không mã hóa'],
   ['PDF_PAGE_COUNT', 'PDF phải có đúng một trang'],
   ['FILE_TOO_LARGE', 'dung lượng'],
-  ['IMAGE_TOO_LARGE', 'điểm ảnh'],
+  ['IMAGE_TOO_LARGE', 'Ảnh quá lớn'],
   ['UNSUPPORTED_SCHEMA', 'Loại tài liệu'],
   ['PRIVATE /secret stderr', 'Chưa xác định'],
   ['__proto__', 'Chưa xác định'],
@@ -77,9 +77,9 @@ it.each([
   );
   render(<Workspace capabilities={capabilities} onUnsavedChange={vi.fn()} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Mở tài liệu' }));
-  await screen.findByText(/OCR vượt thời gian/);
+  await screen.findByText(/Xử lý mất quá nhiều thời gian/);
   expect(writes).not.toHaveBeenCalled();
-  const retry = screen.getByRole('button', { name: 'Chạy OCR lại' });
+  const retry = screen.getByRole('button', { name: 'Xử lý lại' });
   expect(retry.hasAttribute('disabled')).toBe(historical);
   if (!historical) {
     retry.focus();
@@ -87,7 +87,7 @@ it.each([
     fireEvent.click(retry);
     if (reject) {
       await screen.findByText('req-49');
-      expect(screen.getByRole('alert')).toHaveTextContent('Tesseract');
+      expect(screen.getByRole('alert')).toHaveTextContent('Dịch vụ chưa sẵn sàng');
       expect(screen.getByRole('alert')).not.toHaveTextContent('/private');
       expect(screen.getByText(/Run old/)).toBeVisible();
     } else await screen.findByRole('textbox', { name: /Đơn vị bán hàng/ });

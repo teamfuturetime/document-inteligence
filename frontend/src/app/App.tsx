@@ -85,9 +85,6 @@ export function App() {
               ? 'sẵn sàng'
               : 'chưa sẵn sàng'}{' '}
           · Confidence chưa hiệu chỉnh
-          {capabilities
-            ? ` · Provider: ${capabilities.gemini_model ?? capabilities.provider_mode}`
-            : ''}
         </span>
       </footer>
     </div>
