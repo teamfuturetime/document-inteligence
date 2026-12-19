@@ -298,24 +298,25 @@ describe('Gửi lại upload', () => {
   });
 });
 
-it('requires separate consent bound to the selected invoice without local OCR', async () => {
+it('sends only the selected invoice when the Google action is clicked', async () => {
   const send = vi.fn().mockResolvedValue(response(document('uploaded', 'succeeded')));
   mockWorkspace(send, true);
   const choose = (name: string) =>
     fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), {
       target: { files: [new File(['test'], name, { type: 'image/png' })] },
     });
-  choose('first.png');
-  const submit = screen.getByRole('button', { name: /Tải lên và nhận dạng/ });
-  const consent = screen.getByRole('checkbox', { name: /Tôi đồng ý gửi/ });
+  const submit = screen.getByRole('button', { name: 'Gửi đến Google để nhận dạng' });
   expect(submit).toBeDisabled();
-  fireEvent.click(consent);
+  choose('first.png');
   expect(submit).toBeEnabled();
   choose('second.png');
-  expect(consent).not.toBeChecked();
-  fireEvent.click(consent);
+  expect(
+    screen.queryByRole('checkbox', { name: /Tôi đồng ý|Tôi xác nhận/ }),
+  ).not.toBeInTheDocument();
+  expect(send).not.toHaveBeenCalled();
   await act(async () => fireEvent.click(submit));
   expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][0].body.name).toBe('second.png');
   expect(
     vi
       .mocked(fetch)

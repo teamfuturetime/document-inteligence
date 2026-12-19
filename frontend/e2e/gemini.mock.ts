@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { openWorkspace } from './navigation';
 
-test('Google mock without Tesseract: consent, decimal quantity, persisted rows and v2 JSON', async ({
+test('Google mock without Tesseract: direct send, decimal quantity, persisted rows and v2 JSON', async ({
   page,
 }) => {
   await page.goto('/');
@@ -14,9 +14,8 @@ test('Google mock without Tesseract: consent, decimal quantity, persisted rows a
     .setInputFiles(
       fileURLToPath(new URL('../../data/gemini-invoices/images/HD04.png', import.meta.url)),
     );
-  const submit = page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true });
-  await expect(submit).toBeDisabled();
-  await page.getByRole('checkbox', { name: /Tôi đồng ý gửi/ }).check();
+  const submit = page.getByRole('button', { name: 'Gửi đến Google để nhận dạng', exact: true });
+  await expect(submit).toBeEnabled();
   await submit.click();
   await expect(page.getByLabel('Số lượng dòng 1')).toHaveValue('1.5');
   await page.getByLabel('Mã hàng dòng 1').fill('');

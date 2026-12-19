@@ -41,7 +41,6 @@ export function Workspace({
   const [insights, setInsights] = useState<ProductInsights | null>(null);
   const [type, setType] = useState('hoa_don');
   const [choice, setChoice] = useState<'local' | 'gemini' | null>(null);
-  const [consent, setConsent] = useState(false);
   const remote =
     type === 'hoa_don' &&
     (choice ?? (capabilities?.gemini_model ? 'gemini' : 'local')) === 'gemini';
@@ -202,7 +201,7 @@ export function Workspace({
     }
   }
   async function upload() {
-    if (!backendReady || !available || (remote && !consent) || busy || !file) return;
+    if (!backendReady || !available || busy || !file) return;
     const signal = operations.current.signal;
     if (dirty) {
       setError('Hãy lưu hoặc bỏ chỉnh sửa trước khi tải tài liệu khác.');
@@ -239,7 +238,6 @@ export function Workspace({
       if (remote) {
         query.set('provider', 'gemini');
         query.set('send_to_google', 'true');
-        setConsent(false);
       }
       const result = await request<DocumentDetail>(`/documents?${query}`, {
         method: 'POST',
@@ -388,7 +386,7 @@ export function Workspace({
           <StatusPill tone="info">{pdfEnabled ? 'PNG · JPEG · PDF' : 'PNG · JPEG'}</StatusPill>
         </div>
         {type === 'hoa_don' && capabilities?.gemini_model && (
-          <label className="data-ack">
+          <label className="provider-choice">
             Nhận dạng bằng
             <select
               aria-label="Chế độ OCR"
@@ -396,7 +394,6 @@ export function Workspace({
               value={remote ? 'gemini' : 'local'}
               onChange={(e) => {
                 setChoice(e.target.value === 'gemini' ? 'gemini' : 'local');
-                setConsent(false);
                 setUploadError(null);
               }}
             >
@@ -419,7 +416,6 @@ export function Workspace({
               value={type}
               disabled={busy}
               onChange={(event) => {
-                setConsent(false);
                 setType(event.target.value);
                 setUploadError(null);
               }}
@@ -480,7 +476,6 @@ export function Workspace({
               if (busy) return;
               const dropped = event.dataTransfer?.files?.[0] ?? null;
               if (!dropped) return;
-              setConsent(false);
               setFile(dropped);
               setUploadError(null);
               setFileAnnouncement(`Đã chọn tệp ${dropped.name}`);
@@ -517,7 +512,6 @@ export function Workspace({
               disabled={busy}
               onChange={(event) => {
                 const chosen = event.target.files?.[0] ?? null;
-                setConsent(false);
                 setFile(chosen);
                 setUploadError(null);
                 setFileAnnouncement(chosen ? `Đã chọn tệp ${chosen.name}` : '');
@@ -526,10 +520,19 @@ export function Workspace({
           </label>
           <button
             className="primary"
-            disabled={!backendReady || busy || !file || !available || (remote && !consent)}
+            disabled={!backendReady || busy || !file || !available}
+            aria-describedby={uploadHintId}
             onClick={() => void upload()}
           >
-            {busy ? 'Đang gửi…' : uploadError?.retryable ? 'Thử tải lại' : 'Tải lên và nhận dạng'}
+            {busy
+              ? 'Đang gửi…'
+              : remote
+                ? uploadError?.retryable
+                  ? 'Thử gửi lại đến Google'
+                  : 'Gửi đến Google để nhận dạng'
+                : uploadError?.retryable
+                  ? 'Thử tải lại'
+                  : 'Tải lên và nhận dạng'}
           </button>
         </div>
         {file && (
@@ -550,18 +553,6 @@ export function Workspace({
             {uploadError.message}
           </p>
         )}
-        {remote && (
-          <label className="data-ack">
-            <input
-              type="checkbox"
-              checked={consent}
-              disabled={busy || !file}
-              onChange={(event) => setConsent(event.target.checked)}
-            />
-            Tôi đồng ý gửi ảnh này đến Google. Có thể gọi thêm model dự phòng khi lỗi và phát sinh
-            phí. Chỉ dùng dữ liệu được phép chia sẻ.
-          </label>
-        )}
         <p
           className="visually-hidden"
           role="status"
@@ -575,6 +566,7 @@ export function Workspace({
           Tối đa {maxUploadMiB} MiB · một trang ·{' '}
           {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy. Chỉ dùng mẫu được
           phép, không chứa thông tin cá nhân thật.
+          {remote && ' Google có thể dùng model dự phòng và phát sinh phí.'}
         </p>
         {!available && (
           <p role="status" className="upload-unavailable">

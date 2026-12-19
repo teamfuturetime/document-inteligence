@@ -265,7 +265,7 @@
   }
 }
 
-.data-ack {
+.provider-choice {
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -276,9 +276,6 @@
   color: var(--muted);
   line-height: 1.65;
   cursor: pointer;
-}
-.data-ack input {
-  margin-top: 4px;
 }
 .upload-unavailable {
   border: 1px solid var(--warning-border);
