@@ -2578,7 +2578,7 @@
   },
   "info": {
     "title": "AI-02 Document Intelligence",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4118,7 +4118,8 @@
             "schema": {
               "enum": [
                 "xlsx",
-                "docx"
+                "docx",
+                "png"
               ],
               "title": "Format",
               "type": "string"
@@ -4160,9 +4161,15 @@
                   "format": "binary",
                   "type": "string"
                 }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
               }
             },
-            "description": "Confirmed XLSX workbook or editable A4 DOCX report. Both preserve invoice v1, all invoice v2 headers/items, application fields and snapshot metadata.",
+            "description": "Confirmed XLSX workbook, editable A4 DOCX report or bounded PNG. All preserve invoice v1, all invoice v2 headers/items, application fields and snapshot metadata.",
             "headers": {
               "Cache-Control": {
                 "schema": {
@@ -4253,6 +4260,15 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "png_pixel_overflow": {
+                    "value": {
+                      "error": {
+                        "code": "EXPORT_TOO_LARGE",
+                        "message": "Nội dung quá dài để xuất PNG. Hãy chọn Word hoặc Excel.",
+                        "request_id": "synthetic-png-overflow"
+                      }
+                    }
+                  },
                   "xlsx_cell_overflow": {
                     "value": {
                       "error": {
@@ -4268,7 +4284,7 @@
                 }
               }
             },
-            "description": "Invalid request, invalid confirmed data, or XLSX text exceeds the cell limit after encoding. Use JSON export for XLSX cell overflow."
+            "description": "Invalid request, invalid confirmed data, or XLSX text exceeds the cell limit after encoding, or PNG exceeds its 16M pixel budget. Use JSON for XLSX overflow; Word/Excel for PNG overflow."
           },
           "429": {
             "content": {

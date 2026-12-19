@@ -122,7 +122,7 @@ def unexpected_renderer(*args):
         ("xlsx", {"run_id": "r", "revision": "1.5"}),
         *[
             (name, {"run_id": "r", "revision": 1})
-            for name in ("DOCX", "png", "pptx", "json", "XLSX")
+            for name in ("DOCX", "PNG", "pptx", "json", "XLSX")
         ],
     ],
 )
