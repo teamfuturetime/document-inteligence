@@ -13,6 +13,9 @@ vào test-results cho reviewer. JPEG được tạo trong bộ nhớ từ PNG sy
 scripted review/export không phải benchmark prediction. Các config auth/autosave,
 readiness/errors/keyboard chạy riêng, tuần tự theo README root và acceptance matrix.
 
+Theme và quy ước component: [web design system](../docs/team/web-design-system.md).
+Kết quả redesign: [web theme verification](../docs/testing/web-theme-verification.md).
+
 ## Export control và download helper — EX-03
 
 [#131](https://github.com/teamfuturetime/document-inteligence/issues/131) tách luồng tải

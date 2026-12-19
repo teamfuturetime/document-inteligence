@@ -94,10 +94,13 @@ test('native application: seven fields, leading-zero ID, null reload and persist
   const exported = JSON.parse(await readFile(exportPath!, 'utf8'));
   detail = await (await page.request.get(path)).json();
   expect(exported.document_type).toBe('don_de_nghi');
+  expect(exported.document_id).toBe(document.document_id);
+  expect(exported.review_status).toBe('confirmed');
   expect(exported.run_id).toBe(detail.run.run_id);
   expect(exported.revision).toBe(detail.review!.revision);
   expect(exported.data).toEqual(visible);
   expect(detail.review!.review_status).toBe('confirmed');
   expect(detail.run.fields).toEqual(prediction);
+  await review.screenshot({ path: testInfo.outputPath('application-review.png') });
   await page.screenshot({ path: testInfo.outputPath('application-confirmed.png'), fullPage: true });
 });

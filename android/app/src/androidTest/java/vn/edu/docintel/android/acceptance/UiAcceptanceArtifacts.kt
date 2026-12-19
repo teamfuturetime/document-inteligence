@@ -4,9 +4,12 @@ import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Handler
+import android.os.Build
 import android.os.Looper
 import android.util.Xml
+import android.view.Choreographer
 import android.view.PixelCopy
+import android.view.ViewTreeObserver
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -29,10 +32,34 @@ internal object UiAcceptanceArtifacts {
             val frame = CountDownLatch(1)
             instrumentation.runOnMainSync {
                 val view = activity.window.decorView
-                view.viewTreeObserver.registerFrameCommitCallback { frame.countDown() }
+                if (Build.VERSION.SDK_INT >= 29) {
+                    view.viewTreeObserver.registerFrameCommitCallback { frame.countDown() }
+                } else {
+                    // API24 has no frame-commit callback or Window PixelCopy overload.
+                    // Observe an actual draw, then the next frame; do not replace the
+                    // synchronization barrier with a sleep or a retried assertion.
+                    val observer = view.viewTreeObserver
+                    val listener = object : ViewTreeObserver.OnDrawListener {
+                        private var observed = false
+                        override fun onDraw() {
+                            if (observed) return
+                            observed = true
+                            view.post {
+                                if (observer.isAlive) observer.removeOnDrawListener(this)
+                                Choreographer.getInstance().postFrameCallback { frame.countDown() }
+                            }
+                        }
+                    }
+                    observer.addOnDrawListener(listener)
+                }
                 view.postInvalidateOnAnimation()
             }
             assertTrue("App rendered frame was not committed", frame.await(5, TimeUnit.SECONDS))
+            if (Build.VERSION.SDK_INT < 29) {
+                instrumentation.waitForIdleSync()
+                automation.waitForIdle(100, 5_000)
+                checkNotNull(automation.takeScreenshot())
+            } else {
             val copied = CountDownLatch(1)
             var result = -1
             val view = activity.window.decorView
@@ -41,6 +68,7 @@ internal object UiAcceptanceArtifacts {
             assertTrue("App frame PixelCopy did not complete", copied.await(5, TimeUnit.SECONDS))
             assertEquals(PixelCopy.SUCCESS, result)
             bitmap
+            }
         } else checkNotNull(automation.takeScreenshot())
         try { File(directory, "$label.png").outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         finally { screenshot.recycle() }
@@ -57,6 +85,8 @@ internal object UiAcceptanceArtifacts {
             node(root); xml.endDocument()
         }
         details.put("stage", label).put("system_package", root.packageName)
+            .put("android_api", Build.VERSION.SDK_INT)
+            .put("capture_method", if (root.packageName?.toString() == app.packageName && Build.VERSION.SDK_INT >= 29) "frame_commit_window_pixelcopy" else "draw_frame_barrier_system_screenshot")
             .put("captured_at_ms", System.currentTimeMillis())
             .put("font_scale", activity.resources.configuration.fontScale.toDouble())
             .put("orientation", activity.resources.configuration.orientation)

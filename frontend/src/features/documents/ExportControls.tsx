@@ -37,7 +37,12 @@ export function ExportControls({
           </option>
         ))}
       </select>
-      <button ref={buttonRef} disabled={disabled || downloading} onClick={() => onExport(format)}>
+      <button
+        className="export-action"
+        ref={buttonRef}
+        disabled={disabled || downloading}
+        onClick={() => onExport(format)}
+      >
         {downloading
           ? 'Đang tải tệp…'
           : failed
