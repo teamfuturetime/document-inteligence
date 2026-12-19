@@ -12,6 +12,7 @@ async function backend(page: Page) {
   let owner = 'alpha';
   let expired = false;
   let failUpload = true;
+  let serverModel: string | null = null;
   let holdList: (() => Promise<void>) | null = null;
   const documents = new Map<string, DocumentDetail>();
   for (const name of ['alpha', 'beta'])
@@ -93,6 +94,7 @@ async function backend(page: Page) {
           max_upload_bytes: 5242880,
           model_benchmark_status: 'not_measured',
           ocr_ready: true,
+          gemini_model: serverModel,
           provider_mode: 'tesseract',
           supported_schemas: [],
           upload_media_types: ['image/png', 'image/jpeg', 'application/pdf'],
@@ -149,6 +151,9 @@ async function backend(page: Page) {
   return {
     stats,
     documents,
+    setServerModel: (model: string | null) => {
+      serverModel = model;
+    },
     phase: (next: typeof phase) => {
       phase = next;
     },
@@ -209,8 +214,7 @@ for (const width of [1280, 390])
       mimeType: 'image/png',
       buffer: Buffer.from('synthetic'),
     });
-    await page.getByRole('checkbox', { name: /Tôi xác nhận/ }).check();
-    const upload = page.getByRole('button', { name: 'Tải lên và nhận dạng', exact: true });
+    const upload = page.getByRole('button', { name: 'Xử lý', exact: true });
     await expect(upload).toBeDisabled();
     api.phase('ready');
     await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
@@ -249,7 +253,7 @@ for (const width of [1280, 390])
     await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
     await page.clock.runFor(1000);
     await expect(status(page)).toContainText('Chưa sẵn sàng');
-    await expect(page.getByRole('button', { name: 'Thử tải lại', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Xử lý', exact: true })).toBeDisabled();
     await expect(input).toHaveValue('');
     api.phase('ready');
     await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
@@ -267,7 +271,7 @@ for (const width of [1280, 390])
       reviewed_value: null,
     });
     await expect(page.getByText('Đã lưu nháp trên máy chủ.', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Thử tải lại', exact: true }).click();
+    await page.getByRole('button', { name: 'Xử lý', exact: true }).click();
     await expect.poll(() => api.stats.uploads).toBe(2);
     expect(api.stats.keys[1]).toBe(api.stats.keys[0]);
     await expect(status(page)).toHaveAttribute('aria-live', 'polite');
@@ -424,7 +428,7 @@ for (const failure of ['not_ready', 'offline'] as const)
       failure === 'not_ready' ? 'OCR thật: chưa sẵn sàng' : 'OCR thật: đang kết nối lại',
     );
     // The cached capabilities remain true: the fix must use live status, not clear metadata.
-    await expect(page.locator('.intro-status')).toContainText('Provider hiện tại: tesseract.');
+    await expect(page.locator('.intro-status')).not.toContainText(/provider|tesseract/i);
     expect(api.stats.capabilities).toBe(capabilityReads);
     expect(api.stats.uploads).toBe(0);
     expect(api.stats.reviews).toBe(0);
@@ -437,3 +441,49 @@ for (const failure of ['not_ready', 'offline'] as const)
     expect(api.stats.uploads).toBe(0);
     expect(api.stats.reviews).toBe(0);
   });
+
+test('Server loss keeps the selected file for manual Local processing (HTTP doubles)', async ({
+  page,
+}) => {
+  const api = await backend(page);
+  api.phase('ready');
+  api.setServerModel('gemini-test');
+  await installPausedClock(page);
+  await page.goto('/');
+  await initialStatus(page, 'Sẵn sàng');
+  await openWorkspace(page);
+  const local = page.getByRole('radio', { name: 'Local' });
+  const server = page.getByRole('radio', { name: 'Server' });
+  const submit = page.getByRole('button', { name: 'Xử lý', exact: true });
+  await local.click();
+  await server.click();
+  await page.getByLabel('PNG/JPG/PDF một trang').setInputFiles({
+    name: 'synthetic.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('synthetic'),
+  });
+  await expect(submit).toBeEnabled();
+  api.phase('not_ready');
+  await page.clock.runFor(15001);
+  await initialStatus(page, 'Chưa sẵn sàng');
+  api.setServerModel(null);
+  api.phase('ready');
+  await page.clock.runFor(30001);
+  await initialStatus(page, 'Sẵn sàng');
+  await expect(server).toBeChecked();
+  await expect(server).toBeDisabled();
+  await expect(submit).toBeDisabled();
+  await expect(page.getByText(/Bạn có thể chọn Local/)).toBeVisible();
+  await local.click();
+  await expect(submit).toBeEnabled();
+  expect(api.stats.uploads).toBe(0);
+  const upload = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/documents'),
+  );
+  await submit.click();
+  const request = await upload;
+  expect(request.postDataBuffer()).toEqual(Buffer.from('synthetic'));
+  expect(request.url()).not.toMatch(/provider=gemini|send_to_google/);
+  await expect.poll(() => api.stats.uploads).toBe(1);
+});

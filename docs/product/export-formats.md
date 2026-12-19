@@ -1,5 +1,10 @@
 # Đặc tả trình bày export — EX-01
 
+Mở rộng owner ngày 19/12/2026 cho EX-04 / #132: invoice v2 xuất đầy đủ header
+và bảng hàng theo [XLSX invoice v2 mapping](xlsx-invoice-v2.md). Phần hai sheet và
+5/7 trường dưới đây tiếp tục áp dụng cho invoice v1 và đơn đề nghị; không được dùng
+để bỏ qua các trường chi tiết của invoice v2.
+
 Trạng thái: đặc tả cho [#129](https://github.com/teamfuturetime/document-inteligence/issues/129),
 theo thiết kế owner đã giao tại [#128](https://github.com/teamfuturetime/document-inteligence/issues/128).
 Chưa có renderer hoặc file sản phẩm của bốn định dạng mới. JSON hiện hành vẫn hoạt động.
@@ -11,8 +16,9 @@ Nguồn đối chiếu: main `f10b35a`, [DEFINITIONS và ProductExportArtifact](
 
 Mỗi file là một báo cáo cố định cho **một** `hoa_don` hoặc `don_de_nghi`.
 Renderer chỉ đọc `ProductExportArtifact` của revision persisted, confirmed và hợp lệ;
-không đọc form chưa lưu, raw OCR, ảnh nguồn hoặc gold. Không batch, line items,
-custom template, phục dựng bố cục gốc hoặc Android export UI.
+không đọc form chưa lưu, raw OCR, ảnh nguồn hoặc gold. Không batch, custom template,
+phục dựng bố cục gốc hoặc Android export UI. Line items chỉ áp dụng cho XLSX invoice v2
+theo mở rộng #132 ở đầu tài liệu; mapping dưới đây là v1.
 Giữ MVP-04/MVP-05/MVP-06 và DATA-01 trong [SRS](../requirements/srs.md).
 
 Thứ tự dưới đây là thứ tự DEFINITIONS; nhãn phải giữ nguyên dấu tiếng Việt.
@@ -105,9 +111,9 @@ thì trả lỗi an toàn, không file một phần hoặc success event (PNG th
 
 ## XLSX — cấu trúc workbook và kiểu ô
 
-Triển khai dự kiến tại [#132](https://github.com/teamfuturetime/document-inteligence/issues/132)
-bằng openpyxl; pin version/lock tương thích Python repo khi triển khai.
-Workbook `.xlsx` có đúng hai sheet theo thứ tự `Du lieu`, `Thong tin`; không hidden
+EX-04 [#132](https://github.com/teamfuturetime/document-inteligence/issues/132)
+dùng openpyxl 3.1.5 theo backend lockfile.
+Workbook v1 `.xlsx` có đúng hai sheet theo thứ tự `Du lieu`, `Thong tin`; không hidden
 sheet, macro, công thức, external link hoặc ảnh nguồn.
 
 `Du lieu`: hàng 1 là các nhãn trong bảng mapping; hàng 2 là đúng một dòng dữ liệu.
@@ -147,7 +153,7 @@ phải trở lại đúng E(literal text), rồi D thu lại artifact, không m�
 
 Mọi text cell dùng E ở mục chung, bao gồm literal-escape-only/backslash-only.
 Readback phải bằng E(s), decode một lần phải bằng s. Kiểm cả giới hạn 32767 ký tự/ô
-của Excel và giới hạn writer trên **text sau encoding**; input <=16000 vẫn có thể
+của Excel (đơn vị UTF-16) và giới hạn writer trên **text sau encoding**; input <=16000 vẫn có thể
 vượt budget sau E. Nếu không thể serialize đủ, fail với envelope an toàn, không
 truncate hoặc đổi giá trị; JSON hiện hành vẫn giữ nguyên.
 
