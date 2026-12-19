@@ -161,10 +161,6 @@ a {
   display: block;
   width: 100%;
 }
-.run-metadata pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 main > .notice {
   margin: 20px clamp(16px, 3vw, 48px);
 }

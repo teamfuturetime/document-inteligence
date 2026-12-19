@@ -558,12 +558,6 @@ export function Workspace({
             document={document}
             onSelectRun={(run) => void selectDocument(document.document_id, run)}
           />
-          {document.run.metadata && (
-            <details className="run-metadata">
-              <summary>Phiên bản và thông tin lần chạy</summary>
-              <pre>{JSON.stringify(document.run.metadata, null, 2)}</pre>
-            </details>
-          )}
         </section>
       )}
       <Panel className="document-list">
