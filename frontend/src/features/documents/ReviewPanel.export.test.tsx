@@ -209,6 +209,65 @@ describe('Export controls in persisted review', () => {
     },
   );
 
+  it.each([false, true])(
+    'keeps invoice rows and v2 server bytes behind export guards (dirty row: %s)',
+    async (dirtyRow) => {
+      const document = detail();
+      const row_id = 'b'.repeat(32);
+      document.run.invoice = {
+        header: {},
+        rows: [
+          {
+            row_id,
+            cells: {
+              product_code: { observation: 'found', raw_value: '001', normalized_value: '001' },
+            },
+          },
+        ],
+      };
+      document.review!.invoice_edits = {
+        header: {},
+        rows: [{ row_id, cells: { product_code: { is_reviewed: true, reviewed_value: null } } }],
+      };
+      const bytes = JSON.stringify({
+        schema_version: '2.0.0',
+        document_id: document.document_id,
+        run_id: document.run.run_id,
+        revision: document.review!.revision,
+        data: { items: [{ product_code: null, quantity: '1.5', discount_amount: 0 }] },
+      });
+      let finish!: (response: Response) => void;
+      const fetch = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)));
+      vi.stubGlobal('fetch', fetch);
+      render(editor(document));
+      const cell = screen.getByLabelText('Mã hàng dòng 1');
+      expect(cell).toHaveValue('');
+      expect(exportButton()).toBeEnabled();
+      if (dirtyRow) {
+        fireEvent.change(cell, { target: { value: 'Chưa lưu' } });
+        expect(exportButton()).toBeDisabled();
+        fireEvent.click(exportButton());
+        expect(fetch).not.toHaveBeenCalled();
+        expect(URL.createObjectURL).not.toHaveBeenCalled();
+        return;
+      }
+      await act(async () => fireEvent.click(exportButton()));
+      expect(cell).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Xóa dòng 1' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: '+ Thêm dòng' })).toBeDisabled();
+      expect(fetch).toHaveBeenCalledExactlyOnceWith(
+        '/api/v1/documents/000131/export?run_id=run&revision=2',
+        expect.anything(),
+      );
+      await act(async () => finish(new Response(bytes)));
+      const blob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob;
+      expect(await blob.text()).toBe(bytes);
+      expect(cell).toBeEnabled();
+      expect(cell).toHaveValue('');
+      expect(exportButton()).toBeEnabled();
+    },
+  );
+
   it('prevents same-turn double activation and disables controls during Blob delivery', async () => {
     let finish!: (blob: Blob) => void;
     const fetch = vi.fn(async () => ({
