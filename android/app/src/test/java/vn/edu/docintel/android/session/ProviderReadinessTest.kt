@@ -7,9 +7,9 @@ class ProviderReadinessTest {
     private val local = BackendStatus(true, true, "session", providerMode = "tesseract",
         supportedSchemas = setOf("hoa_don@1.0.0", "don_de_nghi@1.0.0"))
     private val google = local.copy(ocrReady = false, providerMode = "unconfigured",
-        supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "configured-model")
+        supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "configured-model", googleMetadataComplete = true)
     private val both = local.copy(supportedSchemas = local.supportedSchemas + "hoa_don@2.0.0",
-        geminiModel = "configured-model")
+        geminiModel = "configured-model", googleMetadataComplete = true)
 
     @Test fun localOnlyGoogleOnlyBothAndNeitherAreIndependent() {
         assertEquals(ProviderReadiness(local = true), local.providersFor("hoa_don"))
@@ -36,6 +36,7 @@ class ProviderReadinessTest {
             google.copy(geminiError = ""), google.copy(supportedSchemas = setOf("hoa_don@1.0.0")),
         )) assertEquals(ProviderReadiness(), status.providersFor("hoa_don"))
         assertEquals(ProviderReadiness(local = true), both.copy(geminiError = "GEMINI_DISABLED").providersFor("hoa_don"))
+        assertEquals(ProviderReadiness(local = true), both.copy(googleMetadataComplete = false).providersFor("hoa_don"))
         // A provider mode is never a model name, even if v2 happens to be advertised.
         assertFalse(local.copy(supportedSchemas = both.supportedSchemas).providersFor("hoa_don").google)
     }

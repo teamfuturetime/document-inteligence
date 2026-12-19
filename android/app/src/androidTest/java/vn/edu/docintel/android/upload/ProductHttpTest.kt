@@ -74,7 +74,7 @@ class ProductHttpTest {
         checkAdmission(ready, operation)
         // Google-only capabilities must not reach the still-Local upload transport.
         assertThrows(UploadNotReadyException::class.java) {
-            checkAdmission(BackendStatus(true, false, "session", geminiModel = "gemini-example",
+            checkAdmission(BackendStatus(true, false, "session", geminiModel = "gemini-example", googleMetadataComplete = true,
                 supportedSchemas = setOf("hoa_don@2.0.0")), operation)
         }
     }

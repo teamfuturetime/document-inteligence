@@ -6,8 +6,10 @@ Không gửi tài liệu, gọi inference hoặc đọc khóa. Backend/schema v�
 
 Probe giữ `ocrReady`, `providerMode`, `supportedSchemas`, `features`, giới hạn input
 và hai giá trị nullable `geminiModel`/`geminiError`. Backend v1 được bỏ cả hai trường
-Google; Local tiếp tục hoạt động theo schema v1. Nếu chỉ có một trong hai trường,
-sai kiểu, trùng key, response quá giới hạn hoặc status mâu thuẫn thì probe từ chối.
+Google; Local tiếp tục hoạt động theo schema v1. Khi chỉ có một trường Google,
+probe giữ giá trị đã nhận, `googleMetadataComplete=false` và Local vẫn dùng được;
+Google chỉ mở khi có đủ cả hai trường. Sai kiểu, trùng key, response quá giới hạn
+hoặc status mâu thuẫn thì probe từ chối.
 Không suy tên model từ `provider_mode` và không tự chọn provider thay người dùng.
 
 ## Interface bàn giao cho #221 và #222
@@ -17,7 +19,7 @@ Không suy tên model từ `provider_mode` và không tự chọn provider thay 
   hoặc unconfigured; fixture/unknown không mở provider.
 - Local cần thêm `providerMode=tesseract`, `ocrReady=true` và schema đúng loại
   `hoa_don@1.0.0` hoặc `don_de_nghi@1.0.0`.
-- Google chỉ cho `hoa_don`, cần `hoa_don@2.0.0`, model không rỗng/whitespace và
+- Google chỉ cho `hoa_don`, cần đủ hai trường metadata, `hoa_don@2.0.0`, model không rỗng/whitespace và
   `geminiError=null`. `ocrReady=false` hoặc feature OCR Local unavailable không
   chặn Google. Lỗi Google không chặn Local đang hợp lệ.
 - **UI dùng `session.state.providersFor(documentType)`**, không dùng capability

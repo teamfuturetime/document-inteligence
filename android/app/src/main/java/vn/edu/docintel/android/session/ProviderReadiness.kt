@@ -16,7 +16,7 @@ fun BackendStatus.providersFor(documentType: String): ProviderReadiness {
         documentType !in setOf("hoa_don", "don_de_nghi")) return ProviderReadiness()
     return ProviderReadiness(
         local = providerMode == "tesseract" && ocrReady && "$documentType@1.0.0" in supportedSchemas,
-        google = documentType == "hoa_don" && !geminiModel.isNullOrBlank() && geminiError == null &&
+        google = googleMetadataComplete && documentType == "hoa_don" && !geminiModel.isNullOrBlank() && geminiError == null &&
             "hoa_don@2.0.0" in supportedSchemas,
     )
 }

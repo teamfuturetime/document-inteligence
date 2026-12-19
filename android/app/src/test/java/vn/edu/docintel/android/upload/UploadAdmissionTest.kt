@@ -9,7 +9,7 @@ class UploadAdmissionTest {
     private val local = BackendStatus(true, true, "session", providerMode = "tesseract",
         supportedSchemas = setOf("hoa_don@1.0.0", "don_de_nghi@1.0.0"))
     private val google = local.copy(ocrReady = false, providerMode = "unconfigured",
-        supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "gemini-example")
+        supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "gemini-example", googleMetadataComplete = true)
     private fun ready(status: BackendStatus?, provider: RecognitionProvider = RecognitionProvider.LOCAL,
         type: String = "hoa_don", size: Long = 10, mime: String = "image/png") =
         UploadAdmission.ready(status, type, provider, size, mime)

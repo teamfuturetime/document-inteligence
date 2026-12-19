@@ -45,7 +45,7 @@ class SessionViewModelTest {
         var unauthorized = false
         val fake = object : Fake() {
             override suspend fun probe() = BackendStatus(true, false, "session",
-                supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "gemini-example")
+                supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "gemini-example", googleMetadataComplete = true)
             override suspend fun refresh(): SessionCodec.State {
                 if (unauthorized) throw org.docintel.client.SessionClient.StatusException::class.java
                     .getDeclaredConstructor(Int::class.javaPrimitiveType).apply { isAccessible = true }.newInstance(401)
@@ -75,7 +75,7 @@ class SessionViewModelTest {
     @Test fun googleOnlyCapabilitiesRequireLiveOwnershipAndAreClearedOnBackendChange() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val google = BackendStatus(true, false, "session", providerMode = "unconfigured",
-            supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "gemini-example")
+            supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "gemini-example", googleMetadataComplete = true)
         val first = object : Fake() { override suspend fun probe() = google }
         first.owner = "a".repeat(32)
         val second = object : Fake() { override suspend fun probe(): BackendStatus = throw IOException("offline") }
@@ -105,7 +105,8 @@ class SessionViewModelTest {
         val first = object : Fake() {
             override suspend fun probe() = withContext(NonCancellable) {
                 release.await()
-                BackendStatus(true, false, "session", supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "gemini-old")
+                BackendStatus(true, false, "session", supportedSchemas = setOf("hoa_don@2.0.0"), geminiModel = "gemini-old",
+                    googleMetadataComplete = true)
             }
         }
         val local = BackendStatus(true, true, "session", providerMode = "tesseract",

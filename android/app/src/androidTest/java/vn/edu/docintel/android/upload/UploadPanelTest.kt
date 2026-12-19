@@ -70,7 +70,7 @@ class UploadPanelTest {
 
     @Test fun googleAvailabilityDoesNotEnableLocalUploadOrSurviveUnverifiedSession() {
         var access by mutableStateOf(SessionUiState(configured = true, verified = true, ownerId = "a".repeat(32),
-            backend = BackendStatus(true, false, "session", geminiModel = "gemini-example",
+            backend = BackendStatus(true, false, "session", geminiModel = "gemini-example", googleMetadataComplete = true,
                 supportedSchemas = setOf("hoa_don@2.0.0"))))
         var starts = 0
         compose.setContent { DocumentIntelligenceTheme {

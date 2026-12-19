@@ -2,15 +2,15 @@
 
 Trí (`congtri2103`), có Codex hỗ trợ. [Issue #218](https://github.com/teamfuturetime/document-inteligence/issues/218),
 [PR #248](https://github.com/teamfuturetime/document-inteligence/pull/248).
-Base main `72139f67f76f0f0c2879edcbf4981b9f18e9ac97`. Runtime code/test commit
-`664cb80dd95491c8ddbfe99ba427d19c8a9310df`; phần bổ sung tài liệu không đổi code/test.
-CI đúng final head được ghi trên PR, không lấy kết quả head cũ làm final gate.
+Base main `72139f67f76f0f0c2879edcbf4981b9f18e9ac97`. Runtime code/test và CI đúng
+final head được ghi trên PR; không lấy kết quả head cũ làm final gate.
 
 ## Behavior và bàn giao
 
 Probe giữ metadata Google và chỉ GET readiness/capabilities. Readiness 503 vẫn là
 not ready; kiểu/key/status/giới hạn JSON được kiểm chặt. Backend v1 được thiếu cả
-hai trường Google; partial metadata bị từ chối. Local cần Tesseract/ocr_ready và
+hai trường Google. OpenAPI cho phép thiếu từng trường riêng: metadata chưa đủ
+được giữ nhưng chỉ chặn Google, không chặn Local. Local cần Tesseract/ocr_ready và
 schema v1 đúng loại; Google chỉ hóa đơn v2, cần model và không có gemini_error.
 Provider mode không được dùng để suy ra tên model. Fixture không mở provider.
 
@@ -40,11 +40,11 @@ revision/draft có sẵn được giữ, thêm kiểm Google trước/sau 401.
 
 Android instrumentation trên APK debug và test APK vừa build, runner
 `vn.edu.docintel.android.acceptance.AcceptanceTestRunner`, serial được chỉ định,
-`proofBaseUrl=http://10.0.2.2:18186`: **34/34 PASS**.
+`proofBaseUrl=http://10.0.2.2:18186`: **35/35 PASS**.
 
 | Nhóm | Ca | Loại bằng chứng |
 | --- | --- | --- |
-| BackendProbeTest | 7 | Android JsonReader, ApiTransport có kiểm soát, legacy/Google-only/503/malformed, đúng hai GET |
+| BackendProbeTest | 8 | Android JsonReader, ApiTransport có kiểm soát, legacy/partial/Google-only/503/malformed, đúng hai GET |
 | SessionJsonTest / SessionGatewayTest | 4 + 2 | Android codec, cookie/cancellation với transport có kiểm soát |
 | SessionPanelTest | 3 | Compose với gateway có kiểm soát |
 | NativeSessionProofTest / NativeLogoutCancellationTest | 5 + 1 | TCP Android–FastAPI, session/cookie/CSRF/Origin, owner/expiry/revocation/logout và SQLite synthetic |

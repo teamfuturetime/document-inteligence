@@ -40,15 +40,13 @@ class BackendProbeTest {
         // Reprocess retains admission metadata; optional cloud keys must not erase it.
         val expected = BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"),
             features = mapOf("upload" to "implemented"))
-        assertEquals(expected.copy(geminiError = "GEMINI_DISABLED"), probe(cap = disabled).read(CallCancellation()))
-        assertEquals(expected.copy(geminiModel = "gemini-example"), probe(cap = configured).read(CallCancellation()))
+        assertEquals(expected.copy(geminiError = "GEMINI_DISABLED", googleMetadataComplete = true), probe(cap = disabled).read(CallCancellation()))
+        assertEquals(expected.copy(geminiModel = "gemini-example", googleMetadataComplete = true), probe(cap = configured).read(CallCancellation()))
     }
 
     @Test fun rejectsMalformedOrDuplicateOptionalCapabilities() {
         for (prefix in listOf(
             """{"gemini_model":{},""",
-            """{"gemini_model":"configured-model",""",
-            """{"gemini_error":null,""",
             """{"gemini_error":null,"gemini_error":null,""",
             """{"unknown_capability":null,""",
         )) {
@@ -84,5 +82,16 @@ class BackendProbeTest {
         assertNull(status.geminiError)
         assertEquals(ProviderReadiness(local = true), status.providersFor("hoa_don"))
         assertEquals(ProviderReadiness(local = true), status.providersFor("don_de_nghi"))
+    }
+
+    @Test fun partialOptionalGoogleMetadataKeepsLocalButCannotGrantGoogle() {
+        val local = capabilities.replace("unconfigured", "tesseract").replace("\"ocr_ready\":false", "\"ocr_ready\":true")
+            .replace("[\"invoice\"]", "[\"hoa_don@1.0.0\",\"hoa_don@2.0.0\"]")
+        for (prefix in listOf("""{"gemini_model":"gemini-example",""", """{"gemini_error":null,""")) {
+            val status = probe(200, local.replaceFirst("{", prefix),
+                report = readiness.replace("\"not_ready\"", "\"ready\"")).read(CallCancellation())
+            assertFalse(status.googleMetadataComplete)
+            assertEquals(ProviderReadiness(local = true), status.providersFor("hoa_don"))
+        }
     }
 }

@@ -17,6 +17,7 @@ data class BackendStatus(
     val features: Map<String, String> = emptyMap(),
     val geminiModel: String? = null,
     val geminiError: String? = null,
+    val googleMetadataComplete: Boolean = false,
 )
 
 /** Public, bounded reads only; readiness 503 is a reported state, never a fixture fallback. */
@@ -80,11 +81,9 @@ class BackendProbe(private val transport: ApiTransport) {
                 }
             }
         }
-        // Old servers omit both fields. A partial new contract must not grant Google access.
-        expect(googleFields.isEmpty() || googleFields.size == 2)
         return BackendStatus(ready, ocrReady, auth, maxBytes, mediaTypes.toSet(), providerMode,
             java.util.Collections.unmodifiableSet(schemas), java.util.Collections.unmodifiableMap(features),
-            geminiModel, geminiError)
+            geminiModel, geminiError, googleFields.size == 2)
     }
 
     private fun get(name: String, statuses: Set<Int>, cancellation: CallCancellation): ApiTransport.Response {
