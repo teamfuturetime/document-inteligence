@@ -24,3 +24,14 @@ uv run --project backend --locked python scripts/verify_product.py --auth-mode s
 ```
 
 Chuẩn bị đúng executable/models đã pin theo [giao thức recognition](../ml/ocr-experiments/issue81-recognition.md). Cả hai run dùng DB tạm của verifier và synthetic hiện có. Không đo SLA hoặc suy rộng sang tài liệu thật. Chưa có freeze/owner acceptance hoặc production promotion. Kiểm thử TSV/geometry/error-path trong suite backend/pipeline vẫn phải đạt trên bản tích hợp nếu đổi mặc định. #12 cần giữ tương thích invoice/application và chờ nghiệm thu #85 trước khi đưa provider hoặc document type mới vào sản phẩm; kết quả luồng native này là bằng chứng cho một phần dependency, không mở phase #12.
+
+## Hồi quy sau khi tích hợp hóa đơn Google v2 (19/12/2026)
+
+Backend và generated contracts đã thay đổi qua [PR #216](https://github.com/teamfuturetime/document-inteligence/pull/216) (app 0.7.0), trong khi pipeline Local vẫn giữ nguồn/config như receipt validation. Chạy lại cả hai arm trên checkout sạch `dc18955d1d42ba727f2926cdf3270f41cc79a4c1`, đã chứa main `e3420d6` và verifier của #196. Tắt Google rõ ràng bằng `DOCINTEL_GEMINI_ENABLED=false`, dùng cùng executable và model đã pin. Không gọi dịch vụ bên ngoài hoặc chạy lại evaluation/holdout.
+
+| Arm | Kết quả native session | Artifact SHA-256 |
+| --- | --- | --- |
+| PSM 6 | 26/26 PASS | [control.json](../evidence/ocr-recognition-native-2026-12-19/control.json), `7575eb699a04b04a1ec2cc8a38c9f4d6f2b8d76fce4fb9c2c35ed39e68cdd62f` |
+| PSM 4 | 26/26 PASS | [candidate.json](../evidence/ocr-recognition-native-2026-12-19/candidate.json), `4cad4250019733972a3bb2f3cb5303bfa6869d97183373b99750acea5439ddc3` |
+
+Ba loại input có hash giống giữa hai arm. So từng persisted metadata với receipt #195 xác nhận engine/model/config/pipeline/rules/confidence hash khớp, source sạch, prediction source model, latency trong deadline và frame PDF đúng `pdf_raster_pixels_top_left`. Hai report chứa cùng 26 tên kiểm tra, bao gồm application, PDF, review null, revision, confirm/export, owner isolation, reprocess/history và persistence. Điều này bổ sung bằng chứng tương thích Local sau khi backend có Google v2, không thay kết quả accuracy validation hoặc quyết định freeze/đổi mặc định. Thời gian từ metadata dùng để kiểm ngân sách từng tài liệu của workflow, không dùng so sánh percentile hoặc tuyên bố SLA.
