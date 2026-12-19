@@ -85,6 +85,10 @@ export function HistoryPanel({
                   <tr key={run.run_id} data-current-run={run.run_id === document.run.run_id}>
                     <td>
                       <code>{run.run_id.slice(0, 10)}</code>
+                      <div>
+                        {run.metadata?.provider === 'gemini' ? String(run.metadata.model) : 'Local'}
+                        {run.metadata?.primary_error ? ' · Dự phòng' : ''}
+                      </div>
                       {run.run_id === document.latest_run_id ? ' · mới nhất' : ''}
                     </td>
                     <td>

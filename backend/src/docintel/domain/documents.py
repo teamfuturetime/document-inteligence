@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from document_pipeline.normalization import normalize
 from pydantic import Field, field_validator, model_validator
 
+from docintel.domain.invoice import InvoiceDetails, InvoiceEdits, InvoiceMachine
 from docintel.domain.models import Confidence, Contract, FinalApplicationData, Provenance
 
 PRODUCT_SCHEMA_VERSION = "1.0.0"
@@ -92,6 +93,7 @@ class ProductPrediction(Contract):
 
 
 class ProductRun(Contract):
+    invoice: InvoiceMachine | None = None
     run_id: str
     status: Literal["queued", "running", "succeeded", "failed", "unavailable"]
     created_at: datetime
@@ -115,6 +117,9 @@ class ProductReviewedField(Contract):
 
 
 class ProductRevision(Contract):
+    invoice_edits: InvoiceEdits | None = None
+    invoice_errors: list[str] | None = None
+    invoice_warnings: list[str] | None = None
     revision: Annotated[int, Field(ge=1)]
     review_status: Literal["draft", "confirmed"]
     fields: dict[ProductFieldId, ProductReviewedField]
@@ -124,6 +129,7 @@ class ProductRevision(Contract):
 
 
 class ReviewRequest(Contract):
+    invoice_edits: InvoiceEdits | None = None
     run_id: str
     expected_revision: Annotated[int, Field(ge=1)]
     expected_status: Literal["draft", "confirmed"] | None = Field(
@@ -141,6 +147,8 @@ class RevisionRequest(Contract):
 
 
 class ReprocessRequest(Contract):
+    provider: Literal["local", "gemini"] = "local"
+    send_to_google: bool = False
     expected_run_id: str
 
 
@@ -169,19 +177,25 @@ class FinalInvoiceData(Contract):
         return value
 
 
+class DetailedInvoice(FinalInvoiceData, InvoiceDetails):
+    pass
+
+
 class ProductExportArtifact(Contract):
     document_type: DocumentType
-    schema_version: Literal["1.0.0"] = PRODUCT_SCHEMA_VERSION
+    schema_version: Literal["1.0.0", "2.0.0"] = PRODUCT_SCHEMA_VERSION
     document_id: str
     run_id: str
     revision: Annotated[int, Field(ge=1)]
-    data: FinalInvoiceData | FinalApplicationData
+    data: DetailedInvoice | FinalInvoiceData | FinalApplicationData
     review_status: Literal["confirmed"] = "confirmed"
     provenance: Provenance
     exported_at: datetime
 
     @model_validator(mode="after")
     def schema_matches(self):
+        if (self.schema_version == "2.0.0") != isinstance(self.data, DetailedInvoice):
+            raise ValueError("Invoice schema version mismatch")
         if (self.document_type == "hoa_don") != isinstance(self.data, FinalInvoiceData):
             raise ValueError("Document type does not match export data")
         return self

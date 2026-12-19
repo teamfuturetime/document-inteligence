@@ -46,3 +46,5 @@ android/**/*.apk
 android/**/*.aab
 android/**/.idea/
 android/**/.kotlin/
+
+!.env.gemini.example
