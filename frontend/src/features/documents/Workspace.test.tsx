@@ -39,7 +39,7 @@ function deferredResponse() {
   return { promise, resolve };
 }
 
-function mockWorkspace(sendUpload?: (options?: RequestInit) => Promise<Response>) {
+function mockWorkspace(sendUpload?: (options?: RequestInit) => Promise<Response>, google = false) {
   const queued = document('invoice-a', 'queued');
   const completed = document('invoice-b', 'succeeded');
   const poll = vi.fn<(options?: RequestInit) => Promise<Response>>();
@@ -78,7 +78,8 @@ function mockWorkspace(sendUpload?: (options?: RequestInit) => Promise<Response>
         features: {},
         max_upload_bytes: 5_242_880,
         model_benchmark_status: 'not_measured',
-        ocr_ready: true,
+        ocr_ready: !google,
+        gemini_model: google ? 'gemini-test' : null,
         provider_mode: 'tesseract',
         supported_schemas: [],
         upload_media_types: ['image/png', 'image/jpeg'],
@@ -298,4 +299,30 @@ describe('Gửi lại upload', () => {
     expect(keys[1]).toBeTruthy();
     expect(keys[1]).not.toBe(keys[0]);
   });
+});
+
+it('requires separate consent bound to the selected invoice without local OCR', async () => {
+  const send = vi.fn().mockResolvedValue(response(document('uploaded', 'succeeded')));
+  mockWorkspace(send, true);
+  const choose = (name: string) =>
+    fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), {
+      target: { files: [new File(['test'], name, { type: 'image/png' })] },
+    });
+  choose('first.png');
+  fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận/ }));
+  const submit = screen.getByRole('button', { name: /Tải lên và nhận dạng/ });
+  const consent = screen.getByRole('checkbox', { name: /Tôi đồng ý gửi/ });
+  expect(submit).toBeDisabled();
+  fireEvent.click(consent);
+  expect(submit).toBeEnabled();
+  choose('second.png');
+  expect(consent).not.toBeChecked();
+  fireEvent.click(consent);
+  await act(async () => fireEvent.click(submit));
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(
+    vi
+      .mocked(fetch)
+      .mock.calls.some(([path]) => String(path).includes('provider=gemini&send_to_google=true')),
+  ).toBe(true);
 });
