@@ -71,15 +71,15 @@ function mockWorkspace(sendUpload?: (options?: RequestInit) => Promise<Response>
       }
     }),
   );
-  const editor = (backendReady = true) => (
+  const editor = (backendReady = true, server = google) => (
     <Workspace
       backendReady={backendReady}
       capabilities={{
         features: {},
         max_upload_bytes: 5_242_880,
         model_benchmark_status: 'not_measured',
-        ocr_ready: !google,
-        gemini_model: google ? 'gemini-test' : null,
+        ocr_ready: !server,
+        gemini_model: server ? 'gemini-test' : null,
         provider_mode: 'tesseract',
         supported_schemas: [],
         upload_media_types: ['image/png', 'image/jpeg'],
@@ -88,7 +88,9 @@ function mockWorkspace(sendUpload?: (options?: RequestInit) => Promise<Response>
     />
   );
   const view = render(editor());
-  return Object.assign(poll, { setReady: (ready: boolean) => view.rerender(editor(ready)) });
+  return Object.assign(poll, {
+    setReady: (ready: boolean, server = google) => view.rerender(editor(ready, server)),
+  });
 }
 
 async function open(id: string) {
@@ -333,3 +335,38 @@ it('sends only the selected invoice when server processing is selected', async (
       .mock.calls.some(([path]) => String(path).includes('provider=gemini&send_to_google=true')),
   ).toBe(true);
 });
+
+it.each(['default', 'explicit'])(
+  'keeps the file and waits for manual Local selection after losing %s Server',
+  async (selection) => {
+    const send = vi.fn().mockResolvedValue(response(document('uploaded', 'succeeded')));
+    const workspace = mockWorkspace(send, true);
+    const local = () => screen.getByRole('radio', { name: 'Local' });
+    const server = () => screen.getByRole('radio', { name: 'Server' });
+    if (selection === 'explicit') {
+      fireEvent.click(local());
+      fireEvent.click(server());
+    }
+    const file = new File(['synthetic'], 'HD09.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), { target: { files: [file] } });
+    const submit = screen.getByRole('button', { name: 'Xử lý' });
+    expect(submit).toBeEnabled();
+    workspace.setReady(false);
+    await act(async () => workspace.setReady(true, false));
+    expect(submit).toBeDisabled();
+    expect(server()).toBeChecked();
+    expect(server()).toBeDisabled();
+    expect(local()).toBeEnabled();
+    fireEvent.click(local());
+    expect(local()).toBeChecked();
+    expect(server()).toBeDisabled();
+    expect(submit).toBeEnabled();
+    expect(send).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(submit));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].body).toBe(file);
+    const post = vi.mocked(fetch).mock.calls.find(([, options]) => options?.method === 'POST');
+    expect(post).toBeDefined();
+    expect(String(post?.[0])).not.toMatch(/provider=gemini|send_to_google/);
+  },
+);

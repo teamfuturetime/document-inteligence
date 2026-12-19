@@ -41,10 +41,11 @@ export function Workspace({
   const [document, setDocument] = useState<DocumentDetail | null>(null);
   const [type, setType] = useState('hoa_don');
   const [choice, setChoice] = useState<'local' | 'gemini' | null>(null);
-  const remote =
-    type === 'hoa_don' &&
-    (choice ?? (capabilities?.gemini_model ? 'gemini' : 'local')) === 'gemini';
-  const available = remote ? !!capabilities?.gemini_model : !!capabilities?.ocr_ready;
+  const serverReady = !!capabilities?.gemini_model;
+  // Use the first capabilities response as the default. Recovery must never switch modes.
+  if (choice === null && capabilities) setChoice(serverReady ? 'gemini' : 'local');
+  const remote = type === 'hoa_don' && choice === 'gemini';
+  const available = remote ? serverReady : !!capabilities?.ocr_ready;
   const retryRemote = document?.run.metadata?.provider === 'gemini';
   const retryReady = retryRemote ? !!capabilities?.gemini_model : !!capabilities?.ocr_ready;
   const [origin, setOrigin] = useState('synthetic');
@@ -311,7 +312,7 @@ export function Workspace({
           <h2>
             <Icon name="upload" /> Thêm tài liệu
           </h2>
-          {type === 'hoa_don' && capabilities?.gemini_model && (
+          {type === 'hoa_don' && capabilities && (
             <div className="provider-choice" role="radiogroup" aria-label="Nơi xử lý">
               {(['local', 'gemini'] as const).map((mode) => (
                 <label key={mode}>
@@ -319,8 +320,8 @@ export function Workspace({
                     type="radio"
                     name={providerGroup}
                     value={mode}
-                    disabled={busy}
-                    checked={mode === (remote ? 'gemini' : 'local')}
+                    disabled={busy || (mode === 'gemini' && !serverReady)}
+                    checked={mode === choice}
                     onChange={() => {
                       setChoice(mode);
                       setUploadError(null);
@@ -333,6 +334,7 @@ export function Workspace({
           )}
         </div>
         {type === 'hoa_don' &&
+          !remote &&
           capabilities?.gemini_error &&
           capabilities.gemini_error !== 'GEMINI_DISABLED' && (
             <p className="subtle">Chưa thể xử lý trên server.</p>
@@ -472,11 +474,15 @@ export function Workspace({
         <p id={uploadHintId} className="subtle">
           <span className="visually-hidden">Tối đa {maxUploadMiB} MiB. </span>
           Chỉ dùng tài liệu mẫu không chứa thông tin cá nhân.
-          {remote && ' Tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'}
+          {remote &&
+            serverReady &&
+            ' Tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'}
         </p>
         {!available && (
           <p role="status" className="upload-unavailable">
-            Chưa thể xử lý tài liệu. Vui lòng thử lại sau.
+            {remote && capabilities?.ocr_ready
+              ? 'Server tạm thời không khả dụng. Bạn có thể chọn Local để xử lý tệp này.'
+              : 'Chưa thể xử lý tài liệu. Vui lòng thử lại sau.'}
           </p>
         )}
       </Panel>
