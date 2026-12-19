@@ -26,6 +26,7 @@ import vn.edu.docintel.android.documents.*
 fun LibraryPanel(
     state: LibraryUiState, block: LibraryNavigationBlock?, onRefresh: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, onFilters: ((DocumentFilters) -> Unit)? = null,
+    allowDraftExit: Boolean = false,
     onOpen: (LibrarySummary) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().testTag("library-panel"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -60,7 +61,9 @@ fun LibraryPanel(
                             stringResource(when (row.reviewStatus) { "confirmed" -> R.string.library_review_confirmed; "draft" -> R.string.library_review_draft; else -> R.string.library_review_none })))
                         if (state.selected?.documentId == row.documentId) Text(stringResource(R.string.library_selected))
                         val openLabel = stringResource(R.string.library_open, row.filename)
-                        TextButton(onClick = { onOpen(row) }, enabled = block == null && !state.opening && state.phase == LibraryPhase.READY,
+                        TextButton(onClick = { onOpen(row) }, enabled = (block == null ||
+                            (allowDraftExit && block == LibraryNavigationBlock.UNSAVED_REVIEW &&
+                                row.documentId != state.selected?.documentId)) && !state.opening && state.phase == LibraryPhase.READY,
                             modifier = Modifier.testTag("library-open-${row.documentId}").semantics { contentDescription = openLabel }) {
                             Text(openLabel, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
@@ -88,7 +91,7 @@ private fun libraryIssueLabel(issue: LibraryIssue) = when (issue) {
     LibraryIssue.NOT_FOUND -> R.string.library_error_missing; LibraryIssue.NAVIGATION_BLOCKED -> R.string.library_error_navigation
     else -> R.string.library_error_read
 }
-private fun libraryBlockLabel(block: LibraryNavigationBlock) = when (block) {
+internal fun libraryBlockLabel(block: LibraryNavigationBlock) = when (block) {
     LibraryNavigationBlock.UNSAVED_REVIEW -> R.string.library_block_unsaved
     LibraryNavigationBlock.REVIEW_BUSY -> R.string.library_block_review
     LibraryNavigationBlock.COMPARISON_REQUIRED -> R.string.library_block_compare

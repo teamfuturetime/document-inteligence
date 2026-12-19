@@ -1,0 +1,6 @@
+<resources>
+    <string name="unsaved_title">Có chỉnh sửa chưa lưu</string>
+    <string name="unsaved_message">Nếu tiếp tục, bạn sẽ mất chỉnh sửa chưa lưu. Để lưu, hãy quay lại biểu mẫu và chọn Lưu.</string>
+    <string name="unsaved_continue">Tiếp tục sửa</string>
+    <string name="unsaved_leave">Bỏ chỉnh sửa và tiếp tục</string>
+</resources>

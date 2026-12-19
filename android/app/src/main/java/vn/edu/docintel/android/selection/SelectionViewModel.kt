@@ -25,6 +25,24 @@ class SelectionViewModel @JvmOverloads constructor(
     var state by mutableStateOf<SelectionState<ImagePreview>>(SelectionState.Empty)
         private set
 
+    // Keep the launch in RAM across recreation. A clear invalidates its late result.
+    private var pickerRevision: Long? = null
+
+    internal fun launchPicker(launch: () -> Unit) {
+        if (pickerRevision != null) return
+        pickerRevision = selectionRevision
+        try { launch() } catch (error: Exception) {
+            pickerRevision = null
+            throw error
+        }
+    }
+
+    internal fun finishPicker(uri: Uri?) {
+        val revision = pickerRevision ?: return
+        pickerRevision = null
+        if (revision == selectionRevision) select(uri)
+    }
+
     fun select(uri: Uri?) {
         if (uri == null) { machine.cancelPicker(); return }
         read(uri, replacement = true)

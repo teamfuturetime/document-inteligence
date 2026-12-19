@@ -9,8 +9,8 @@ fun libraryNavigationBlock(review: ReviewUiState, exportPending: Boolean, upload
     exportPending -> LibraryNavigationBlock.EXPORT_PENDING
     review.busy -> LibraryNavigationBlock.REVIEW_BUSY
     review.needsComparison || review.comparison != null -> LibraryNavigationBlock.COMPARISON_REQUIRED
-    review.dirty -> LibraryNavigationBlock.UNSAVED_REVIEW
     uploadBusy -> LibraryNavigationBlock.UPLOAD_BUSY
     reprocessPending -> LibraryNavigationBlock.REPROCESS_PENDING
+    review.dirty -> LibraryNavigationBlock.UNSAVED_REVIEW
     else -> null
 }
