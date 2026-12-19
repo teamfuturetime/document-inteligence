@@ -20,7 +20,9 @@ Kết quả redesign: [web theme verification](../docs/testing/web-theme-verific
 
 [#131](https://github.com/teamfuturetime/document-inteligence/issues/131) tách luồng tải
 file theo [ADR0013](../docs/decisions/0013-confirmed-document-export-formats.md).
-Control **Định dạng xuất** chỉ có JSON; giữ endpoint JSON hiện hành. Nút tải bị khóa
+Control **Định dạng xuất** mặc định JSON; #133 thêm **Excel (XLSX)** theo
+[hướng dẫn sử dụng](../docs/product/web-xlsx-export.md). JSON giữ `/export`, XLSX
+dùng `/export/xlsx` qua cùng helper; không dựng workbook trên frontend. Nút tải bị khóa
 khi chưa confirmed/latest/succeeded, có validation issues, còn dirty/saving, backend
 chưa sẵn sàng hoặc đang có thao tác. Khóa đồng bộ ngăn hai kích hoạt trong cùng lượt.
 Lỗi xuất có alert riêng, code/request ID khi API cung cấp, và nút thử xuất lại thủ công.
@@ -54,7 +56,7 @@ Sau tải, focus trở lại nút khởi tạo nếu người dùng chưa chuy�
 
 Regression ở `apiError.test.ts`, `download.test.ts`, `download.session.test.ts`,
 `ReviewPanel.export.test.tsx` và `ReviewPanel.test.tsx`. Browser keyboard dùng HTTP
-doubles để kiểm Tab/Space/Enter, JSON-only selector, error/manual retry, filename,
+doubles để kiểm Tab/Space/Enter, JSON/Excel selector, error/manual retry, filename,
 download bytes và focus ở desktop/mobile. Native invoice/application/session tests
 tiếp tục kiểm JSON export thật. Không dùng doubles làm evidence OCR hoặc thay final
 acceptance #85/#140; kết quả chạy và CI đúng HEAD nằm trên PR của #131.

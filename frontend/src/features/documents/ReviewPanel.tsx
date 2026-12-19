@@ -142,6 +142,7 @@ export function ReviewPanel({
   const [busy, setBusy] = useState(false);
   const actionLock = useRef(false);
   const [actionKind, setActionKind] = useState<'other' | 'export' | 'compare'>('other');
+  const [exportFormat, setExportFormat] = useState<ExportFormat>('json');
   const [message, setMessage] = useState('');
   const [error, setError] = useState<Error | null>(() =>
     Object.keys(changes).length
@@ -335,10 +336,12 @@ export function ReviewPanel({
       !review ||
       review.review_status !== 'confirmed' ||
       dirty ||
-      issues.length > 0
+      issues.length > 0 ||
+      !!review.invoice_errors?.length
     )
       return;
     void act(async (signal) => {
+      setExportFormat(format);
       exportFocusOrigin.current =
         window.document.activeElement === exportRef.current ? exportRef.current : null;
       await downloadExport(base, signal, format);
@@ -568,6 +571,16 @@ export function ReviewPanel({
               {error.requestId ? ` · Yêu cầu: ${error.requestId}` : ''}
             </p>
           )}
+          {actionKind === 'export' &&
+            exportFormat === 'xlsx' &&
+            error instanceof APIError &&
+            error.status === 422 &&
+            error.code === 'EXPORT_TOO_LARGE' && (
+              <p>
+                Excel không chứa được toàn bộ nội dung. Chọn JSON trong Định dạng xuất, rồi bấm Xuất
+                JSON đã xác nhận để tải đầy đủ dữ liệu.
+              </p>
+            )}
           {error instanceof APIError && error.status === 409 && (
             <button
               disabled={!backendReady || busy}
@@ -914,12 +927,19 @@ export function ReviewPanel({
             saving ||
             dirty ||
             issues.length > 0 ||
+            !!review?.invoice_errors?.length ||
             base.run.status !== 'succeeded' ||
             review?.review_status !== 'confirmed'
           }
           downloading={busy && actionKind === 'export'}
           failed={!!error && actionKind === 'export'}
           onExport={exportFile}
+          onFormatChange={() => {
+            if (actionKind === 'export') {
+              setError(null);
+              setMessage('');
+            }
+          }}
         />
       </div>
       <p

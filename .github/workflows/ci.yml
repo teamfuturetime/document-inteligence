@@ -148,6 +148,8 @@ jobs:
       - name: Verify field autosave concurrency and recovery
         working-directory: frontend
         run: npx playwright test --config playwright.autosave.config.ts
+      - name: Verify invoice v2 JSON and XLSX with synthetic Google transport
+        run: npm --prefix frontend run test:gemini
   product-checks:
     name: Product checks
     if: ${{ always() }}

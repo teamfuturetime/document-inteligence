@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { DocumentDetail } from '../src/features/documents/api';
 import { checkSourceGeometry } from './source-geometry';
+import { checkXlsxDownload } from './xlsx-download';
 
 test('native application: seven fields, leading-zero ID, null reload and persisted export', async ({
   page,
@@ -100,6 +101,7 @@ test('native application: seven fields, leading-zero ID, null reload and persist
   expect(exported.data).toEqual(visible);
   expect(detail.review!.review_status).toBe('confirmed');
   expect(detail.run.fields).toEqual(prediction);
+  await checkXlsxDownload(page, testInfo, exported);
   await review.screenshot({ path: testInfo.outputPath('application-review.png') });
   await page.screenshot({ path: testInfo.outputPath('application-confirmed.png'), fullPage: true });
 });

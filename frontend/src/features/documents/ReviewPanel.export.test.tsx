@@ -76,6 +76,112 @@ afterEach(() => {
 });
 
 describe('Export controls in persisted review', () => {
+  it('explains Excel overflow, updates retry diagnostics, and requires a separate manual JSON action', async () => {
+    const failure = (id: string) =>
+      Response.json(
+        { error: { code: 'EXPORT_TOO_LARGE', message: 'Vượt giới hạn ô.', request_id: id } },
+        { status: 422 },
+      );
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(failure('xlsx-A'))
+      .mockResolvedValueOnce(failure('xlsx-B'))
+      .mockResolvedValueOnce(new Response('{"complete":true}'));
+    vi.stubGlobal('fetch', fetch);
+    render(editor());
+    const select = screen.getByRole('combobox', { name: 'Định dạng xuất' });
+    fireEvent.change(select, { target: { value: 'xlsx' } });
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel (XLSX) đã xác nhận' })),
+    );
+    const alert = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
+    expect(alert).toHaveTextContent('EXPORT_TOO_LARGE');
+    expect(alert).toHaveTextContent('xlsx-A');
+    expect(alert).toHaveTextContent('Chọn JSON trong Định dạng xuất');
+    expect(alert).toHaveFocus();
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Thử xuất lại Excel (XLSX)' })),
+    );
+    expect(alert).toHaveTextContent('xlsx-B');
+    expect(alert).not.toHaveTextContent('xlsx-A');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    fireEvent.change(select, { target: { value: 'json' } });
+    expect(screen.queryByRole('alert', { name: 'Lỗi xuất tệp' })).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await act(async () => fireEvent.click(exportButton()));
+    expect(fetch.mock.calls.map(([path]) => path)).toEqual([
+      '/api/v1/documents/000131/export/xlsx?run_id=run&revision=2',
+      '/api/v1/documents/000131/export/xlsx?run_id=run&revision=2',
+      '/api/v1/documents/000131/export?run_id=run&revision=2',
+    ]);
+    expect(URL.createObjectURL).toHaveBeenCalledOnce();
+    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce();
+  });
+
+  it.each(['json', 'xlsx'])(
+    'blocks %s when persisted invoice v2 has validation errors',
+    (format) => {
+      const document = detail();
+      const fetch = vi.fn();
+      vi.stubGlobal('fetch', fetch);
+      const view = render(editor(document));
+      fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
+        target: { value: format },
+      });
+      view.rerender(
+        editor({
+          ...document,
+          review: { ...document.review!, invoice_errors: ['Sai định dạng số lượng.'] },
+        }),
+      );
+      const button = screen.getByRole('button', {
+        name: format === 'json' ? 'Xuất JSON đã xác nhận' : 'Xuất Excel (XLSX) đã xác nhận',
+      });
+      expect(button).toBeDisabled();
+      fireEvent.click(button);
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+  it('switches format without replaying or relabelling stale export diagnostics', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { code: 'REVISION_CONFLICT', message: 'Old conflict', request_id: 'json-A' } },
+          { status: 409 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { code: 'INTERNAL_ERROR', message: 'New Excel failure', request_id: 'xlsx-B' } },
+          { status: 500 },
+        ),
+      );
+    vi.stubGlobal('fetch', fetch);
+    render(editor());
+    await act(async () => fireEvent.click(exportButton()));
+    expect(screen.getByRole('alert', { name: 'Lỗi xuất tệp' })).toHaveTextContent('json-A');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
+      target: { value: 'xlsx' },
+    });
+    expect(screen.queryByRole('alert', { name: 'Lỗi xuất tệp' })).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel (XLSX) đã xác nhận' })),
+    );
+    const alert = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
+    expect(alert).toHaveTextContent('INTERNAL_ERROR');
+    expect(alert).toHaveTextContent('xlsx-B');
+    expect(alert).not.toHaveTextContent('json-A');
+    expect(alert).toHaveFocus();
+    expect(fetch.mock.calls[1][0]).toBe(
+      '/api/v1/documents/000131/export/xlsx?run_id=run&revision=2',
+    );
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
   it('labels a subsequent save failure as review feedback after an export failure', async () => {
     const fetch = vi.fn(async () =>
       Response.json(
@@ -146,7 +252,7 @@ describe('Export controls in persisted review', () => {
     },
   );
 
-  it('offers only JSON and keeps the existing endpoint, run/revision, Blob and filename', async () => {
+  it('defaults to JSON alongside Excel and keeps the JSON endpoint, run/revision, Blob and filename', async () => {
     const artifact = {
       document_id: '000131',
       run_id: 'run',
@@ -157,7 +263,10 @@ describe('Export controls in persisted review', () => {
     vi.stubGlobal('fetch', fetch);
     render(editor());
     expect(screen.getByRole('combobox', { name: 'Định dạng xuất' })).toHaveValue('json');
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['JSON']);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'JSON',
+      'Excel (XLSX)',
+    ]);
     let name = '';
     vi.mocked(HTMLAnchorElement.prototype.click).mockImplementation(function (
       this: HTMLAnchorElement,
@@ -209,9 +318,13 @@ describe('Export controls in persisted review', () => {
     },
   );
 
-  it.each([false, true])(
-    'keeps invoice rows and v2 server bytes behind export guards (dirty row: %s)',
-    async (dirtyRow) => {
+  it.each(
+    [false, true].flatMap((dirty) =>
+      (['json', 'xlsx'] as const).map((format) => [dirty, format] as const),
+    ),
+  )(
+    'keeps invoice rows and server bytes behind export guards (dirty row: %s, format: %s)',
+    async (dirtyRow, format) => {
       const document = detail();
       const row_id = 'b'.repeat(32);
       document.run.invoice = {
@@ -229,42 +342,57 @@ describe('Export controls in persisted review', () => {
         header: {},
         rows: [{ row_id, cells: { product_code: { is_reviewed: true, reviewed_value: null } } }],
       };
-      const bytes = JSON.stringify({
-        schema_version: '2.0.0',
-        document_id: document.document_id,
-        run_id: document.run.run_id,
-        revision: document.review!.revision,
-        data: { items: [{ product_code: null, quantity: '1.5', discount_amount: 0 }] },
-      });
+      const bytes =
+        format === 'xlsx'
+          ? new Uint8Array([0x50, 0x4b, 0, 255, 17])
+          : JSON.stringify({
+              schema_version: '2.0.0',
+              document_id: document.document_id,
+              run_id: document.run.run_id,
+              revision: document.review!.revision,
+              data: { items: [{ product_code: null, quantity: '1.5', discount_amount: 0 }] },
+            });
       let finish!: (response: Response) => void;
       const fetch = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)));
       vi.stubGlobal('fetch', fetch);
       render(editor(document));
+      fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
+        target: { value: format },
+      });
+      const button = () =>
+        screen.getByRole('button', {
+          name: format === 'json' ? 'Xuất JSON đã xác nhận' : 'Xuất Excel (XLSX) đã xác nhận',
+        });
       const cell = screen.getByLabelText('Mã hàng dòng 1');
       expect(cell).toHaveValue('');
-      expect(exportButton()).toBeEnabled();
+      expect(button()).toBeEnabled();
       if (dirtyRow) {
         fireEvent.change(cell, { target: { value: 'Chưa lưu' } });
-        expect(exportButton()).toBeDisabled();
-        fireEvent.click(exportButton());
+        expect(button()).toBeDisabled();
+        fireEvent.click(button());
         expect(fetch).not.toHaveBeenCalled();
         expect(URL.createObjectURL).not.toHaveBeenCalled();
         return;
       }
-      await act(async () => fireEvent.click(exportButton()));
+      await act(async () => {
+        button().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        button().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
       expect(cell).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Xóa dòng 1' })).toBeDisabled();
       expect(screen.getByRole('button', { name: '+ Thêm dòng' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Khôi phục Mã hàng dòng 1' })).toBeDisabled();
       expect(fetch).toHaveBeenCalledExactlyOnceWith(
-        '/api/v1/documents/000131/export?run_id=run&revision=2',
+        `/api/v1/documents/000131/export${format === 'xlsx' ? '/xlsx' : ''}?run_id=run&revision=2`,
         expect.anything(),
       );
       await act(async () => finish(new Response(bytes)));
       const blob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob;
-      expect(await blob.text()).toBe(bytes);
+      if (typeof bytes === 'string') expect(await blob.text()).toBe(bytes);
+      else expect(new Uint8Array(await blob.arrayBuffer())).toEqual(bytes);
       expect(cell).toBeEnabled();
       expect(cell).toHaveValue('');
-      expect(exportButton()).toBeEnabled();
+      expect(button()).toBeEnabled();
     },
   );
 

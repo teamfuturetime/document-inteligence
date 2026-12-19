@@ -1,5 +1,8 @@
 // Add a format only with its implemented backend endpoint and download regressions.
-export const exportFormats = [{ value: 'json', label: 'JSON' }] as const;
+export const exportFormats = [
+  { value: 'json', label: 'JSON' },
+  { value: 'xlsx', label: 'Excel (XLSX)' },
+] as const;
 export type ExportFormat = (typeof exportFormats)[number]['value'];
 
 export function exportFilename(documentId: string, revision: number, format: ExportFormat) {
