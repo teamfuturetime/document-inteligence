@@ -40,6 +40,14 @@ export function Workspace({
   const [document, setDocument] = useState<DocumentDetail | null>(null);
   const [insights, setInsights] = useState<ProductInsights | null>(null);
   const [type, setType] = useState('hoa_don');
+  const [choice, setChoice] = useState<'local' | 'gemini' | null>(null);
+  const [consent, setConsent] = useState(false);
+  const remote =
+    type === 'hoa_don' &&
+    (choice ?? (capabilities?.gemini_model ? 'gemini' : 'local')) === 'gemini';
+  const available = remote ? !!capabilities?.gemini_model : !!capabilities?.ocr_ready;
+  const retryRemote = document?.run.metadata?.provider === 'gemini';
+  const retryReady = retryRemote ? !!capabilities?.gemini_model : !!capabilities?.ocr_ready;
   const [origin, setOrigin] = useState('synthetic');
   const [acknowledged, setAcknowledged] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -195,7 +203,8 @@ export function Workspace({
     }
   }
   async function upload() {
-    if (!backendReady || !capabilities?.ocr_ready || busy || !file || !acknowledged) return;
+    if (!backendReady || !available || (remote && !consent) || busy || !file || !acknowledged)
+      return;
     const signal = operations.current.signal;
     if (dirty) {
       setError('Hãy lưu hoặc bỏ chỉnh sửa trước khi tải tài liệu khác.');
@@ -210,8 +219,13 @@ export function Workspace({
       return;
     }
     let attempt = uploadAttempt.current;
-    if (!attempt || attempt.file !== file || attempt.type !== type || attempt.origin !== origin) {
-      attempt = { file, type, origin, key: crypto.randomUUID() };
+    if (
+      !attempt ||
+      attempt.file !== file ||
+      attempt.type !== type + remote ||
+      attempt.origin !== origin
+    ) {
+      attempt = { file, type: type + remote, origin, key: crypto.randomUUID() };
       uploadAttempt.current = attempt;
     }
     setBusy(true);
@@ -224,6 +238,11 @@ export function Workspace({
         data_origin: origin,
         filename: file.name,
       });
+      if (remote) {
+        query.set('provider', 'gemini');
+        query.set('send_to_google', 'true');
+        setConsent(false);
+      }
       const result = await request<DocumentDetail>(`/documents?${query}`, {
         method: 'POST',
         signal,
@@ -258,13 +277,13 @@ export function Workspace({
     }
   }
   async function retryOCR() {
+    if (!backendReady || busy || dirty || processing || !document?.is_latest_run || !retryReady)
+      return;
     if (
-      !backendReady ||
-      busy ||
-      dirty ||
-      processing ||
-      !document?.is_latest_run ||
-      !capabilities?.ocr_ready
+      retryRemote &&
+      !window.confirm(
+        'Gửi lại ảnh hóa đơn cho Google để nhận dạng? Có thể dùng model dự phòng và phát sinh phí.',
+      )
     )
       return;
     const signal = operations.current.signal;
@@ -276,7 +295,10 @@ export function Workspace({
       const result = await jsonRequest<DocumentDetail>(
         `/documents/${document.document_id}/runs`,
         'POST',
-        { expected_run_id: document.latest_run_id },
+        {
+          expected_run_id: document.latest_run_id,
+          ...(retryRemote ? { provider: 'gemini', send_to_google: true } : {}),
+        },
         signal,
       );
       if (!signal.aborted && sequence === operationRevision.current) updated(result);
@@ -300,7 +322,7 @@ export function Workspace({
           <p>Nhận dạng thật, giữ bằng chứng và xuất đúng bản bạn xác nhận.</p>
         </div>
         <span className="pill">
-          {backendReady && capabilities?.ocr_ready ? 'OCR SẴN SÀNG' : 'OCR CHƯA SẴN SÀNG'}
+          {backendReady && available ? 'OCR SẴN SÀNG' : 'OCR CHƯA SẴN SÀNG'}
         </span>
       </section>
       {error && (
@@ -367,6 +389,31 @@ export function Workspace({
           </div>
           <StatusPill tone="info">{pdfEnabled ? 'PNG · JPEG · PDF' : 'PNG · JPEG'}</StatusPill>
         </div>
+        {type === 'hoa_don' && capabilities?.gemini_model && (
+          <label className="data-ack">
+            Nhận dạng bằng
+            <select
+              aria-label="Chế độ OCR"
+              disabled={busy}
+              value={remote ? 'gemini' : 'local'}
+              onChange={(e) => {
+                setChoice(e.target.value === 'gemini' ? 'gemini' : 'local');
+                setConsent(false);
+                setUploadError(null);
+              }}
+            >
+              <option value="gemini">Google · {capabilities.gemini_model}</option>
+              <option value="local">Local · Tesseract</option>
+            </select>
+          </label>
+        )}
+        {type === 'hoa_don' &&
+          capabilities?.gemini_error &&
+          capabilities.gemini_error !== 'GEMINI_DISABLED' && (
+            <p className="subtle">
+              Gemini chưa sẵn sàng. Kiểm tra khóa và model trong .env.gemini.
+            </p>
+          )}
         <div className="upload-grid">
           <label className="upload-type">
             Loại tài liệu
@@ -374,6 +421,7 @@ export function Workspace({
               value={type}
               disabled={busy}
               onChange={(event) => {
+                setConsent(false);
                 setType(event.target.value);
                 setUploadError(null);
               }}
@@ -381,7 +429,9 @@ export function Workspace({
               {schemas.map((schema) => (
                 <option key={schema.document_type} value={schema.document_type}>
                   {schema.document_type === 'hoa_don'
-                    ? 'Hóa đơn · 5 trường'
+                    ? remote
+                      ? 'Hóa đơn · gồm bảng hàng'
+                      : 'Hóa đơn · 5 trường'
                     : 'Đơn đề nghị · 7 trường'}
                 </option>
               ))}
@@ -432,6 +482,7 @@ export function Workspace({
               if (busy) return;
               const dropped = event.dataTransfer?.files?.[0] ?? null;
               if (!dropped) return;
+              setConsent(false);
               setFile(dropped);
               setUploadError(null);
               setFileAnnouncement(`Đã chọn tệp ${dropped.name}`);
@@ -468,6 +519,7 @@ export function Workspace({
               disabled={busy}
               onChange={(event) => {
                 const chosen = event.target.files?.[0] ?? null;
+                setConsent(false);
                 setFile(chosen);
                 setUploadError(null);
                 setFileAnnouncement(chosen ? `Đã chọn tệp ${chosen.name}` : '');
@@ -476,7 +528,9 @@ export function Workspace({
           </label>
           <button
             className="primary"
-            disabled={!backendReady || busy || !file || !acknowledged || !capabilities?.ocr_ready}
+            disabled={
+              !backendReady || busy || !file || !acknowledged || !available || (remote && !consent)
+            }
             onClick={() => void upload()}
           >
             {busy ? 'Đang gửi…' : uploadError?.retryable ? 'Thử tải lại' : 'Tải lên và nhận dạng'}
@@ -500,6 +554,18 @@ export function Workspace({
             {uploadError.message}
           </p>
         )}
+        {remote && (
+          <label className="data-ack">
+            <input
+              type="checkbox"
+              checked={consent}
+              disabled={busy || !file}
+              onChange={(event) => setConsent(event.target.checked)}
+            />
+            Tôi đồng ý gửi ảnh này đến Google. Có thể gọi thêm model dự phòng khi lỗi và phát sinh
+            phí. Chỉ dùng dữ liệu được phép chia sẻ.
+          </label>
+        )}
         <label className="data-ack">
           <input
             type="checkbox"
@@ -522,7 +588,7 @@ export function Workspace({
           Tối đa {maxUploadMiB} MiB · một trang ·{' '}
           {pdfEnabled ? 'PNG, JPG hoặc PDF' : 'PNG hoặc JPG'} · tài liệu đánh máy.
         </p>
-        {!capabilities?.ocr_ready && (
+        {!available && (
           <p role="status" className="upload-unavailable">
             OCR chưa sẵn sàng. Xem hướng dẫn thiết lập Tesseract/model trong README; không có kết
             quả giả thay thế.
@@ -760,7 +826,7 @@ export function Workspace({
                   dirty ||
                   processing ||
                   !document.is_latest_run ||
-                  !capabilities?.ocr_ready
+                  !retryReady
                 }
                 onClick={() => void retryOCR()}
               >
@@ -768,6 +834,14 @@ export function Workspace({
               </button>
             </Toolbar>
           </div>
+          {retryRemote && (
+            <p className="subtle">
+              Google · {String(document.run.metadata?.model)}
+              {document.run.metadata?.primary_error
+                ? ' · Đã dùng dự phòng sau lỗi ' + String(document.run.metadata.primary_error)
+                : ''}
+            </p>
+          )}
           {processing && (
             <p className="processing-state" role="status" data-processing={document.run.status}>
               <span className="activity-indicator" aria-hidden="true" />

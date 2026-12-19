@@ -1,0 +1,169 @@
+import type { DocumentDetail, ReviewRequest } from './api';
+import './invoice.css';
+
+type Machine = NonNullable<DocumentDetail['run']['invoice']>;
+type Edits = NonNullable<ReviewRequest['invoice_edits']>;
+type Cells = Edits['header'];
+
+const labels: Record<string, string> = {
+  invoice_time: 'Giờ (HH:mm)',
+  seller_address: 'Địa chỉ bên bán',
+  seller_tax_id: 'MST bên bán',
+  seller_phone: 'Số điện thoại',
+  buyer_name: 'Tên bên mua',
+  buyer_address: 'Địa chỉ bên mua',
+  buyer_tax_id: 'MST bên mua',
+  subtotal: 'Tổng tiền hàng',
+  discount_amount: 'Giảm giá toàn đơn',
+  tax_rate: 'Thuế suất (%)',
+  tax_amount: 'Tiền thuế',
+  tax_included: 'Giá đã gồm thuế',
+  service_fee: 'Phí dịch vụ',
+  payment_method: 'Thanh toán bằng',
+  cash_received: 'Tiền khách đưa',
+  change_amount: 'Tiền thừa',
+};
+const columns: Record<string, string> = {
+  product_code: 'Mã hàng',
+  product_name: 'Tên hàng',
+  unit: 'Đơn vị',
+  quantity: 'Số lượng',
+  unit_price: 'Đơn giá',
+  discount_amount: 'Giảm giá',
+  line_amount: 'Thành tiền',
+};
+
+export function InvoiceEditor({
+  machine,
+  edits,
+  disabled,
+  onChange,
+  onFocus,
+}: {
+  machine: Machine;
+  edits: Edits;
+  disabled: boolean;
+  onChange: (value: Edits) => void;
+  onFocus: (id: string) => void;
+}) {
+  const source = new Map(machine.rows.map((row) => [row.row_id, row.cells]));
+  function input(key: string, label: string, index?: number) {
+    const row = index === undefined ? null : edits.rows[index];
+    const field = row ? source.get(row.row_id)?.[key] : machine.header[key];
+    const changes = row ? row.cells : edits.header;
+    const value = changes[key]?.is_reviewed ? changes[key].reviewed_value : field?.normalized_value;
+    function update(text: string | undefined) {
+      const next: Cells = { ...changes };
+      if (text === undefined) delete next[key];
+      else next[key] = { is_reviewed: true, reviewed_value: text === '' ? null : text };
+      if (row)
+        onChange({
+          ...edits,
+          rows: edits.rows.map((r) => (r.row_id === row.row_id ? { ...r, cells: next } : r)),
+        });
+      else onChange({ ...edits, header: next });
+    }
+    const attrs = {
+      'aria-label': label,
+      disabled,
+      value: String(value ?? ''),
+      onFocus: () => onFocus((row?.row_id ?? 'header') + ':' + key),
+    };
+    return (
+      <div className="invoice-cell" data-edited={!!changes[key]}>
+        {key === 'tax_included' ? (
+          <select {...attrs} onChange={(e) => update(e.target.value)}>
+            <option value="">Chưa rõ</option>
+            <option value="yes">Đã gồm thuế</option>
+            <option value="no">Thuế cộng ngoài</option>
+          </select>
+        ) : (
+          <input
+            {...attrs}
+            maxLength={2048}
+            placeholder="—"
+            onChange={(e) => update(e.target.value)}
+          />
+        )}
+        {changes[key] && (
+          <button
+            type="button"
+            disabled={disabled}
+            aria-label={'Khôi phục ' + label}
+            title={'Dự đoán máy: ' + (field?.raw_value ?? '—')}
+            onClick={() => update(undefined)}
+          >
+            ↶
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <section className="invoice-details" aria-label="Chi tiết hóa đơn">
+      <h3>Thông tin bổ sung</h3>
+      <div className="invoice-header">
+        {Object.entries(labels).map(([key, label]) => (
+          <div key={key}>
+            <span>{label}</span>
+            {input(key, label)}
+          </div>
+        ))}
+      </div>
+      <h3>Hàng hóa · {edits.rows.length} dòng</h3>
+      <p className="subtle">Tiền VND · Để trống nếu không đọc được. Nhập 0 khi trên phiếu ghi 0.</p>
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Cuộn bảng hàng hóa">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">STT</th>
+              {Object.values(columns).map((name) => (
+                <th scope="col" key={name}>
+                  {name}
+                </th>
+              ))}
+              <th scope="col">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {edits.rows.map((row, i) => (
+              <tr key={row.row_id}>
+                <th scope="row">{i + 1}</th>
+                {Object.entries(columns).map(([key, label]) => (
+                  <td key={key}>{input(key, label + ' dòng ' + (i + 1), i)}</td>
+                ))}
+                <td>
+                  <button
+                    disabled={disabled}
+                    type="button"
+                    aria-label={'Xóa dòng ' + (i + 1)}
+                    onClick={() =>
+                      onChange({
+                        ...edits,
+                        rows: edits.rows.filter((r) => r.row_id !== row.row_id),
+                      })
+                    }
+                  >
+                    Xóa
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button
+        type="button"
+        disabled={disabled || edits.rows.length >= 200}
+        onClick={() =>
+          onChange({
+            ...edits,
+            rows: [...edits.rows, { row_id: crypto.randomUUID().replaceAll('-', ''), cells: {} }],
+          })
+        }
+      >
+        + Thêm dòng
+      </button>
+    </section>
+  );
+}

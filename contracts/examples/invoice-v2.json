@@ -1,0 +1,48 @@
+{
+  "document_type": "hoa_don",
+  "schema_version": "2.0.0",
+  "document_id": "d1f14a8508894db78208a86541cbfb92",
+  "run_id": "3dd3513cb4f64582b10c8ca1f9878ae7",
+  "revision": 1,
+  "data": {
+    "invoice_time": null,
+    "seller_address": null,
+    "seller_tax_id": null,
+    "seller_phone": null,
+    "buyer_name": null,
+    "buyer_address": null,
+    "buyer_tax_id": null,
+    "subtotal": 1000000,
+    "discount_amount": null,
+    "tax_rate": null,
+    "tax_amount": null,
+    "tax_included": null,
+    "service_fee": null,
+    "payment_method": null,
+    "cash_received": null,
+    "change_amount": null,
+    "items": [
+      {
+        "line_no": 1,
+        "product_code": "001",
+        "product_name": "Sản phẩm mẫu",
+        "unit": "kg",
+        "quantity": "2.5",
+        "unit_price": 400000,
+        "discount_amount": 0,
+        "line_amount": 1000000
+      }
+    ],
+    "invoice_number": "0041007",
+    "invoice_date": "2026-10-08",
+    "seller_name": "Công ty Giả Lập 107",
+    "total_amount": 1000000,
+    "currency": "VND"
+  },
+  "review_status": "confirmed",
+  "provenance": {
+    "data_origin": "synthetic",
+    "prediction_source": "model"
+  },
+  "exported_at": "2026-10-24T12:39:14.477109Z"
+}

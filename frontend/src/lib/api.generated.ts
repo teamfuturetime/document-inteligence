@@ -359,6 +359,10 @@ export interface components {
             features: {
                 [key: string]: "implemented" | "fixture" | "planned" | "unavailable";
             };
+            /** Gemini Error */
+            gemini_error?: string | null;
+            /** Gemini Model */
+            gemini_model?: string | null;
             /**
              * Max Upload Bytes
              * @default 5242880
@@ -384,6 +388,21 @@ export interface components {
             supported_schemas: string[];
             /** Upload Media Types */
             upload_media_types: ("image/png" | "image/jpeg" | "application/pdf")[];
+        };
+        /** Cell */
+        Cell: {
+            confidence?: components["schemas"]["Confidence"];
+            /** Evidence Span Ids */
+            evidence_span_ids?: string[];
+            /** Normalized Value */
+            normalized_value: string | number | null;
+            /**
+             * Observation
+             * @enum {string}
+             */
+            observation: "found" | "unknown" | "not_found";
+            /** Raw Value */
+            raw_value: string | null;
         };
         /** Confidence */
         Confidence: {
@@ -418,6 +437,56 @@ export interface components {
             password: string;
             /** Username */
             username: string;
+        };
+        /** DetailedInvoice */
+        DetailedInvoice: {
+            /** Buyer Address */
+            buyer_address: string | null;
+            /** Buyer Name */
+            buyer_name: string | null;
+            /** Buyer Tax Id */
+            buyer_tax_id: string | null;
+            /** Cash Received */
+            cash_received: number | null;
+            /** Change Amount */
+            change_amount: number | null;
+            /**
+             * Currency
+             * @constant
+             */
+            currency: "VND";
+            /** Discount Amount */
+            discount_amount: number | null;
+            /** Invoice Date */
+            invoice_date: string;
+            /** Invoice Number */
+            invoice_number: string;
+            /** Invoice Time */
+            invoice_time: string | null;
+            /** Items */
+            items: components["schemas"]["Item"][];
+            /** Payment Method */
+            payment_method: string | null;
+            /** Seller Address */
+            seller_address: string | null;
+            /** Seller Name */
+            seller_name: string;
+            /** Seller Phone */
+            seller_phone: string | null;
+            /** Seller Tax Id */
+            seller_tax_id: string | null;
+            /** Service Fee */
+            service_fee: number | null;
+            /** Subtotal */
+            subtotal: number | null;
+            /** Tax Amount */
+            tax_amount: number | null;
+            /** Tax Included */
+            tax_included: ("yes" | "no") | null;
+            /** Tax Rate */
+            tax_rate: string | null;
+            /** Total Amount */
+            total_amount: number;
         };
         /** DocumentDetail */
         DocumentDetail: {
@@ -529,6 +598,25 @@ export interface components {
             request_date?: string | null;
             /** Student Id */
             student_id?: string | null;
+        };
+        /** Edit */
+        Edit: {
+            /**
+             * Is Reviewed
+             * @constant
+             */
+            is_reviewed: true;
+            /** Reviewed Value */
+            reviewed_value: string | null;
+        };
+        /** EditedRow */
+        EditedRow: {
+            /** Cells */
+            cells: {
+                [key: string]: components["schemas"]["Edit"];
+            };
+            /** Row Id */
+            row_id: string;
         };
         /** ErrorEnvelope */
         ErrorEnvelope: {
@@ -684,6 +772,52 @@ export interface components {
             /** Run Id */
             run_id: string;
         };
+        /** InvoiceEdits */
+        InvoiceEdits: {
+            /** Header */
+            header: {
+                [key: string]: components["schemas"]["Edit"];
+            };
+            /** Rows */
+            rows: components["schemas"]["EditedRow"][];
+        };
+        /** InvoiceMachine */
+        InvoiceMachine: {
+            /** Header */
+            header: {
+                [key: string]: components["schemas"]["Cell"];
+            };
+            /** Rows */
+            rows: components["schemas"]["MachineRow"][];
+        };
+        /** Item */
+        Item: {
+            /** Discount Amount */
+            discount_amount: number | null;
+            /** Line Amount */
+            line_amount: number | null;
+            /** Line No */
+            line_no: number;
+            /** Product Code */
+            product_code: string | null;
+            /** Product Name */
+            product_name: string | null;
+            /** Quantity */
+            quantity: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Unit Price */
+            unit_price: number | null;
+        };
+        /** MachineRow */
+        MachineRow: {
+            /** Cells */
+            cells: {
+                [key: string]: components["schemas"]["Cell"];
+            };
+            /** Row Id */
+            row_id?: string;
+        };
         /** OCRSpan */
         OCRSpan: {
             /**
@@ -723,7 +857,7 @@ export interface components {
         /** ProductExportArtifact */
         ProductExportArtifact: {
             /** Data */
-            data: components["schemas"]["FinalInvoiceData"] | components["schemas"]["FinalApplicationData"];
+            data: components["schemas"]["DetailedInvoice"] | components["schemas"]["FinalInvoiceData"] | components["schemas"]["FinalApplicationData"];
             /** Document Id */
             document_id: string;
             /**
@@ -750,9 +884,9 @@ export interface components {
             /**
              * Schema Version
              * @default 1.0.0
-             * @constant
+             * @enum {string}
              */
-            schema_version: "1.0.0";
+            schema_version: "1.0.0" | "2.0.0";
         };
         /** ProductInsights */
         ProductInsights: {
@@ -829,6 +963,11 @@ export interface components {
             fields: {
                 [key: string]: components["schemas"]["ProductReviewedField"];
             };
+            invoice_edits?: components["schemas"]["InvoiceEdits"] | null;
+            /** Invoice Errors */
+            invoice_errors?: string[] | null;
+            /** Invoice Warnings */
+            invoice_warnings?: string[] | null;
             /**
              * Review Status
              * @enum {string}
@@ -857,6 +996,7 @@ export interface components {
             fields?: components["schemas"]["ProductPrediction"][];
             /** Finished At */
             finished_at?: string | null;
+            invoice?: components["schemas"]["InvoiceMachine"] | null;
             /** Metadata */
             metadata?: {
                 [key: string]: unknown;
@@ -973,6 +1113,17 @@ export interface components {
         ReprocessRequest: {
             /** Expected Run Id */
             expected_run_id: string;
+            /**
+             * Provider
+             * @default local
+             * @enum {string}
+             */
+            provider: "local" | "gemini";
+            /**
+             * Send To Google
+             * @default false
+             */
+            send_to_google: boolean;
         };
         /** ReviewRequest */
         ReviewRequest: {
@@ -987,6 +1138,7 @@ export interface components {
             fields: {
                 [key: string]: components["schemas"]["ProductReviewedField"];
             };
+            invoice_edits?: components["schemas"]["InvoiceEdits"] | null;
             /** Run Id */
             run_id: string;
         };
@@ -1746,6 +1898,8 @@ export interface operations {
             query: {
                 document_type: "hoa_don" | "don_de_nghi";
                 data_origin: "synthetic" | "sample";
+                provider?: "local" | "gemini";
+                send_to_google?: boolean;
                 filename?: string;
             };
             header?: {
