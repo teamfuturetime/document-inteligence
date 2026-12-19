@@ -1,15 +1,21 @@
 """SQLite/HTTP v2 export with synthetic Google transport and explicit null review."""
 
 import json
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from threading import Event
 
 import pytest
 from fastapi.testclient import TestClient
+from openpyxl.worksheet._writer import WorksheetWriter
 from test_auth_api import ORIGIN, PASSWORD, login
 from test_export_xlsx import workbook
 from test_export_xlsx_api import error, query
 from test_product import image_bytes, revision_request
 
 import docintel.api.documents as routes
+import docintel.services.documents as services
 from docintel.adapters import gemini
 from docintel.api.app import create_app
 from docintel.config import Settings
@@ -160,17 +166,46 @@ def test_v2_overflow_returns_422_no_receipt_and_keeps_full_json(invoice_api):
     assert artifact["data"]["items"][1]["product_code"] is None
 
 
-def test_v2_failure_does_not_publish_attachment_or_success(invoice_api, monkeypatch):
+@pytest.mark.parametrize("fault", ["renderer", "encoder", "insert", "rollback", "lost-ack"])
+def test_v2_failure_does_not_publish_attachment(invoice_api, monkeypatch, fault):
     api, path, doc = invoice_api
+    before = api.get(path).json()
+    repository = api.app.state.documents.repository
+    transaction = repository.transaction
 
-    def fail(artifact):
-        raise ValueError("synthetic private renderer failure")
+    def fail(*args):
+        raise sqlite3.OperationalError("synthetic private fault")
 
-    monkeypatch.setattr(routes, "render_xlsx", fail)
+    if fault == "renderer":
+        monkeypatch.setattr(routes, "render_xlsx", fail)
+    elif fault == "encoder":
+        monkeypatch.setattr(WorksheetWriter, "write_rows", fail)
+    elif fault == "insert":
+        monkeypatch.setattr(services, "event", fail)
+    else:
+
+        @contextmanager
+        def break_transaction(*, write=False):
+            with transaction(write=write) as connection:
+                yield connection
+                if write and fault == "rollback":
+                    fail()
+            if write and fault == "lost-ack":
+                fail()
+
+        monkeypatch.setattr(repository, "transaction", break_transaction)
     response = api.get(path + "/export/xlsx", params=query(doc))
     error(response, 500, "INTERNAL_ERROR")
     assert "private" not in response.text
-    assert not receipts(api, path)
+    events = receipts(api, path)
+    assert len(events) == (1 if fault == "lost-ack" else 0)
+    if events:
+        assert (events[0]["run_id"], events[0]["revision"], events[0]["changes"]) == (
+            doc["run"]["run_id"],
+            2,
+            {"format": "xlsx"},
+        )
+    assert api.get(path).json() == before
 
 
 @pytest.mark.parametrize("invoice_api", ["session"], indirect=True)
@@ -181,3 +216,53 @@ def test_v2_session_rejects_foreign_owner(invoice_api):
     error(api.get(path + "/export/xlsx", params=query(doc)), 404, "DOCUMENT_NOT_FOUND")
     api.cookies.clear()
     error(api.get(path + "/export/xlsx", params=query(doc)), 401, "AUTH_REQUIRED")
+
+
+@pytest.mark.parametrize("invoice_api", ["local"], indirect=True)
+def test_v2_accepted_items_and_receipt_survive_a_new_persisted_revision(invoice_api, monkeypatch):
+    api, path, doc = invoice_api
+    render = routes.render_xlsx
+    entered, release = Event(), Event()
+
+    def hold(artifact):
+        entered.set()
+        assert release.wait(10)
+        return render(artifact)
+
+    monkeypatch.setattr(routes, "render_xlsx", hold)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        pending = pool.submit(api.get, path + "/export/xlsx", params=query(doc))
+        try:
+            assert entered.wait(5)
+            edits = doc["review"]["invoice_edits"]
+            edits["rows"][0]["cells"]["quantity"] = {"is_reviewed": True, "reviewed_value": "2.5"}
+            edits["rows"][1]["cells"]["product_code"] = {
+                "is_reviewed": True,
+                "reviewed_value": "009",
+            }
+            changed = api.put(
+                path + "/review",
+                json={
+                    **revision_request(doc),
+                    "expected_status": "confirmed",
+                    "fields": {},
+                    "invoice_edits": edits,
+                },
+            )
+            assert changed.status_code == 200, changed.text
+            error(api.get(path + "/export/xlsx", params=query(doc)), 409, "REVISION_CONFLICT")
+        finally:
+            release.set()
+        response = pending.result(timeout=5)
+    assert response.status_code == 200
+    book = workbook(response.content)
+    assert book["Hang hoa"]["E2"].value == "1.5"
+    assert book["Hang hoa"]["B3"].value is None
+    assert dict(list(book["Thong tin"].values)[1:])["revision"] == 2
+    (event,) = receipts(api, path)
+    assert event["revision"] == 2 and event["changes"] == {"format": "xlsx"}
+    latest = api.get(path).json()
+    assert latest["review"]["revision"] == 3
+    assert (
+        latest["review"]["invoice_edits"]["rows"][0]["cells"]["quantity"]["reviewed_value"] == "2.5"
+    )
