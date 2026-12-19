@@ -1,0 +1,833 @@
+{
+  "issue": 81,
+  "scope": "paired_native_recognition_validation",
+  "dataset": "product-synthetic-1.0.0",
+  "split": "validation",
+  "unique_documents": 30,
+  "executions": 60,
+  "manifest_sha256": "3e5cf4c039b7c4f678ba3a5c3ac39a8b0aa7b921f9d1923b2040053f04d3ccdb",
+  "executable_sha256": "ccd044d6cf16eaaad151260e1fcc5e3e1504cd1b8644e940b4f7ae3e315dd0d3",
+  "pilot_config_file_sha256": "a760eedde3245b2b8d44717e247d11bba2c13bbcaa93ac5cbd209cf4b7247e96",
+  "environment": {
+    "run_order": [
+      "psm6",
+      "psm4"
+    ],
+    "os_cache_controlled": false,
+    "per_document_timer": "prediction.metadata.elapsed_seconds",
+    "percentile_rule": "nearest_rank_ceil_0.95_times_n",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-11850H @ 2.50GHz",
+    "os": "Microsoft Windows 11 Pro"
+  },
+  "control": {
+    "run_id": "0d32ed06cf01462ea052b06b77293a86",
+    "source_commit": "bb0f91e0170723a939c294e15637fb4946c5aed0",
+    "dirty": false,
+    "config": {
+      "version": "inference-config-1.1.0",
+      "max_upload_bytes": 5242880,
+      "max_image_pixels": 16000000,
+      "timeout_seconds": 30.0,
+      "psm": 6,
+      "rotation": 0,
+      "scale": 1.0,
+      "autocontrast": false,
+      "minimum_field_ocr_score": 0.5
+    },
+    "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+    "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "model_sha256": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    "engine_version": "5.5.0.20241111",
+    "hardware": {
+      "architecture": "AMD64",
+      "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+      "platform": "Windows",
+      "acceleration": "CPU"
+    },
+    "runtime": {
+      "python": "3.14.5",
+      "pillow": "12.3.0",
+      "pydantic": "2.13.5"
+    },
+    "confidence_version": "evidence-minimum-ocr-abstain-1.1.0",
+    "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48",
+    "rules_version": "label-rules-1.0.0",
+    "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+    "performance": {
+      "wall_seconds": 24.4124054,
+      "median_seconds": 0.7483,
+      "p95_nearest_rank_seconds": 0.9631,
+      "max_seconds": 1.0937,
+      "max_processed_pixels": 1860000,
+      "tokens_checked": 1517,
+      "timeout_documents": 0,
+      "rss_bytes": null
+    },
+    "report_sha256": "dbf001cb7fc57f9d32d0ff1bebb0d4eca6cc91ea5c471e8631b01da0a75d3f75",
+    "predictions_sha256": "5aa826517d4e4c0f37b786a9ed770fa94c13357ceb354741fb89655507a59d82",
+    "metrics": {
+      "present": 176,
+      "correct": 174,
+      "fp": 1,
+      "fn": 2,
+      "absent": 2,
+      "extra_fill": 0,
+      "unreadable": 2,
+      "unreadable_abstained": 2
+    },
+    "fields": {
+      "currency": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "invoice_date": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "invoice_number": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "seller_name": {
+        "present": 13,
+        "correct": 12,
+        "fp": 1,
+        "fn": 1,
+        "absent": 1,
+        "extra_fill": 0,
+        "unreadable": 1,
+        "unreadable_abstained": 1
+      },
+      "total_amount": {
+        "present": 15,
+        "correct": 14,
+        "fp": 0,
+        "fn": 1,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "class_name": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "date_of_birth": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "faculty": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "full_name": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "request_content": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "request_date": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "student_id": {
+        "present": 13,
+        "correct": 13,
+        "fp": 0,
+        "fn": 0,
+        "absent": 1,
+        "extra_fill": 0,
+        "unreadable": 1,
+        "unreadable_abstained": 1
+      }
+    },
+    "by_document_type": {
+      "hoa_don": {
+        "present": 73,
+        "correct": 71,
+        "fp": 1,
+        "fn": 2,
+        "absent": 1,
+        "extra_fill": 0,
+        "unreadable": 1,
+        "unreadable_abstained": 1
+      },
+      "don_de_nghi": {
+        "present": 103,
+        "correct": 103,
+        "fp": 0,
+        "fn": 0,
+        "absent": 1,
+        "extra_fill": 0,
+        "unreadable": 1,
+        "unreadable_abstained": 1
+      }
+    },
+    "document_exact_match": {
+      "correct": 25,
+      "support": 26,
+      "accuracy": 0.9615384615384616,
+      "exclusions": {
+        "required_field_absent_or_unreadable": 4
+      }
+    },
+    "raw_output_dir": "runtime/evaluation/issue81-validation-20261218T143513928Z/psm6"
+  },
+  "pilot": {
+    "run_id": "5d2973b477da42aeaf8107e2199eeaa6",
+    "source_commit": "bb0f91e0170723a939c294e15637fb4946c5aed0",
+    "dirty": false,
+    "config": {
+      "version": "inference-config-1.1.0-experiment-81-psm4",
+      "max_upload_bytes": 5242880,
+      "max_image_pixels": 16000000,
+      "timeout_seconds": 30.0,
+      "psm": 4,
+      "rotation": 0,
+      "scale": 1.0,
+      "autocontrast": false,
+      "minimum_field_ocr_score": 0.5
+    },
+    "config_sha256": "4f25c524cabd825c9486c992dc7f1a5b79716e4fdd1515ecc83342621893739e",
+    "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "model_sha256": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    "engine_version": "5.5.0.20241111",
+    "hardware": {
+      "architecture": "AMD64",
+      "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+      "platform": "Windows",
+      "acceleration": "CPU"
+    },
+    "runtime": {
+      "python": "3.14.5",
+      "pillow": "12.3.0",
+      "pydantic": "2.13.5"
+    },
+    "confidence_version": "evidence-minimum-ocr-abstain-1.1.0",
+    "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48",
+    "rules_version": "label-rules-1.0.0",
+    "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+    "performance": {
+      "wall_seconds": 27.7577221,
+      "median_seconds": 0.8523499999999999,
+      "p95_nearest_rank_seconds": 1.2061,
+      "max_seconds": 1.2843,
+      "max_processed_pixels": 1860000,
+      "tokens_checked": 1516,
+      "timeout_documents": 0,
+      "rss_bytes": null
+    },
+    "report_sha256": "4f44abcee60e19abfdf367f11031637ae432ab8a5cbc87cd2adc69a874807fed",
+    "predictions_sha256": "584f24b4ecffee620c1f63ede5ef86959deac3da723c0fc661c7e0e5066187d9",
+    "metrics": {
+      "present": 176,
+      "correct": 176,
+      "fp": 0,
+      "fn": 0,
+      "absent": 2,
+      "extra_fill": 0,
+      "unreadable": 2,
+      "unreadable_abstained": 2
+    },
+    "fields": {
+      "currency": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "invoice_date": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "invoice_number": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "seller_name": {
+        "present": 13,
+        "correct": 13,
+        "fp": 0,
+        "fn": 0,
+        "absent": 1,
+        "extra_fill": 0,
+        "unreadable": 1,
+        "unreadable_abstained": 1
+      },
+      "total_amount": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "class_name": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "date_of_birth": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "faculty": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "full_name": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "request_content": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "request_date": {
+        "present": 15,
+        "correct": 15,
+        "fp": 0,
+        "fn": 0,
+        "absent": 0,
+        "extra_fill": 0,
+        "unreadable": 0,
+        "unreadable_abstained": 0
+      },
+      "student_id": {
+        "present": 13,
+        "correct": 13,
+        "fp": 0,
+        "fn": 0,
+        "absent": 1,
+        "extra_fill": 0,
+        "unreadable": 1,
+        "unreadable_abstained": 1
+      }
+    },
+    "by_document_type": {
+      "hoa_don": {
+        "present": 73,
+        "correct": 73,
+        "fp": 0,
+        "fn": 0,
+        "absent": 1,
+        "extra_fill": 0,
+        "unreadable": 1,
+        "unreadable_abstained": 1
+      },
+      "don_de_nghi": {
+        "present": 103,
+        "correct": 103,
+        "fp": 0,
+        "fn": 0,
+        "absent": 1,
+        "extra_fill": 0,
+        "unreadable": 1,
+        "unreadable_abstained": 1
+      }
+    },
+    "document_exact_match": {
+      "correct": 26,
+      "support": 26,
+      "accuracy": 1.0,
+      "exclusions": {
+        "required_field_absent_or_unreadable": 4
+      }
+    },
+    "raw_output_dir": "runtime/evaluation/issue81-validation-20261218T143513928Z/psm4"
+  },
+  "paired_docs_with_identical_token_hash": 0,
+  "target_fix_count": 0,
+  "present_regression_count": 0,
+  "new_non_readable_count": 0,
+  "changes_and_targets": [
+    {
+      "sample_id": "hoa_don_021",
+      "doc_type": "hoa_don",
+      "field": "total_amount",
+      "gold_status": "present",
+      "expected": 2750000,
+      "control": null,
+      "pilot": 2750000,
+      "control_matches": false,
+      "pilot_matches": true,
+      "target": false,
+      "control_evidence_ids": [],
+      "pilot_evidence_ids": [
+        "p0-w24",
+        "p0-w25",
+        "p0-w26",
+        "p0-w27"
+      ],
+      "control_tokens": [
+        {
+          "token_id": "p0-w25",
+          "line_id": "1-1-9",
+          "text": "Téng",
+          "box": [
+            61.0,
+            599.0,
+            123.0,
+            631.0
+          ],
+          "confidence": 0.90110947
+        },
+        {
+          "token_id": "p0-w26",
+          "line_id": "1-1-9",
+          "text": "thanh",
+          "box": [
+            133.0,
+            605.0,
+            203.0,
+            625.0
+          ],
+          "confidence": 0.93013237
+        },
+        {
+          "token_id": "p0-w27",
+          "line_id": "1-1-9",
+          "text": "toan:",
+          "box": [
+            213.0,
+            605.0,
+            274.0,
+            625.0
+          ],
+          "confidence": 0.88154739
+        },
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-10",
+          "text": "2.750.000",
+          "box": [
+            81.0,
+            649.0,
+            206.0,
+            669.0
+          ],
+          "confidence": 0.95839035
+        }
+      ],
+      "pilot_tokens": [
+        {
+          "token_id": "p0-w24",
+          "line_id": "4-1-1",
+          "text": "Tổng",
+          "box": [
+            61.0,
+            599.0,
+            123.0,
+            631.0
+          ],
+          "confidence": 0.96575569
+        },
+        {
+          "token_id": "p0-w25",
+          "line_id": "4-1-1",
+          "text": "thanh",
+          "box": [
+            133.0,
+            605.0,
+            203.0,
+            625.0
+          ],
+          "confidence": 0.96575569
+        },
+        {
+          "token_id": "p0-w26",
+          "line_id": "4-1-1",
+          "text": "toán:",
+          "box": [
+            213.0,
+            605.0,
+            274.0,
+            625.0
+          ],
+          "confidence": 0.96708427
+        },
+        {
+          "token_id": "p0-w27",
+          "line_id": "4-1-2",
+          "text": "2.750.000",
+          "box": [
+            81.0,
+            649.0,
+            206.0,
+            669.0
+          ],
+          "confidence": 0.96522522
+        }
+      ]
+    },
+    {
+      "sample_id": "hoa_don_066",
+      "doc_type": "hoa_don",
+      "field": "seller_name",
+      "gold_status": "present",
+      "expected": "Công ty Giả Lập 166",
+      "control": "Công ty Giả Lap 166",
+      "pilot": "Công ty Giả Lập 166",
+      "control_matches": false,
+      "pilot_matches": true,
+      "target": false,
+      "control_evidence_ids": [
+        "p0-w20",
+        "p0-w21",
+        "p0-w22",
+        "p0-w23",
+        "p0-w24",
+        "p0-w25",
+        "p0-w26",
+        "p0-w27",
+        "p0-w28"
+      ],
+      "pilot_evidence_ids": [
+        "p0-w20",
+        "p0-w21",
+        "p0-w22",
+        "p0-w23",
+        "p0-w24",
+        "p0-w25",
+        "p0-w26",
+        "p0-w27",
+        "p0-w28"
+      ],
+      "control_tokens": [
+        {
+          "token_id": "p0-w20",
+          "line_id": "1-1-7",
+          "text": "Don",
+          "box": [
+            60.0,
+            482.0,
+            112.0,
+            502.0
+          ],
+          "confidence": 0.9343450900000001
+        },
+        {
+          "token_id": "p0-w21",
+          "line_id": "1-1-7",
+          "text": "vi",
+          "box": [
+            122.0,
+            482.0,
+            141.0,
+            506.0
+          ],
+          "confidence": 0.9582909399999999
+        },
+        {
+          "token_id": "p0-w22",
+          "line_id": "1-1-7",
+          "text": "ban",
+          "box": [
+            152.0,
+            482.0,
+            196.0,
+            502.0
+          ],
+          "confidence": 0.95929131
+        },
+        {
+          "token_id": "p0-w23",
+          "line_id": "1-1-7",
+          "text": "hang:",
+          "box": [
+            208.0,
+            482.0,
+            275.0,
+            508.0
+          ],
+          "confidence": 0.9651636499999999
+        },
+        {
+          "token_id": "p0-w24",
+          "line_id": "1-1-8",
+          "text": "Công",
+          "box": [
+            81.0,
+            526.0,
+            146.0,
+            552.0
+          ],
+          "confidence": 0.9632608
+        },
+        {
+          "token_id": "p0-w25",
+          "line_id": "1-1-8",
+          "text": "ty",
+          "box": [
+            156.0,
+            526.0,
+            178.0,
+            552.0
+          ],
+          "confidence": 0.9588401799999999
+        },
+        {
+          "token_id": "p0-w26",
+          "line_id": "1-1-8",
+          "text": "Giả",
+          "box": [
+            187.0,
+            524.0,
+            228.0,
+            546.0
+          ],
+          "confidence": 0.9683705100000001
+        },
+        {
+          "token_id": "p0-w27",
+          "line_id": "1-1-8",
+          "text": "Lap",
+          "box": [
+            240.0,
+            526.0,
+            285.0,
+            552.0
+          ],
+          "confidence": 0.96040695
+        },
+        {
+          "token_id": "p0-w28",
+          "line_id": "1-1-8",
+          "text": "166",
+          "box": [
+            297.0,
+            526.0,
+            340.0,
+            546.0
+          ],
+          "confidence": 0.9689458500000001
+        }
+      ],
+      "pilot_tokens": [
+        {
+          "token_id": "p0-w20",
+          "line_id": "3-1-1",
+          "text": "Đơn",
+          "box": [
+            60.0,
+            482.0,
+            112.0,
+            502.0
+          ],
+          "confidence": 0.91258331
+        },
+        {
+          "token_id": "p0-w21",
+          "line_id": "3-1-1",
+          "text": "vị",
+          "box": [
+            122.0,
+            482.0,
+            141.0,
+            506.0
+          ],
+          "confidence": 0.96905548
+        },
+        {
+          "token_id": "p0-w22",
+          "line_id": "3-1-1",
+          "text": "bán",
+          "box": [
+            152.0,
+            482.0,
+            196.0,
+            502.0
+          ],
+          "confidence": 0.96015671
+        },
+        {
+          "token_id": "p0-w23",
+          "line_id": "3-1-1",
+          "text": "hàng:",
+          "box": [
+            208.0,
+            482.0,
+            275.0,
+            508.0
+          ],
+          "confidence": 0.96351952
+        },
+        {
+          "token_id": "p0-w24",
+          "line_id": "3-1-2",
+          "text": "Công",
+          "box": [
+            81.0,
+            526.0,
+            146.0,
+            552.0
+          ],
+          "confidence": 0.9632608
+        },
+        {
+          "token_id": "p0-w25",
+          "line_id": "3-1-2",
+          "text": "ty",
+          "box": [
+            156.0,
+            526.0,
+            178.0,
+            552.0
+          ],
+          "confidence": 0.96475891
+        },
+        {
+          "token_id": "p0-w26",
+          "line_id": "3-1-2",
+          "text": "Giả",
+          "box": [
+            187.0,
+            524.0,
+            228.0,
+            546.0
+          ],
+          "confidence": 0.9683705100000001
+        },
+        {
+          "token_id": "p0-w27",
+          "line_id": "3-1-2",
+          "text": "Lập",
+          "box": [
+            240.0,
+            526.0,
+            285.0,
+            552.0
+          ],
+          "confidence": 0.96883171
+        },
+        {
+          "token_id": "p0-w28",
+          "line_id": "3-1-2",
+          "text": "166",
+          "box": [
+            297.0,
+            526.0,
+            340.0,
+            546.0
+          ],
+          "confidence": 0.9689458500000001
+        }
+      ]
+    }
+  ],
+  "present_fix_count": 2,
+  "validation_supports_candidate": true,
+  "validation_executed": true,
+  "candidate_frozen": false,
+  "test_holdout_executed": false,
+  "production_default_changed": false
+}
