@@ -375,7 +375,7 @@ describe('Export controls in persisted review', () => {
 
   it.each(
     [false, true].flatMap((dirty) =>
-      (['json', 'xlsx'] as const).map((format) => [dirty, format] as const),
+      (['json', 'xlsx', 'docx'] as const).map((format) => [dirty, format] as const),
     ),
   )(
     'keeps invoice rows and server bytes behind export guards (dirty row: %s, format: %s)',
@@ -398,7 +398,7 @@ describe('Export controls in persisted review', () => {
         rows: [{ row_id, cells: { product_code: { is_reviewed: true, reviewed_value: null } } }],
       };
       const bytes =
-        format === 'xlsx'
+        format !== 'json'
           ? new Uint8Array([0x50, 0x4b, 0, 255, 17])
           : JSON.stringify({
               schema_version: '2.0.0',
@@ -416,7 +416,7 @@ describe('Export controls in persisted review', () => {
       });
       const button = () =>
         screen.getByRole('button', {
-          name: format === 'json' ? 'Xuất JSON đã xác nhận' : 'Xuất Excel (XLSX) đã xác nhận',
+          name: `Xuất ${labelFor(format)} đã xác nhận`,
         });
       const cell = screen.getByLabelText('Mã hàng dòng 1');
       expect(cell).toHaveValue('');
@@ -438,7 +438,7 @@ describe('Export controls in persisted review', () => {
       expect(screen.getByRole('button', { name: '+ Thêm dòng' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Khôi phục Mã hàng dòng 1' })).toBeDisabled();
       expect(fetch).toHaveBeenCalledExactlyOnceWith(
-        `/api/v1/documents/000131/export${format === 'xlsx' ? '/xlsx' : ''}?run_id=run&revision=2`,
+        `/api/v1/documents/000131/export${format === 'json' ? '' : `/${format}`}?run_id=run&revision=2`,
         expect.anything(),
       );
       await act(async () => finish(new Response(bytes)));
