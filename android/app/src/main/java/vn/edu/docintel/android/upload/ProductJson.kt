@@ -37,9 +37,8 @@ object ProductJson {
     private val kinds = setOf("hoa_don", "don_de_nghi")
     private val states = setOf("queued", "running", "succeeded", "failed", "unavailable")
 
-    fun decode(bytes: ByteArray): ProductDocument = JsonContract.read(bytes, MAX_RESPONSE_BYTES) {
-        val budget = intArrayOf(100_000)
-        val root = objectValue(value(0, budget))
+    fun decode(bytes: ByteArray): ProductDocument {
+        val root = objectResponse(bytes)
         val id = root.text("document_id").also { requireContract(hexId.matches(it)) }
         val kind = root.text("document_type").also { requireContract(it in kinds) }
         val origin = root.text("data_origin").also { requireContract(it in setOf("synthetic", "sample")) }
@@ -60,7 +59,12 @@ object ProductJson {
             MachineField(key, documentValue(field["normalized_value"]), observation)
         }
         val review = if (root["review"] == null) null else objectValue(root["review"])
-        ProductDocument(id, runId, kind, origin, sha, status, fields, review, root)
+        return ProductDocument(id, runId, kind, origin, sha, status, fields, review, root)
+    }
+
+    /** Shared strict product JSON reader: keeps byte/depth/node budgets and duplicate-key rejection. */
+    internal fun objectResponse(bytes: ByteArray): Map<String, Any?> = JsonContract.read(bytes, MAX_RESPONSE_BYTES) {
+        objectValue(value(0, intArrayOf(100_000)))
     }
 
     fun documentValue(value: Any?): DocumentValue = when (value) {

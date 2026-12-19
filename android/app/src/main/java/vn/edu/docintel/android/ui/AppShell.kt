@@ -33,6 +33,7 @@ import vn.edu.docintel.android.session.SessionViewModel
 import vn.edu.docintel.android.selection.SelectionViewModel
 import vn.edu.docintel.android.upload.UploadViewModel
 import vn.edu.docintel.android.review.ReviewViewModel
+import vn.edu.docintel.android.documents.*
 
 @Composable
 fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePreference) -> Unit = {}) {
@@ -41,6 +42,12 @@ fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePref
     val selection: SelectionViewModel = viewModel()
     val upload: UploadViewModel = viewModel()
     val review: ReviewViewModel = viewModel()
+    val library: LibraryViewModel = viewModel()
+    val libraryState = rememberLibraryState(session, library)
+    val libraryOwner = LibraryOwner(session.ownerRevision, session.settings.baseUrl)
+    val libraryTarget = retainedLibraryDocument(library, libraryOwner)
+    val block = libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy)
+    val mayNavigate = { libraryNavigationBlock(review.state, review.hasPendingExport, upload.state.busy) == null }
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -54,8 +61,12 @@ fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePref
             Text(stringResource(R.string.shell_intro), style = MaterialTheme.typography.bodyLarge)
             themeState?.let { ThemePreferenceControl(it, onThemeSelect) }
             SessionPanel(session)
-            UploadWorkspace(session, selection, upload)
-            ReviewWorkspace(session, upload.state.result, review)
+            if (session.state.verified && session.state.ownerId != null) {
+                LibraryPanel(libraryState, block, library::refresh, library::previous, library::next) { row -> library.open(row, mayNavigate) }
+                LibraryDocumentPanel(libraryState, block, { library.reloadSelected(mayNavigate) }, { library.closeSelected(mayNavigate) })
+            }
+            UploadWorkspace(session, selection, upload, contextEnabled = libraryTarget == null && block == null && !library.state.opening)
+            ReviewWorkspace(session, libraryTarget ?: upload.state.result, review, enabled = !library.state.opening)
             Button(onClick = { showAbout = true }) { Text(stringResource(R.string.about_action)) }
         }
     }
