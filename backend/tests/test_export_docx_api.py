@@ -2,10 +2,12 @@
 
 from io import BytesIO
 
+import pytest
 from docx import Document
+from test_auth_api import login
 from test_export_docx import rows
 from test_export_docx_v2 import expected
-from test_export_xlsx_api import query
+from test_export_xlsx_api import error, query
 from test_export_xlsx_v2_api import invoice_api as invoice_api
 from test_export_xlsx_v2_api import receipts
 
@@ -49,3 +51,84 @@ def test_docx_download_matches_persisted_json_and_xlsx_still_works(invoice_api):
     ]
     assert api.get(path + "/export/xlsx", params=params).status_code == 200
     assert [r["changes"]["format"] for r in receipts(api, path)] == ["xlsx", "json", "docx"]
+
+
+@pytest.mark.parametrize(
+    "fault,status,code",
+    [
+        ("run", 409, "STALE_RUN"),
+        ("revision", 409, "REVISION_CONFLICT"),
+        ("queued", 409, "RUN_NOT_READY"),
+        ("draft", 409, "NOT_CONFIRMED"),
+        ("invalid", 422, "VALIDATION_FAILED"),
+    ],
+)
+def test_docx_snapshot_guards_stop_before_renderer(invoice_api, monkeypatch, fault, status, code):
+    import json
+
+    import docintel.api.documents as routes
+
+    api, path, doc = invoice_api
+    params = query(doc)
+    repository = api.app.state.documents.repository
+    with repository.transaction(write=True) as connection:
+        if fault == "queued":
+            connection.execute(
+                "UPDATE runs SET status='queued' WHERE run_id=?", (params["run_id"],)
+            )
+        elif fault == "draft":
+            connection.execute(
+                "UPDATE revisions SET review_status='draft' WHERE run_id=?", (params["run_id"],)
+            )
+        elif fault == "invalid":
+            edits = doc["review"]["invoice_edits"]
+            edits["header"]["tax_rate"] = {"is_reviewed": True, "reviewed_value": "bad"}
+            fields = doc["review"]["fields"]
+            fields["_invoice"] = edits
+            connection.execute(
+                "UPDATE revisions SET fields_json=? WHERE run_id=?",
+                (json.dumps(fields), params["run_id"]),
+            )
+    if fault == "run":
+        params["run_id"] = "old-run"
+    elif fault == "revision":
+        params["revision"] = 1
+
+    def unexpected(*args):
+        pytest.fail("Rejected DOCX request reached renderer")
+
+    monkeypatch.setattr(routes, "render_docx", unexpected)
+    error(api.get(path + "/export/docx", params=params), status, code)
+    assert not receipts(api, path)
+
+
+@pytest.mark.parametrize("invoice_api", ["session"], indirect=True)
+def test_docx_owner_and_expired_session_are_not_replayed(invoice_api, monkeypatch):
+    import docintel.api.documents as routes
+
+    api, path, doc = invoice_api
+
+    def unexpected(*args):
+        pytest.fail("Unauthorized DOCX request reached renderer")
+
+    monkeypatch.setattr(routes, "render_docx", unexpected)
+    login(api, "beta")
+    error(api.get(path + "/export/docx", params=query(doc)), 404, "DOCUMENT_NOT_FOUND")
+    api.cookies.clear()
+    error(api.get(path + "/export/docx", params=query(doc)), 401, "AUTH_REQUIRED")
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {},
+        {"run_id": "", "revision": 1},
+        {"run_id": "x", "revision": 0},
+        {"run_id": " ", "revision": 1},
+    ],
+)
+@pytest.mark.parametrize("invoice_api", ["local"], indirect=True)
+def test_docx_query_validation(invoice_api, params):
+    api, path, _ = invoice_api
+    error(api.get(path + "/export/docx", params=params), 422, "INVALID_REQUEST")
+    assert not receipts(api, path)
