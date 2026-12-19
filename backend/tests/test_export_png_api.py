@@ -6,7 +6,7 @@ import pytest
 import test_product
 from PIL import Image
 from test_export_docx import APPLICATION
-from test_export_xlsx_api import query
+from test_export_xlsx_api import error, query
 from test_export_xlsx_v2_api import invoice_api as invoice_api
 from test_export_xlsx_v2_api import receipts
 from test_product import image_bytes, revision_request
@@ -72,3 +72,32 @@ def test_png_legacy_document_success(product, monkeypatch, kind):
     document = api.get(path).json()
     assert api.post(path + "/confirm", json=revision_request(document)).status_code == 200
     assert_image(api.get(path + "/export/png", params=query(document)), document)
+
+
+def test_real_png_overflow_returns_safe_422_without_allocation_or_receipt(invoice_api, monkeypatch):
+    api, path, document = invoice_api
+    value = "W" * 16000
+    saved = api.put(
+        path + "/review",
+        json={
+            **revision_request(document),
+            "expected_status": "confirmed",
+            "fields": {"seller_name": {"is_reviewed": True, "reviewed_value": value}},
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    confirmed = api.post(path + "/confirm", json=revision_request(saved.json()))
+    assert confirmed.status_code == 200, confirmed.text
+    document = confirmed.json()
+
+    def no_allocation(*args, **kwargs):
+        pytest.fail("Oversized PNG reached canvas allocation")
+
+    monkeypatch.setattr(Image, "new", no_allocation)
+    response = api.get(path + "/export/png", params=query(document))
+    error(response, 422, "EXPORT_TOO_LARGE")
+    assert response.json()["error"]["message"] == routes.PNG_OVERFLOW_MESSAGE
+    assert not receipts(api, path)
+    exported = api.get(path + "/export", params=query(document)).json()
+    assert exported["data"]["seller_name"] == value
+    assert exported["data"]["items"][1]["product_code"] is None

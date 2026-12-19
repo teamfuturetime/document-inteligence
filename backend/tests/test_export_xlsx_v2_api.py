@@ -10,6 +10,7 @@ import pytest
 from docx.document import Document as WordDocument
 from fastapi.testclient import TestClient
 from openpyxl.worksheet._writer import WorksheetWriter
+from PIL import Image, ImageDraw
 from test_auth_api import ORIGIN, PASSWORD, login
 from test_export_xlsx import workbook
 from test_export_xlsx_api import error, query
@@ -20,6 +21,7 @@ import docintel.services.documents as services
 from docintel.adapters import gemini
 from docintel.api.app import create_app
 from docintel.config import Settings
+from docintel.exporting import png_fonts
 from docintel.exporting.xlsx import XLSX_MEDIA_TYPE
 from docintel.security import hash_password
 
@@ -167,15 +169,22 @@ def test_v2_overflow_returns_422_no_receipt_and_keeps_full_json(invoice_api):
     assert artifact["data"]["items"][1]["product_code"] is None
 
 
-@pytest.mark.parametrize("fault", ["renderer", "encoder", "insert", "rollback", "lost-ack"])
-@pytest.mark.parametrize("format_name", ["xlsx", "docx"])
+@pytest.mark.parametrize(
+    ("format_name", "fault"),
+    [
+        (format_name, fault)
+        for format_name in ("xlsx", "docx", "png")
+        for fault in ("renderer", "encoder", "insert", "rollback", "lost-ack")
+    ]
+    + [("png", fault) for fault in ("draw", "font-missing", "font-corrupt")],
+)
 def test_v2_failure_does_not_publish_attachment(invoice_api, monkeypatch, fault, format_name):
     api, path, doc = invoice_api
     before = api.get(path).json()
     repository = api.app.state.documents.repository
     transaction = repository.transaction
 
-    def fail(*args):
+    def fail(*args, **kwargs):
         raise sqlite3.OperationalError("synthetic private fault")
 
     if fault == "renderer":
@@ -183,10 +192,25 @@ def test_v2_failure_does_not_publish_attachment(invoice_api, monkeypatch, fault,
     elif fault == "encoder":
         if format_name == "docx":
             monkeypatch.setattr(WordDocument, "save", fail)
+        elif format_name == "png":
+            monkeypatch.setattr(Image.Image, "save", fail)
         else:
             monkeypatch.setattr(WorksheetWriter, "write_rows", fail)
     elif fault == "insert":
         monkeypatch.setattr(services, "event", fail)
+    elif fault == "draw":
+        monkeypatch.setattr(ImageDraw.ImageDraw, "text", fail)
+    elif fault.startswith("font-"):
+        read = png_fonts._read_bytes
+
+        def broken(name):
+            if name.endswith(".ttf"):
+                if fault == "font-missing":
+                    raise FileNotFoundError("synthetic private font path")
+                return b"corrupt font"
+            return read(name)
+
+        monkeypatch.setattr(png_fonts, "_read_bytes", broken)
     else:
 
         @contextmanager
