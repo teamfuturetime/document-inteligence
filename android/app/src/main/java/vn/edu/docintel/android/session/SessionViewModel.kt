@@ -151,7 +151,11 @@ class SessionViewModel(
                 state.copy(busy = false, ownerId = null, verified = false, issue = issue)
             }
             if (request == epoch) {
-                if (result.verified && result.ownerId != knownOwner) {
+                // A definitive 401 retires retained drafts even if the next login has the same ID.
+                if (result.issue == SessionIssue.UNAUTHORIZED && knownOwner != null) {
+                    knownOwner = null
+                    ownerRevision++
+                } else if (result.verified && result.ownerId != knownOwner) {
                     knownOwner = result.ownerId
                     ownerRevision++
                 }
