@@ -1,0 +1,202 @@
+{
+  "report_type": "native_workflow_check",
+  "status": "passed",
+  "auth_mode": "session",
+  "checked_at": "2026-12-19T13:42:01.748082+00:00",
+  "checks": [
+    "real_vie_eng_ocr",
+    "persisted_async_run",
+    "upload_idempotency",
+    "source_evidence",
+    "draft_save_reload",
+    "explicit_review_null",
+    "two_client_conflict_409",
+    "invalid_confirm_rejected",
+    "backend_confirmed_export",
+    "no_client_approval_bypass",
+    "reprocess_keeps_review_history",
+    "stale_run_export_rejected",
+    "both_document_schemas_real_pipeline",
+    "pdf_raw_source_and_checksum",
+    "pdf_notification_failure_after_sqlite_commit_and_retry",
+    "pdf_native_raster_and_evidence",
+    "pdf_review_confirm_export",
+    "pdf_explicit_null_and_revision_cas",
+    "pdf_confirmed_status_cas",
+    "pdf_session_owner_resource_isolation",
+    "session_login_csrf_logout",
+    "two_owner_resource_isolation",
+    "owner_idempotency_namespace",
+    "sqlite_persistence_after_restart",
+    "pdf_confirmed_persistence_after_restart",
+    "pdf_native_reprocess_preserves_read_only_history"
+  ],
+  "native_run_metadata": {
+    "engine_version": "5.5.0.20241111",
+    "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "model_sha256": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    "git_commit": "dc18955d1d42ba727f2926cdf3270f41cc79a4c1",
+    "git_dirty": false,
+    "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48",
+    "runtime": {
+      "python": "3.14.5",
+      "pillow": "12.3.0",
+      "pydantic": "2.13.5"
+    },
+    "hardware": {
+      "architecture": "AMD64",
+      "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+      "platform": "Windows",
+      "acceleration": "CPU"
+    },
+    "reproducibility_limitations": [
+      "OCR confidence is heuristic, not calibrated"
+    ],
+    "input_sha256": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969",
+    "config": {
+      "version": "inference-config-1.1.0-experiment-81-psm4",
+      "max_upload_bytes": 5242880,
+      "max_image_pixels": 16000000,
+      "timeout_seconds": 30.0,
+      "psm": 4,
+      "rotation": 0,
+      "scale": 1.0,
+      "autocontrast": false,
+      "minimum_field_ocr_score": 0.5
+    },
+    "config_sha256": "4f25c524cabd825c9486c992dc7f1a5b79716e4fdd1515ecc83342621893739e",
+    "rules_version": "label-rules-1.0.0",
+    "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+    "confidence_version": "evidence-minimum-ocr-abstain-1.1.0",
+    "preprocessing": {
+      "version": "image-preprocessing-1.0.0",
+      "source_frame": "exif_normalized_pixels_top_left",
+      "width": 1200,
+      "height": 1550,
+      "processed_width": 1200,
+      "processed_height": 1550,
+      "rotation": 0,
+      "scale": 1.0
+    },
+    "elapsed_seconds": 1.1923,
+    "prediction_source": "model",
+    "report_type": "inference_run"
+  },
+  "application_native_run_metadata": {
+    "engine_version": "5.5.0.20241111",
+    "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "model_sha256": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    "git_commit": "dc18955d1d42ba727f2926cdf3270f41cc79a4c1",
+    "git_dirty": false,
+    "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48",
+    "runtime": {
+      "python": "3.14.5",
+      "pillow": "12.3.0",
+      "pydantic": "2.13.5"
+    },
+    "hardware": {
+      "architecture": "AMD64",
+      "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+      "platform": "Windows",
+      "acceleration": "CPU"
+    },
+    "reproducibility_limitations": [
+      "OCR confidence is heuristic, not calibrated"
+    ],
+    "input_sha256": "24ba90c5dda99ac26be951a1ec8d949af552e0d1ef5d60dbe2dfc9087b60c800",
+    "config": {
+      "version": "inference-config-1.1.0-experiment-81-psm4",
+      "max_upload_bytes": 5242880,
+      "max_image_pixels": 16000000,
+      "timeout_seconds": 30.0,
+      "psm": 4,
+      "rotation": 0,
+      "scale": 1.0,
+      "autocontrast": false,
+      "minimum_field_ocr_score": 0.5
+    },
+    "config_sha256": "4f25c524cabd825c9486c992dc7f1a5b79716e4fdd1515ecc83342621893739e",
+    "rules_version": "label-rules-1.0.0",
+    "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+    "confidence_version": "evidence-minimum-ocr-abstain-1.1.0",
+    "preprocessing": {
+      "version": "image-preprocessing-1.0.0",
+      "source_frame": "exif_normalized_pixels_top_left",
+      "width": 1100,
+      "height": 1400,
+      "processed_width": 1100,
+      "processed_height": 1400,
+      "rotation": 0,
+      "scale": 1.0
+    },
+    "elapsed_seconds": 1.2136,
+    "prediction_source": "model",
+    "report_type": "inference_run"
+  },
+  "pdf_native_run_metadata": {
+    "engine_version": "5.5.0.20241111",
+    "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "model_sha256": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    "git_commit": "dc18955d1d42ba727f2926cdf3270f41cc79a4c1",
+    "git_dirty": false,
+    "pipeline_source_sha256": "e1c5c460d1bd6f5bc4564565ce031797e85f4a4ea2b6f69fe187b6a84f67bf48",
+    "runtime": {
+      "python": "3.14.5",
+      "pillow": "12.3.0",
+      "pydantic": "2.13.5"
+    },
+    "hardware": {
+      "architecture": "AMD64",
+      "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+      "platform": "Windows",
+      "acceleration": "CPU"
+    },
+    "reproducibility_limitations": [
+      "OCR confidence is heuristic, not calibrated"
+    ],
+    "input_sha256": "36639ed1d790f7b0af76ab846c147289912b60498ef2a1e7e09a89c3abddf43a",
+    "config": {
+      "version": "inference-config-1.1.0-experiment-81-psm4",
+      "max_upload_bytes": 5242880,
+      "max_image_pixels": 16000000,
+      "timeout_seconds": 30.0,
+      "psm": 4,
+      "rotation": 0,
+      "scale": 1.0,
+      "autocontrast": false,
+      "minimum_field_ocr_score": 0.5
+    },
+    "config_sha256": "4f25c524cabd825c9486c992dc7f1a5b79716e4fdd1515ecc83342621893739e",
+    "rules_version": "label-rules-1.0.0",
+    "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+    "confidence_version": "evidence-minimum-ocr-abstain-1.1.0",
+    "preprocessing": {
+      "version": "pdfium-raster-1.0.0",
+      "source_frame": "pdf_raster_pixels_top_left",
+      "media_type": "application/pdf",
+      "pdf_dpi": 200,
+      "pdfium_version": "159.0.8149.0@sourcebuild-toolchained",
+      "pypdfium2_version": "5.15.2",
+      "page_index": 0,
+      "width": 1200,
+      "height": 1550,
+      "processed_width": 1200,
+      "processed_height": 1550,
+      "rotation": 0,
+      "scale": 1.0
+    },
+    "elapsed_seconds": 1.2446,
+    "prediction_source": "model",
+    "report_type": "inference_run"
+  },
+  "note": "Actual Tesseract inference and HTTP workflow; scripted review is not AI accuracy"
+}
