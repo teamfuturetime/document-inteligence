@@ -29,6 +29,35 @@ _ROW_FRAGMENT_LENGTH = 480
 _LONG_WORD = re.compile(rf"\S{{{_WORD_CHUNK_LENGTH + 1},}}")
 _SPACE = re.compile(r"\s+")
 _TEXT_UNIT = regex.compile(r"\\\\|\\u[0-9A-F]{4}|\X")
+INVOICE_HEADERS = (
+    ("invoice_time", "Giờ (HH:mm)"),
+    ("seller_address", "Địa chỉ bên bán"),
+    ("seller_tax_id", "MST bên bán"),
+    ("seller_phone", "Số điện thoại"),
+    ("buyer_name", "Tên bên mua"),
+    ("buyer_address", "Địa chỉ bên mua"),
+    ("buyer_tax_id", "MST bên mua"),
+    ("subtotal", "Tổng tiền hàng"),
+    ("discount_amount", "Giảm giá toàn đơn"),
+    ("tax_rate", "Thuế suất (%)"),
+    ("tax_amount", "Tiền thuế"),
+    ("tax_included", "Giá đã gồm thuế"),
+    ("service_fee", "Phí dịch vụ"),
+    ("payment_method", "Thanh toán bằng"),
+    ("cash_received", "Tiền khách đưa"),
+    ("change_amount", "Tiền thừa"),
+)
+
+
+def _optional_rows(mapping, data):
+    for key, label in mapping:
+        value = data[key]
+        if value is None:
+            yield f"{label} (chưa có giá trị)", ""
+        elif value == "":
+            yield f"{label} (chuỗi rỗng)", ""
+        else:
+            yield label, value
 
 
 def _configure_page(document: WordDocument) -> None:
@@ -157,10 +186,13 @@ def render_docx(artifact: ProductExportArtifact) -> bytes:
     document.add_paragraph(encode_text(intro)).paragraph_format.keep_with_next = True
 
     data = artifact.data.model_dump()
+    fields = [(field.label, data[field.field_id]) for field in DEFINITIONS[artifact.document_type]]
+    if artifact.schema_version == "2.0.0":
+        fields.extend(_optional_rows(INVOICE_HEADERS, data))
     _add_table(
         document,
         ("Trường", "Giá trị"),
-        ((field.label, data[field.field_id]) for field in DEFINITIONS[artifact.document_type]),
+        fields,
     )
     document.add_heading(encode_text("Thông tin xuất"), level=1)
     _add_table(
