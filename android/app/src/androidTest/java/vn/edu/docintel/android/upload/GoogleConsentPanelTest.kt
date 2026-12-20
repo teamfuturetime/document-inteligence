@@ -60,4 +60,3 @@ class GoogleConsentPanelTest {
         compose.onNodeWithText("Local (Tesseract)").assertExists()
     }
 }
-

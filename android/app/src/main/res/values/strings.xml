@@ -118,6 +118,6 @@
     <string name="google_send">Tôi đồng ý gửi ảnh hiện tại đến Google</string>
     <string name="google_accept">Đồng ý, chuẩn bị</string>
     <string name="google_decline">Không gửi, quay lại</string>
-    <string name="google_transport_pending">Chưa bật gửi Google. Lựa chọn chỉ được chuẩn bị cho phần kết nối #222.</string>
+    <string name="google_transport_pending">Gửi ảnh đến Google chưa được bật trong phiên bản này. Xác nhận chỉ chuẩn bị lựa chọn, chưa gửi ảnh.</string>
     <string name="google_prepared">Đã chuẩn bị lựa chọn cho ảnh này; chưa gửi ảnh.</string>
 </resources>
