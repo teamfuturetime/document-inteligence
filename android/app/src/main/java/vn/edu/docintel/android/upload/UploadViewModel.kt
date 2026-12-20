@@ -59,11 +59,13 @@ class UploadViewModel(
     fun retry() { if (state.canRetry && !state.busy) execute() }
 
     fun cancel() {
+        clearGoogleConsent()
         epoch++; job?.cancel()
         if (operation != null && state.busy) state = state.copy(phase = UploadPhase.PAUSED, canRetry = true)
     }
 
     fun prepareGoogle(intent: GoogleUploadIntent) {
+        if (state.pendingGoogle?.consent === intent.consent) return
         clearGoogleConsent()
         state = state.copy(pendingGoogle = intent)
     }

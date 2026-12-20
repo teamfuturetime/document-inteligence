@@ -30,6 +30,9 @@ Owner/backend/image/type/origin/provider/model/access/availability changes revok
 approval. Opening a new confirmation, disposal/recreation and ON_STOP revoke it.
 No Bundle, preferences, persistent image cache, API key or additional permission.
 The Local upload operation and its recovery remain separate from pending choice.
+Explicit cancel revokes a pending choice. Repeated preparation of the same
+approval is idempotent and preserves the original intent; stale dialog callbacks
+cannot manufacture a new approval after disposal.
 
 Tests: UploadConsentTest (JVM), GoogleConsentPanelTest (native Compose controlled
 UI). These are not Google live, OCR, or full backend upload acceptance.
