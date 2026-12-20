@@ -2,7 +2,8 @@ import { DocumentSkeleton } from './DocumentSkeleton';
 import { Icon } from '../../components/Icon';
 import { DocumentTable } from './DocumentTable';
 import { Panel } from '../../components/Panel';
-import { statusLabels, type DocumentList } from './api';
+import { PAGE_SIZE, statusOptions } from './documentQuery';
+import type { DocumentList } from './api';
 
 export function DocumentLibrary({
   list,
@@ -71,10 +72,9 @@ export function DocumentLibrary({
                 setOffset(0);
               }}
             >
-              <option value="">Tất cả</option>
-              {['queued', 'running', 'succeeded', 'failed', 'unavailable'].map((value) => (
+              {statusOptions.map(({ value, label }) => (
                 <option key={value} value={value}>
-                  {statusLabels[value]}
+                  {label}
                 </option>
               ))}
             </select>
@@ -82,13 +82,7 @@ export function DocumentLibrary({
         </div>
       </div>
       <div className="status-filter-chips" role="group" aria-label="Lọc nhanh theo trạng thái">
-        {[
-          { value: '', label: 'Tất cả' },
-          ...['queued', 'running', 'succeeded', 'failed', 'unavailable'].map((value) => ({
-            value,
-            label: statusLabels[value],
-          })),
-        ].map((option) => (
+        {statusOptions.map((option) => (
           <button
             key={option.value || 'all'}
             type="button"
@@ -140,13 +134,19 @@ export function DocumentLibrary({
       )}
       {list && list.total > 0 && (
         <nav className="pagination" aria-label="Phân trang tài liệu">
-          <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 10))}>
+          <button
+            disabled={offset === 0}
+            onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+          >
             Trang trước
           </button>
           <span role="status" aria-label="Trang tài liệu" aria-live="polite">
-            {offset + 1}–{Math.min(offset + 10, list.total)} / {list.total}
+            {offset + 1}–{Math.min(offset + PAGE_SIZE, list.total)} / {list.total}
           </span>
-          <button disabled={offset + 10 >= list.total} onClick={() => setOffset(offset + 10)}>
+          <button
+            disabled={offset + PAGE_SIZE >= list.total}
+            onClick={() => setOffset(offset + PAGE_SIZE)}
+          >
             Trang sau
           </button>
         </nav>
