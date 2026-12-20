@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 
-from docintel.config import ROOT
+from docintel.config import ROOT, Settings
 from document_pipeline.config import PipelineConfig
 from document_pipeline.errors import PipelineError
 from document_pipeline.paddle import PaddleRuntime
@@ -54,12 +54,17 @@ def run_samples(root: Path, pipeline: DocumentPipeline):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--engine", choices=("paddleocr", "tesseract"), default="paddleocr"
+    )
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output must be a new file")
     runtime = ROOT / "runtime/paddle-cpu"
+    settings = Settings(_env_file=None)
     pipeline = DocumentPipeline(
-        ROOT / "runtime/models/tessdata_fast",
+        settings.tessdata_dir,
+        settings.tesseract_executable,
         config=PipelineConfig(),
         paddle_runtime=PaddleRuntime(
             runtime
@@ -68,12 +73,15 @@ def main():
             ROOT / "pipeline/paddle/recognize.py",
             runtime / "models",
             ROOT / "pipeline/paddle/models.json",
-        ),
+        )
+        if args.engine == "paddleocr"
+        else None,
     )
     rows = run_samples(ROOT / "data/gemini-invoices", pipeline)
     report = {
         "source": runtime_metadata(),
         "dataset": "synthetic-v1",
+        "engine": args.engine,
         "results": rows,
         "complete": all(row["status"] == "inferred" for row in rows),
     }
