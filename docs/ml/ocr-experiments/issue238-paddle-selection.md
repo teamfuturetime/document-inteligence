@@ -40,3 +40,9 @@ Dùng URL `https://huggingface.co/PaddlePaddle/<model>/resolve/<revision>/<file>
 ## Nguồn và giấy phép
 
 Mã [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE) và [PaddlePaddle](https://github.com/PaddlePaddle/Paddle/blob/develop/LICENSE) công bố Apache-2.0. Cả hai model card phía trên ghi `apache-2.0` cho artifact; từ điển tích hợp trong `inference.yml` của đúng bản nhận dạng, không thay nguồn riêng. Không có giấy phép đặc biệt riêng cho từ điển được tìm thấy trong metadata bản công bố, giữ nguyên nguồn/hashes và attribution. Chưa audit tất cả dependencies hoặc quyền phân phối lại tập huấn luyện. Chỉ tải model phục vụ thử nghiệm nội bộ, không commit weights/không phân phối lại. #239 ghi licenses của packages đã khóa và hạn chế còn lại. Không gọi cloud job từ model card.
+
+## Output và mapping dự kiến
+
+[Tài liệu pipeline v3.6](https://www.paddleocr.ai/v3.6.0/en/version3.x/pipeline_usage/OCR.html) mô tả trường `rec_texts`, `rec_scores`, `rec_polys` và `rec_boxes`. Giữ list song song theo vị trí; kiểm độ dài, polygon hữu hạn, shape và bounds; chuyển polygon sang box bao trên frame processed rồi dùng `PreparedImage.source_box` để quy về ảnh nguồn. Một token/span cho một dòng mà engine thực trả, ID ổn định trong run; không bịa word box, split giả hoặc score cấp từ. Score nhận dạng là score cấp dòng, không phải xác suất đúng field đã calibrate. Nếu không có score thì null. Empty recognition hợp lệ cần khác lỗi cấu hình/model/IPC/deadline.
+
+Extraction 5 trường hóa đơn giữ rule hiện có. Tesseract line tokens cấp từ có thể khác Paddle cấp dòng, do đó cần đối chiếu các ca nhãn và giá trị nằm chung dòng ở #241, không sửa rules âm thầm để nâng điểm. Giữ prediction/review tách riêng và explicit null. Chỉ adapter internal thay đổi; public contract phải đồng bộ nếu thật sự cần đổi.
