@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { recordExportEvidence } from './export-evidence';
 import { expect } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
@@ -10,7 +11,9 @@ type Artifact = components['schemas']['ProductExportArtifact'];
 type Value = string | number | null;
 type Sheet = { values: Value[][]; types: string[][] };
 type Book = { sheets: string[]; data: Sheet; items: Sheet | null; metadata: Record<string, Value> };
-const root = fileURLToPath(new URL('../..', import.meta.url));
+const root = resolve(
+  process.env.DOCINTEL_ACCEPTANCE_APP_ROOT || fileURLToPath(new URL('../..', import.meta.url)),
+);
 const baseKeys = ['invoice_number', 'invoice_date', 'seller_name', 'total_amount', 'currency'];
 const headerKeys = [
   'invoice_time',

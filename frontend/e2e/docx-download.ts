@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { recordExportEvidence } from './export-evidence';
 import { expect, type Download, type Page, type Response, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -7,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 import type { components } from '../src/lib/api.generated';
 
 type Artifact = components['schemas']['ProductExportArtifact'];
-const root = fileURLToPath(new URL('../..', import.meta.url));
+const root = resolve(
+  process.env.DOCINTEL_ACCEPTANCE_APP_ROOT || fileURLToPath(new URL('../..', import.meta.url)),
+);
 const readReport = `
 import json, sys
 from pathlib import Path

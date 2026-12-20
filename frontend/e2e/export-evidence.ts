@@ -29,6 +29,7 @@ export async function recordExportEvidence(
   download: Download,
   sample = 'confirmed',
 ) {
+  const appRoot = resolve(process.env.DOCINTEL_ACCEPTANCE_APP_ROOT || root);
   const filename = `document-${artifact.document_id}-r${artifact.revision}.${format}`;
   const path = info.outputPath(`${sample}-download.${format}`);
   await download.saveAs(path);
@@ -66,7 +67,7 @@ export async function recordExportEvidence(
         'from pathlib import Path; import sys; from docintel.domain.documents import ProductExportArtifact; ProductExportArtifact.model_validate_json(Path(sys.argv[1]).read_bytes())',
         path,
       ],
-      { cwd: root, encoding: 'utf8', windowsHide: true },
+      { cwd: appRoot, encoding: 'utf8', windowsHide: true },
     );
   }
   const historyResponse = await page.request.get(
@@ -82,7 +83,6 @@ export async function recordExportEvidence(
       event.changes.format === format,
   );
   expect(receipts).toHaveLength(1);
-  const appRoot = resolve(process.env.DOCINTEL_ACCEPTANCE_APP_ROOT || root);
   const appSha = git(appRoot, ['rev-parse', 'HEAD']);
   const harnessSha = git(root, ['rev-parse', 'HEAD']);
   await writeFile(
