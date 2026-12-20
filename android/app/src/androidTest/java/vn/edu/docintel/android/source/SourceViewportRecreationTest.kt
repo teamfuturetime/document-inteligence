@@ -6,7 +6,12 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -32,19 +37,23 @@ class SourceViewportRecreationTest {
             activity.setContent {
                 SideEffect { model.bind("synthetic-context") }
                 DocumentIntelligenceTheme {
-                    SourceImageViewer(SourceUiState(SourcePhase.READY, image = image), model.current("synthetic-context"),
-                        { model.update("synthetic-context", it) }, {})
+                    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())) {
+                        SourceImageViewer(SourceUiState(SourcePhase.READY, image = image), model.current("synthetic-context"),
+                            { model.update("synthetic-context", it) }, {})
+                    }
                 }
             }
         }
         show()
         compose.onNodeWithText("Phóng to").performClick()
-        compose.onNodeWithText("Thu phóng 150% (100–400% so với Vừa khung)").assertIsDisplayed()
+        scenario.onActivity { assertEquals(1.5f, ViewModelProvider(it)[SourceViewportModel::class.java].current("synthetic-context").zoom, .01f) }
+        compose.onNodeWithText("Thu phóng 150%", substring = true).assertIsDisplayed()
         scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
         compose.waitUntil(8_000) { compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE }
         scenario.recreate()
         show()
-        compose.onNodeWithText("Thu phóng 150% (100–400% so với Vừa khung)").assertIsDisplayed()
+        scenario.onActivity { assertEquals(1.5f, ViewModelProvider(it)[SourceViewportModel::class.java].current("synthetic-context").zoom, .01f) }
+        compose.onNodeWithText("Thu phóng 150%", substring = true).assertIsDisplayed()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val screenshot = instrumentation.uiAutomation.takeScreenshot()
         assertNotNull(screenshot)
