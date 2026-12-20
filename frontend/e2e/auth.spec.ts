@@ -1,3 +1,4 @@
+import { openLibrary } from './navigation';
 import { openWorkspace } from './navigation';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
@@ -62,6 +63,7 @@ test('PDF session: autosave ACK, null, conflict, confirmed export and foreign ow
     ).toBeNull();
     await page.reload();
     await openWorkspace(page);
+    await openLibrary(page);
     await page.getByRole('button', { name: 'Mở tài liệu', exact: true }).click();
     await expect(seller).toHaveValue('');
     const session = await (await page.request.get('/api/v1/auth/session')).json();
@@ -195,6 +197,7 @@ test('PDF recovery: reload retains draft, cross-tab logout rejects late ACK in n
     await expect(page.locator('.save-status')).toContainText('Lưu thất bại');
     await page.reload();
     await openWorkspace(page);
+    await openLibrary(page);
     await page.getByRole('button', { name: 'Mở tài liệu', exact: true }).click();
     await expect(page.locator('#field-seller_name')).toHaveValue('Recovered PDF draft');
     await expect(page.getByRole('alert')).toContainText('RECOVERED_DRAFT');
@@ -365,6 +368,7 @@ test('owner recovery survives reload and is cleared by logout in another tab', a
     ).toBe(true);
     await first.reload();
     await openWorkspace(first);
+    await openLibrary(first);
     await first.getByRole('button', { name: 'Mở tài liệu', exact: true }).click();
     await expect(first.locator('#field-seller_name')).toHaveValue('Private epsilon recovery');
     await expect(first.getByRole('alert')).toContainText('RECOVERED_DRAFT');
@@ -524,6 +528,7 @@ test('two accounts: native review/export, foreign identifiers, independent cooki
 
     await workspace(second);
     await login(second, 'beta');
+    await openLibrary(second);
     await expect(
       second.getByText('Chưa có tài liệu phù hợp. Hãy tải ảnh sample đầu tiên.'),
     ).toBeVisible();
