@@ -59,6 +59,14 @@ export function Workspace({
     setSelection({ key, label });
   }
   const [library, setLibrary] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previousPage = useRef(library);
+  useEffect(() => {
+    if (previousPage.current !== library) {
+      heading.current?.focus();
+      previousPage.current = library;
+    }
+  }, [library]);
   const [lastOpened, setLastOpened] = useState<string>();
   const [filter, setFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -276,7 +284,9 @@ export function Workspace({
     <div className="product-workspace">
       <section className="workspace-heading">
         <div>
-          <h1>{library ? 'Tài liệu của tôi' : 'Xử lý tài liệu'}</h1>
+          <h1 ref={heading} tabIndex={-1}>
+            {library ? 'Tài liệu của tôi' : 'Xử lý tài liệu'}
+          </h1>
           <p>
             {library
               ? 'Tìm và mở lại tài liệu để kiểm tra kết quả hoặc xem lịch sử.'
