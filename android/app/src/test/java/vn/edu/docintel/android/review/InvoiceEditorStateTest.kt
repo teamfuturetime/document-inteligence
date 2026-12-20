@@ -1,0 +1,57 @@
+package vn.edu.docintel.android.review
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.*
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+import vn.edu.docintel.android.invoice.*
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class InvoiceEditorStateTest {
+    @After fun reset()=Dispatchers.resetMain()
+    private fun port()=ReviewFake(reviewFixture().copy(invoice=InvoiceSnapshot(InvoiceMachine(emptyMap(),emptyList()),null,
+        emptyMap(),emptyList(),emptyList(),emptyList(),emptyList())))
+    @Test fun tableOnlyEditIsDirtyAndNeverOpensLegacyWrites()=runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val port=port();val model=ReviewViewModel();model.bind("owner",port.value.target,port);advanceUntilIdle()
+        model.addInvoiceRow();val row=model.state.invoiceDraft!!.rows.single().rowId
+        model.editInvoice(InvoiceAddress("quantity",row),"1.5")
+        assertTrue(model.state.dirty);assertFalse(model.state.canSave);assertFalse(model.state.canConfirm)
+        model.save();model.confirm();assertNull(model.prepareExport());advanceUntilIdle()
+        assertEquals(0,port.saves+port.confirms+port.exports)
+        assertTrue(port.value.invoice!!.machine.rows.isEmpty())
+    }
+    @Test fun pauseRebindKeepsDraftButContextChangeClearsIt()=runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val port=port();val model=ReviewViewModel();model.bind("owner",port.value.target,port);advanceUntilIdle()
+        model.editInvoice(InvoiceAddress("buyer_name"),"Local")
+        val oldCallback=model.invoiceEditGuard()
+        val draft=model.state.invoiceDraft
+        model.pause();model.editInvoice(InvoiceAddress("buyer_name"),"stale")
+        model.bind("owner",port.value.target,port);advanceUntilIdle()
+        assertEquals(draft,model.state.invoiceDraft)
+        port.value=port.value.copy(revision=99);model.reload();advanceUntilIdle()
+        assertNotEquals(99L,model.state.snapshot!!.revision)
+        model.bind("other",port.value.target,port);advanceUntilIdle()
+        assertFalse(oldCallback())
+        assertNull(model.state.invoiceDraft);assertFalse(model.state.dirty)
+    }
+    @Test fun historicalAndUnverifiedContextsCannotCreateDraft()=runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val port=port();port.value=port.value.copy(historical=true)
+        val model=ReviewViewModel();model.addInvoiceRow();assertFalse(model.state.dirty)
+        model.bind("owner",port.value.target,port);advanceUntilIdle();model.addInvoiceRow()
+        assertFalse(model.state.dirty)
+    }
+    @Test fun discardAndRestoreHaveExplicitLocalOnlySemantics()=runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val port=port();val model=ReviewViewModel();model.bind("owner",port.value.target,port);advanceUntilIdle()
+        val address=InvoiceAddress("buyer_name")
+        model.editInvoice(address,null);assertTrue(model.state.dirty)
+        model.restoreInvoice(address);assertFalse(model.state.dirty)
+        model.addInvoiceRow();model.discard();assertFalse(model.state.dirty)
+        assertEquals(0,port.saves+port.confirms+port.exports)
+    }
+}

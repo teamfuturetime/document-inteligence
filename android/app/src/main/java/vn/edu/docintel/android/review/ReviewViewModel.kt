@@ -24,6 +24,7 @@ enum class ReviewNotice { LOADED, SAVED, CONFIRMED, COMPARED, EXPORTED, RUN_UPDA
 data class ReviewUiState(
     val snapshot: ReviewSnapshot? = null,
     val draft: Map<String, ReviewDecision> = emptyMap(),
+    val invoiceDraft: vn.edu.docintel.android.invoice.InvoiceEdits? = null,
     val comparison: ReviewComparison? = null,
     val activity: ReviewActivity = ReviewActivity.IDLE,
     val accessVerified: Boolean = false,
@@ -33,7 +34,8 @@ data class ReviewUiState(
     val exported: ExportMetadata? = null,
 ) {
     val busy get() = activity != ReviewActivity.IDLE
-    val dirty get() = draft.isNotEmpty()
+    val dirty get() = draft.isNotEmpty() || invoiceDraft != null
+    val canEditInvoice get() = snapshot?.invoice != null && !snapshot.historical && accessVerified && !busy && !needsComparison
     val canEdit get() = snapshot != null && snapshot.supportsLegacyActions && accessVerified && !busy && !needsComparison
     val canSave get() = canEdit && dirty
     val canConfirm get() = canEdit && !dirty && snapshot?.valid == true && !snapshot.confirmed
@@ -128,7 +130,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     }
 
     fun reload() {
-        if (state.busy) return
+        if (state.busy || state.invoiceDraft != null) return
         run(ReviewActivity.LOAD) { capture, request ->
             val fresh = capture.port.load(); validate(capture, fresh); current(capture, request)
             val original = state.snapshot
@@ -149,6 +151,28 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         }
     }
 
+    fun invoiceEditGuard(): () -> Boolean {
+        val owner = binding
+        val target = state.snapshot?.target
+        return { binding === owner && state.snapshot?.target == target && state.canEditInvoice }
+    }
+
+    /** Local-only seam for #224; legacy request paths stay closed. */
+    fun editInvoice(address: vn.edu.docintel.android.invoice.InvoiceAddress, value: String?) =
+        mutateInvoice { vn.edu.docintel.android.invoice.InvoiceDraft.change(it, address, vn.edu.docintel.android.invoice.InvoiceEdit(value)) }
+    fun restoreInvoice(address: vn.edu.docintel.android.invoice.InvoiceAddress) =
+        mutateInvoice { vn.edu.docintel.android.invoice.InvoiceDraft.change(it, address, null) }
+    fun addInvoiceRow() = mutateInvoice { vn.edu.docintel.android.invoice.InvoiceDraft.add(it) }
+    fun removeInvoiceRow(id: String) = mutateInvoice { vn.edu.docintel.android.invoice.InvoiceDraft.remove(it, id) }
+    private fun mutateInvoice(change: (vn.edu.docintel.android.invoice.InvoiceEdits) -> vn.edu.docintel.android.invoice.InvoiceEdits) {
+        if (!state.canEditInvoice) return
+        val base = vn.edu.docintel.android.invoice.InvoiceDraft.initial(state.snapshot!!.invoice!!)
+        try {
+            val next = change(state.invoiceDraft ?: base)
+            state = state.copy(invoiceDraft = next.takeUnless { it == base }, issue = null, exported = null)
+        } catch (_: IllegalArgumentException) { state = state.copy(issue = ReviewIssue.INVALID_EDIT) }
+    }
+
     fun edit(fieldId: String, text: String) {
         if (!state.canEdit) return
         val definition = state.snapshot!!.definitions.firstOrNull { it.id == fieldId } ?: return
@@ -165,7 +189,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     }
     fun discard() {
         if (state.busy || !verified) return
-        state = state.copy(draft = emptyMap(), exported = null, notice = null)
+        state = state.copy(draft = emptyMap(), invoiceDraft = null, exported = null, notice = null)
     }
 
     fun keepLocalAfterComparison() {
