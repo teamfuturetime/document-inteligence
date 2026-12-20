@@ -1,3 +1,4 @@
+import { openLibrary } from '../e2e/navigation';
 import { openWorkspace } from '../e2e/navigation';
 import { expect, test, chromium, type Page, type BrowserContext } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -13,6 +14,7 @@ async function readyHarness(context: BrowserContext) {
 async function open(page: Page) {
   await page.goto('/');
   await openWorkspace(page);
+  await openLibrary(page);
   if (index >= 10) await page.getByRole('button', { name: 'Trang sau', exact: true }).click();
   await page
     .getByRole('button', { name: 'Mở tài liệu', exact: true })
@@ -122,6 +124,7 @@ test('7 reload recovery pauses writes', async ({ page }) => {
   await seller(page).fill('Reload draft');
   await page.reload();
   await openWorkspace(page);
+  await openLibrary(page);
   await page.getByRole('button', { name: 'Mở tài liệu', exact: true }).nth(index).click();
   await expect(seller(page)).toHaveValue('Reload draft');
   await expect(page.getByRole('alert')).toContainText('RECOVERED_DRAFT');
@@ -176,6 +179,7 @@ test('stale recovered draft never automatically replaces newer persisted server 
   });
   expect(savedServer.status()).toBe(200);
   await openWorkspace(page);
+  await openLibrary(page);
   await page.getByRole('button', { name: 'Mở tài liệu', exact: true }).nth(index).click();
   await expect(seller(page)).toHaveValue('Stale local');
   await page.waitForTimeout(1200);
