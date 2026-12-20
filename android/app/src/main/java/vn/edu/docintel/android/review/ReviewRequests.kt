@@ -7,7 +7,7 @@ import vn.edu.docintel.android.text.withinCodePointLimit
 object ReviewRequests {
     const val MAX_BYTES = 65_536
     fun save(base: ReviewSnapshot, changed: Map<String, ReviewDecision>): ByteArray {
-        require(base.invoice == null) { "Invoice table writes require the v2 editor" }
+        require(base.supportsLegacyActions) { "This snapshot does not support legacy writes" }
         require(changed.isNotEmpty() && changed.keys.all { key -> base.definitions.any { it.id == key } })
         val fields = changed.entries.joinToString(",") { (key, decision) ->
             "${quoted(key)}:{\"is_reviewed\":${decision.isReviewed},\"reviewed_value\":${value(decision.value)}}"
@@ -15,7 +15,7 @@ object ReviewRequests {
         return bounded("{\"run_id\":${quoted(base.target.runId)},\"expected_revision\":${base.revision},\"expected_status\":${quoted(base.status)},\"fields\":{$fields}}")
     }
     fun revision(base: ReviewSnapshot): ByteArray {
-        require(base.invoice == null) { "Invoice table confirmation requires the v2 editor" }
+        require(base.supportsLegacyActions) { "This snapshot does not support legacy confirmation" }
         return bounded("{\"run_id\":${quoted(base.target.runId)},\"expected_revision\":${base.revision}}")
     }
     private fun value(value: DocumentValue): String = when (value) {
