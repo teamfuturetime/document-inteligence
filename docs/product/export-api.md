@@ -296,3 +296,6 @@ OpenAPI/types/examples theo generator, JSON schemas/DB giữ nguyên. Không b�
 frontend selector ở #138; phần đó thuộc #139. JSON/XLSX/DOCX/PNG không đổi route.
 
 [Native HTTP/readback, toàn bộ33 slides render và visual findings](../reports/pptx-export-138-2026-12-20.md).
+
+Web EX-11/#139 thêm [PowerPoint trong shared export flow](web-pptx-export.md), giữ
+JSON mặc định, persisted identity, shared guards/session cancellation và manual retry.
