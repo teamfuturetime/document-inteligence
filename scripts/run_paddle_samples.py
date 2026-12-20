@@ -15,6 +15,23 @@ from document_pipeline.provenance import runtime_metadata
 from document_pipeline.service import DocumentPipeline
 
 
+def evidence_valid(result):
+    ids = {token.token_id for token in result.tokens}
+    if len(ids) != len(result.tokens):
+        return False
+    for token in result.tokens:
+        x0, y0, x1, y1 = token.box
+        if not (
+            0 <= x0 < x1 <= result.image_width and 0 <= y0 < y1 <= result.image_height
+        ):
+            return False
+    return all(
+        set(field.evidence_token_ids) <= ids
+        and (field.normalized_value is None or bool(field.evidence_token_ids))
+        for field in result.fields
+    )
+
+
 def run_samples(root: Path, pipeline: DocumentPipeline):
     rows = []
     for sample, status, data in inventory(root):
@@ -26,7 +43,10 @@ def run_samples(root: Path, pipeline: DocumentPipeline):
             except PipelineError as error:
                 row.update(status="failed", error_code=error.code)
             else:
-                row.update(status="inferred", prediction=result.model_dump(mode="json"))
+                row.update(
+                    status="inferred" if evidence_valid(result) else "invalid_evidence",
+                    prediction=result.model_dump(mode="json"),
+                )
         rows.append(row)
     return rows
 
