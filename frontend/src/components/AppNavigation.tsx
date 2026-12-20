@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { StatusPill } from './StatusPill';
 import { ThemeToggle } from './ThemeToggle';
@@ -67,7 +67,7 @@ function MenuContent({ active, onNavigate, drawer, showDemo }: Props & { drawer?
   );
 }
 
-export function AppNavigation(props: Props) {
+export function AppNavigation({ status, ...props }: Props & { status?: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pointerDownOutside = useRef(false);
   const dialogId = useId();
@@ -108,9 +108,8 @@ export function AppNavigation(props: Props) {
         </button>
         <div className="header-actions">
           <ThemeToggle />
-          <StatusPill tone="info" dot>
-            Local · 0.6.0
-          </StatusPill>
+          <StatusPill tone="info">Local · 0.6.0</StatusPill>
+          {status}
         </div>
       </header>
       <dialog

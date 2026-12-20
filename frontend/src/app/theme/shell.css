@@ -133,46 +133,61 @@
   }
 }
 
-.connection-banner {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 10px var(--content-gutter);
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-soft);
-  color: var(--muted);
+.connection-indicator {
+  --signal: #169653;
+  position: relative;
 }
-.connection-banner p {
-  margin: 0;
-  flex: 1;
-  min-width: 0;
+.connection-indicator[data-status='not_ready'] {
+  --signal: #d97706;
+}
+.connection-indicator[data-status='reconnecting'] {
+  --signal: #dc4040;
+}
+.connection-target {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  padding: 0;
+}
+.connection-target::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 14%, transparent);
+}
+.connection-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 36px));
+  color: var(--ink);
   font-size: 13px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  background: var(--surface);
+  pointer-events: none;
+  visibility: hidden;
 }
-.connection-ready {
-  color: var(--success-ink);
-  background: var(--success-soft);
-  border-bottom-color: var(--success-border);
+.connection-target:is(:hover, :focus-visible) + .connection-tip {
+  visibility: visible;
 }
-.connection-not_ready,
-.connection-reconnecting {
-  color: var(--warning-ink);
-  background: var(--warning-soft);
-  border-bottom-color: var(--warning-border);
-}
-.connection-banner button {
-  flex-shrink: 0;
-  min-height: 36px;
-  padding: 6px 12px;
-  font-size: 13px;
-}
-@media (max-width: 640px) {
-  .connection-banner {
-    padding: 12px 16px;
-    align-items: flex-start;
-    flex-wrap: wrap;
+@media (hover: none) {
+  .connection-target:focus + .connection-tip {
+    visibility: visible;
   }
 }
-
+@media (forced-colors: active) {
+  .connection-target::before {
+    background: CanvasText;
+  }
+}
 .menu-trigger {
   display: none;
 }

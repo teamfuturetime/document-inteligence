@@ -42,6 +42,7 @@ export function App() {
         Đi đến nội dung
       </a>
       <AppNavigation
+        status={<BackendStatus connection={connection} />}
         showDemo={capabilities?.provider_mode === 'fixture'}
         active={page}
         onNavigate={navigate}
@@ -49,7 +50,6 @@ export function App() {
       />
       <main id="main-content" tabIndex={-1}>
         {navigationError && <Notice tone="danger" message={navigationError} />}
-        <BackendStatus connection={connection} />
         {page === 'intro' ? (
           <Introduction
             capabilities={capabilities}
