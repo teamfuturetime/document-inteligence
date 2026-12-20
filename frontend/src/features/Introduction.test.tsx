@@ -99,7 +99,7 @@ describe('Introduction', () => {
     const onDemo = vi.fn();
     render(
       <Introduction
-        capabilities={makeCapabilities()}
+        capabilities={makeCapabilities({ provider_mode: 'fixture', ocr_ready: false })}
         connectionStatus="ready"
         onStart={onStart}
         onDemo={onDemo}
