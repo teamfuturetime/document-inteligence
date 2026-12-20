@@ -4,7 +4,7 @@ import vn.edu.docintel.android.upload.DocumentValue
 
 /** Stable address for evidence selection and a future editor draft. */
 data class InvoiceAddress(val field: String, val rowId: String? = null) {
-    val evidenceKey: String get() = if (rowId == null) "invoice:$field" else "invoice:$rowId:$field"
+    val evidenceKey: String get() = if (rowId == null) "invoice:${this.field}" else "invoice:$rowId:${this.field}"
 }
 
 data class InvoiceDisplayCell(
