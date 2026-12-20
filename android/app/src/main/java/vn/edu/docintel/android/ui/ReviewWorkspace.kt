@@ -5,16 +5,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.IOException
 import vn.edu.docintel.android.BuildConfig
 import vn.edu.docintel.android.review.*
 import vn.edu.docintel.android.session.SessionViewModel
+import vn.edu.docintel.android.source.SourceViewModel
+import vn.edu.docintel.android.source.rememberSourceState
 import vn.edu.docintel.android.upload.ProductDocument
 
 @Composable
@@ -25,6 +29,8 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     val verified = session.state.verified && session.state.ownerId != null
     val target = document?.takeIf { it.status == "succeeded" }?.let { ReviewTarget(it.documentId, it.runId, it.sha256, it.documentType) }
     val key = "${session.ownerRevision}:${session.settings.baseUrl}:${target?.documentId}:${target?.runId}:${target?.inputSha256}"
+    val viewport: SourceViewportModel = viewModel()
+    SideEffect { viewport.bind(key.takeIf { target != null }) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         model.acceptExportResult(uri?.let { AndroidExportDestination(resolver, it) }, session::refresh)
     }
@@ -47,6 +53,9 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (activity?.isChangingConfigurations != true) model.pause() }
     // Gate synchronously, before effects: a previous owner's state never gets one frame in the new UI.
     if (enabled && readsEnabled && resumed && verified && target != null && model.isBoundTo(key)) key(key) {
+        val source: SourceViewModel = viewModel()
+        val sourceState = rememberSourceState(session, document, source)
+        SourceImageViewer(sourceState, viewport.current(key), { viewport.update(key, it) }, source::retry)
         ReviewPanel(model) { model.prepareExport()?.let(launcher::launch) }
     }
 }

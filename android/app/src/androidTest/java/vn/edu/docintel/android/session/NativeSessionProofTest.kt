@@ -45,8 +45,17 @@ class NativeSessionProofTest {
         } finally { connection.disconnect() }
     }
 
-    @Test fun healthReadinessAndAuthenticatedCookieRoundtrip() {
-        assertEquals(BackendStatus(false, false, "session"), BackendProbe(transport).read(CallCancellation()))
+    @Test fun operationalReadinessRetainsCapabilitiesAndAuthenticatedCookieRoundtrip() {
+        val status = BackendProbe(transport).read(CallCancellation())
+        assertFalse(status.ready)
+        assertFalse(status.ocrReady)
+        assertEquals("session", status.authMode)
+        assertEquals("unconfigured", status.providerMode)
+        assertEquals(setOf("hoa_don@1.0.0", "don_de_nghi@1.0.0"), status.supportedSchemas)
+        assertEquals("implemented", status.features["persistence"])
+        assertNull(status.geminiModel)
+        assertEquals("GEMINI_DISABLED", status.geminiError)
+        assertEquals(ProviderReadiness(), status.providersFor("hoa_don"))
         assertNull(refresh().userId)
         assertNotNull(login().userId)
         assertEquals(client.ownerId(), refresh().userId)

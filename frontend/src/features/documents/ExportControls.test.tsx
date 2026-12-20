@@ -54,3 +54,15 @@ it('describes Word as an editable confirmed-data report and requires explicit ex
   fireEvent.change(select, { target: { value: 'xlsx' } });
   expect(screen.queryByText(/Word là báo cáo chỉnh sửa được/)).not.toBeInTheDocument();
 });
+
+it('describes PNG as a confirmed-data receipt and requires explicit export', () => {
+  const props = controls();
+  const select = screen.getByRole('combobox', { name: 'Định dạng xuất' });
+  fireEvent.change(select, { target: { value: 'png' } });
+  expect(screen.getByText(/PNG là phiếu kết quả từ dữ liệu đã xác nhận/)).toBeVisible();
+  expect(props.onExport).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Xuất PNG đã xác nhận' }));
+  expect(props.onExport).toHaveBeenCalledExactlyOnceWith('png');
+  fireEvent.change(select, { target: { value: 'xlsx' } });
+  expect(screen.queryByText(/PNG là phiếu kết quả/)).not.toBeInTheDocument();
+});

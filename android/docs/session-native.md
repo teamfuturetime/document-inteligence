@@ -12,9 +12,11 @@ Nhập địa chỉ/origin của backend rồi chọn **Kiểm tra kết nối**
 Resource main/release từ chối cleartext, không tùy biến TLS trust/certificate checks.
 Release không có backend mặc định; địa chỉ và Origin phải HTTPS.
 
-Backend phải bật auth session; local mode được báo rõ. Health thành công không đủ
-để nhận OCR ready: readiness 503 và `ocr_ready=false` được hiển thị riêng.
-Chưa có upload/OCR/review trong PR #96. UI chỉ gọi health/readiness/capabilities và auth.
+Backend phải bật auth session; local mode được báo rõ. Theo [#218](google-readiness.md),
+probe hiện chỉ GET readiness/capabilities; health có thể kiểm riêng để chẩn đoán.
+Readiness 503 không cho provider chạy; `ocr_ready=false` chặn Local nhưng không chặn
+Google có model/schema hợp lệ. UI phải dùng trạng thái provider gắn session hiện hành.
+Upload/OCR/review được tích hợp ở các PR sau #96; Google send/consent vẫn thuộc #221/#222.
 
 Login gửi JSON theo Credentials, Origin allowlisted và X-Requested-With; logout
 gửi cookie + CSRF. Jar riêng trong bộ nhớ cho mỗi client, không dùng global jar.
