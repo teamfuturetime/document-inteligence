@@ -32,7 +32,7 @@ data class ReviewUiState(
 ) {
     val busy get() = activity != ReviewActivity.IDLE
     val dirty get() = draft.isNotEmpty()
-    val canEdit get() = snapshot != null && accessVerified && !busy && !needsComparison
+    val canEdit get() = snapshot != null && snapshot.invoice == null && accessVerified && !busy && !needsComparison
     val canSave get() = canEdit && dirty
     val canConfirm get() = canEdit && !dirty && snapshot?.valid == true && !snapshot.confirmed
     val canExport get() = canEdit && !dirty && snapshot?.valid == true && snapshot.confirmed
