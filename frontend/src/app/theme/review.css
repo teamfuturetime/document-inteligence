@@ -541,5 +541,54 @@
 }
 
 .review-panel :is(input, select, button, textarea, [tabindex]) {
-  scroll-margin-block: 108px 100px;
+  scroll-margin-block: 150px 100px;
+}
+
+.review-panel {
+  container: editor / inline-size;
+  scroll-margin-top: 90px;
+}
+.review-jumps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding-block: 6px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+@media (min-height: 600px) {
+  .review-jumps {
+    position: sticky;
+    top: 74px;
+    z-index: 6;
+  }
+}
+.review-jumps button {
+  white-space: nowrap;
+  font-size: 13px;
+  padding-inline: 6px;
+}
+.jump-links {
+  display: none;
+  flex: 1;
+  justify-content: space-between;
+}
+@media (min-width: 1101px) {
+  .review-jumps .jump-source {
+    display: none;
+  }
+}
+@container editor (min-width: 560px) {
+  .review-jumps select {
+    display: none;
+  }
+  .review-jumps .jump-links {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+.review-panel [data-section]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }

@@ -456,6 +456,28 @@ export function ReviewPanel({
       fields[nextIndex].focus();
     }
   }
+  const sections = [
+    ['general', 'Thông tin chung'],
+    ...(base.run.invoice && review?.invoice_edits
+      ? [
+          ['invoice-parties', 'Bên bán và mua'],
+          ['invoice-items', 'Hàng hóa'],
+          ['invoice-payment', 'Thanh toán'],
+        ]
+      : []),
+    ['finish', 'Xác nhận và xuất'],
+  ];
+  function jumpTo(key: string) {
+    const panel = panelRef.current;
+    const target =
+      key === 'source'
+        ? panel?.closest('.review-workspace')?.querySelector<HTMLElement>('.source-panel')
+        : panel?.querySelector<HTMLElement>(
+            `:scope > [data-section="${key}"], :scope > .invoice-details [data-section="${key}"]`,
+          );
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'start' });
+  }
   return (
     <section
       ref={panelRef}
@@ -737,7 +759,42 @@ export function ReviewPanel({
           <p>Bản nháp được phép lưu khi còn thiếu hoặc sai. Cần sửa các lỗi trước khi xác nhận.</p>
         </div>
       )}
-      <div className="product-fields">
+      {review && (
+        <nav className="review-jumps" aria-label="Đi đến phần trích xuất">
+          <button
+            type="button"
+            className="text-button jump-source"
+            onClick={() => jumpTo('source')}
+          >
+            <Icon name="eye" size={16} />
+            Ảnh gốc
+          </button>
+          <select aria-label="Đi đến mục" value="" onChange={(event) => jumpTo(event.target.value)}>
+            <option value="" disabled>
+              Đi đến mục…
+            </option>
+            {sections.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <div className="jump-links">
+            {sections.map(([key, label]) => (
+              <button type="button" className="text-button" key={key} onClick={() => jumpTo(key)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
+      <div
+        className="product-fields"
+        data-section="general"
+        tabIndex={-1}
+        role="group"
+        aria-label="Thông tin chung"
+      >
         {base.definitions.map((definition) => {
           const key = definition.field_id;
           const prediction = (base.run.fields ?? []).find((field) => field.field_id === key);
@@ -893,7 +950,13 @@ export function ReviewPanel({
           ))}
         </>
       )}
-      <div className="review-actions" role="group" aria-label="Lưu và xác nhận">
+      <div
+        className="review-actions"
+        data-section="finish"
+        tabIndex={-1}
+        role="group"
+        aria-label="Lưu và xác nhận"
+      >
         <button
           className="primary"
           disabled={

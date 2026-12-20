@@ -123,7 +123,7 @@ export function InvoiceEditor({
   function group(title: string, keys: string[], id: string) {
     return (
       <section className="invoice-group" aria-label={title}>
-        <h3 id={id} tabIndex={-1}>
+        <h3 data-section={id} tabIndex={-1}>
           {title}
         </h3>
         <div className="invoice-header">
@@ -141,7 +141,7 @@ export function InvoiceEditor({
     <section className="invoice-details" aria-label="Chi tiết hóa đơn">
       {group('Bên bán và bên mua', parties, 'invoice-parties')}
       <section className="invoice-group" aria-label="Hàng hóa">
-        <h3 id="invoice-items" tabIndex={-1}>
+        <h3 data-section="invoice-items" tabIndex={-1}>
           Hàng hóa · {edits.rows.length} dòng
         </h3>
         <p className="subtle">
