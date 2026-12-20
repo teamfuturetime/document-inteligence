@@ -24,6 +24,7 @@ class InvoiceEditorTest {
         val snapshot=ReviewJson.snapshot(bytes)
         val model=ViewModelProvider(compose.activity)[ReviewViewModel::class.java]
         var writes=0
+        val requested=androidx.compose.runtime.mutableStateOf<String?>(null)
         val gateway=object:ReviewGateway {
             override fun verify(){}
             override suspend fun load()=snapshot
@@ -32,12 +33,21 @@ class InvoiceEditorTest {
             override suspend fun export(base:ReviewSnapshot):ByteArray {writes++;error("write")}
         }
         fun show()=compose.activityRule.scenario.onActivity {activity->activity.setContent {
-            DocumentIntelligenceTheme {Column(Modifier.verticalScroll(rememberScrollState())) {ReviewPanel(model){error("export")}}}
+            DocumentIntelligenceTheme {Column(Modifier.verticalScroll(rememberScrollState())) {ReviewPanel(model, externalFocus=requested.value, onExternalFocusHandled={requested.value=null}){error("export")}}}
         }}
         compose.runOnUiThread{model.bind("owner",snapshot.target,gateway)};show()
         compose.waitUntil(10000){model.state.snapshot!=null}
+        compose.runOnIdle {requested.value="invoice:buyer_name"}
+        compose.onNodeWithTag("edit-invoice:buyer_name").assertIsFocused().assertIsDisplayed()
+        compose.runOnIdle {assertFalse(model.state.dirty);assertEquals(0,writes)}
         compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().performTextReplacement("001")
         compose.runOnIdle{assertTrue(model.state.dirty);assertEquals("001",model.state.invoiceDraft!!.header.getValue("buyer_name").reviewedValue)}
+        compose.runOnIdle {
+            val view=compose.activity.window.decorView
+            val image=android.graphics.Bitmap.createBitmap(view.width,view.height,android.graphics.Bitmap.Config.ARGB_8888)
+            view.draw(android.graphics.Canvas(image))
+            try {compose.activity.cacheDir.resolve("invoice-editor.png").outputStream().use {image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}} finally {image.recycle()}
+        }
         compose.activityRule.scenario.recreate();show()
         compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().assertTextContains("001")
         compose.runOnIdle {

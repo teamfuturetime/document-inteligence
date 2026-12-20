@@ -87,8 +87,9 @@ private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: St
     onHandled: (String) -> Unit, onSelected: (String) -> Unit, modifier: Modifier = Modifier,
     flatValue: DocumentValue? = null, selectionKey: String = cell.address.evidenceKey, editor: vn.edu.docintel.android.review.ReviewViewModel? = null, edits: InvoiceEdits? = null) {
     val requester = remember { BringIntoViewRequester() }
+    val editorFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(requested, selectionKey) {
-        if (requested == selectionKey) { requester.bringIntoView(); onHandled(selectionKey) }
+        if (requested == selectionKey) { requester.bringIntoView(); if(editor != null) editorFocus.requestFocus(); onHandled(selectionKey) }
     }
     val machine = cell.machine?.normalizedValue ?: flatValue
     val effective = cell.effective.takeUnless { it == DocumentValue.Missing && machine == null && cell.edit == null }
@@ -98,7 +99,7 @@ private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: St
             Text(label, style = MaterialTheme.typography.labelLarge)
             Text(stringResource(R.string.invoice_v2_machine, invoiceDisplay(machine, cell.address.field)))
             Text(stringResource(R.string.invoice_v2_effective, invoiceDisplay(effective, cell.address.field, cell.edit != null)))
-            if (editor != null && edits != null) InvoiceCellEditor(cell, label, edits, editor) { onSelected(selectionKey) }
+            if (editor != null && edits != null) InvoiceCellEditor(cell, label, edits, editor, editorFocus) { onSelected(selectionKey) }
             if (active == selectionKey) Text(stringResource(R.string.invoice_v2_selected))
             if (cell.evidenceIds().isEmpty() && selectionKey.startsWith("invoice:")) Text(stringResource(R.string.invoice_v2_no_evidence))
         }
