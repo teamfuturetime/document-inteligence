@@ -29,7 +29,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px 20px;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -67,7 +67,7 @@
 .review-progress {
   display: grid;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -354,12 +354,10 @@
   font-weight: 550;
 }
 .save-status {
-  border-top: 1px solid var(--border-subtle);
-  margin: 16px 0 0;
-  padding: 16px 0 0;
+  margin: 10px 0 0;
   font-size: 13px;
   color: var(--muted);
-  min-height: 40px;
+  min-height: 20px;
 }
 .review-panel[data-review-state='dirty'] .save-status {
   color: var(--warning);
@@ -394,7 +392,7 @@
   margin: 0 0 14px;
 }
 .conflict-box .table-scroll {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   background: var(--surface);
   border-color: var(--border);
 }
@@ -433,18 +431,18 @@
 }
 .review-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr 1.4fr;
   gap: 10px;
-  padding: 14px 16px;
-  margin: 24px 0 0;
+  padding: 8px;
+  margin: 18px 0 0;
   background: var(--surface-soft);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 600px) {
   .review-actions {
     position: sticky;
-    bottom: 16px;
+    bottom: 8px;
     z-index: 5;
     background: var(--surface-glass);
     backdrop-filter: blur(12px);
@@ -454,9 +452,9 @@
 }
 .review-actions button {
   white-space: normal;
-  min-height: 48px;
+  min-height: 44px;
   font-size: 13px;
-  padding: 10px 12px;
+  padding: 8px 4px;
 }
 .review-actions button.confirm-action:not(:disabled) {
   background: var(--success-soft);
@@ -467,12 +465,21 @@
   border-color: var(--success);
 }
 .export-controls {
-  grid-column: 1 / -1;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+.export-controls select {
+  flex: 1 1 136px;
+  width: auto;
+}
+.export-controls button {
+  flex: 1 1 auto;
 }
 .export-controls label {
   color: var(--ink-secondary);
@@ -484,7 +491,7 @@
   color: var(--ink-secondary);
   font-size: 13px;
 }
-.review-actions button.export-action:not(:disabled) {
+.review-export button.export-action:not(:disabled) {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--ink-inverse);
@@ -504,12 +511,19 @@
     padding: 14px;
   }
   .review-actions {
-    padding: 12px;
+    grid-template-columns: 1fr 1fr;
+    padding: 8px;
     gap: 8px;
   }
 }
-@media (max-width: 380px) {
-  .review-actions {
-    grid-template-columns: 1fr;
+@media (max-width: 640px) {
+  .review-actions .confirm-action,
+  .export-controls button {
+    grid-column: 1 / -1;
+    width: 100%;
   }
+}
+
+.review-panel :is(input, select, button, textarea, [tabindex]) {
+  scroll-margin-block: 108px 100px;
 }

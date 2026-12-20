@@ -893,7 +893,7 @@ export function ReviewPanel({
           ))}
         </>
       )}
-      <div className="review-actions" role="group" aria-label="Lưu xác nhận và xuất">
+      <div className="review-actions" role="group" aria-label="Lưu và xác nhận">
         <button
           className="primary"
           disabled={
@@ -908,7 +908,7 @@ export function ReviewPanel({
           {busy ? 'Đang xử lý…' : 'Lưu nháp'}
         </button>
         <button
-          className="confirm-action"
+          className="text-button"
           disabled={!editable || !dirty || saving}
           onClick={() => {
             setChanges({});
@@ -950,28 +950,6 @@ export function ReviewPanel({
         >
           Xác nhận bản lưu
         </button>
-        <ExportControls
-          buttonRef={exportRef}
-          disabled={
-            !backendReady ||
-            !editable ||
-            saving ||
-            dirty ||
-            issues.length > 0 ||
-            !!review?.invoice_errors?.length ||
-            base.run.status !== 'succeeded' ||
-            review?.review_status !== 'confirmed'
-          }
-          downloading={busy && actionKind === 'export'}
-          failed={!!error && actionKind === 'export'}
-          onExport={exportFile}
-          onFormatChange={() => {
-            if (actionKind === 'export') {
-              setError(null);
-              setMessage('');
-            }
-          }}
-        />
       </div>
       <p
         role="status"
@@ -996,6 +974,30 @@ export function ReviewPanel({
                     ? 'Chưa lưu. Tự động lưu sau khi ngừng nhập.'
                     : message || 'Không có thay đổi chưa lưu.'}
       </p>
+      <div className="review-export">
+        <ExportControls
+          buttonRef={exportRef}
+          disabled={
+            !backendReady ||
+            !editable ||
+            saving ||
+            dirty ||
+            issues.length > 0 ||
+            !!review?.invoice_errors?.length ||
+            base.run.status !== 'succeeded' ||
+            review?.review_status !== 'confirmed'
+          }
+          downloading={busy && actionKind === 'export'}
+          failed={!!error && actionKind === 'export'}
+          onExport={exportFile}
+          onFormatChange={() => {
+            if (actionKind === 'export') {
+              setError(null);
+              setMessage('');
+            }
+          }}
+        />
+      </div>
     </section>
   );
 }
