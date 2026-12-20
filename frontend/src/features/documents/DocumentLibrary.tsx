@@ -59,8 +59,15 @@ export function DocumentLibrary({
   return (
     <Panel className="document-list">
       <div className="panel-heading">
-        <h2>Tài liệu của bạn</h2>
+        <h2 aria-live="polite">
+          {list
+            ? `${list.total.toLocaleString('vi-VN')} tài liệu${filter ? ' phù hợp' : ''}`
+            : 'Danh sách tài liệu'}
+        </h2>
         <div className="document-controls">
+          <button disabled={!backendReady || busy || !list} onClick={() => retry((n) => n + 1)}>
+            Làm mới
+          </button>
           <div className="document-search">
             <span className="document-search-icon" aria-hidden="true">
               <Icon name="search" size={16} />
