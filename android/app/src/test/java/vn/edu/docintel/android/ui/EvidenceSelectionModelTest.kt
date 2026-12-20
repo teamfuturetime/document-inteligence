@@ -4,6 +4,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EvidenceSelectionModelTest {
+    @Test fun everyIdentityChangeAndSessionInvalidationRejectPreviousCallbacks() {
+        for (changed in listOf("owner", "backend", "document", "run", "input")) {
+            val model = EvidenceSelectionModel()
+            val original = "owner:backend:document:run:input"
+            model.bind(original)
+            assertTrue(model.select(original, "invoice:row:quantity"))
+            val next = "$original:$changed-changed"
+            model.bind(next)
+            assertNull(model.current(next))
+            assertFalse(model.select(original, "stale"))
+            assertTrue(model.select(next, "current"))
+            model.bind(null)
+            assertFalse(model.select(next, "expired"))
+            model.bind(next)
+            assertNull(model.current(next))
+        }
+    }
     @Test fun rebindingSameContextKeepsSelectionButOldCallbacksCannotUpdateNewContext() {
         val selection = EvidenceSelectionModel()
         selection.bind("old")
