@@ -52,7 +52,12 @@ export function Workspace({
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [fileAnnouncement, setFileAnnouncement] = useState('');
-  const [active, setActive] = useState('invoice_number');
+  const [selection, setSelection] = useState<{ key: string; label?: string }>({
+    key: 'invoice_number',
+  });
+  function setActive(key: string, label?: string) {
+    setSelection({ key, label });
+  }
   const [filter, setFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [offset, setOffset] = useState(0);
@@ -490,11 +495,10 @@ export function Workspace({
         <section className="document-detail">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">ĐANG ĐỐI CHIẾU</p>
+              <p className="eyebrow">Kết quả trích xuất</p>
               <h2>{document.filename}</h2>
               <p className="subtle">
-                Run {document.run.run_id.slice(0, 12)} · {statusLabels[document.run.status]} · SHA{' '}
-                {document.input_sha256.slice(0, 12)}
+                {retryRemote ? 'Server' : 'Local'} · {statusLabels[document.run.status]}
               </p>
             </div>
             <Toolbar className="inline-actions">
@@ -550,7 +554,8 @@ export function Workspace({
             <SourcePreview
               key={document.document_id}
               document={document}
-              active={active}
+              active={selection.key}
+              activeLabel={selection.label}
               onSelectField={setActive}
             />
             <ReviewPanel

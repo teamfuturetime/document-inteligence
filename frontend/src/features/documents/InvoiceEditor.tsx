@@ -65,7 +65,7 @@ export function InvoiceEditor({
   edits: Edits;
   disabled: boolean;
   onChange: (value: Edits) => void;
-  onFocus: (id: string) => void;
+  onFocus: (id: string, label: string) => void;
 }) {
   const source = new Map(machine.rows.map((row) => [row.row_id, row.cells]));
   function input(key: string, label: string, index?: number) {
@@ -89,7 +89,7 @@ export function InvoiceEditor({
       'data-source-key': (row?.row_id ?? 'header') + ':' + key,
       disabled,
       value: String(value ?? ''),
-      onFocus: () => onFocus((row?.row_id ?? 'header') + ':' + key),
+      onFocus: () => onFocus((row?.row_id ?? 'header') + ':' + key, label),
     };
     return (
       <div className="invoice-cell" data-edited={!!changes[key]}>

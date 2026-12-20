@@ -99,7 +99,7 @@ export function ReviewPanel({
   document: DocumentDetail;
   onUpdated: (value: DocumentDetail) => void;
   onDirtyChange: (value: boolean) => void;
-  onFieldChange: (value: string) => void;
+  onFieldChange: (value: string, label?: string) => void;
   backendReady?: boolean;
 }) {
   const identity = useContext(ReviewIdentityContext);

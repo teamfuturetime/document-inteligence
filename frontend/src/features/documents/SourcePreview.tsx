@@ -29,10 +29,12 @@ function stepZoomOut(current: number): number {
 export function SourcePreview({
   document,
   active,
+  activeLabel,
   onSelectField,
 }: {
   document: DocumentDetail;
   active: string;
+  activeLabel?: string;
   onSelectField?: (fieldId: string) => void;
 }) {
   const [zoom, setZoom] = useState(1);
@@ -50,7 +52,7 @@ export function SourcePreview({
   const labelsByField = new Map<string, string>(
     document.definitions.map((definition) => [definition.field_id, definition.label]),
   );
-  const label = labelsByField.get(active) ?? active;
+  const label = activeLabel ?? labelsByField.get(active) ?? active;
   const field = (document.run.fields ?? []).find((item) => item.field_id === active);
   const [row, column] = active.split(':');
   const invoice = document.run.invoice;
@@ -401,6 +403,14 @@ export function SourcePreview({
           <div>
             <dt>Tệp</dt>
             <dd>{document.filename}</dd>
+          </div>
+          <div>
+            <dt>Mã lần xử lý</dt>
+            <dd>{document.run.run_id.slice(0, 12)}</dd>
+          </div>
+          <div>
+            <dt>SHA-256</dt>
+            <dd>{document.input_sha256.slice(0, 12)}…</dd>
           </div>
         </dl>
       </details>
