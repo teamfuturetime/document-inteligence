@@ -323,6 +323,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
       'Excel (XLSX)',
       'Word (DOCX)',
       'PNG',
+      'PowerPoint (PPTX)',
     ]);
     await page.keyboard.press(process.platform === 'darwin' ? 'j' : 'Home');
     await expect(format).toHaveValue('json');
@@ -406,6 +407,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     if (process.platform === 'darwin') await page.keyboard.press('w');
     else {
       await page.keyboard.press('End');
+      await page.keyboard.press('ArrowUp');
       await page.keyboard.press('ArrowUp');
     }
     await expect(format).toHaveValue('docx');

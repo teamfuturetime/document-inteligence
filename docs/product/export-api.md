@@ -278,6 +278,24 @@ Xem [mapping/layout/font policy](png-invoice-v2.md),
 [native HTTP, mapping/draw-input audit và kiểm trực quan](../reports/png-export-136-2026-12-20.md).
 Decode PNG không phải OCR readback lossless; leader scope/review là gate riêng.
 
-Web EX-09/#137 thêm [PNG trong shared export controls](web-png-export.md), giữ
-JSON mặc định và hướng dẫn chọn Word/Excel thủ công khi overflow. Xem
-[browser download/visual evidence](../reports/web-png-export-137-2026-12-20.md).
+## PPTX — app 0.11.0
+
+`GET /api/v1/documents/{document_id}/export/pptx?run_id=...&revision=...` trả
+`application/vnd.openxmlformats-officedocument.presentationml.presentation`,
+`attachment; filename="document-{document_id}-r{revision}.pptx"`, no-store,
+nosniff và request ID. Query/auth/owner/latest/confirmed/valid guards dùng shared
+pipeline; snapshot connection đóng trước render, full serialization trước receipt
+format `pptx` commit và attachment. Render/serialize/rollback lỗi trả envelope an
+toàn, không partial attachment/success receipt; lost commit ACK giữ semantics cũ.
+
+Editable16:9 slides gồm cover metadata và dữ liệu đầy đủ invoice v1, application,
+v2 đủ21 headers/tám fields mỗi item. Dài thì tiếp slides; không giới hạn ô Excel
+hoặc pixel budget PNG. Font/glyph lỗi fail safe500, không rasterize hoặc truncate.
+Xem [mapping, measurement, encoding và font requirements](pptx-invoice-v2.md).
+OpenAPI/types/examples theo generator, JSON schemas/DB giữ nguyên. Không bật
+frontend selector ở #138; phần đó thuộc #139. JSON/XLSX/DOCX/PNG không đổi route.
+
+[Native HTTP/readback, toàn bộ33 slides render và visual findings](../reports/pptx-export-138-2026-12-20.md).
+
+Web EX-11/#139 thêm [PowerPoint trong shared export flow](web-pptx-export.md), giữ
+JSON mặc định, persisted identity, shared guards/session cancellation và manual retry.
