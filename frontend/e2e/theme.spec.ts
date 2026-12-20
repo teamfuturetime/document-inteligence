@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { openWorkspace } from './navigation';
+import { openIntroduction, openWorkspace } from './navigation';
 
 test('theme layout and actual file-picker handshake across six widths (presentation)', async ({
   page,
@@ -8,6 +9,7 @@ test('theme layout and actual file-picker handshake across six widths (presentat
   for (const width of [1440, 1024, 820, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
+    await openIntroduction(page);
     await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
     await expect(page.getByRole('status', { name: 'Trạng thái backend' })).toContainText(
       'backend đã kết nối',
@@ -15,8 +17,13 @@ test('theme layout and actual file-picker handshake across six widths (presentat
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    if (width >= 640) {
-      const brand = page.locator('.app-sidebar .brand');
+    const signal = page.getByRole('banner').locator('.connection-indicator');
+    await expect(signal).toHaveAttribute('data-status', 'ready');
+    await expect(signal.locator('.connection-target')).toBeVisible();
+    await expect(signal.locator('.connection-tip')).toBeHidden();
+    await expect(page.locator('.connection-banner')).toHaveCount(0);
+    if (width > 740) {
+      const brand = page.locator('.top-navigation .brand');
       const mark = await brand.locator('.brand-mark').boundingBox();
       const text = await brand.locator('span').last().boundingBox();
       expect(mark).not.toBeNull();
@@ -59,11 +66,11 @@ test('skip link modal Escape focus and reduced motion work in a real browser (pr
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Đi đến nội dung' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
+  await openIntroduction(page);
   expect(
     await page.locator('.intro-hero').evaluate((el) => getComputedStyle(el).animationName),
   ).toBe('none');
@@ -83,6 +90,7 @@ test('theme switching, reload persistence, and dark mode layout across six width
 }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await openIntroduction(page);
   await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
 
   const toggle = page.locator('.app-header').getByRole('button', { name: 'Chế độ tối' });
@@ -125,6 +133,7 @@ test('theme switching, reload persistence, and dark mode layout across six width
   });
 
   await page.reload();
+  await openIntroduction(page);
   await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   expect(
@@ -148,6 +157,7 @@ test('theme switching, reload persistence, and dark mode layout across six width
   for (const width of [1440, 1024, 820, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
+    await openIntroduction(page);
     await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(
@@ -205,4 +215,68 @@ test('theme controls share a session-only choice when storage is full', async ({
   await page.reload();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
+});
+
+test('Demo opens the bundled document without starting OCR or requesting the fixture API', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/v1/fixtures') || request.method() === 'POST')
+      requests.push(request.url());
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Xử lý tài liệu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Demo' })).toHaveCount(0);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 840 });
+    await openIntroduction(page);
+    const src = await page.locator('.hero-paper img').getAttribute('src');
+    await page.getByRole('button', { name: 'Demo', exact: true }).click();
+    const image = page.getByRole('img', { name: /Hóa đơn giả lập Mây Mart/ });
+    await expect(image).toBeVisible();
+    await expect
+      .poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(image).toHaveAttribute('src', src!);
+    await expect(page.getByRole('heading', { name: 'Hàng hóa · 8 dòng' })).toBeVisible();
+    const field = page.getByRole('button', { name: /Táo đỏ/ });
+    await field.click();
+    await expect(field).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('img', { name: 'Vùng đang chọn: Táo đỏ' })).toBeVisible();
+    const pending = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Xuất JSON' }).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe('demo-may-mart-000128.json');
+    const sample = JSON.parse(await readFile(await file.path(), 'utf8'));
+    expect(sample).toMatchObject({
+      data_origin: 'synthetic',
+      confirmed: false,
+      data: {
+        invoice_number: '000128',
+        invoice_date: '2026-10-12',
+        seller_name: 'Mây Mart',
+        currency: 'VND',
+        total_amount: 500000,
+        tax_amount: null,
+      },
+    });
+    expect(sample.data.items).toHaveLength(8);
+    expect(sample.data.items[7]).toMatchObject({
+      line_no: 8,
+      product_name: 'Táo đỏ',
+      quantity: '1',
+      unit_price: 40000,
+      line_amount: 40000,
+    });
+    expect(
+      sample.data.items.reduce(
+        (sum: number, item: { line_amount: number }) => sum + item.line_amount,
+        0,
+      ),
+    ).toBe(500000);
+    await page.getByRole('button', { name: 'Về giới thiệu' }).click();
+    await openWorkspace(page);
+  }
+  expect(requests).toEqual([]);
 });

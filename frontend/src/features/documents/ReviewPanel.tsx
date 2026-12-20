@@ -99,7 +99,7 @@ export function ReviewPanel({
   document: DocumentDetail;
   onUpdated: (value: DocumentDetail) => void;
   onDirtyChange: (value: boolean) => void;
-  onFieldChange: (value: string) => void;
+  onFieldChange: (value: string, label?: string) => void;
   backendReady?: boolean;
 }) {
   const identity = useContext(ReviewIdentityContext);
@@ -456,6 +456,32 @@ export function ReviewPanel({
       fields[nextIndex].focus();
     }
   }
+  const sections = [
+    ['general', 'Thông tin chung'],
+    ...(base.run.invoice && review?.invoice_edits
+      ? [
+          ['invoice-parties', 'Hai bên'],
+          ['invoice-items', 'Hàng hóa'],
+          ['invoice-payment', 'Thanh toán'],
+        ]
+      : []),
+    ['finish', 'Xác nhận và xuất'],
+  ];
+  function jumpTo(key: string) {
+    const panel = panelRef.current;
+    const target =
+      key === 'source'
+        ? panel?.closest('.review-workspace')?.querySelector<HTMLElement>('.source-panel')
+        : panel?.querySelector<HTMLElement>(
+            `:scope > [data-section="${key}"], :scope > .invoice-details [data-section="${key}"]`,
+          );
+    target?.focus({ preventScroll: true });
+    if (key === 'finish') {
+      panel?.querySelector('.review-export')?.scrollIntoView({ block: 'center' });
+    } else {
+      target?.scrollIntoView({ block: 'start' });
+    }
+  }
   return (
     <section
       ref={panelRef}
@@ -471,7 +497,7 @@ export function ReviewPanel({
           </h2>
           <p className="subtle">
             {review
-              ? `Revision ${review.revision} · ${statusLabels[review.review_status]}`
+              ? `Bản lưu ${review.revision} · ${statusLabels[review.review_status]}`
               : statusLabels[base.run.status]}
           </p>
         </div>
@@ -547,8 +573,7 @@ export function ReviewPanel({
         </div>
       )}
       <p className="confidence-note">
-        Điểm OCR là tín hiệu heuristic từ vùng chữ, chưa phải xác suất trường đúng. Hãy kiểm tra ảnh
-        trước khi xác nhận.
+        Đối chiếu với ảnh gốc trước khi xác nhận. Điểm OCR chỉ để tham khảo.
       </p>
       {!base.is_latest_run && (
         <p className="fixture-banner">
@@ -738,7 +763,42 @@ export function ReviewPanel({
           <p>Bản nháp được phép lưu khi còn thiếu hoặc sai. Cần sửa các lỗi trước khi xác nhận.</p>
         </div>
       )}
-      <div className="product-fields">
+      {review && (
+        <nav className="review-jumps" aria-label="Đi đến phần trích xuất">
+          <button
+            type="button"
+            className="text-button jump-source"
+            onClick={() => jumpTo('source')}
+          >
+            <Icon name="eye" size={16} />
+            Ảnh gốc
+          </button>
+          <select aria-label="Đi đến mục" value="" onChange={(event) => jumpTo(event.target.value)}>
+            <option value="" disabled>
+              Đi đến mục…
+            </option>
+            {sections.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <div className="jump-links">
+            {sections.map(([key, label]) => (
+              <button type="button" className="text-button" key={key} onClick={() => jumpTo(key)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
+      <div
+        className="product-fields"
+        data-section="general"
+        tabIndex={-1}
+        role="group"
+        aria-label="Thông tin chung"
+      >
         {base.definitions.map((definition) => {
           const key = definition.field_id;
           const prediction = (base.run.fields ?? []).find((field) => field.field_id === key);
@@ -775,7 +835,10 @@ export function ReviewPanel({
                   <button
                     className="text-button"
                     aria-label={`Xem vùng nguồn: ${definition.label}`}
-                    onClick={() => onFieldChange(key)}
+                    onClick={() => {
+                      onFieldChange(key);
+                      if (window.matchMedia?.('(max-width: 1100px)').matches) jumpTo('source');
+                    }}
                     type="button"
                   >
                     Xem vùng nguồn
@@ -851,7 +914,7 @@ export function ReviewPanel({
                   </label>
                   <div className="field-reset-actions">
                     <button
-                      className="clear-field"
+                      className="clear-field text-button"
                       type="button"
                       disabled={!editable}
                       onClick={() => change(key, null)}
@@ -860,6 +923,7 @@ export function ReviewPanel({
                     </button>
                     <button
                       type="button"
+                      className="text-button"
                       disabled={!editable}
                       onClick={() => change(key, null, false)}
                     >
@@ -893,7 +957,13 @@ export function ReviewPanel({
           ))}
         </>
       )}
-      <div className="review-actions" role="group" aria-label="Lưu xác nhận và xuất">
+      <div
+        className="review-actions"
+        data-section="finish"
+        tabIndex={-1}
+        role="group"
+        aria-label="Lưu và xác nhận"
+      >
         <button
           className="primary"
           disabled={
@@ -908,7 +978,7 @@ export function ReviewPanel({
           {busy ? 'Đang xử lý…' : 'Lưu nháp'}
         </button>
         <button
-          className="confirm-action"
+          className="text-button"
           disabled={!editable || !dirty || saving}
           onClick={() => {
             setChanges({});
@@ -950,28 +1020,6 @@ export function ReviewPanel({
         >
           Xác nhận bản lưu
         </button>
-        <ExportControls
-          buttonRef={exportRef}
-          disabled={
-            !backendReady ||
-            !editable ||
-            saving ||
-            dirty ||
-            issues.length > 0 ||
-            !!review?.invoice_errors?.length ||
-            base.run.status !== 'succeeded' ||
-            review?.review_status !== 'confirmed'
-          }
-          downloading={busy && actionKind === 'export'}
-          failed={!!error && actionKind === 'export'}
-          onExport={exportFile}
-          onFormatChange={() => {
-            if (actionKind === 'export') {
-              setError(null);
-              setMessage('');
-            }
-          }}
-        />
       </div>
       <p
         role="status"
@@ -996,6 +1044,30 @@ export function ReviewPanel({
                     ? 'Chưa lưu. Tự động lưu sau khi ngừng nhập.'
                     : message || 'Không có thay đổi chưa lưu.'}
       </p>
+      <div className="review-export">
+        <ExportControls
+          buttonRef={exportRef}
+          disabled={
+            !backendReady ||
+            !editable ||
+            saving ||
+            dirty ||
+            issues.length > 0 ||
+            !!review?.invoice_errors?.length ||
+            base.run.status !== 'succeeded' ||
+            review?.review_status !== 'confirmed'
+          }
+          downloading={busy && actionKind === 'export'}
+          failed={!!error && actionKind === 'export'}
+          onExport={exportFile}
+          onFormatChange={() => {
+            if (actionKind === 'export') {
+              setError(null);
+              setMessage('');
+            }
+          }}
+        />
+      </div>
     </section>
   );
 }

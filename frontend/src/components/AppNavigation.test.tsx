@@ -54,6 +54,7 @@ describe('navigation drawer contract', () => {
     render(
       <AppNavigation
         active="workspace"
+        showDemo
         onNavigate={navigate}
         blockedMessage="Hãy lưu bản nháp trước."
       />,
@@ -79,7 +80,7 @@ describe('navigation drawer contract', () => {
     const navigate = vi.fn(() => true);
     const { container } = render(<AppNavigation active="intro" onNavigate={navigate} />);
 
-    expect(container.querySelector('.app-sidebar .brand .brand-mark')).not.toBeNull();
+    expect(container.querySelector('.top-navigation .brand .brand-mark')).not.toBeNull();
     expect(screen.getByText('Local · 0.6.0')).toBeVisible();
 
     const headerBanner = screen.getByRole('banner');

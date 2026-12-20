@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import readiness from '../../contracts/examples/readiness-ready.json' with { type: 'json' };
 import { capabilities, processedDocument } from './error-fixture';
-import { openWorkspace } from './navigation';
+import { openLibrary, openWorkspace } from './navigation';
 
 // Explicit HTTP doubles exercise browser interaction and cancellation, not PPTX rendering.
 for (const width of [1280, 390]) {
@@ -53,11 +53,13 @@ for (const width of [1280, 390]) {
     });
     await page.goto('/');
     await openWorkspace(page);
+    await openLibrary(page);
     await page.getByRole('button', { name: 'Mở tài liệu' }).click();
     const format = page.getByRole('combobox', { name: 'Định dạng xuất' });
     await expect(format).toHaveValue('json');
     await format.focus();
-    await page.keyboard.press('End');
+    if (process.platform === 'darwin') await page.keyboard.type('po');
+    else await page.keyboard.press('End');
     await expect(format).toHaveValue('pptx');
     expect(exports).toBe(0);
     await expect(page.getByText(/PowerPoint là báo cáo chỉnh sửa được/)).toBeVisible();
@@ -140,6 +142,7 @@ test('PowerPoint (PPTX) late response is discarded after session verification wi
   page.on('download', (download) => downloads.push(download.suggestedFilename()));
   await page.goto('/');
   await openWorkspace(page);
+  await openLibrary(page);
   await page.getByRole('button', { name: 'Mở tài liệu' }).click();
   await page.getByRole('combobox', { name: 'Định dạng xuất' }).selectOption('pptx');
   await page.getByRole('button', { name: 'Xuất PowerPoint (PPTX) đã xác nhận' }).click();

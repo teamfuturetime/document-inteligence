@@ -1,15 +1,17 @@
 import { Introduction } from '../features/Introduction';
 import { BackendStatus } from '../components/BackendStatus';
 import { Notice } from '../components/Notice';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { FixtureViewer } from '../features/FixtureViewer';
-import { AppNavigation } from '../components/AppNavigation';
+import { AppNavigation, type AppPage } from '../components/AppNavigation';
 import { Workspace } from '../features/documents/Workspace';
 import { SessionBoundary } from '../features/auth/SessionBoundary';
 import { useLiveReadiness } from '../lib/readiness';
 
+const DocumentDemo = lazy(() => import('../features/DocumentDemo'));
+
 export function App() {
-  const [page, setPage] = useState<'intro' | 'demo' | 'workspace'>('intro');
+  const [page, setPage] = useState<AppPage>('workspace');
   const previousPage = useRef(page);
   useEffect(() => {
     if (previousPage.current !== page) {
@@ -23,7 +25,7 @@ export function App() {
     setUnsaved(false);
     setNavigationError('');
   }, []);
-  function navigate(next: 'intro' | 'demo' | 'workspace') {
+  function navigate(next: AppPage) {
     if (unsaved && next !== page) {
       setNavigationError('Hãy lưu nháp hoặc bỏ chỉnh sửa trước khi chuyển trang.');
       return false;
@@ -39,16 +41,21 @@ export function App() {
       <a className="skip-link" href="#main-content">
         Đi đến nội dung
       </a>
-      <AppNavigation active={page} onNavigate={navigate} blockedMessage={navigationError} />
+      <AppNavigation
+        status={<BackendStatus connection={connection} />}
+        showDemo={capabilities?.provider_mode === 'fixture'}
+        active={page}
+        onNavigate={navigate}
+        blockedMessage={navigationError}
+      />
       <main id="main-content" tabIndex={-1}>
         {navigationError && <Notice tone="danger" message={navigationError} />}
-        <BackendStatus connection={connection} />
         {page === 'intro' ? (
           <Introduction
             capabilities={capabilities}
             connectionStatus={connection.status}
             onStart={() => navigate('workspace')}
-            onDemo={() => navigate('demo')}
+            onDemo={() => navigate('invoiceDemo')}
           />
         ) : page === 'workspace' ? (
           <SessionBoundary unsaved={unsaved} onReset={resetSession}>
@@ -61,15 +68,18 @@ export function App() {
           </SessionBoundary>
         ) : (
           <section className="section demo-section">
-            <p className="eyebrow">PHÒNG MẪU</p>
-            <h1>Đối chiếu theo từng trường</h1>
-            <p className="lead">
-              Xem hợp đồng dữ liệu và các tình huống cần kiểm tra trước khi xây luồng review đầy đủ.
-            </p>
-            {capabilities ? (
-              <FixtureViewer mode={capabilities.provider_mode} />
+            <div className="panel-heading">
+              <h1>Đối chiếu theo từng trường</h1>
+              <button type="button" onClick={() => navigate('intro')}>
+                Về giới thiệu
+              </button>
+            </div>
+            {page === 'demo' ? (
+              <FixtureViewer mode={capabilities?.provider_mode ?? 'unconfigured'} />
             ) : (
-              <p>Đang chờ khả năng backend.</p>
+              <Suspense fallback={<p role="status">Đang mở tài liệu mẫu…</p>}>
+                <DocumentDemo />
+              </Suspense>
             )}
           </section>
         )}
