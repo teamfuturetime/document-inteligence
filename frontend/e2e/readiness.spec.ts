@@ -207,6 +207,8 @@ for (const width of [1280, 390])
     await installPausedClock(page);
     await page.goto('/');
     await initialStatus(page, 'Chưa sẵn sàng');
+    const indicator = page.getByRole('banner').locator('.connection-indicator');
+    await expect(indicator).toHaveAttribute('data-status', 'not_ready');
     await openWorkspace(page);
     await expect(page.getByRole('region', { name: 'Tài khoản hiện tại' })).toContainText('alpha');
     await page.getByLabel('PNG/JPG/PDF một trang').setInputFiles({
@@ -231,6 +233,7 @@ for (const width of [1280, 390])
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await expect(page.getByRole('status', { name: 'Xác minh phiên' })).toBeVisible();
     await expect(status(page)).toContainText('Đang kết nối lại');
+    await expect(indicator).toHaveAttribute('data-status', 'reconnecting');
     const input = page.getByLabel('Đơn vị bán hàng *');
     await input.fill('');
     await expect(input).toBeEnabled();

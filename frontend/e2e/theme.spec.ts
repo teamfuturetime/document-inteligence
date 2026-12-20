@@ -17,6 +17,11 @@ test('theme layout and actual file-picker handshake across six widths (presentat
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+    const signal = page.getByRole('banner').locator('.connection-indicator');
+    await expect(signal).toHaveAttribute('data-status', 'ready');
+    await expect(signal.locator('.connection-target')).toBeVisible();
+    await expect(signal.locator('.connection-tip')).toBeHidden();
+    await expect(page.locator('.connection-banner')).toHaveCount(0);
     if (width > 740) {
       const brand = page.locator('.top-navigation .brand');
       const mark = await brand.locator('.brand-mark').boundingBox();
