@@ -143,6 +143,11 @@ def main():
                 assert run["status"] == "succeeded", run.get("error_code")
                 assert run["metadata"]["engine"] == "paddleocr"
                 assert run["spans"]
+                preview = api.get(f"/api/v1/documents/{created['document_id']}/image")
+                assert preview.status_code == 200
+                with Image.open(io.BytesIO(preview.content)) as image:
+                    assert image.size == (detail["image_width"], detail["image_height"])
+
                 assert run["metadata"]["evidence_granularity"] == "line"
                 assert len(run["fields"]) == 5
                 spans = {span["span_id"] for span in run["spans"]}
