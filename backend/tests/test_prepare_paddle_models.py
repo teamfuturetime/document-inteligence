@@ -3,9 +3,9 @@ import importlib.util
 import io
 
 import pytest
+from document_pipeline.paddle_assets import PaddleAssetError, verify_model_files
 
 from docintel.config import ROOT
-from document_pipeline.paddle_assets import PaddleAssetError, verify_model_files
 
 SPEC = importlib.util.spec_from_file_location(
     "prepare_paddle_models", ROOT / "scripts/prepare_paddle_models.py"
