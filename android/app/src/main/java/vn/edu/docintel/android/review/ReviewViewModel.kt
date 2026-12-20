@@ -1,5 +1,7 @@
 package vn.edu.docintel.android.review
 
+import vn.edu.docintel.android.text.withinCodePointLimit
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -143,7 +145,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     fun edit(fieldId: String, text: String) {
         if (!state.canEdit) return
         val definition = state.snapshot!!.definitions.firstOrNull { it.id == fieldId } ?: return
-        if (text.length > 16_000) { state = state.copy(issue = ReviewIssue.INVALID_EDIT); return }
+        if (!text.withinCodePointLimit(16_000)) { state = state.copy(issue = ReviewIssue.INVALID_EDIT); return }
         change(fieldId, reviewText(definition, text))
     }
     fun delete(fieldId: String) { change(fieldId, ReviewDecision(true, DocumentValue.Missing)) }
