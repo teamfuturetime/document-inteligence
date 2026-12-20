@@ -308,7 +308,11 @@ test('late owner response cannot repopulate workspace; verified 401 clears only 
     started();
     await held;
   });
-  await page.getByRole('combobox', { name: 'Trạng thái', exact: true }).selectOption('succeeded');
+  await page.reload();
+  await openLibrary(page);
+  await expect
+    .poll(async () => JSON.stringify(await stored(page)))
+    .toContain('Alpha private pending');
   await observed;
   api.owner('beta');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -318,7 +322,7 @@ test('late owner response cannot repopulate workspace; verified 401 clears only 
   await expect(page.getByRole('row', { name: /beta-synthetic.png/ })).toBeVisible();
   await expect(page.getByRole('row', { name: /alpha-synthetic.png/ })).toHaveCount(0);
   expect(Object.keys(await stored(page)).some((key) => key.includes('a'.repeat(32)))).toBe(false);
-  await open(page);
+  await page.getByRole('button', { name: 'Mở tài liệu' }).click();
   await page.getByLabel('Đơn vị bán hàng *').fill('Beta private pending');
   api.expire();
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
