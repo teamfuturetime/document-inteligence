@@ -13,7 +13,7 @@ from docintel.exporting.text import encode_text
 SLIDE_WIDTH, SLIDE_HEIGHT = 960, 540
 LEFT, WIDTH, LABEL_WIDTH = 36, 888, 280
 BODY_TOP = 132
-CELL_X, CELL_Y = 8, 4
+CELL_X, CELL_Y = 8, 3
 SCALE = 4
 
 

@@ -36,7 +36,7 @@ Font thiếu/corrupt/hash mismatch/glyph ngoài coverage fail safe500, không th
 encoding policy hoặc render tofu. Xem [font provenance](../../backend/src/docintel/exporting/fonts/README.md).
 
 Mỗi slide có editable hai-column table: label280pt/value608pt, cell padding8pt
-ngang/4pt dọc. Body bắt đầu y132pt; dành vùng title/section heading và footer riêng.
+ngang/3pt dọc. Body bắt đầu y132pt; dành vùng title/section heading và footer riêng.
 Footer `document_id / r{revision}` được đo/wrap trước, có thể nhiều dòng; body giảm
 theo chiều cao footer. Slide number nằm trong box riêng. Không cap số slides mới.
 

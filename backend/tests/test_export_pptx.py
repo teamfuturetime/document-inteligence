@@ -194,6 +194,22 @@ def test_long_metadata_continues_before_data_and_footer_does_not_overflow():
     assert list(content)[:2] == ["metadata", "data"]
 
 
+def test_short_item_with_null_amount_keeps_all_eight_fields_on_one_slide():
+    item = snapshot_v2().data.items[0].model_dump()
+    artifact = snapshot_v2(items=[dict(item, line_amount=None)])
+    payload = render_pptx(artifact)
+    report = Presentation(BytesIO(payload))
+    slides = [
+        slide
+        for slide in report.slides
+        if any(shape.name == "section:item:1" for shape in slide.shapes)
+    ]
+    assert len(slides) == 1
+    assert read_sections(payload)["item:1"] == expected(
+        ITEM_FIELDS, artifact.data.items[0].model_dump()
+    )
+
+
 def test_schema_drift_missing_font_or_glyph_fails_before_serialization(monkeypatch):
     import docintel.exporting.pptx as renderer
     import docintel.exporting.pptx_content as mapping
