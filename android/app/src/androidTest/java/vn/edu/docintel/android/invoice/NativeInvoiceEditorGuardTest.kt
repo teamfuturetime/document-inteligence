@@ -35,6 +35,9 @@ class NativeInvoiceEditorGuardTest {
         val library = provider[LibraryViewModel::class.java]
         val review = provider[ReviewViewModel::class.java]
         val before = stats()
+        if(InstrumentationRegistry.getArguments().getString("editorTheme")=="dark") {
+            compose.runOnIdle {provider[vn.edu.docintel.android.ui.ThemeViewModel::class.java].select(vn.edu.docintel.android.ui.ThemePreference.DARK)}
+        }
         compose.runOnIdle { session.configure(ConnectionSettings(base, "http://localhost:5173")) }
         compose.waitUntil(20_000) { session.state.verified && !session.state.busy }
         compose.runOnIdle { session.login("alpha", "synthetic-passphrase-96".toCharArray()) }
@@ -44,7 +47,14 @@ class NativeInvoiceEditorGuardTest {
         val row=review.state.snapshot!!.invoice!!.rows.first().rowId
         compose.onNodeWithTag("edit-invoice:$row:quantity").performScrollTo().performClick().performTextReplacement("1.5")
         compose.onNodeWithTag("edit-invoice:$row:quantity").assertIsDisplayed()
-        compose.runOnIdle { assertTrue(review.state.dirty) }
+        if(InstrumentationRegistry.getArguments().getString("requireIme")=="true") compose.waitUntil(10000) { androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true }
+        compose.onNodeWithTag("edit-invoice:$row:quantity").assertIsDisplayed()
+        compose.runOnIdle {
+            val view=compose.activity.window.decorView
+            val image=android.graphics.Bitmap.createBitmap(view.width,view.height,android.graphics.Bitmap.Config.ARGB_8888)
+            try {view.draw(android.graphics.Canvas(image));compose.activity.cacheDir.resolve("invoice-editor-main.png").outputStream().use{image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}} finally {image.recycle()}
+            assertTrue(review.state.dirty)
+        }
         compose.onNodeWithText(compose.activity.getString(R.string.library_return_upload)).performScrollTo().performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.unsaved_continue)).performClick()
         compose.runOnIdle {assertTrue(review.state.dirty)}
