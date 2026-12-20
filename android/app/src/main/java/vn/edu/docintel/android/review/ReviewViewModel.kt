@@ -130,7 +130,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     }
 
     fun reload() {
-        if (state.busy || state.invoiceDraft != null) return
+        if (state.busy || state.snapshot?.invoice != null && state.dirty) return
         run(ReviewActivity.LOAD) { capture, request ->
             val fresh = capture.port.load(); validate(capture, fresh); current(capture, request)
             val original = state.snapshot
@@ -158,6 +158,14 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     }
 
     /** Local-only seam for #224; legacy request paths stay closed. */
+    fun editInvoiceFlat(fieldId: String, text: String?) {
+        if (!state.canEditInvoice) return
+        if (text != null && !text.withinCodePointLimit(2048)) {state=state.copy(issue=ReviewIssue.INVALID_EDIT);return}
+        change(fieldId, ReviewDecision(true, text?.let { DocumentValue.Text(it) } ?: DocumentValue.Missing), true)
+    }
+    fun restoreInvoiceFlat(fieldId: String) {
+        if(state.canEditInvoice) change(fieldId, ReviewDecision(false, DocumentValue.Missing), true)
+    }
     fun editInvoice(address: vn.edu.docintel.android.invoice.InvoiceAddress, value: String?) =
         mutateInvoice { vn.edu.docintel.android.invoice.InvoiceDraft.change(it, address, vn.edu.docintel.android.invoice.InvoiceEdit(value)) }
     fun restoreInvoice(address: vn.edu.docintel.android.invoice.InvoiceAddress) =
@@ -181,8 +189,8 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     }
     fun delete(fieldId: String) { change(fieldId, ReviewDecision(true, DocumentValue.Missing)) }
     fun restoreMachine(fieldId: String) { change(fieldId, ReviewDecision(false, DocumentValue.Missing)) }
-    private fun change(fieldId: String, decision: ReviewDecision) {
-        if (!state.canEdit || state.snapshot!!.definitions.none { it.id == fieldId }) return
+    private fun change(fieldId: String, decision: ReviewDecision, invoice: Boolean = false) {
+        if ((!state.canEdit && !(invoice && state.canEditInvoice)) || state.snapshot!!.definitions.none { it.id == fieldId }) return
         val draft = state.draft.toMutableMap()
         if (state.snapshot!!.decisions[fieldId] == decision) draft.remove(fieldId) else draft[fieldId] = decision
         state = state.copy(draft = draft.toMap(), issue = null, notice = null, exported = null)
