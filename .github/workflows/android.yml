@@ -17,6 +17,58 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  google-controlled:
+    name: Android Google controlled tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21.0.10"
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          cmdline-tools-version: "12266719"
+          packages: "platform-tools platforms;android-36 build-tools;35.0.0 emulator system-images;android-36;google_apis;x86_64"
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          validate-wrappers: true
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: Start disposable API36 emulator
+        run: |
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --name google-controlled --package 'system-images;android-36;google_apis;x86_64' --device pixel_2
+          "$ANDROID_HOME/emulator/emulator" -avd google-controlled -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/google-emulator.log" 2>&1 &
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r" | grep -q "^1$"; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+      - name: Run controlled Google and Local regression cases (no live provider)
+        run: >-
+          ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          -Pandroid.testInstrumentationRunnerArguments.class=vn.edu.docintel.android.upload.GoogleUploadTest,vn.edu.docintel.android.upload.GoogleConsentPanelTest,vn.edu.docintel.android.upload.GoogleIntentBindingTest,vn.edu.docintel.android.upload.UploadProviderPanelTest,vn.edu.docintel.android.upload.ProductHttpTest,vn.edu.docintel.android.upload.UploadViewModelTest,vn.edu.docintel.android.upload.UploadRetryAdmissionTest,vn.edu.docintel.android.upload.UploadPanelTest,vn.edu.docintel.android.invoice.InvoiceJsonTest,vn.edu.docintel.android.upload.ProductJsonTest,vn.edu.docintel.android.session.BackendProbeTest
+      - name: Stop disposable emulator
+        if: always()
+        run: adb emu kill || true
+      - name: Publish controlled instrumentation reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-google-controlled-reports
+          path: |
+            android/app/build/reports/androidTests/connected/**
+            android/app/build/outputs/androidTest-results/connected/**
+            ${{ runner.temp }}/google-emulator.log
+          if-no-files-found: warn
+          retention-days: 7
   bootstrap:
     name: Android bootstrap checks
     runs-on: ubuntu-24.04

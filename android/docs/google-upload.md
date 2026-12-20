@@ -1,7 +1,9 @@
 # Consent-bound Google transport — #222
 
-Phụ thuộc #218 và #219. Đây là interface transport cho #221; `UploadWorkspace`
-hiện vẫn chỉ tạo operation LOCAL. Chỉ bật UI Google sau khi Tuấn ghép #220/#221.
+Phụ thuộc #218 và #219. Sau đồng bộ main, giữ nguyên [UI #221](google-consent.md):
+`UploadWorkspace` chuẩn bị `GoogleUploadIntent` qua hai quyết định riêng; thao tác
+start hiện vẫn chỉ tạo operation LOCAL. Chưa bật gửi Google từ UI. Transport #222
+và UI được kiểm chứng cùng source tree, nhưng chưa có đường UI → POST Google.
 Không gọi Google trực tiếp, không có khóa trong app, không suy consent từ readiness.
 
 ## Handoff cho #221
@@ -42,5 +44,12 @@ admission; 401/403/409/413/422/429/503/lost ACK mỗi ca đúng một attempt; d
 pause/retry GET không POST và identity doc/run/input. Giữ ProductHttpTest Local,
 UploadViewModelTest, UploadRetryAdmissionTest/R248-01 và strict parser tests.
 
-Không dùng controlled PASS để nhận UI #221 hoặc full acceptance #227. Theo yêu
+CI Android có job `Android Google controlled tests` chạy các Google consent/UI,
+intent binding, transport, Local/recovery/parser/readiness tests trên emulator
+API36. Job không gọi Google hoặc backend thật; báo cáo instrumentation là artifact.
+Coverage UI chuẩn bị consent và transport consent-bound vẫn là hai ranh giới riêng,
+chưa chứng minh handoff thu hồi consent xuyên UI → operation → POST. Không sao chép
+hai booleans rồi coi đó là liên kết revoke; xem gate tích hợp trong tài liệu #221.
+
+Không dùng controlled PASS để nhận full acceptance #227. Theo yêu
 cầu người dùng, chưa gọi Google thật; credential demo không có trong source/tests.

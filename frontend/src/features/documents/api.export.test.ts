@@ -32,15 +32,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('registers JSON first, Excel and Word with canonical extensions only', () => {
-  expect(exportFormats.map((item) => item.value)).toEqual(['json', 'xlsx', 'docx']);
+it('registers JSON first, Excel, Word, PNG and PowerPoint with canonical extensions only', () => {
+  expect(exportFormats.map((item) => item.value)).toEqual(['json', 'xlsx', 'docx', 'png', 'pptx']);
   expect(exportFilename('000133', 2, 'xlsx')).toBe('document-000133-r2.xlsx');
   expect(exportFilename('000135', 3, 'docx')).toBe('document-000135-r3.docx');
-  expect(() => exportFilename('000133', 2, 'png' as ExportFormat)).toThrow();
+  expect(exportFilename('000137', 4, 'png')).toBe('document-000137-r4.png');
+  expect(exportFilename('000139', 5, 'pptx')).toBe('document-000139-r5.pptx');
+  expect(() => exportFilename('000139', 5, 'PPTX' as ExportFormat)).toThrow();
   expect(() => exportFilename('../private', 2, 'xlsx')).toThrow();
 });
 
-it.each(['json', 'xlsx', 'docx'] as const)(
+it.each(['json', 'xlsx', 'docx', 'png', 'pptx'] as const)(
   'downloads %s server bytes with persisted query and filename',
   async (format) => {
     const bytes = new Uint8Array([0x50, 0x4b, 0, 255, 17]);
@@ -80,7 +82,7 @@ it('uses the existing JSON endpoint when format is omitted', async () => {
 });
 
 it.each(
-  (['xlsx', 'docx'] as const).flatMap((format) =>
+  (['xlsx', 'docx', 'png', 'pptx'] as const).flatMap((format) =>
     [401, 403, 404, 409, 422, 500].map((status) => [format, status] as const),
   ),
 )('preserves %s HTTP %s diagnostics without a download or replay', async (format, status) => {
@@ -109,7 +111,7 @@ it.each(
 });
 
 it.each(
-  (['xlsx', 'docx'] as const).flatMap((format) =>
+  (['xlsx', 'docx', 'png', 'pptx'] as const).flatMap((format) =>
     ['abort', 'logout', 'switch', 'verify', 'reconnect'].map(
       (interruption) => [format, interruption] as const,
     ),
@@ -181,7 +183,7 @@ it.each(
   },
 );
 
-it.each(['xlsx', 'docx'] as const)(
+it.each(['xlsx', 'docx', 'png', 'pptx'] as const)(
   'does not fetch an already cancelled %s request',
   async (format) => {
     const fetch = vi.fn();
@@ -192,3 +194,13 @@ it.each(['xlsx', 'docx'] as const)(
     expect(fetch).not.toHaveBeenCalled();
   },
 );
+
+it('surfaces PowerPoint network failure without downloading or retrying', async () => {
+  const fetch = vi.fn().mockRejectedValue(new TypeError('offline'));
+  vi.stubGlobal('fetch', fetch);
+  await expect(downloadExport(document, undefined, 'pptx')).rejects.toThrow('offline');
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(URL.createObjectURL).not.toHaveBeenCalled();
+  expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+});

@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { openWorkspace } from './navigation';
 import { checkXlsxDownload } from './xlsx-download';
 import { checkDocxDownload } from './docx-download';
+import { checkPngDownload } from './png-download';
+import { checkPptxDownload } from './pptx-download';
 
 test('Google mock without Tesseract: direct send, decimal quantity, persisted rows and v2 JSON', async ({
   page,
@@ -55,7 +57,13 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   await page.getByRole('button', { name: 'Xác nhận bản lưu', exact: true }).click();
   const formats = page.getByRole('combobox', { name: 'Định dạng xuất' });
   await expect(formats).toHaveValue('json');
-  await expect(formats.getByRole('option')).toHaveText(['JSON', 'Excel (XLSX)', 'Word (DOCX)']);
+  await expect(formats.getByRole('option')).toHaveText([
+    'JSON',
+    'Excel (XLSX)',
+    'Word (DOCX)',
+    'PNG',
+    'PowerPoint (PPTX)',
+  ]);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Xuất JSON đã xác nhận' }).click();
   const file = await download;
@@ -79,6 +87,8 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   ]);
   await checkXlsxDownload(page, testInfo, artifact);
   await checkDocxDownload(page, testInfo, artifact);
+  await checkPngDownload(page, testInfo, artifact);
+  await checkPptxDownload(page, testInfo, artifact);
 
   const dialogs: string[] = [];
   page.on('dialog', async (dialog) => {

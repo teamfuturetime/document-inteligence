@@ -14,7 +14,14 @@ import vn.edu.docintel.android.review.*
 
 /** Pure UI: mutations only come from explicit buttons and editor changes. */
 @Composable
-fun ReviewPanel(model: ReviewViewModel, onExport: () -> Unit) {
+fun ReviewPanel(
+    model: ReviewViewModel,
+    activeField: String? = null,
+    externalFocus: String? = null,
+    onExternalFocusHandled: (String) -> Unit = {},
+    onFieldSelected: (String) -> Unit = {},
+    onExport: () -> Unit,
+) {
     val state = model.state
     if (!state.accessVerified) return
     val snapshot = state.snapshot
@@ -43,8 +50,13 @@ fun ReviewPanel(model: ReviewViewModel, onExport: () -> Unit) {
                 key(snapshot.target, id) {
                     ReviewFieldCard(
                         model, snapshot, definition, progress.fields[index], validationByField[id].orEmpty(),
-                        focusRequested = pendingFocus == id,
-                        onFocusHandled = { if (pendingFocus == id) pendingFocus = null },
+                        focusRequested = (externalFocus ?: pendingFocus) == id,
+                        onFocusHandled = {
+                            if (pendingFocus == id) pendingFocus = null
+                            if (externalFocus == id) onExternalFocusHandled(id)
+                        },
+                        active = activeField == id,
+                        onSelected = { onFieldSelected(id) },
                         onDelete = { deletion = id },
                     ) {
                         ReviewFieldNavigation(progress, index) { pendingFocus = it }

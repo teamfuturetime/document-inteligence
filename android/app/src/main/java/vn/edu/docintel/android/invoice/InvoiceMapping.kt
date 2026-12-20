@@ -3,6 +3,7 @@ package vn.edu.docintel.android.invoice
 import java.io.IOException
 import java.text.Normalizer
 import java.util.Collections
+import vn.edu.docintel.android.text.withinCodePointLimit
 import vn.edu.docintel.android.upload.DocumentValue
 
 /** Backend DocumentDetail invoice data, never an export artifact or editor draft. */
@@ -151,14 +152,14 @@ object InvoiceMapping {
     }
     private fun scalar(raw: Any?): DocumentValue = when(raw) {
         null -> DocumentValue.Missing
-        is String -> DocumentValue.Text(raw.also { contract(it.length <= 16_000) })
+        is String -> DocumentValue.Text(raw.also { contract(it.withinCodePointLimit(16_000)) })
         is Long -> DocumentValue.Integer(raw)
         else -> invalid()
     }
     private fun messages(raw: Any?): List<String> = if (raw == null) emptyList() else strings(raw)
-    private fun strings(raw: Any?) = frozen(array(raw).map { text(it).also { s -> contract(s.length <= 16_000) } })
+    private fun strings(raw: Any?) = frozen(array(raw).map { text(it).also { s -> contract(s.withinCodePointLimit(16_000)) } })
     private fun id(raw: Any?) = text(raw).also { contract(rowId.matches(it)) }
-    private fun nullableText(raw: Any?, limit: Int): String? = raw?.let { text(it).also { s -> contract(s.length <= limit) } }
+    private fun nullableText(raw: Any?, limit: Int): String? = raw?.let { text(it).also { s -> contract(s.withinCodePointLimit(limit)) } }
     private fun text(raw: Any?) = raw as? String ?: invalid()
     private fun array(raw: Any?) = raw as? List<*> ?: invalid()
     @Suppress("UNCHECKED_CAST") private fun obj(raw: Any?): Map<String, Any?> {

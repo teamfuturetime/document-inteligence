@@ -1,6 +1,7 @@
 package vn.edu.docintel.android.review
 
 import vn.edu.docintel.android.upload.DocumentValue
+import vn.edu.docintel.android.text.withinCodePointLimit
 
 /** Exact existing backend requests. No omission/null/zero conversion or auto-retry. */
 object ReviewRequests {
@@ -20,7 +21,7 @@ object ReviewRequests {
     private fun value(value: DocumentValue): String = when (value) {
         DocumentValue.Missing -> "null"
         is DocumentValue.Integer -> value.number.toString()
-        is DocumentValue.Text -> { require(value.text.length <= 16_000); quoted(value.text) }
+        is DocumentValue.Text -> { require(value.text.withinCodePointLimit(16_000)); quoted(value.text) }
     }
     private fun bounded(text: String) = text.toByteArray(Charsets.UTF_8).also { require(it.size <= MAX_BYTES) }
     private fun quoted(text: String): String = buildString {

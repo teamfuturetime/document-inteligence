@@ -46,6 +46,17 @@ class ReviewViewModelTest {
         assertEquals(DocumentValue.Integer(0), model.state.snapshot!!.effective["total_amount"])
         model.reload(); advanceUntilIdle(); assertEquals(1, port.saves)
     }
+    @Test fun supplementaryEditUsesBackendCodepointLimitWithoutSendingRequests() = runTest {
+        val port=ReviewFake();val model=model(port)
+        val value=String(Character.toChars(0x20000)).repeat(16000)
+        model.edit("seller_name",value)
+        assertNull(model.state.issue)
+        assertEquals(DocumentValue.Text(value),model.state.draft.getValue("seller_name").value)
+        model.edit("seller_name",value+"A")
+        assertEquals(ReviewIssue.INVALID_EDIT,model.state.issue)
+        assertEquals(DocumentValue.Text(value),model.state.draft.getValue("seller_name").value)
+        assertEquals(0,port.saves);assertEquals(0,port.confirms);assertEquals(0,port.exports)
+    }
     @Test fun conflictRequiresManualComparisonAndNeverAutoWrites() = runTest {
         val port = ReviewFake(); val model = model(port)
         model.edit("seller_name", "Local")
