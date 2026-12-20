@@ -1,3 +1,4 @@
+import { openLibrary } from './navigation';
 import { openWorkspace } from './navigation';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -63,6 +64,7 @@ test('native application: seven fields, leading-zero ID, null reload and persist
   ).toBeDisabled();
   await page.reload();
   await openWorkspace(page);
+  await openLibrary(page);
   await page
     .getByRole('row')
     .filter({ hasText: filename })
