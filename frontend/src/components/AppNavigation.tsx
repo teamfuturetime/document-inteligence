@@ -11,12 +11,22 @@ const items = [
   { page: 'demo', label: 'Mẫu minh họa', icon: 'sample' },
 ] as const;
 
-type Props = { active: AppPage; onNavigate: (page: AppPage) => boolean; blockedMessage?: string };
+type Props = {
+  showDemo?: boolean;
+  active: AppPage;
+  onNavigate: (page: AppPage) => boolean;
+  blockedMessage?: string;
+};
 
-function MenuContent({ active, onNavigate, drawer }: Props & { drawer?: boolean }) {
+function MenuContent({ active, onNavigate, drawer, showDemo }: Props & { drawer?: boolean }) {
+  const links = items.filter(
+    ({ page }) => page !== 'intro' && (page !== 'demo' || showDemo) && (drawer || page !== active),
+  );
   return (
     <>
       <a
+        title="Giới thiệu DocIntel"
+        aria-label="DocIntel – Giới thiệu"
         className="brand"
         href="#main-content"
         onClick={(event) => {
@@ -30,19 +40,21 @@ function MenuContent({ active, onNavigate, drawer }: Props & { drawer?: boolean 
         <span>DocIntel{drawer && <small>Biểu mẫu tiếng Việt</small>}</span>
       </a>
       {drawer && <p className="nav-caption">Không gian tài liệu</p>}
-      <nav aria-label="Điều hướng chính">
-        {items.map((item) => (
-          <button
-            key={item.page}
-            type="button"
-            aria-current={active === item.page ? 'page' : undefined}
-            onClick={() => onNavigate(item.page)}
-          >
-            <Icon name={item.icon} />
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </nav>
+      {links.length > 0 && (
+        <nav aria-label="Điều hướng chính">
+          {links.map((item) => (
+            <button
+              key={item.page}
+              type="button"
+              aria-current={active === item.page ? 'page' : undefined}
+              onClick={() => onNavigate(item.page)}
+            >
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
       {drawer && (
         <div className="sidebar-note">
           <Icon name="lock" />
@@ -94,9 +106,6 @@ export function AppNavigation(props: Props) {
         >
           <Icon name="menu" />
         </button>
-        <span className="header-location">
-          <strong>{items.find((item) => item.page === props.active)?.label}</strong>
-        </span>
         <div className="header-actions">
           <ThemeToggle />
           <StatusPill tone="info" dot>
@@ -136,6 +145,7 @@ export function AppNavigation(props: Props) {
         </button>
         <MenuContent
           drawer
+          showDemo={props.showDemo}
           active={props.active}
           onNavigate={(page) => {
             const accepted = props.onNavigate(page);

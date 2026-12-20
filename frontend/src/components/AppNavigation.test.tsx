@@ -54,6 +54,7 @@ describe('navigation drawer contract', () => {
     render(
       <AppNavigation
         active="workspace"
+        showDemo
         onNavigate={navigate}
         blockedMessage="Hãy lưu bản nháp trước."
       />,

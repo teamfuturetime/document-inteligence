@@ -59,7 +59,6 @@
   min-height: 44px;
   font-size: 13px;
 }
-.header-location,
 .brand,
 .document-filename,
 .selected-file {
@@ -77,9 +76,6 @@
     gap: 8px;
     padding: 10px 12px;
     flex-wrap: wrap;
-  }
-  .header-location {
-    font-size: 13px;
   }
   .header-actions {
     gap: 6px;
