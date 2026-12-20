@@ -54,4 +54,14 @@ class InvoiceEditorStateTest {
         model.addInvoiceRow();model.discard();assertFalse(model.state.dirty)
         assertEquals(0,port.saves+port.confirms+port.exports)
     }
+    @Test fun serverSnapshotAdoptionInvalidatesEarlierEditorCallbacks()=runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val port=port();val model=ReviewViewModel();model.bind("owner",port.value.target,port);advanceUntilIdle()
+        val old=model.invoiceEditGuard();assertTrue(old())
+        port.value=port.value.copy(revision=port.value.revision+1)
+        model.reload();advanceUntilIdle()
+        assertFalse(old());assertTrue(model.invoiceEditGuard()())
+        assertFalse(model.state.dirty)
+        assertEquals(0,port.saves+port.confirms+port.exports)
+    }
 }

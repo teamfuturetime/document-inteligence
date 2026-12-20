@@ -153,8 +153,8 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
 
     fun invoiceEditGuard(): () -> Boolean {
         val owner = binding
-        val target = state.snapshot?.target
-        return { binding === owner && state.snapshot?.target == target && state.canEditInvoice }
+        val snapshot = state.snapshot
+        return { binding === owner && state.snapshot === snapshot && state.canEditInvoice }
     }
 
     /** Local-only seam for #224; legacy request paths stay closed. */
