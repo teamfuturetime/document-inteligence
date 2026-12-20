@@ -64,4 +64,18 @@ class InvoiceEditorStateTest {
         assertFalse(model.state.dirty)
         assertEquals(0,port.saves+port.confirms+port.exports)
     }
+    @Test fun revertingOneCellDoesNotHideOtherDirtyRows()=runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val port=port()
+        port.value=port.value.copy(invoice=port.value.invoice!!.copy(edits=InvoiceEdits(mapOf("buyer_name" to InvoiceEdit("server")),emptyList())))
+        val model=ReviewViewModel();model.bind("owner",port.value.target,port);advanceUntilIdle()
+        model.editInvoice(InvoiceAddress("buyer_name"),"local");model.addInvoiceRow()
+        val id=model.state.invoiceDraft!!.rows.single().rowId
+        model.editInvoice(InvoiceAddress("buyer_name"),"server")
+        assertTrue(model.state.dirty)
+        model.removeInvoiceRow(id);assertFalse(model.state.dirty)
+        model.restoreInvoice(InvoiceAddress("buyer_name"));assertTrue(model.state.dirty)
+        assertFalse(model.state.invoiceDraft!!.header.containsKey("buyer_name"))
+        assertEquals(0,port.saves+port.confirms+port.exports)
+    }
 }
