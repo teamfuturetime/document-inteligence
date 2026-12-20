@@ -368,8 +368,7 @@
 .intro-insights {
   border-bottom: 1px solid var(--border-subtle);
 }
-.insight-title,
-.insight-controls {
+.insight-title {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -378,9 +377,47 @@
 .intro-insights .insight-grid {
   margin: 0;
 }
-.insight-controls button {
-  font-size: 13px;
-  padding-inline: 12px;
+.insight-motion {
+  width: 44px;
+  padding: 0;
+}
+.personal-insights {
+  margin-top: 16px;
+  font-size: 14px;
+}
+.personal-insights summary {
+  cursor: pointer;
+  color: var(--accent);
+  width: fit-content;
+  padding-block: 10px;
+}
+.personal-insights dl {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.personal-insights dt {
+  color: var(--muted);
+}
+.personal-insights dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+@media (max-width: 640px) {
+  .intro-insights .section-heading {
+    flex-wrap: nowrap;
+  }
+  .intro-insights .insight-motion {
+    flex-shrink: 0;
+  }
+  .intro-insights .insight-grid article {
+    padding: 12px;
+  }
+  .intro-insights .insight-card-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 .intro-insights strong {
   font-size: clamp(30px, 3vw, 44px);
