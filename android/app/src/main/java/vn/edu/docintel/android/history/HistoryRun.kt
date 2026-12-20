@@ -24,7 +24,8 @@ data class HistoryTime private constructor(val wire: String) {
     }
 }
 
-data class HistoryRun(val runId: String, val status: String, val created: HistoryTime, val finished: HistoryTime?) {
+data class HistoryRun(val runId: String, val status: String, val created: HistoryTime, val finished: HistoryTime?,
+    val recognition: vn.edu.docintel.android.recognition.RunRecognition? = null) {
     override fun toString() = "HistoryRun[status=$status,content redacted]"
     companion object {
         fun fromWire(raw: Any?): HistoryRun {
@@ -33,7 +34,8 @@ data class HistoryRun(val runId: String, val status: String, val created: Histor
             val status = value["status"] as? String
             historyCheck(status in setOf("queued", "running", "succeeded", "failed", "unavailable"))
             historyCheck(value.containsKey("finished_at"))
-            return HistoryRun(id, checkNotNull(status), HistoryTime.parse(value["created_at"]), value["finished_at"]?.let(HistoryTime::parse))
+            return HistoryRun(id, checkNotNull(status), HistoryTime.parse(value["created_at"]), value["finished_at"]?.let(HistoryTime::parse),
+                vn.edu.docintel.android.recognition.RunRecognition.fromWire(value, checkNotNull(status)))
         }
     }
 }
