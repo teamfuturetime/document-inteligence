@@ -323,6 +323,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
       'Excel (XLSX)',
       'Word (DOCX)',
       'PNG',
+      'PowerPoint (PPTX)',
     ]);
     await page.keyboard.press('Home');
     await expect(format).toHaveValue('json');
