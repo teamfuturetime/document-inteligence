@@ -192,7 +192,6 @@ export function SourcePreview({
           <h2>
             <Icon name="eye" /> Ảnh nguồn
           </h2>
-          <p className="subtle">Chọn một trường để xem bằng chứng OCR.</p>
         </div>
         <div className="source-tools">
           <div className="zoom-stepper" role="group" aria-label="Điều khiển thu phóng">
@@ -207,7 +206,7 @@ export function SourcePreview({
               <Icon name="zoomOut" size={16} />
             </button>
             <label className="zoom-control">
-              <span className="zoom-control-label">Thu phóng</span>
+              <span className="visually-hidden">Thu phóng</span>
               <select value={zoom} onChange={(event) => applyZoom(Number(event.target.value))}>
                 {ZOOM_PRESETS.map((preset) => (
                   <option key={preset} value={preset}>
@@ -235,7 +234,7 @@ export function SourcePreview({
             onClick={resetToFit}
           >
             <Icon name="fit" size={16} />
-            <span>Vừa khung</span>
+            <span className="visually-hidden">Vừa khung</span>
           </button>
           <button type="button" className="text-button" onClick={() => applyZoom(1)}>
             Về 100%
@@ -243,11 +242,14 @@ export function SourcePreview({
           <button
             type="button"
             className={`evidence-toggle${showEvidence ? ' is-active' : ''}`}
+            title={showEvidence ? 'Ẩn vùng bằng chứng' : 'Hiện vùng bằng chứng'}
             aria-pressed={showEvidence}
             onClick={() => setShowEvidence((current) => !current)}
           >
             <Icon name="layers" size={16} />
-            <span>{showEvidence ? 'Ẩn vùng bằng chứng' : 'Hiện vùng bằng chứng'}</span>
+            <span className="visually-hidden">
+              {showEvidence ? 'Ẩn vùng bằng chứng' : 'Hiện vùng bằng chứng'}
+            </span>
           </button>
         </div>
       </div>
@@ -363,23 +365,26 @@ export function SourcePreview({
           )}
         </div>
       </div>
-      <dl className="source-facts">
-        <div>
-          <dt>Kích thước nguồn</dt>
-          <dd>
-            {document.image_width} × {document.image_height} px
-          </dd>
-        </div>
-        <div>
-          <dt>Tệp</dt>
-          <dd>{document.filename}</dd>
-        </div>
-      </dl>
       <p id={descriptionId} className="subtle evidence-description">
         {evidence.length
           ? `${evidence.length} vùng chữ được dùng làm bằng chứng.`
           : 'Trường này chưa có bằng chứng nguồn; hãy đối chiếu trực tiếp.'}
       </p>
+      <details className="source-meta">
+        <summary>Thông tin tệp</summary>{' '}
+        <dl className="source-facts">
+          <div>
+            <dt>Kích thước nguồn</dt>
+            <dd>
+              {document.image_width} × {document.image_height} px
+            </dd>
+          </div>
+          <div>
+            <dt>Tệp</dt>
+            <dd>{document.filename}</dd>
+          </div>
+        </dl>
+      </details>
     </section>
   );
 }

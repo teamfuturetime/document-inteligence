@@ -1,9 +1,10 @@
 .source-panel {
   min-width: 0;
-  padding: 24px;
+  padding: 16px;
 }
 .source-panel .panel-heading {
-  margin-bottom: 20px;
+  margin-bottom: 12px;
+  gap: 10px;
   align-items: flex-start;
 }
 .source-panel h2 {
@@ -138,10 +139,7 @@
   gap: 6px;
   font-size: 13px;
 }
-.zoom-control-label {
-  color: var(--muted);
-  white-space: nowrap;
-}
+
 .zoom-control select {
   width: auto;
   min-width: 84px;
@@ -191,13 +189,13 @@
   border-radius: 2px;
 }
 
-@media (min-width: 1101px) {
+@media (min-width: 1101px) and (min-height: 660px) {
   .review-workspace > .source-panel {
     position: sticky;
-    top: 16px;
+    top: 88px;
   }
   .source-scroll {
-    max-height: calc(100dvh - 260px);
+    max-height: calc(100dvh - 372px);
     min-height: 200px;
   }
 }
@@ -258,5 +256,34 @@
   }
   .evidence-toggle[aria-pressed='true'] {
     border-color: Highlight;
+  }
+}
+
+.source-meta {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.source-meta summary {
+  cursor: pointer;
+  width: fit-content;
+  padding-block: 5px;
+}
+.source-meta summary:hover {
+  color: var(--accent);
+}
+.source-tools .evidence-toggle,
+.source-tools .zoom-fit {
+  min-width: 44px;
+}
+.source-tools .text-button {
+  padding-inline: 6px;
+}
+.review-workspace > .source-panel:has(.source-meta[open]) {
+  position: static;
+}
+@media (max-width: 1100px) {
+  .review-workspace .source-panel {
+    padding: 14px;
   }
 }
