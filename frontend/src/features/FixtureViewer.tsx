@@ -63,6 +63,58 @@ export function FixtureViewer({ mode }: { mode: 'fixture' | 'unconfigured' | 'te
     return (
       <Notice message="Chế độ fixture chưa bật. Cấu hình DOCINTEL_PROVIDER_MODE=fixture để xem mẫu. Chọn Xử lý tài liệu để sử dụng OCR thật khi provider sẵn sàng." />
     );
+  return (
+    <SamplePreview
+      view={view}
+      active={active}
+      setActive={setActive}
+      controls={
+        <>
+          {error && <Notice message={error} retry={() => setAttempt(attempt + 1)} />}
+          <div className="sample-picker">
+            <label htmlFor="sample">Chọn mẫu</label>
+            <select
+              id="sample"
+              value={sample}
+              onChange={(event) => setSample(event.target.value)}
+              disabled={!catalog.length}
+            >
+              {catalog.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {loading && (
+            <p className="sample-status" role="status">
+              Đang tải mẫu minh họa…
+            </p>
+          )}
+          {!loading && !error && !catalog.length && (
+            <p className="sample-status" role="status">
+              Chưa có mẫu minh họa.
+            </p>
+          )}
+        </>
+      }
+    />
+  );
+}
+
+export function SamplePreview({
+  view,
+  active,
+  setActive,
+  controls,
+}: {
+  view: FixtureView | null;
+  active: FieldId;
+  setActive: (id: FieldId) => void;
+  controls?: React.ReactNode;
+}) {
+  const sample = view?.sample_id;
   const activePrediction = view?.run.fields.find((field) => field.field_id === active);
   const spans =
     view?.run.spans.filter((span) => activePrediction?.evidence_span_ids?.includes(span.span_id)) ??
@@ -79,28 +131,10 @@ export function FixtureViewer({ mode }: { mode: 'fixture' | 'unconfigured' | 'te
           </span>
           <StatusPill tone="info">SYNTHETIC · CHỈ ĐỌC</StatusPill>
         </div>
-        <p>
-          Ảnh và dự đoán synthetic phục vụ kiểm tra contract. Một số dự đoán sai có chủ ý. Không
-          dùng làm bằng chứng chất lượng AI.
-        </p>
+        <p>Đây là tài liệu giả lập, chỉ dùng để xem cách đối chiếu. Một số dự đoán sai có chủ ý.</p>
       </div>
-      {error && <Notice message={error} retry={() => setAttempt(attempt + 1)} />}
       <div className="sample-toolbar">
-        <div className="sample-picker">
-          <label htmlFor="sample">Chọn mẫu</label>
-          <select
-            id="sample"
-            value={sample}
-            onChange={(event) => setSample(event.target.value)}
-            disabled={!catalog.length}
-          >
-            {catalog.map((id) => (
-              <option key={id} value={id}>
-                {id}
-              </option>
-            ))}
-          </select>
-        </div>
+        {controls}
         <div className="sample-toolbar-meta">
           {view && (
             <StatusPill tone="info" dot>
@@ -110,16 +144,6 @@ export function FixtureViewer({ mode }: { mode: 'fixture' | 'unconfigured' | 'te
           <span className="subtle">Bấm vào trường để xem bằng chứng giả lập.</span>
         </div>
       </div>
-      {loading && (
-        <p className="sample-status" role="status">
-          Đang tải mẫu minh họa…
-        </p>
-      )}
-      {!loading && !error && !catalog.length && (
-        <p className="sample-status" role="status">
-          Chưa có mẫu minh họa.
-        </p>
-      )}
       {view && (
         <div className="review-grid">
           <article className="source-panel sample-source-panel">
@@ -163,7 +187,7 @@ export function FixtureViewer({ mode }: { mode: 'fixture' | 'unconfigured' | 'te
               </svg>
             </div>
             <p className="subtle sample-source-footnote">
-              Trang 1 · tọa độ pixel ảnh gốc · bằng chứng từ fixture
+              Trang 1 · Vùng được đánh dấu tương ứng với trường đang chọn.
             </p>
           </article>
           <article className="fields-panel">
@@ -175,9 +199,7 @@ export function FixtureViewer({ mode }: { mode: 'fixture' | 'unconfigured' | 'te
                 <Icon name="lock" size={14} /> CHỈ XEM
               </StatusPill>
             </div>
-            <p className="subtle">
-              Confidence: chưa đo, không phải xác suất đúng. Validation đạt vẫn cần đối chiếu nguồn.
-            </p>
+            <p className="subtle">Chọn một trường để xem vị trí trên ảnh gốc.</p>
             <div className="field-list">
               {view.run.fields.map((field) => {
                 const issues = view.validation_issues.filter(
@@ -249,10 +271,7 @@ export function FixtureViewer({ mode }: { mode: 'fixture' | 'unconfigured' | 'te
               </div>
               <p className="demo-readonly-note">
                 <Icon name="lock" size={14} />
-                <span>
-                  Mẫu này chỉ đọc. Các nút bị khóa; JSON mẫu là ví dụ contract, không phải bản đã
-                  xác nhận của người dùng.
-                </span>
+                <span>Bạn có thể lưu, xác nhận và xuất tệp khi xử lý tài liệu của mình.</span>
               </p>
             </div>
           </article>
