@@ -410,3 +410,24 @@ it('restores library filters when returning from a document', async () => {
     'true',
   );
 });
+it('retries a failed list request while keeping the selected upload', async () => {
+  let requests = 0;
+  stubWorkspaceFetch({
+    onDocumentsQuery: () => {
+      if (++requests === 1) throw new Error('offline');
+    },
+  });
+  const { container } = render(
+    <Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />,
+  );
+  fireEvent.change(container.querySelector('input[type=file]')!, {
+    target: { files: [new File(['sample'], 'selected.png', { type: 'image/png' })] },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Tải lại danh sách' }));
+  await screen.findByText('hoa_don_001.png');
+  expect(requests).toBe(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Tài liệu mới' }));
+  expect(screen.getByRole('group', { name: 'Tệp đã chọn' })).toHaveTextContent('selected.png');
+  expect(screen.getByRole('button', { name: 'Xử lý' })).toBeEnabled();
+});
