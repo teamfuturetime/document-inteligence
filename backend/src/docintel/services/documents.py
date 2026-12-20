@@ -41,6 +41,7 @@ from docintel.domain.documents import (
 from docintel.domain.invoice import InvoiceDetails, InvoiceEdits, check_totals
 from docintel.domain.models import FinalApplicationData, Provenance
 from docintel.repositories.sqlite import DocumentRepository, now
+from docintel.services.local_ocr import paddle_runtime, verify_paddle_assets
 from docintel.services.notifications import DocumentConfirmed
 from docintel.storage.local import LocalDocumentStorage
 
@@ -157,7 +158,10 @@ class DocumentService:
             timeout_seconds=float(settings.provider_timeout_seconds),
         )
         self.pipeline = DocumentPipeline(
-            settings.tessdata_dir, settings.tesseract_executable, self.pipeline_config
+            settings.tessdata_dir,
+            settings.tesseract_executable,
+            self.pipeline_config,
+            paddle_runtime=paddle_runtime() if settings.provider_mode == "paddleocr" else None,
         )
 
     def for_owner(self, owner_id: str) -> DocumentService:
@@ -168,6 +172,11 @@ class DocumentService:
         return scoped
 
     def ensure_ready(self):
+        if self.settings.provider_mode == "paddleocr":
+            try:
+                return verify_paddle_assets(paddle_runtime())
+            except PipelineError as exc:
+                raise ProductError(503, exc.code, str(exc)) from exc
         if self.settings.provider_mode != "tesseract":
             raise ProductError(
                 503, "PROVIDER_UNAVAILABLE", "Cần bật provider tesseract cho OCR thật."
@@ -234,6 +243,12 @@ class DocumentService:
     def route(self, document_type, provider, send_to_google):
         if provider == "local" and not send_to_google:
             self.ensure_ready()
+            if self.settings.provider_mode == "paddleocr":
+                if document_type != "hoa_don":
+                    raise ProductError(
+                        422, "UNSUPPORTED_SCHEMA", "PaddleOCR chỉ thử nghiệm trên hóa đơn."
+                    )
+                return json.dumps({"metadata": {"local_engine": "paddleocr"}})
             return None
         if provider != "gemini" or document_type != "hoa_don" or not send_to_google:
             raise ProductError(422, "GEMINI_CONSENT", "Cần đồng ý gửi hóa đơn tới Google.")
@@ -691,6 +706,9 @@ class DocumentService:
                 page = prepare_image(data, self.pipeline_config)
                 result = read_invoice(self.settings, page.png)
             else:
+                requested = route.get("local_engine", "tesseract")
+                if requested != self.settings.provider_mode:
+                    raise PipelineError("LOCAL_ENGINE_CHANGED", "Cấu hình OCR Local đã thay đổi.")
                 result = to_domain(self.pipeline.run(data, row["document_type"]))
             with self.repository.transaction(write=True) as connection:
                 connection.execute(

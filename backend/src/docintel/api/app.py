@@ -48,7 +48,9 @@ def create_app(settings: Settings | None = None, *, start_worker: bool = True) -
             application.state.upload_limiter = CapacityLimiter(config.max_concurrent_uploads)
             application.state.upload_tasks = set()
             application.state.provider_readiness = provider_at_startup(config)
-            if start_worker and (config.provider_mode == "tesseract" or not config.gemini_error):
+            if start_worker and (
+                config.provider_mode in ("tesseract", "paddleocr") or not config.gemini_error
+            ):
                 candidate = LocalInferenceWorker(application.state.documents)
                 candidate.start()
                 worker = candidate
@@ -205,6 +207,8 @@ def create_app(settings: Settings | None = None, *, start_worker: bool = True) -
                 ready = True
             except PipelineError:
                 pass
+        elif config.provider_mode == "paddleocr":
+            ready = getattr(application.state, "provider_readiness", "not_checked") == "ready"
         return Capabilities(
             provider_mode=config.provider_mode,
             ocr_ready=ready,
@@ -212,7 +216,11 @@ def create_app(settings: Settings | None = None, *, start_worker: bool = True) -
             gemini_model=config.gemini_model if not config.gemini_error else None,
             max_upload_bytes=config.max_upload_bytes,
             upload_media_types=["image/png", "image/jpeg", "application/pdf"],
-            supported_schemas=["don_de_nghi@1.0.0", "hoa_don@1.0.0"]
+            supported_schemas=(
+                ["hoa_don@1.0.0"]
+                if config.provider_mode == "paddleocr"
+                else ["don_de_nghi@1.0.0", "hoa_don@1.0.0"]
+            )
             + (["hoa_don@2.0.0"] if not config.gemini_error else []),
             features={
                 "normalization": "implemented",

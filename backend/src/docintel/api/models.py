@@ -11,7 +11,7 @@ class Health(Contract):
 class Capabilities(Contract):
     gemini_model: str | None = None
     gemini_error: str | None = None
-    provider_mode: Literal["unconfigured", "fixture", "tesseract"]
+    provider_mode: Literal["unconfigured", "fixture", "tesseract", "paddleocr"]
     ocr_ready: bool = False
     max_upload_bytes: int = 5_242_880
     upload_media_types: list[Literal["image/png", "image/jpeg", "application/pdf"]]

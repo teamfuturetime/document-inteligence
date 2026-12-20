@@ -13,5 +13,5 @@ class Readiness(Contract):
     worker: Literal["not_started", "disabled", "ready", "stopped"]
     provider: Literal["not_checked", "ready", "unconfigured", "fixture", "unavailable"]
     provider_check: Literal["startup_snapshot"] = "startup_snapshot"
-    provider_mode: Literal["unconfigured", "fixture", "tesseract"]
+    provider_mode: Literal["unconfigured", "fixture", "tesseract", "paddleocr"]
     auth_mode: Literal["local", "session"]
