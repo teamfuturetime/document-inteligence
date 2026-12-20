@@ -1,6 +1,8 @@
 # Android client
 
 [DocumentDetail invoice v2 #219](docs/invoice-v2.md): typed machine/edits mapping, row identity và cổng ghi trước editor đầy đủ.
+[Provider readiness #218](docs/google-readiness.md): Local và Google theo loại tài liệu,
+capabilities và session đã xác minh; interface bàn giao #221/#222.
 
 Theme preference Light/Dark/System: [Issue187 behavior and focused native tests](../docs/testing/android-theme-preference-187.md).
 

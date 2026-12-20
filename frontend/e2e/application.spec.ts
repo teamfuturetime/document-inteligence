@@ -6,6 +6,7 @@ import type { DocumentDetail } from '../src/features/documents/api';
 import { checkSourceGeometry } from './source-geometry';
 import { checkXlsxDownload } from './xlsx-download';
 import { checkDocxDownload } from './docx-download';
+import { checkPngDownload } from './png-download';
 
 test('native application: seven fields, leading-zero ID, null reload and persisted export', async ({
   page,
@@ -104,6 +105,56 @@ test('native application: seven fields, leading-zero ID, null reload and persist
   expect(detail.run.fields).toEqual(prediction);
   await checkXlsxDownload(page, testInfo, exported);
   await checkDocxDownload(page, testInfo, exported);
+  await checkPngDownload(page, testInfo, exported);
   await review.screenshot({ path: testInfo.outputPath('application-review.png') });
   await page.screenshot({ path: testInfo.outputPath('application-confirmed.png'), fullPage: true });
+
+  // Valid persisted content exceeds the real Pillow budget; no transport double.
+  await page.locator('#field-request_content').fill('W'.repeat(16000));
+  await review.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
+  await saved();
+  await review.getByRole('button', { name: 'Xác nhận bản lưu', exact: true }).click();
+  const formats = page.getByRole('combobox', { name: 'Định dạng xuất' });
+  await formats.selectOption('png');
+  const requests: string[] = [];
+  const downloads: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.includes('/export')) requests.push(request.url());
+  });
+  page.on('download', (download) => downloads.push(download.suggestedFilename()));
+  const overflow = page.waitForResponse((response) =>
+    new URL(response.url()).pathname.endsWith('/export/png'),
+  );
+  await page.getByRole('button', { name: 'Xuất PNG đã xác nhận' }).click();
+  const rejected = await overflow;
+  expect(rejected.status()).toBe(422);
+  const envelope = await rejected.json();
+  expect(envelope.error.code).toBe('EXPORT_TOO_LARGE');
+  const alert = page.getByRole('alert', { name: 'Lỗi xuất tệp' });
+  await expect(alert).toBeFocused();
+  await expect(alert).toContainText('Chọn Word (DOCX) hoặc Excel (XLSX)');
+  await expect(alert).toContainText(envelope.error.request_id);
+  await page.waitForTimeout(1100);
+  await expect(formats).toHaveValue('png');
+  expect(requests).toHaveLength(1);
+  expect(downloads).toEqual([]);
+  detail = await (await page.request.get(path)).json();
+  const history = await (await page.request.get(`${path}/history`)).json();
+  expect(
+    history.events.filter(
+      (event: { action: string; revision: number; changes: { format?: string } }) =>
+        event.action === 'exported' &&
+        event.revision === detail.review!.revision &&
+        event.changes.format === 'png',
+    ),
+  ).toEqual([]);
+  await formats.selectOption('docx');
+  await expect(alert).toHaveCount(0);
+  expect(requests).toHaveLength(1);
+  const manual = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Xuất Word (DOCX) đã xác nhận' }).click();
+  expect((await manual).suggestedFilename()).toBe(
+    `document-${detail.document_id}-r${detail.review!.revision}.docx`,
+  );
+  expect(requests).toHaveLength(2);
 });
