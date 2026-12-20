@@ -93,53 +93,56 @@ private fun SourceImageFrame(image: BitmapSourceImage, viewport: SourceViewport,
             Text(stringResource(R.string.source_viewer_fit))
         }
     }
-    Canvas(
-        Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 360.dp)
-            .aspectRatio(frame.width.toFloat() / frame.height)
-            .onSizeChanged { measuredSize = it }
-            .semantics { contentDescription = label }
-            .pointerInput(image) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    var gestureViewport = currentViewport
-                    var handling = false
-                    var totalZoom = 1f
-                    var totalPan = androidx.compose.ui.geometry.Offset.Zero
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.changes.any { it.isConsumed }) break
-                        val pan = event.calculatePan()
-                        val zoom = event.calculateZoom()
-                        val pinch = event.changes.count { it.pressed && it.previousPressed } >= 2
-                        val transform = SourceTransform(frame, size.width.toFloat(), size.height.toFloat(), gestureViewport)
-                        totalZoom *= zoom
-                        totalPan += pan
-                        if (!handling) {
-                            val zoomMotion = abs(1f - totalZoom) * event.calculateCentroidSize(useCurrent = false)
-                            val canPan = gestureViewport.zoom > 1f &&
-                                (transform.width > size.width || transform.height > size.height)
-                            handling = (pinch && zoomMotion > viewConfiguration.touchSlop) ||
-                                (canPan && totalPan.getDistance() > viewConfiguration.touchSlop)
-                        }
-                        if (handling) {
-                            val anchor = event.calculateCentroid(useCurrent = false)
-                            if (anchor.x.isFinite() && anchor.y.isFinite()) {
-                                gestureViewport = transform.move(zoom, anchor.x, anchor.y, pan.x, pan.y)
-                                onChange(gestureViewport)
-                                event.changes.forEach { if (it.position != it.previousPosition) it.consume() }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Choose a bounded viewport first; the source transform fits the image inside it.
+        val viewportHeight = (maxWidth * (frame.height.toFloat() / frame.width)).coerceIn(160.dp, 360.dp)
+        Canvas(
+            Modifier.fillMaxWidth().height(viewportHeight)
+                .onSizeChanged { measuredSize = it }
+                .semantics { contentDescription = label }
+                .pointerInput(image) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        var gestureViewport = currentViewport
+                        var handling = false
+                        var totalZoom = 1f
+                        var totalPan = androidx.compose.ui.geometry.Offset.Zero
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.changes.any { it.isConsumed }) break
+                            val pan = event.calculatePan()
+                            val zoom = event.calculateZoom()
+                            val pinch = event.changes.count { it.pressed && it.previousPressed } >= 2
+                            val transform = SourceTransform(frame, size.width.toFloat(), size.height.toFloat(), gestureViewport)
+                            totalZoom *= zoom
+                            totalPan += pan
+                            if (!handling) {
+                                val zoomMotion = abs(1f - totalZoom) * event.calculateCentroidSize(useCurrent = false)
+                                val canPan = gestureViewport.zoom > 1f &&
+                                    (transform.width > size.width || transform.height > size.height)
+                                handling = (pinch && zoomMotion > viewConfiguration.touchSlop) ||
+                                    (canPan && totalPan.getDistance() > viewConfiguration.touchSlop)
                             }
-                        }
-                    } while (event.changes.any { it.pressed })
-                }
-            },
-    ) {
-        val transform = SourceTransform(frame, size.width, size.height, viewport)
-        clipRect {
-            drawImage(
-                bitmap,
-                dstOffset = IntOffset(transform.left.roundToInt(), transform.top.roundToInt()),
-                dstSize = IntSize(transform.width.roundToInt().coerceAtLeast(1), transform.height.roundToInt().coerceAtLeast(1)),
-            )
+                            if (handling) {
+                                val anchor = event.calculateCentroid(useCurrent = false)
+                                if (anchor.x.isFinite() && anchor.y.isFinite()) {
+                                    gestureViewport = transform.move(zoom, anchor.x, anchor.y, pan.x, pan.y)
+                                    onChange(gestureViewport)
+                                    event.changes.forEach { if (it.position != it.previousPosition) it.consume() }
+                                }
+                            }
+                        } while (event.changes.any { it.pressed })
+                    }
+                },
+        ) {
+            val transform = SourceTransform(frame, size.width, size.height, viewport)
+            clipRect {
+                drawImage(
+                    bitmap,
+                    dstOffset = IntOffset(transform.left.roundToInt(), transform.top.roundToInt()),
+                    dstSize = IntSize(transform.width.roundToInt().coerceAtLeast(1), transform.height.roundToInt().coerceAtLeast(1)),
+                )
+            }
         }
     }
 }
