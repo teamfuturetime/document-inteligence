@@ -62,13 +62,14 @@ wheels = [
 
 [[package]]
 name = "docintel"
-version = "0.9.0"
+version = "0.10.0"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
     { name = "document-pipeline" },
     { name = "fastapi" },
     { name = "openpyxl" },
+    { name = "pillow" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "python-docx" },
@@ -80,7 +81,6 @@ dependencies = [
 dev = [
     { name = "httpx2" },
     { name = "jsonschema" },
-    { name = "pillow" },
     { name = "pytest" },
     { name = "pyyaml" },
     { name = "ruff" },
@@ -92,6 +92,7 @@ requires-dist = [
     { name = "document-pipeline", editable = "../pipeline" },
     { name = "fastapi", specifier = "==0.142.2" },
     { name = "openpyxl", specifier = "==3.1.5" },
+    { name = "pillow", specifier = "==12.3.0" },
     { name = "pydantic", specifier = "==2.13.5" },
     { name = "pydantic-settings", specifier = "==2.15.0" },
     { name = "python-docx", specifier = "==1.2.0" },
@@ -103,7 +104,6 @@ requires-dist = [
 dev = [
     { name = "httpx2", specifier = "==2.13.1" },
     { name = "jsonschema", specifier = "==4.26.0" },
-    { name = "pillow", specifier = "==12.3.0" },
     { name = "pytest", specifier = "==9.1.1" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "ruff", specifier = "==0.16.10" },

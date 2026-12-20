@@ -2417,13 +2417,13 @@ export interface operations {
             header?: never;
             path: {
                 document_id: string;
-                format: "xlsx" | "docx";
+                format: "xlsx" | "docx" | "png";
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Confirmed XLSX workbook or editable A4 DOCX report. Both preserve invoice v1, all invoice v2 headers/items, application fields and snapshot metadata. */
+            /** @description Confirmed XLSX workbook, editable A4 DOCX report or bounded PNG. All preserve invoice v1, all invoice v2 headers/items, application fields and snapshot metadata. */
             200: {
                 headers: {
                     "Cache-Control"?: "no-store";
@@ -2436,6 +2436,7 @@ export interface operations {
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
+                    "image/png": string;
                 };
             };
             /** @description Unauthorized */
@@ -2492,7 +2493,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Invalid request, invalid confirmed data, or XLSX text exceeds the cell limit after encoding. Use JSON export for XLSX cell overflow. */
+            /** @description Invalid request, invalid confirmed data, or XLSX text exceeds the cell limit after encoding, or PNG exceeds its 16M pixel budget. Use JSON for XLSX overflow; Word/Excel for PNG overflow. */
             422: {
                 headers: {
                     [name: string]: unknown;

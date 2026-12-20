@@ -1,5 +1,15 @@
 # Nguồn chuẩn hợp đồng
 
+## App 0.10.0 — PNG v1/v2
+
+Binary route thêm `png` bên cạnh `xlsx`, `docx`; run/revision bắt buộc và shared
+session/owner/latest/confirmed/valid guards giữ nguyên. OpenAPI khai báo `image/png`,
+canonical attachment và ví dụ422 `EXPORT_TOO_LARGE` riêng cho PNG; generated types
+và readiness examples đồng bộ. JSON artifact 1.0.0/2.0.0, DB schema 2 không đổi.
+Không thêm frontend selector PNG trước #137. Xem [API](../docs/product/export-api.md#png--app-0100),
+[mapping/budget/font](../docs/product/png-invoice-v2.md) và
+[native HTTP/visual evidence](../docs/reports/png-export-136-2026-12-20.md).
+
 ## App 0.9.0 — DOCX v1/v2
 
 Binary route thêm `docx` bên cạnh `xlsx` với run/revision bắt buộc. OpenAPI khai

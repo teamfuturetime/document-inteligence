@@ -3,8 +3,9 @@
 Đặc tả [#129](https://github.com/teamfuturetime/document-inteligence/issues/129)
 theo [#128](https://github.com/teamfuturetime/document-inteligence/issues/128).
 EX-04 [#132](https://github.com/teamfuturetime/document-inteligence/issues/132) triển khai
-API XLSX. Backend hiện chỉ công bố `xlsx` trên route binary. Các định dạng binary khác
-và điều khiển tải XLSX trên web thuộc các issue tiếp theo.
+API XLSX; #134 thêm DOCX và #136 thêm PNG. Backend app 0.10.0 công bố
+`xlsx`, `docx`, `png` trên route binary. Web hiện có JSON/XLSX/DOCX;
+selector PNG thuộc #137, PPTX chưa triển khai.
 
 Nguồn triển khai:
 [route JSON](../../backend/src/docintel/api/documents.py),
@@ -29,8 +30,8 @@ Endpoint binary:
 GET /api/v1/documents/{document_id}/export/{format}?run_id={run_id}&revision={revision}
 ```
 
-`format` lowercase thuộc `xlsx`, `docx`, `png`, `pptx` đã được triển khai ở các issue
-tương ứng. `run_id` bắt buộc; `revision` bắt buộc là integer >=1 và phải đúng latest
+`format` lowercase hiện thuộc `xlsx`, `docx`, `png`; `pptx` là thiết kế cho issue sau,
+chưa thuộc whitelist. `run_id` bắt buộc; `revision` bắt buộc là integer >=1 và phải đúng latest
 persisted revision. Không request body, không nhận `data`/`approved`/owner từ client
 để quyết định nội dung/quyền xuất. Không thêm `json` alias ở route mới.
 Không nhận path/font/template tùy ý. Filename dùng server document ID và revision
@@ -49,7 +50,8 @@ bytes đã render/encode hoàn chỉnh và event thành công đã commit. Khôn
 HTTP200 rồi mới phát hiện overflow/validation failure. Không cache file theo URL/owner
 hoặc lưu output lâu dài; buffer/temp cần cleanup cả success/failure/cancel.
 
-OpenAPI app 0.9.0 công bố enum `xlsx`, `docx`. Format chưa hỗ trợ hoặc thiếu/sai query trả
+OpenAPI app 0.10.0 công bố enum `xlsx`, `docx`, `png`. Dòng PPTX ở bảng trên chỉ là
+contract dự kiến. Format chưa hỗ trợ hoặc thiếu/sai query trả
 422 `INVALID_REQUEST`. Server cũ chưa có route trả
 404 `HTTP_ERROR` theo handler hiện hành; không gọi đó là lỗi export thành công.
 
@@ -82,7 +84,7 @@ trên error response.
 | 422 VALIDATION_FAILED | Bản persisted không đạt validation | Sửa/xác nhận bản hợp lệ; không bypass bằng approved=true |
 | 422 INVALID_REQUEST | Thiếu/sai query hoặc format không trong whitelist mới | Sửa request; không retry cùng input lỗi |
 | 422 EXPORT_TOO_LARGE | Text XLSX sau encoding vượt 32.767 UTF-16 code units trong một ô | Tải JSON với cùng `run_id` và `revision` để lấy dữ liệu đầy đủ; không cắt text, không có receipt XLSX |
-| 422 EXPORT_TOO_LARGE | PNG layout vượt 16000000 pixels | Chọn DOCX/XLSX; không giảm quality hoặc crop |
+| 422 EXPORT_TOO_LARGE | PNG layout cao >10000 hoặc vượt 16000000 pixels | `Nội dung quá dài để xuất PNG. Hãy chọn Word hoặc Excel.` Chọn DOCX/XLSX; không giảm quality hoặc crop |
 | 500 INTERNAL_ERROR | Lỗi font/renderer/encode/persistence ngoài dự kiến | Envelope an toàn; giữ request ID để điều tra; không nói client đã nhận file |
 
 Owner check đi trước kiểm run/revision/content để không leak tài liệu người khác.
@@ -126,8 +128,8 @@ ngắn sau encode). Route JSON đồng bộ chạy trong threadpool: chụp snap
 `JSONResponse` đã encode đầy đủ → ghi receipt format `json` → trả response. Không còn
 service `export` gộp việc lấy dữ liệu với ghi thành công trước serialize.
 
-JSON dùng luồng này; bốn renderer/endpoint mới vẫn thuộc các issue sau. Khi thêm chúng,
-chỉ truyền snapshot vào renderer, gọi `record_export(snapshot, format)` sau khi có đủ
+JSON/XLSX/DOCX/PNG dùng luồng này. Chỉ truyền snapshot vào renderer,
+gọi `record_export(snapshot, format)` sau khi có đủ
 bytes và trước khi trả attachment. Không gọi receipt từ `finally` hoặc background task.
 Không tăng version/API/schema/DB cho refactor giữ nguyên contract JSON này.
 
@@ -243,3 +245,35 @@ vẫn được xuất đủ, đã có HTTP regression. Không thêm giới hạn
 Thay đổi này chỉ mở rộng binary API và app version; JSON schema 1.0.0/2.0.0 và
 DB schema 2 không đổi. OpenAPI, frontend generated types và readiness examples
 được sinh lại cùng API. Review/scope confirmation vẫn là gate nghiệm thu riêng.
+
+## PNG — app 0.10.0
+
+`GET /api/v1/documents/{document_id}/export/png?run_id=...&revision=...` trả
+`image/png`, filename `document-{document_id}-r{revision}.png`. Đây là ảnh báo cáo
+từ dữ liệu persisted đã xác nhận, không phải ảnh upload hoặc ảnh chụp frontend.
+Hỗ trợ invoice v1, invoice v2 đủ 21 header/tám trường mỗi item theo persisted order
+và đơn đề nghị; đủ chín metadata từ cùng snapshot.
+
+```sh
+curl --fail --remote-header-name --remote-name \
+  "http://127.0.0.1:8000/api/v1/documents/SYNTHETIC_ID/export/png?run_id=SYNTHETIC_RUN&revision=3"
+```
+
+Renderer Pillow 12.3.0 dùng Noto Sans Regular/Bold đóng gói, kiểm hash/coverage;
+không cần font OS hoặc network. Ảnh RGB trắng rộng1600px, cao tối đa10000px,
+không quá16000000 pixels. Đo toàn bộ layout trước allocate. Overflow trả422
+`EXPORT_TOO_LARGE` với message PNG ở bảng lỗi; không dùng giới hạn ô Excel,
+không truncate/crop/thu nhỏ hoặc tự fallback. Font thiếu/corrupt/glyph ngoài coverage
+trả safe500 trước allocation/receipt. Client có thể chọn Word/Excel thủ công.
+
+Shared session/owner/run/revision/confirmed/valid guards giữ nguyên. Chỉ commit
+receipt `png` sau encode hoàn chỉnh và trước attachment; lỗi render/encode/rollback
+không có success receipt, lost ACK có thể còn receipt đã commit. Snapshot connection
+đã đóng trước đo/vẽ; save/reprocess không trộn dữ liệu vào file đang tạo.
+JSON schema 1.0.0/2.0.0 và DB schema 2 giữ nguyên. App version, OpenAPI, generated
+frontend types và readiness examples đồng bộ; không thêm selector PNG trong #136.
+
+Xem [mapping/layout/font policy](png-invoice-v2.md),
+[font provenance/OFL](../../backend/src/docintel/exporting/fonts/README.md) và
+[native HTTP, mapping/draw-input audit và kiểm trực quan](../reports/png-export-136-2026-12-20.md).
+Decode PNG không phải OCR readback lossless; leader scope/review là gate riêng.
