@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -95,7 +95,7 @@ private fun SourceImageFrame(image: BitmapSourceImage, viewport: SourceViewport,
     }
     Canvas(
         Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 360.dp)
-            .aspectRatio(frame.width.toFloat() / frame.height).clipToBounds()
+            .aspectRatio(frame.width.toFloat() / frame.height)
             .onSizeChanged { measuredSize = it }
             .semantics { contentDescription = label }
             .pointerInput(image) {
@@ -134,10 +134,12 @@ private fun SourceImageFrame(image: BitmapSourceImage, viewport: SourceViewport,
             },
     ) {
         val transform = SourceTransform(frame, size.width, size.height, viewport)
-        drawImage(
-            bitmap,
-            dstOffset = IntOffset(transform.left.roundToInt(), transform.top.roundToInt()),
-            dstSize = IntSize(transform.width.roundToInt().coerceAtLeast(1), transform.height.roundToInt().coerceAtLeast(1)),
-        )
+        clipRect {
+            drawImage(
+                bitmap,
+                dstOffset = IntOffset(transform.left.roundToInt(), transform.top.roundToInt()),
+                dstSize = IntSize(transform.width.roundToInt().coerceAtLeast(1), transform.height.roundToInt().coerceAtLeast(1)),
+            )
+        }
     }
 }
