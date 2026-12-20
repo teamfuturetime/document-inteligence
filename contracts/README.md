@@ -110,3 +110,11 @@ CI dùng `--check` và `npm --prefix frontend run contracts:check` so sánh nộ
 Examples: `fixture-view.json` response thật của adapter fixture; `export-fixture.json` **minh họa trạng thái confirmed**, không có reviewer/persistence thật; `draft-invalid.json` hợp lệ với draft nhưng chưa đạt bản cuối; `error-unavailable.json` envelope lỗi minh họa. Foundation chưa có request upload/review, nên không tạo payload endpoint giả.
 
 Sinh lại examples sau đổi fixtures bằng `uv run --project backend --locked python scripts/generate_examples.py`. Export schema 1.0.0 độc lập app 0.1.0; quy tắc breaking/version ở [data contracts](../docs/architecture/data-contracts.md).
+
+## App 0.12.0 — optional local Paddle engine
+
+The readiness and capabilities provider_mode enum additionally accepts
+`paddleocr`, a startup-selected invoice-only Local OCR experiment (#242).
+The upload/reprocess Local-vs-Gemini request contract and persisted product
+schema versions are unchanged. Existing Tesseract mode remains available.
+See [CPU profile](../pipeline/paddle/README.md#select-the-experimental-local-engine-242).
