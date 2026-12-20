@@ -12,7 +12,19 @@ probe = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(probe)
 
 
-@pytest.mark.parametrize("event", ["socket.connect", "socket.getaddrinfo", "socket.gethostbyname"])
+@pytest.mark.parametrize(
+    "event",
+    [
+        "socket.connect",
+        "socket.getaddrinfo",
+        "socket.gethostbyname",
+        "socket.gethostbyname_ex",
+        "socket.gethostbyaddr",
+        "socket.getnameinfo",
+        "socket.sendto",
+        "socket.sendmsg",
+    ],
+)
 def test_probe_rejects_outbound_network_events(event):
     with pytest.raises(RuntimeError, match="Network access is forbidden"):
         probe.deny_network(event, ())
