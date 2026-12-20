@@ -6,7 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
 import org.junit.Rule
@@ -15,8 +15,9 @@ import vn.edu.docintel.android.review.*
 import vn.edu.docintel.android.ui.*
 
 class InvoiceUnicodePanelTest {
-    @get:Rule val compose=createComposeRule()
+    @get:Rule val compose=createAndroidComposeRule<androidx.activity.ComponentActivity>()
     @Test fun unicodeLimitRejectsOverflowWithoutTruncatingLocalInput() {
+        compose.invoiceEditorProfile()
         val bytes=InstrumentationRegistry.getInstrumentation().context.assets.open("invoice219-detail.json").use{it.readBytes()}
         val original=ReviewJson.snapshot(bytes);val model=ReviewViewModel()
         val port=object:ReviewGateway {

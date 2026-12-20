@@ -30,6 +30,7 @@ class NativeInvoiceEditorGuardTest {
     }
 
     @Test fun tableOnlyDraftUsesUnsavedGuardAndSurvivesRecreationWithoutWriting() {
+        compose.invoiceEditorProfile()
         val provider = ViewModelProvider(compose.activity)
         val session = provider[SessionViewModel::class.java]
         val library = provider[LibraryViewModel::class.java]

@@ -6,7 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.docintel.client.*
@@ -20,8 +20,9 @@ import vn.edu.docintel.android.ui.*
 
 /** Mutates a disposable backend through an explicit web-equivalent PUT, never through Android. */
 class InvoiceEditorHttpTest {
-    @get:Rule val compose=createComposeRule()
+    @get:Rule val compose=createAndroidComposeRule<androidx.activity.ComponentActivity>()
     @Test fun localCellEditingDoesNotChangePersistedSnapshotOrCounters() {
+        compose.invoiceEditorProfile()
         // Keep this mutable fixture separate from confirmed export/no-write fixtures.
         val base=requireNotNull(InstrumentationRegistry.getArguments().getString("invoiceReloadBaseUrl"))
         require(base!=InstrumentationRegistry.getArguments().getString("invoiceProofBaseUrl"))

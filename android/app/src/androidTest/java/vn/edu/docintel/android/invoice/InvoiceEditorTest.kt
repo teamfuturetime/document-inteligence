@@ -21,6 +21,7 @@ import vn.edu.docintel.android.ui.*
 class InvoiceEditorTest {
     @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
     @Test fun textNullRestoreAndRecreationKeepLocalDraftAndMachineSeparate() {
+        compose.invoiceEditorProfile()
         val bytes=InstrumentationRegistry.getInstrumentation().context.assets.open("invoice219-detail.json").use{it.readBytes()}
         val wire=org.json.JSONObject(String(bytes,Charsets.UTF_8))
         wire.getJSONObject("review").getJSONObject("invoice_edits").getJSONObject("header").put("buyer_name",
