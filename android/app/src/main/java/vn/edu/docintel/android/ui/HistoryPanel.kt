@@ -49,6 +49,7 @@ fun HistoryPanel(state: HistoryUiState, onOpen: () -> Unit, onClose: () -> Unit,
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(R.string.history_run_id, run.runId))
                             Text(stringResource(HistoryLabels.status(run.status)))
+                            run.recognition?.let { RunRecognitionPanel(it) }
                             if (snapshot.isLatest(run)) Text(stringResource(R.string.history_latest), Modifier.testTag("history-latest-${run.runId}"))
                             Text(stringResource(R.string.history_created, run.created.display))
                             run.finished?.let { Text(stringResource(R.string.history_finished, it.display)) }
