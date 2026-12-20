@@ -3,7 +3,7 @@ import { BackendStatus } from '../components/BackendStatus';
 import { Notice } from '../components/Notice';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { FixtureViewer } from '../features/FixtureViewer';
-import { AppNavigation } from '../components/AppNavigation';
+import { AppNavigation, type AppPage } from '../components/AppNavigation';
 import { Workspace } from '../features/documents/Workspace';
 import { SessionBoundary } from '../features/auth/SessionBoundary';
 import { useLiveReadiness } from '../lib/readiness';
@@ -11,7 +11,7 @@ import { useLiveReadiness } from '../lib/readiness';
 const DocumentDemo = lazy(() => import('../features/DocumentDemo'));
 
 export function App() {
-  const [page, setPage] = useState<'intro' | 'demo' | 'workspace'>('workspace');
+  const [page, setPage] = useState<AppPage>('workspace');
   const previousPage = useRef(page);
   useEffect(() => {
     if (previousPage.current !== page) {
@@ -25,7 +25,7 @@ export function App() {
     setUnsaved(false);
     setNavigationError('');
   }, []);
-  function navigate(next: 'intro' | 'demo' | 'workspace') {
+  function navigate(next: AppPage) {
     if (unsaved && next !== page) {
       setNavigationError('Hãy lưu nháp hoặc bỏ chỉnh sửa trước khi chuyển trang.');
       return false;
@@ -55,7 +55,7 @@ export function App() {
             capabilities={capabilities}
             connectionStatus={connection.status}
             onStart={() => navigate('workspace')}
-            onDemo={() => navigate('demo')}
+            onDemo={() => navigate('invoiceDemo')}
           />
         ) : page === 'workspace' ? (
           <SessionBoundary unsaved={unsaved} onReset={resetSession}>
@@ -74,8 +74,8 @@ export function App() {
                 Về giới thiệu
               </button>
             </div>
-            {capabilities?.provider_mode === 'fixture' ? (
-              <FixtureViewer mode="fixture" />
+            {page === 'demo' ? (
+              <FixtureViewer mode={capabilities?.provider_mode ?? 'unconfigured'} />
             ) : (
               <Suspense fallback={<p role="status">Đang mở tài liệu mẫu…</p>}>
                 <DocumentDemo />

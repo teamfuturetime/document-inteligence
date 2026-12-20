@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import { StatusPill } from './StatusPill';
 import { ThemeToggle } from './ThemeToggle';
 
-export type AppPage = 'intro' | 'workspace' | 'demo';
+export type AppPage = 'intro' | 'workspace' | 'demo' | 'invoiceDemo';
 
 const items = [
   { page: 'intro', label: 'Giới thiệu', icon: 'grid' },

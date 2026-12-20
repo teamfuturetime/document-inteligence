@@ -65,8 +65,14 @@ describe('Giao diện foundation trung thực', () => {
     expect(await screen.findByRole('heading', { name: 'Xử lý tài liệu' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Mẫu minh họa' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: /DocIntel/ }));
+    const src = screen.getByRole('img', { name: /Hóa đơn giả lập Mây Mart/ }).getAttribute('src');
     fireEvent.click(screen.getByRole('button', { name: 'Demo' }));
-    expect(await screen.findByDisplayValue('Nguyễn Minh An')).toHaveAttribute('readonly');
+    expect(await screen.findByRole('img', { name: /Hóa đơn giả lập Mây Mart/ })).toHaveAttribute(
+      'src',
+      src,
+    );
+    expect(screen.getByText('000128')).toBeVisible();
+    expect(screen.getByText('500.000 đ')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Xuất JSON' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Về giới thiệu' }));
     expect(screen.getByRole('button', { name: 'Demo' })).toBeVisible();
