@@ -29,10 +29,13 @@ import vn.edu.docintel.android.upload.ProductDocument
 fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model: ReviewViewModel, enabled: Boolean = true, readsEnabled: Boolean = true) {
     val resolver = LocalContext.current.contentResolver
     val activity = LocalActivity.current
-    val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val resumed = lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
     val verified = session.state.verified && session.state.ownerId != null
     val target = document?.takeIf { it.status == "succeeded" }?.let { ReviewTarget(it.documentId, it.runId, it.sha256, it.documentType) }
-    val key = "${session.ownerRevision}:${session.settings.baseUrl}:${target?.documentId}:${target?.runId}:${target?.inputSha256}"
+    val ownerRevision = session.ownerRevision
+    val backend = session.settings.baseUrl
+    val key = "$ownerRevision:$backend:${target?.documentId}:${target?.runId}:${target?.inputSha256}"
     val viewport: SourceViewportModel = viewModel()
     val selection: EvidenceSelectionModel = viewModel()
     SideEffect {
@@ -66,13 +69,16 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
         val sourceState = rememberSourceState(session, document, source)
         var requestedField by remember { mutableStateOf<String?>(null) }
         val activeField = selection.current(key)
+        fun contextStillVisible() = session.ownerRevision == ownerRevision && session.settings.baseUrl == backend &&
+            session.state.verified && session.state.ownerId != null &&
+            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && model.isBoundTo(key)
         SourceImageViewer(
             sourceState, viewport.current(key), { viewport.update(key, it) }, source::retry,
             overlayVisible = selection.visible,
             activeField = activeField,
-            toggleOverlay = { selection.toggle(key) },
+            toggleOverlay = { if (contextStillVisible()) selection.toggle(key) },
             chooseField = { field ->
-                if (model.isBoundTo(key) && model.state.accessVerified &&
+                if (contextStillVisible() && model.state.accessVerified &&
                     model.state.snapshot?.definitions?.any { it.id == field } == true &&
                     selection.select(key, field)) {
                     requestedField = field
@@ -82,7 +88,7 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
         ReviewPanel(
             model, activeField, requestedField,
             onExternalFocusHandled = { if (requestedField == it) requestedField = null },
-            onFieldSelected = { selection.select(key, it) },
+            onFieldSelected = { if (contextStillVisible()) selection.select(key, it) },
         ) { model.prepareExport()?.let(launcher::launch) }
     }
 }
