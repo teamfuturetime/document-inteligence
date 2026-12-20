@@ -1,0 +1,672 @@
+{
+  "document_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "document_type": "hoa_don",
+  "filename": "synthetic.png",
+  "data_origin": "synthetic",
+  "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "image_width": 400,
+  "image_height": 800,
+  "created_at": "2026-12-20T07:34:57.927584Z",
+  "latest_run_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "status": "succeeded",
+  "review_status": null,
+  "image_url": "/api/v1/documents/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/image",
+  "definitions": [
+    {
+      "field_id": "invoice_number",
+      "label": "Số hóa đơn",
+      "value_type": "text",
+      "required": true
+    },
+    {
+      "field_id": "invoice_date",
+      "label": "Ngày hóa đơn",
+      "value_type": "date",
+      "required": true
+    },
+    {
+      "field_id": "seller_name",
+      "label": "Đơn vị bán hàng",
+      "value_type": "text",
+      "required": true
+    },
+    {
+      "field_id": "total_amount",
+      "label": "Tổng thanh toán",
+      "value_type": "integer",
+      "required": true
+    },
+    {
+      "field_id": "currency",
+      "label": "Tiền tệ",
+      "value_type": "currency",
+      "required": true
+    }
+  ],
+  "run": {
+    "invoice": {
+      "header": {
+        "invoice_time": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "seller_address": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "seller_tax_id": {
+          "raw_value": "00004",
+          "normalized_value": "00004",
+          "observation": "found",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "seller_phone": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "buyer_name": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "buyer_address": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "buyer_tax_id": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "subtotal": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "discount_amount": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "tax_rate": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "tax_amount": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "tax_included": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "service_fee": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "payment_method": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "cash_received": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        },
+        "change_amount": {
+          "raw_value": null,
+          "normalized_value": null,
+          "observation": "unknown",
+          "evidence_span_ids": [],
+          "confidence": {
+            "method": "unknown",
+            "policy_version": "confidence-draft-1",
+            "score": null,
+            "ocr_score": null,
+            "mapping_signals": {},
+            "reason_codes": [
+              "NOT_MEASURED"
+            ]
+          }
+        }
+      },
+      "rows": [
+        {
+          "row_id": "dddddddddddddddddddddddddddddddd",
+          "cells": {
+            "product_code": {
+              "raw_value": "001",
+              "normalized_value": "001",
+              "observation": "found",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "product_name": {
+              "raw_value": null,
+              "normalized_value": null,
+              "observation": "unknown",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "unit": {
+              "raw_value": null,
+              "normalized_value": null,
+              "observation": "unknown",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "quantity": {
+              "raw_value": "1.5",
+              "normalized_value": "1.5",
+              "observation": "found",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "unit_price": {
+              "raw_value": null,
+              "normalized_value": null,
+              "observation": "unknown",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "discount_amount": {
+              "raw_value": "0",
+              "normalized_value": 0,
+              "observation": "found",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "line_amount": {
+              "raw_value": null,
+              "normalized_value": null,
+              "observation": "unknown",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "row_id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "cells": {
+            "product_code": {
+              "raw_value": "001",
+              "normalized_value": "001",
+              "observation": "found",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "product_name": {
+              "raw_value": null,
+              "normalized_value": null,
+              "observation": "unknown",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "unit": {
+              "raw_value": null,
+              "normalized_value": null,
+              "observation": "unknown",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "quantity": {
+              "raw_value": "1.5",
+              "normalized_value": "1.5",
+              "observation": "found",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "unit_price": {
+              "raw_value": null,
+              "normalized_value": null,
+              "observation": "unknown",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "discount_amount": {
+              "raw_value": "0",
+              "normalized_value": 0,
+              "observation": "found",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            },
+            "line_amount": {
+              "raw_value": null,
+              "normalized_value": null,
+              "observation": "unknown",
+              "evidence_span_ids": [],
+              "confidence": {
+                "method": "unknown",
+                "policy_version": "confidence-draft-1",
+                "score": null,
+                "ocr_score": null,
+                "mapping_signals": {},
+                "reason_codes": [
+                  "NOT_MEASURED"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "run_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "status": "succeeded",
+    "created_at": "2026-12-20T07:34:57.927584Z",
+    "finished_at": null,
+    "error_code": null,
+    "fields": [
+      {
+        "field_id": "invoice_number",
+        "raw_value": null,
+        "normalized_value": null,
+        "observation": "unknown",
+        "evidence_span_ids": [],
+        "confidence": {
+          "method": "unknown",
+          "policy_version": "confidence-draft-1",
+          "score": null,
+          "ocr_score": null,
+          "mapping_signals": {},
+          "reason_codes": [
+            "NOT_MEASURED"
+          ]
+        }
+      },
+      {
+        "field_id": "invoice_date",
+        "raw_value": null,
+        "normalized_value": null,
+        "observation": "unknown",
+        "evidence_span_ids": [],
+        "confidence": {
+          "method": "unknown",
+          "policy_version": "confidence-draft-1",
+          "score": null,
+          "ocr_score": null,
+          "mapping_signals": {},
+          "reason_codes": [
+            "NOT_MEASURED"
+          ]
+        }
+      },
+      {
+        "field_id": "seller_name",
+        "raw_value": null,
+        "normalized_value": null,
+        "observation": "unknown",
+        "evidence_span_ids": [],
+        "confidence": {
+          "method": "unknown",
+          "policy_version": "confidence-draft-1",
+          "score": null,
+          "ocr_score": null,
+          "mapping_signals": {},
+          "reason_codes": [
+            "NOT_MEASURED"
+          ]
+        }
+      },
+      {
+        "field_id": "total_amount",
+        "raw_value": null,
+        "normalized_value": null,
+        "observation": "unknown",
+        "evidence_span_ids": [],
+        "confidence": {
+          "method": "unknown",
+          "policy_version": "confidence-draft-1",
+          "score": null,
+          "ocr_score": null,
+          "mapping_signals": {},
+          "reason_codes": [
+            "NOT_MEASURED"
+          ]
+        }
+      },
+      {
+        "field_id": "currency",
+        "raw_value": null,
+        "normalized_value": null,
+        "observation": "unknown",
+        "evidence_span_ids": [],
+        "confidence": {
+          "method": "unknown",
+          "policy_version": "confidence-draft-1",
+          "score": null,
+          "ocr_score": null,
+          "mapping_signals": {},
+          "reason_codes": [
+            "NOT_MEASURED"
+          ]
+        }
+      }
+    ],
+    "spans": [],
+    "metadata": {
+      "provider": "gemini",
+      "model": "controlled-model"
+    },
+    "warnings": []
+  },
+  "review": {
+    "invoice_edits": {
+      "header": {},
+      "rows": [
+        {
+          "row_id": "dddddddddddddddddddddddddddddddd",
+          "cells": {}
+        },
+        {
+          "row_id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "cells": {}
+        }
+      ]
+    },
+    "invoice_errors": [],
+    "invoice_warnings": [],
+    "revision": 1,
+    "review_status": "draft",
+    "fields": {},
+    "effective_data": {
+      "invoice_number": null,
+      "invoice_date": null,
+      "seller_name": null,
+      "total_amount": null,
+      "currency": null
+    },
+    "validation_issues": [],
+    "saved_at": "2026-12-20T07:34:57.927584Z"
+  },
+  "is_latest_run": true
+}
