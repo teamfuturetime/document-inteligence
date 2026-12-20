@@ -4,6 +4,7 @@ export const exportFormats = [
   { value: 'xlsx', label: 'Excel (XLSX)' },
   { value: 'docx', label: 'Word (DOCX)' },
   { value: 'png', label: 'PNG' },
+  { value: 'pptx', label: 'PowerPoint (PPTX)' },
 ] as const;
 export type ExportFormat = (typeof exportFormats)[number]['value'];
 
