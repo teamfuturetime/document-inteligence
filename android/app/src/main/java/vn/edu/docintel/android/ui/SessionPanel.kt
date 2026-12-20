@@ -30,6 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import vn.edu.docintel.android.R
+import vn.edu.docintel.android.session.providersFor
 import vn.edu.docintel.android.session.ConnectionSettings
 import vn.edu.docintel.android.session.SessionIssue
 import vn.edu.docintel.android.session.SessionViewModel
@@ -65,6 +66,8 @@ fun SessionPanel(model: SessionViewModel = viewModel()) {
                 state.backend?.let {
                     Text(stringResource(if (it.ready) R.string.backend_ready else R.string.backend_not_ready))
                     Text(stringResource(if (it.ocrReady) R.string.ocr_ready else R.string.ocr_not_ready))
+                    Text(stringResource(if (state.providersFor("hoa_don").google) R.string.google_available else R.string.google_unavailable))
+                    it.geminiModel?.let { model -> Text(stringResource(R.string.google_model, model)) }
                 }
                 if (state.verified) Text(stringResource(if (state.ownerId != null) R.string.session_authenticated else R.string.session_anonymous))
                 state.issue?.let { Text(stringResource(issueText(it))) }

@@ -2417,13 +2417,13 @@ export interface operations {
             header?: never;
             path: {
                 document_id: string;
-                format: "xlsx" | "docx" | "png";
+                format: "xlsx" | "docx" | "png" | "pptx";
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Confirmed XLSX workbook, editable A4 DOCX report or bounded PNG. All preserve invoice v1, all invoice v2 headers/items, application fields and snapshot metadata. */
+            /** @description Confirmed XLSX workbook, editable A4 DOCX report, bounded PNG or editable 16:9 PPTX presentation. All preserve invoice v1, all invoice v2 headers/items, application fields and snapshot metadata. */
             200: {
                 headers: {
                     "Cache-Control"?: "no-store";
@@ -2434,6 +2434,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation": string;
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": string;
                     "image/png": string;

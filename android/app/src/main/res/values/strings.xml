@@ -120,4 +120,24 @@
     <string name="recognition_error_other">Lượt xử lý gặp lỗi. Xem mã lỗi từ backend.</string>
     <string name="reprocess_google_disclosure">Chạy lại sẽ gửi ảnh đã lưu cho Google, có thể gửi thêm một lần cho model dự phòng và phát sinh phí. Hủy sẽ không gửi yêu cầu chạy lại.</string>
     <string name="reprocess_google_consent">Tôi đồng ý gửi lại đúng ảnh này cho Google trong lượt chạy mới.</string>
+    <string name="evidence_toggle">Hiện vùng bằng chứng</string>
+    <string name="evidence_field_missing">%1$s không có vùng bằng chứng.</string>
+    <string name="evidence_field_active">Vùng bằng chứng của %1$s đang được chọn.</string>
+    <string name="evidence_missing">Tài liệu này không có vùng bằng chứng cho các trường.</string>
+    <string name="evidence_choose_hint">Chạm vùng bằng chứng hoặc chọn trường để đối chiếu.</string>
+    <string name="evidence_choose">Chọn trường đối chiếu</string>
+    <string name="provider_local">Local (Tesseract)</string>
+    <string name="provider_google">Google</string>
+    <string name="google_available">Google sẵn sàng</string>
+    <string name="google_unavailable">Google chưa khả dụng cho phiên hoặc ảnh hiện tại</string>
+    <string name="google_model">Model từ backend: %1$s</string>
+    <string name="google_prepare">Xác nhận ảnh cho Google</string>
+    <string name="google_consent_title">Đồng ý gửi ảnh hiện tại</string>
+    <string name="google_warning">Ảnh hiện tại sẽ được gửi đến Google để nhận dạng. Backend có thể gửi ảnh thêm một lần cho model dự phòng. Việc gửi có thể phát sinh chi phí.</string>
+    <string name="google_rights">Tôi có quyền sử dụng mẫu ảnh này</string>
+    <string name="google_send">Tôi đồng ý gửi ảnh hiện tại đến Google</string>
+    <string name="google_accept">Đồng ý, chuẩn bị</string>
+    <string name="google_decline">Không gửi, quay lại</string>
+    <string name="google_transport_pending">Gửi ảnh đến Google chưa được bật trong phiên bản này. Xác nhận chỉ chuẩn bị lựa chọn, chưa gửi ảnh.</string>
+    <string name="google_prepared">Đã chuẩn bị lựa chọn cho ảnh này; chưa gửi ảnh.</string>
 </resources>

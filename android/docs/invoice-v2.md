@@ -28,11 +28,17 @@ bắt buộc. Không chấp nhận key lạ, duplicate ID, quá số dòng, giá
 unknown confidence có điểm. Collection từ parser không sửa tại chỗ; editor tạo
 bản nháp riêng. Diagnostic strings của DTO mới không lộ dữ liệu ô.
 
+Giới hạn raw/reviewed value là 2.048 Unicode code points theo backend, kể cả ký tự
+ngoài BMP; các giới hạn text 16.000 cũng dùng cùng cách đếm. Giữ nguyên ngân sách
+UTF-8 2 MiB, depth/node của reader và 65.536 bytes cho request sau JSON escaping.
+
 ## Chốt ghi tạm thời
 
 `ReviewUiState.canEdit/canSave/canConfirm/canExport` giữ false với invoice v2.
 `ReviewRequests.save/revision` cũng từ chối v2 để gateway không phát request năm
-trường. Đây là cổng bàn giao trước #220/#223/#224/#225, không phải implementation
+trường. `AndroidReviewGateway.export` từ chối cả base v2 trước GET detail và detail
+v2 vừa revalidate trước GET export, ngay cả khi caller bỏ qua UI. Đây là cổng bàn
+giao trước #220/#223/#224/#225, không phải implementation
 editor/export v2. Tuấn chỉ thay cổng khi luồng đủ bảng, CAS và export verification
 đã sẵn sàng; không bỏ chốt chỉ để bật nút. V1 giữ đường ghi hiện hành.
 
@@ -44,6 +50,13 @@ normalization, malformed/limit/evidence/confidence và chặn ghi v2. Android
 `InvoiceJsonTest` đọc asset `invoice219-detail.json` được tạo từ canonical backend
 DocumentDetail models với dữ liệu synthetic, không lấy expected làm inference.
 Kèm ProductJsonTest/ProductObjectReaderTest cho v1 và reader budgets.
+
+`InvoiceUnicodeLimitsTest` và `InvoiceJsonTest` kiểm biên BMP/supplementary/mixed
+2.048 và từ chối 2.049 cho cả raw/reviewed; backend canonical models kiểm cùng
+cases trong `test_android_invoice_fixture.py`. `NativeInvoiceExportBoundaryTest`
+gọi gateway trực tiếp qua `android_invoice_server.py` (loopback, alpha synthetic),
+đối chiếu số GET export và event SQLite: cả hai đường v2 phải bằng 0, v1 confirmed
+vẫn tạo đúng một receipt. Fixture không chạy OCR hay gọi Google.
 
 Lệnh build theo [Android README](../README.md). JVM/parser instrumentation là
 controlled evidence; không chứng minh Google live hoặc đầy đủ picker→export.

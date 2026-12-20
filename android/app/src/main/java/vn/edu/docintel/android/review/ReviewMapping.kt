@@ -1,5 +1,7 @@
 package vn.edu.docintel.android.review
 
+import vn.edu.docintel.android.text.withinCodePointLimit
+
 import java.io.IOException
 import vn.edu.docintel.android.upload.DocumentValue
 import vn.edu.docintel.android.upload.ProductDocument
@@ -67,6 +69,6 @@ internal fun wireLong(value: Any?): Long = value as? Long ?: throw IOException("
 internal fun wireValue(value: Any?): DocumentValue = when (value) {
     null -> DocumentValue.Missing
     is Long -> DocumentValue.Integer(value)
-    is String -> DocumentValue.Text(value).also { checkWire(value.length <= 16_000) }
+    is String -> DocumentValue.Text(value).also { checkWire(value.withinCodePointLimit(16_000)) }
     else -> throw IOException("Invalid persisted field value")
 }

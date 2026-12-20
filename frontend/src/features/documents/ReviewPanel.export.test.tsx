@@ -78,6 +78,132 @@ afterEach(() => {
 });
 
 describe('Export controls in persisted review', () => {
+  it.each(['save', 'confirm'] as const)(
+    'locks PowerPoint while %s is pending',
+    async (operation) => {
+      let finish!: (response: Response) => void;
+      const fetch = vi.fn<(path: string) => Promise<Response>>(
+        () => new Promise<Response>((resolve) => (finish = resolve)),
+      );
+      vi.stubGlobal('fetch', fetch);
+      const document = detail();
+      if (operation === 'confirm') document.review!.review_status = 'draft';
+      const view = render(editor());
+      const select = screen.getByRole('combobox', { name: 'Định dạng xuất' });
+      fireEvent.change(select, { target: { value: 'pptx' } });
+      view.rerender(editor(document));
+      if (operation === 'save')
+        fireEvent.change(screen.getByLabelText('Đơn vị bán hàng *'), {
+          target: { value: 'Thay đổi cần lưu' },
+        });
+      await act(async () =>
+        fireEvent.click(
+          screen.getByRole('button', {
+            name: operation === 'save' ? 'Lưu nháp' : 'Xác nhận bản lưu',
+          }),
+        ),
+      );
+      const button = screen.getByRole('button', { name: 'Xuất PowerPoint (PPTX) đã xác nhận' });
+      expect(select).toBeDisabled();
+      expect(button).toBeDisabled();
+      fireEvent.click(button);
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(fetch.mock.calls[0][0]).not.toContain('/export');
+      await act(async () => finish(Response.json(document)));
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps PNG overflow guidance and request IDs until an explicit retry or format change', async () => {
+    const failure = (id: string) =>
+      Response.json(
+        {
+          error: {
+            code: 'EXPORT_TOO_LARGE',
+            message: 'Nội dung vượt giới hạn ô Excel.',
+            request_id: id,
+          },
+        },
+        { status: 422 },
+      );
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(failure('png-A'))
+      .mockResolvedValueOnce(failure('png-B'))
+      .mockResolvedValueOnce(new Response('word bytes'));
+    vi.stubGlobal('fetch', fetch);
+    render(editor());
+    const select = screen.getByRole('combobox', { name: 'Định dạng xuất' });
+    fireEvent.change(select, { target: { value: 'png' } });
+    expect(fetch).not.toHaveBeenCalled();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Xuất PNG đã xác nhận' })),
+    );
+    const alert = screen.getByRole('alert', { name: 'Lỗi xuất tệp' });
+    expect(alert).toHaveTextContent('Nội dung quá dài để xuất PNG.');
+    expect(alert).toHaveTextContent('Chọn Word (DOCX) hoặc Excel (XLSX)');
+    expect(alert).not.toHaveTextContent('giới hạn ô');
+    expect(alert).toHaveTextContent('png-A');
+    expect(alert).toHaveFocus();
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(select).toHaveValue('png');
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Thử xuất lại PNG' })),
+    );
+    expect(alert).toHaveTextContent('png-B');
+    expect(alert).not.toHaveTextContent('png-A');
+    fireEvent.change(select, { target: { value: 'docx' } });
+    expect(screen.queryByRole('alert', { name: 'Lỗi xuất tệp' })).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Xuất Word (DOCX) đã xác nhận' })),
+    );
+    expect(fetch.mock.calls.map(([path]) => path)).toEqual([
+      '/api/v1/documents/000131/export/png?run_id=run&revision=2',
+      '/api/v1/documents/000131/export/png?run_id=run&revision=2',
+      '/api/v1/documents/000131/export/docx?run_id=run&revision=2',
+    ]);
+    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce();
+  });
+
+  it.each(
+    ['png', 'pptx'].flatMap((format) =>
+      ['document', 'run', 'unmount'].map((context) => [format, context] as const),
+    ),
+  )('discards pending %s bytes when the editor context changes: %s', async (format, context) => {
+    let finish!: (blob: Blob) => void;
+    let signal!: AbortSignal;
+    const fetch = vi.fn(async (_path, options: RequestInit) => {
+      signal = options.signal!;
+      return { ok: true, status: 200, blob: () => new Promise<Blob>((done) => (finish = done)) };
+    });
+    vi.stubGlobal('fetch', fetch);
+    const view = render(editor());
+    fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
+      target: { value: format },
+    });
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: `Xuất ${labelFor(format)} đã xác nhận` })),
+    );
+    // Workspace keys ReviewPanel by document/run identity; session teardown unmounts it.
+    view.unmount();
+    if (context !== 'unmount') {
+      const next = detail();
+      if (context === 'document') next.document_id = 'another';
+      else next.run.run_id = 'another-run';
+      render(editor(next));
+    }
+    expect(signal.aborted).toBe(true);
+    await act(async () => {
+      finish(new Blob(['late png']));
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert', { name: 'Lỗi xuất tệp' })).not.toBeInTheDocument();
+  });
   it('keeps unexpected DOCX overflow guidance separate from Excel while retaining diagnostics', async () => {
     const fetch = vi.fn(async () =>
       Response.json(
@@ -154,7 +280,7 @@ describe('Export controls in persisted review', () => {
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledOnce();
   });
 
-  it.each(['json', 'xlsx', 'docx'])(
+  it.each(['json', 'xlsx', 'docx', 'png', 'pptx'])(
     'blocks %s when persisted invoice v2 has validation errors',
     (format) => {
       const document = detail();
@@ -178,7 +304,7 @@ describe('Export controls in persisted review', () => {
       expect(fetch).not.toHaveBeenCalled();
     },
   );
-  it.each(['xlsx', 'docx'] as const)(
+  it.each(['xlsx', 'docx', 'png', 'pptx'] as const)(
     'switches to %s without replaying or relabelling stale export diagnostics',
     async (format) => {
       const fetch = vi
@@ -213,7 +339,7 @@ describe('Export controls in persisted review', () => {
       await act(async () =>
         fireEvent.click(
           screen.getByRole('button', {
-            name: `Xuất ${format === 'xlsx' ? 'Excel (XLSX)' : 'Word (DOCX)'} đã xác nhận`,
+            name: `Xuất ${labelFor(format)} đã xác nhận`,
           }),
         ),
       );
@@ -260,43 +386,47 @@ describe('Export controls in persisted review', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it.each([false, true])(
-    'restores export focus without overriding a focus move (%s)',
-    async (move) => {
-      let finish!: (blob: Blob) => void;
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async () => ({
-          ok: true,
-          status: 200,
-          blob: () => new Promise<Blob>((done) => (finish = done)),
-        })),
-      );
-      render(
-        <>
-          <button>Điểm đến khác</button>
-          {editor()}
-        </>,
-      );
-      const button = exportButton();
-      await act(async () => {
-        button.focus();
-        fireEvent.click(button);
-      });
-      expect(screen.getByRole('group', { name: 'Xuất tệp' })).toHaveAttribute('aria-busy', 'true');
-      const other = screen.getByRole('button', { name: 'Điểm đến khác' });
-      // Browsers drop focus when an active button becomes disabled; emulate that explicitly.
-      act(() => {
-        if (move) other.focus();
-        else button.blur();
-      });
-      await act(async () => {
-        finish(new Blob(['{}']));
-      });
-      expect(move ? other : exportButton()).toHaveFocus();
-      expect(screen.getByRole('group', { name: 'Xuất tệp' })).toHaveAttribute('aria-busy', 'false');
-    },
-  );
+  it.each(
+    [false, true].flatMap((move) =>
+      ['json', 'png', 'pptx'].map((format) => [move, format] as const),
+    ),
+  )('restores export focus without overriding a focus move (%s, %s)', async (move, format) => {
+    let finish!: (blob: Blob) => void;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        blob: () => new Promise<Blob>((done) => (finish = done)),
+      })),
+    );
+    render(
+      <>
+        <button>Điểm đến khác</button>
+        {editor()}
+      </>,
+    );
+    fireEvent.change(screen.getByRole('combobox', { name: 'Định dạng xuất' }), {
+      target: { value: format },
+    });
+    const button = screen.getByRole('button', { name: `Xuất ${labelFor(format)} đã xác nhận` });
+    await act(async () => {
+      button.focus();
+      fireEvent.click(button);
+    });
+    expect(screen.getByRole('group', { name: 'Xuất tệp' })).toHaveAttribute('aria-busy', 'true');
+    const other = screen.getByRole('button', { name: 'Điểm đến khác' });
+    // Browsers drop focus when an active button becomes disabled; emulate that explicitly.
+    act(() => {
+      if (move) other.focus();
+      else button.blur();
+    });
+    await act(async () => {
+      finish(new Blob(['{}']));
+    });
+    expect(move ? other : button).toHaveFocus();
+    expect(screen.getByRole('group', { name: 'Xuất tệp' })).toHaveAttribute('aria-busy', 'false');
+  });
 
   it('defaults to JSON alongside Excel and keeps the JSON endpoint, run/revision, Blob and filename', async () => {
     const artifact = {
@@ -313,6 +443,8 @@ describe('Export controls in persisted review', () => {
       'JSON',
       'Excel (XLSX)',
       'Word (DOCX)',
+      'PNG',
+      'PowerPoint (PPTX)',
     ]);
     let name = '';
     vi.mocked(HTMLAnchorElement.prototype.click).mockImplementation(function (
@@ -336,7 +468,7 @@ describe('Export controls in persisted review', () => {
   });
 
   it.each(
-    ['json', 'docx'].flatMap((format) =>
+    ['json', 'docx', 'png', 'pptx'].flatMap((format) =>
       ['draft', 'dirty', 'old_run', 'no_review', 'processing', 'invalid', 'offline'].map(
         (state) => [format, state] as const,
       ),
@@ -375,7 +507,7 @@ describe('Export controls in persisted review', () => {
 
   it.each(
     [false, true].flatMap((dirty) =>
-      (['json', 'xlsx', 'docx'] as const).map((format) => [dirty, format] as const),
+      (['json', 'xlsx', 'docx', 'png', 'pptx'] as const).map((format) => [dirty, format] as const),
     ),
   )(
     'keeps invoice rows and server bytes behind export guards (dirty row: %s, format: %s)',
@@ -518,7 +650,7 @@ describe('Export controls in persisted review', () => {
     expect(exportButton()).toBeEnabled();
   });
 
-  it.each(['json', 'docx'])(
+  it.each(['json', 'docx', 'png', 'pptx'])(
     'announces the latest %s export error and request ID when retrying after a conflict',
     async (format) => {
       const fetch = vi
