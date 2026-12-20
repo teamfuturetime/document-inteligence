@@ -1,3 +1,4 @@
+import { recordExportEvidence } from './export-evidence';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -155,6 +156,7 @@ export async function checkPptxDownload(
       ),
     );
     expect(requests).toHaveLength(1);
+    await recordExportEvidence(page, testInfo, artifact, 'pptx', response, download, sample);
     await expect(button).toBeFocused();
     return report as { slides: number };
   } finally {

@@ -1,3 +1,4 @@
+import { recordExportEvidence } from './export-evidence';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -90,6 +91,7 @@ export async function checkPngDownload(page: Page, testInfo: TestInfo, artifact:
       ),
     );
     expect(requests).toHaveLength(1);
+    await recordExportEvidence(page, testInfo, artifact, 'png', response, download);
     await expect(button).toBeFocused();
   } finally {
     page.off('request', record);

@@ -1,3 +1,4 @@
+import { recordExportEvidence } from './export-evidence';
 import { expect } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -83,6 +84,7 @@ export async function checkXlsxDownload(page: Page, testInfo: TestInfo, artifact
   await formats.selectOption('xlsx');
   const button = page.getByRole('button', { name: 'Xuất Excel (XLSX) đã xác nhận', exact: true });
   await expect(button).toBeEnabled();
+  const requestedAt = Date.now();
   const responseEvent = page.waitForResponse((response) =>
     new URL(response.url()).pathname.endsWith('/export/xlsx'),
   );
@@ -115,12 +117,17 @@ export async function checkXlsxDownload(page: Page, testInfo: TestInfo, artifact
   const v2 = artifact.schema_version === '2.0.0';
   expect(book.sheets).toEqual(v2 ? ['Du lieu', 'Thong tin', 'Hang hoa'] : ['Du lieu', 'Thong tin']);
   expect(book.metadata).toMatchObject({
+    document_type: artifact.document_type,
+    'provenance.data_origin': artifact.provenance.data_origin,
+    'provenance.prediction_source': artifact.provenance.prediction_source,
     document_id: artifact.document_id,
     run_id: artifact.run_id,
     revision: artifact.revision,
     schema_version: artifact.schema_version,
     review_status: 'confirmed',
   });
+  expect(Date.parse(String(book.metadata.exported_at))).toBeGreaterThanOrEqual(requestedAt - 1000);
+  expect(Date.parse(String(book.metadata.exported_at))).toBeLessThanOrEqual(Date.now() + 1000);
   const data = artifact.data as unknown as Record<string, unknown>;
   const keys =
     artifact.document_type === 'don_de_nghi'
@@ -160,5 +167,6 @@ export async function checkXlsxDownload(page: Page, testInfo: TestInfo, artifact
     testInfo.outputPath('xlsx-roundtrip.json'),
     JSON.stringify({ artifact, workbook: book }, null, 2),
   );
+  await recordExportEvidence(page, testInfo, artifact, 'xlsx', response, download);
   await expect(button).toBeFocused();
 }

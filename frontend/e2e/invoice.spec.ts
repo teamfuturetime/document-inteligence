@@ -1,3 +1,4 @@
+import { recordExportEvidence } from './export-evidence';
 import { openWorkspace } from './navigation';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -129,6 +130,7 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
     await review.getByRole('button', { name: 'Xác nhận bản lưu', exact: true }).click();
     const exportButton = review.getByRole('button', { name: 'Xuất JSON đã xác nhận', exact: true });
     await expect(exportButton).toBeEnabled();
+    const jsonResponse = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/export'));
     const downloaded = page.waitForEvent('download');
     await exportButton.click();
     const download = await downloaded;
@@ -144,6 +146,7 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
     expect(exported.revision).toBe(detail.review.revision);
     expect(detail.review.review_status).toBe('confirmed');
     expect(detail.run.fields).toEqual(originalPrediction);
+    await recordExportEvidence(page, testInfo, exported, 'json', await jsonResponse, download);
     await checkXlsxDownload(page, testInfo, exported);
     await checkDocxDownload(page, testInfo, exported);
     await checkPngDownload(page, testInfo, exported);

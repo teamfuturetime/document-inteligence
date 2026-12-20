@@ -1,3 +1,4 @@
+import { recordExportEvidence } from './export-evidence';
 import { openWorkspace } from './navigation';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -89,6 +90,7 @@ test('native application: seven fields, leading-zero ID, null reload and persist
   await review.getByRole('button', { name: 'Xác nhận bản lưu', exact: true }).click();
   const exportButton = review.getByRole('button', { name: 'Xuất JSON đã xác nhận', exact: true });
   await expect(exportButton).toBeEnabled();
+  const jsonResponse = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/export'));
   const downloaded = page.waitForEvent('download');
   await exportButton.click();
   const download = await downloaded;
@@ -104,6 +106,7 @@ test('native application: seven fields, leading-zero ID, null reload and persist
   expect(exported.data).toEqual(visible);
   expect(detail.review!.review_status).toBe('confirmed');
   expect(detail.run.fields).toEqual(prediction);
+  await recordExportEvidence(page, testInfo, exported, 'json', await jsonResponse, download);
   await checkXlsxDownload(page, testInfo, exported);
   await checkDocxDownload(page, testInfo, exported);
   await checkPngDownload(page, testInfo, exported);
@@ -155,8 +158,12 @@ test('native application: seven fields, leading-zero ID, null reload and persist
   await expect(alert).toHaveCount(0);
   expect(requests).toHaveLength(1);
   const manual = page.waitForEvent('download');
+  const manualResponse = page.waitForResponse((r) =>
+    new URL(r.url()).pathname.endsWith('/export/docx'),
+  );
   await page.getByRole('button', { name: 'Xuất Word (DOCX) đã xác nhận' }).click();
-  expect((await manual).suggestedFilename()).toBe(
+  const manualDownload = await manual;
+  expect(manualDownload.suggestedFilename()).toBe(
     `document-${detail.document_id}-r${detail.review!.revision}.docx`,
   );
   expect(requests).toHaveLength(2);
@@ -168,6 +175,10 @@ test('native application: seven fields, leading-zero ID, null reload and persist
     )
   ).json();
   expect(persisted.data.request_content).toBe(longContent);
+  await checkDocxDownload(page, testInfo, persisted, 'long-field', {
+    response: await manualResponse,
+    download: manualDownload,
+  });
   const report = await checkPptxDownload(page, testInfo, persisted, 'long-field');
   expect(report.slides).toBeGreaterThan(2);
 });

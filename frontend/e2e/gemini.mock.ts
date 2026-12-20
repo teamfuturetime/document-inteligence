@@ -1,3 +1,4 @@
+import { recordExportEvidence } from './export-evidence';
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
@@ -64,6 +65,7 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
     'PNG',
     'PowerPoint (PPTX)',
   ]);
+  const jsonResponse = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/export'));
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Xuất JSON đã xác nhận' }).click();
   const file = await download;
@@ -85,6 +87,7 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
     ['000DUP', '0'],
     ['000DUP', '0'],
   ]);
+  await recordExportEvidence(page, testInfo, artifact, 'json', await jsonResponse, file);
   await checkXlsxDownload(page, testInfo, artifact);
   await checkDocxDownload(page, testInfo, artifact);
   await checkPngDownload(page, testInfo, artifact);
