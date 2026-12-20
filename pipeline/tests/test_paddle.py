@@ -1,9 +1,13 @@
+import hashlib
 import json
+import subprocess
 
 import pytest
 from pydantic import ValidationError
 
-from document_pipeline.paddle import PaddleResult
+from document_pipeline.errors import PipelineError
+from document_pipeline.paddle import PaddleResult, PaddleRuntime, recognize_raw
+from document_pipeline.preprocessing import PreparedImage
 
 
 def payload():
@@ -28,3 +32,67 @@ def test_rejects_malformed_raw_lines(field, value):
     data["lines"][0][field] = value
     with pytest.raises(ValidationError):
         PaddleResult.model_validate_json(json.dumps(data))
+
+
+@pytest.fixture
+def runtime(tmp_path):
+    python = tmp_path / "python"
+    worker = tmp_path / "worker.py"
+    python.touch()
+    worker.touch()
+    models = tmp_path / "models"
+    manifest = {"version": "fixture", "models": {}}
+    for role in ("det", "rec"):
+        directory = models / role
+        directory.mkdir(parents=True)
+        (directory / "file").write_bytes(b"fixture")
+        manifest["models"][role] = {
+            "id": role,
+            "revision": "fixture",
+            "files": {"file": hashlib.sha256(b"fixture").hexdigest()},
+        }
+    lock = tmp_path / "models.json"
+    lock.write_text(json.dumps(manifest), encoding="utf-8")
+    return PaddleRuntime(python, worker, models, lock)
+
+
+@pytest.fixture
+def page():
+    return PreparedImage(b"synthetic IPC bytes", 10, 10, 10, 10, {})
+
+
+def test_recognition_uses_bytes_and_returns_provenance(runtime, page, monkeypatch):
+    def execute(command, **kwargs):
+        assert kwargs["input"] == page.png
+        assert kwargs["timeout"] > 0
+        assert kwargs["capture_output"]
+        return subprocess.CompletedProcess(command, 0, json.dumps(payload()).encode(), b"private")
+
+    monkeypatch.setattr(subprocess, "run", execute)
+    result, metadata = recognize_raw(page, runtime, 30)
+    assert result.lines[0].text == "Hóa đơn"
+    assert metadata["engine"] == "paddleocr"
+    assert metadata["model_revisions"] == {"det": "fixture", "rec": "fixture"}
+
+
+@pytest.mark.parametrize(
+    "status,code",
+    [
+        (2, "PADDLE_MODEL_UNAVAILABLE"),
+        (3, "PROVIDER_FAILED"),
+        (4, "INVALID_OCR_OUTPUT"),
+        (0, "INVALID_OCR_OUTPUT"),
+    ],
+)
+def test_worker_failure_is_safe(runtime, page, monkeypatch, status, code):
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(
+            args[0], status, b"invalid", b"private failure"
+        ),
+    )
+    with pytest.raises(PipelineError) as error:
+        recognize_raw(page, runtime, 30)
+    assert error.value.code == code
+    assert "private failure" not in str(error.value)
