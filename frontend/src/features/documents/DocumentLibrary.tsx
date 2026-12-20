@@ -75,9 +75,6 @@ export function DocumentLibrary({
             : 'Danh sách tài liệu'}
         </h2>
         <div className="document-controls">
-          <button disabled={!backendReady || busy || !list} onClick={() => retry((n) => n + 1)}>
-            Làm mới
-          </button>
           <div className="document-search">
             <span className="document-search-icon" aria-hidden="true">
               <Icon name="search" size={16} />
@@ -117,6 +114,9 @@ export function DocumentLibrary({
               ))}
             </select>
           </label>
+          <button disabled={!backendReady || busy || !list} onClick={() => retry((n) => n + 1)}>
+            Làm mới
+          </button>
         </div>
       </div>
       <div className="status-filter-chips" role="group" aria-label="Lọc nhanh theo trạng thái">
