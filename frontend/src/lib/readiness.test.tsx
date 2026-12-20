@@ -74,6 +74,8 @@ describe('Live readiness lifecycle', () => {
     fireEvent.click(screen.getByRole('link', { name: /DocIntel/ }));
     await advance();
     const stats = screen.getByRole('region', { name: 'Thống kê tài liệu' });
+    expect(screen.getByText('Mô phỏng')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem số liệu thật' }));
     expect(Array.from(stats.querySelectorAll('strong'), (item) => item.textContent)).toEqual([
       '12',
       '14',
@@ -88,6 +90,32 @@ describe('Live readiness lifecycle', () => {
     fireEvent.click(screen.getByRole('link', { name: /DocIntel/ }));
     await advance();
     expect(count('/insights')).toBe(2);
+  });
+  it('advances the simulation independently and pauses without refetching personal totals', async () => {
+    api();
+    render(<App />);
+    await advance();
+    fireEvent.click(screen.getByRole('link', { name: /DocIntel/ }));
+    await advance();
+    const stats = screen.getByRole('region', { name: 'Thống kê tài liệu' });
+    const values = () =>
+      Array.from(stats.querySelectorAll('strong'), (el) => Number(el.textContent));
+    const first = values();
+    await advance(4500);
+    const next = values();
+    expect(next).toHaveLength(4);
+    expect(next.every((value, i) => value > first[i])).toBe(true);
+    expect(new Set(next).size).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
+    await advance(3000);
+    expect(values()).toEqual(next);
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+    await advance(1800);
+    expect(values()[0]).toBeGreaterThan(next[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Xem số liệu thật' }));
+    await advance(1800);
+    expect(values()).toEqual([12, 14, 8, 3]);
+    expect(count('/insights')).toBe(1);
   });
   it('does not request private statistics before login', async () => {
     api();
