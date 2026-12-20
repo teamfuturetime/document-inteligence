@@ -1,0 +1,5 @@
+# Khảo sát PaddleOCR CPU cho Local — #238
+
+Nguồn nền `main@6afe1880`, [#237](https://github.com/teamfuturetime/document-inteligence/issues/237), [#238](https://github.com/teamfuturetime/document-inteligence/issues/238). Ngày khảo sát 20/12/2026. Mục tiêu là thêm tùy chọn OCR thử nghiệm cho hóa đơn, kế thừa [Tesseract #81](issue81-recognition.md) và quy trình review/export đã có. Tesseract vẫn mặc định; không thay Gemini/Gemma, Android, web, schema hoặc quy tắc trích xuất. Mọi so sánh là development synthetic, không dùng holdout để chọn model.
+
+Pipeline hiện đọc PNG/JPEG/PDF, chuẩn hóa ảnh và trả `PreparedImage` kèm phép chiếu về nguồn, sau đó recognition → extraction → `InferenceResult` → domain backend. Adapter mới chỉ thay nhận dạng, giữ phần xử lý ảnh và extraction. Tham chiếu [service](../../../pipeline/src/document_pipeline/service.py), [preprocessing](../../../pipeline/src/document_pipeline/preprocessing.py) và [models](../../../pipeline/src/document_pipeline/models.py). Không tạo app hoặc API cạnh tranh.
