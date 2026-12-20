@@ -7,3 +7,13 @@ export const statusOptions = [
     label: statusLabels[value],
   })),
 ];
+
+export function filenameKey(value: string) {
+  return value
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/\p{M}/gu, '')
+    .replaceAll('đ', 'd')
+    .replace(/[\s_-]+/g, ' ')
+    .trim();
+}

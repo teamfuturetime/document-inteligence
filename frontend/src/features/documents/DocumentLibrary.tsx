@@ -2,7 +2,7 @@ import { DocumentSkeleton } from './DocumentSkeleton';
 import { Icon } from '../../components/Icon';
 import { DocumentTable } from './DocumentTable';
 import { Panel } from '../../components/Panel';
-import { PAGE_SIZE, statusOptions } from './documentQuery';
+import { filenameKey, PAGE_SIZE, statusOptions } from './documentQuery';
 import { useState, useEffect } from 'react';
 import { request, type DocumentList } from './api';
 
@@ -55,10 +55,10 @@ export function DocumentLibrary({
       });
     return () => controller.abort();
   }, [filter, offset, attempt, backendReady, recovery, setOffset]);
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const normalizedQuery = filenameKey(searchQuery);
   const visibleItems = list
     ? normalizedQuery
-      ? list.items.filter((item) => item.filename.toLowerCase().includes(normalizedQuery))
+      ? list.items.filter((item) => filenameKey(item.filename).includes(normalizedQuery))
       : list.items
     : [];
   return (
