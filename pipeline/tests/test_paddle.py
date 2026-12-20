@@ -96,3 +96,43 @@ def test_worker_failure_is_safe(runtime, page, monkeypatch, status, code):
         recognize_raw(page, runtime, 30)
     assert error.value.code == code
     assert "private failure" not in str(error.value)
+
+
+def test_empty_response_is_not_a_provider_failure(runtime, page, monkeypatch):
+    data = payload()
+    data["lines"] = []
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(
+            args[0], 0, json.dumps(data).encode(), b""
+        ),
+    )
+    result, _ = recognize_raw(page, runtime, 30)
+    assert not result.lines
+
+
+def test_model_corruption_stops_before_worker_start(runtime, page, monkeypatch):
+    (runtime.models / "det/file").write_bytes(b"corrupt")
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: pytest.fail("worker started"))
+    with pytest.raises(PipelineError) as error:
+        recognize_raw(page, runtime, 30)
+    assert error.value.code == "PADDLE_MODEL_UNAVAILABLE"
+
+
+def test_timeout_is_not_a_fallback(runtime, page, monkeypatch):
+    def timeout(command, **kwargs):
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(subprocess, "run", timeout)
+    with pytest.raises(PipelineError) as error:
+        recognize_raw(page, runtime, 30)
+    assert error.value.code == "PROCESSING_TIMEOUT"
+
+
+def test_missing_runtime_is_unavailable(runtime, page, monkeypatch):
+    runtime.python.unlink()
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: pytest.fail("worker started"))
+    with pytest.raises(PipelineError) as error:
+        recognize_raw(page, runtime, 30)
+    assert error.value.code == "PROVIDER_UNAVAILABLE"
