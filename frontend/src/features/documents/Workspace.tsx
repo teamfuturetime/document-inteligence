@@ -499,6 +499,9 @@ export function Workspace({
               <h2>{document.filename}</h2>
               <p className="subtle">
                 {retryRemote ? 'Server' : 'Local'} · {statusLabels[document.run.status]}
+                {(retryError || document.run.error_code) && (
+                  <span> · Run {document.run.run_id.slice(0, 12)}</span>
+                )}
               </p>
             </div>
             <Toolbar className="inline-actions">
