@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
-import { openIntroduction, openWorkspace } from './navigation';
+import { openIntroduction, openWorkspace, openLibrary } from './navigation';
 import { checkXlsxDownload } from './xlsx-download';
 import { checkDocxDownload } from './docx-download';
 import { checkPngDownload } from './png-download';
@@ -186,4 +186,39 @@ test('Invoice review keeps source, sections and export reachable at each width',
     await jump('finish', 'Xác nhận và xuất');
     await expect(page.getByLabel('Định dạng xuất')).toBeInViewport();
   }
+});
+test('open an invoice from the library and return to the filtered list', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await openWorkspace(page);
+  await page
+    .getByLabel('PNG/JPG/PDF một trang')
+    .setInputFiles(
+      fileURLToPath(new URL('../../data/gemini-invoices/images/HD04.png', import.meta.url)),
+    );
+  await page.getByRole('button', { name: 'Xử lý', exact: true }).click();
+  await expect(page.getByLabel('Số lượng dòng 1', { exact: true })).toHaveValue('1.5');
+  await openLibrary(page);
+  await page.getByRole('searchbox').fill('hd04');
+  const open = page.getByRole('button', { name: 'Mở tài liệu' }).first();
+  await expect(open).toBeVisible();
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(open).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({
+      path: testInfo.outputPath('library-' + width + '.png'),
+      fullPage: true,
+    });
+  }
+  await open.click();
+  await expect(page.getByLabel('Số lượng dòng 1', { exact: true })).toHaveValue('1.5');
+  await openLibrary(page);
+  await expect(page.getByRole('searchbox')).toHaveValue('hd04');
+  await page.getByRole('button', { name: 'Tài liệu mới' }).click();
+  await expect(page.locator('.document-detail')).toHaveCount(0);
+  await expect(page.locator('.upload-panel')).toBeVisible();
 });
