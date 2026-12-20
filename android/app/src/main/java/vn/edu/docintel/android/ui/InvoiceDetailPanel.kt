@@ -23,12 +23,20 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
     onHandled: (String) -> Unit, onSelected: (String) -> Unit, editor: vn.edu.docintel.android.review.ReviewViewModel? = null) {
     val original = snapshot.invoice ?: return
     val mayEdit = editor?.invoiceEditGuard() ?: { false }
+    val rowViewport = key(snapshot.target) { androidx.compose.foundation.lazy.rememberLazyListState() }
     val edits = editor?.state?.invoiceDraft ?: InvoiceDraft.initial(original)
     val invoice = original.copy(rows = edits.rows.mapIndexed { index, row ->
         InvoiceRow(row.rowId, index + 1, original.rows.firstOrNull { it.rowId == row.rowId }?.values.orEmpty())
     })
+    LaunchedEffect(requestedField, invoice.rows.map { it.rowId }) {
+        val parts = requestedField?.split(":").orEmpty()
+        if (parts.size == 3 && parts[0] == "invoice") {
+            val index = invoice.rows.indexOfFirst { it.rowId == parts[1] }
+            if (index >= 0) rowViewport.scrollToItem(index) else requestedField?.let(onHandled)
+        }
+    }
     Text(stringResource(R.string.invoice_v2_title), Modifier.semantics { heading() })
-    Text(stringResource(if(editor == null) R.string.invoice_v2_readonly else R.string.invoice_editor_local))
+    Text(stringResource(if(editor == null || snapshot.historical) R.string.invoice_v2_readonly else R.string.invoice_editor_local))
     for ((title, fields) in listOf(R.string.invoice_v2_seller to invoiceSellerLabels,
         R.string.invoice_v2_buyer to invoiceBuyerLabels, R.string.invoice_v2_totals to invoiceTotalsLabels)) {
         Text(stringResource(title), Modifier.semantics { heading() })
@@ -42,21 +50,21 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
         }
     }
     Text(stringResource(R.string.invoice_v2_items), Modifier.semantics { heading() })
-    if (editor != null) Button(onClick = { if(mayEdit()) editor.addInvoiceRow() }, enabled = editor.state.canEditInvoice && edits.rows.size < 200, modifier = Modifier.testTag("invoice-add-row")) { Text(stringResource(R.string.invoice_add_row)) }
+    if (editor != null) Button(onClick = { if(mayEdit()) editor.addInvoiceRow() }, enabled = editor.state.canEditInvoice && edits.rows.size < InvoiceDraft.MAX_ROWS, modifier = Modifier.testTag("invoice-add-row")) { Text(stringResource(R.string.invoice_add_row)) }
     if (invoice.rows.isEmpty()) Text(stringResource(R.string.invoice_v2_empty))
     else Column(Modifier.horizontalScroll(rememberScrollState()).testTag("invoice-v2-table")) {
         Row {
             Text("#", Modifier.width(80.dp))
             invoiceRowLabels.values.forEach { Text(stringResource(it), Modifier.width(220.dp).semantics { heading() }) }
         }
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.width((80 + 220 * InvoiceMapping.COLUMNS.size).dp).height(520.dp).testTag("invoice-rows")) {
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.width((80 + 220 * InvoiceMapping.COLUMNS.size).dp).height(520.dp).testTag("invoice-rows"), state = rowViewport) {
             items(invoice.rows.size, key = { invoice.rows[it].rowId }) { index ->
                 val row = invoice.rows[index]
                 HorizontalDivider()
                 Row {
                     Column(Modifier.width(80.dp)) { Text(row.lineNo.toString()); if(editor != null) TextButton(onClick={if(mayEdit()) editor.removeInvoiceRow(row.rowId)}, enabled=editor.state.canEditInvoice, modifier=Modifier.testTag("invoice-remove-${row.rowId}")) { Text(stringResource(R.string.invoice_remove_row)) } }
                     invoice.rowCells(row).forEach { cell ->
-                        InvoiceValueCard(cell, stringResource(R.string.invoice_v2_line, row.lineNo) + " ? " +
+                        InvoiceValueCard(cell, stringResource(R.string.invoice_v2_line, row.lineNo) + " · " +
                             stringResource(invoiceRowLabels.getValue(cell.address.field)), activeField, requestedField,
                             onHandled, onSelected, modifier = Modifier.width(220.dp), editor = editor, edits = edits)
                     }

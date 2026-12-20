@@ -1,6 +1,7 @@
 package vn.edu.docintel.android.invoice
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
@@ -18,6 +19,7 @@ class InvoiceRowLimitPanelTest {
     @Test fun twoHundredRowsRemainEditableAndRowTwoHundredOneIsRejected() {
         val bytes=InstrumentationRegistry.getInstrumentation().context.assets.open("invoice219-detail.json").use{it.readBytes()}
         val original=ReviewJson.snapshot(bytes);val model=ReviewViewModel()
+        val requested=androidx.compose.runtime.mutableStateOf<String?>(null)
         val port=object:ReviewGateway {
             override fun verify(){}
             override suspend fun load()=original
@@ -26,12 +28,14 @@ class InvoiceRowLimitPanelTest {
             override suspend fun export(base:ReviewSnapshot):ByteArray=error("write")
         }
         compose.runOnUiThread{model.bind("owner",original.target,port)}
-        compose.setContent{DocumentIntelligenceTheme{Column(Modifier.verticalScroll(rememberScrollState())){ReviewPanel(model){error("export")}}}}
+        compose.setContent{DocumentIntelligenceTheme(darkTheme=InstrumentationRegistry.getArguments().getString("editorTheme")=="dark"){androidx.compose.material3.Surface{Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())){ReviewPanel(model,externalFocus=requested.value,onExternalFocusHandled={requested.value=null}){error("export")}}}}}
         compose.waitUntil(10000){model.state.snapshot!=null}
         compose.runOnIdle{repeat(200-original.invoice!!.rows.size){model.addInvoiceRow()}}
         compose.onNodeWithTag("invoice-add-row").performScrollTo().assertIsNotEnabled()
         val last=model.state.invoiceDraft!!.rows.last().rowId
-        compose.onNodeWithTag("invoice-rows").performScrollTo().performScrollToIndex(199)
+        compose.runOnIdle{requested.value="invoice:$last:product_code"}
+        compose.waitUntil(10000){compose.onAllNodesWithTag("edit-invoice:$last:product_code").fetchSemanticsNodes().size==1}
+        compose.onNodeWithTag("edit-invoice:$last:product_code").assertIsFocused().assertIsDisplayed()
         compose.onNodeWithTag("edit-invoice:$last:product_code").performScrollTo().performTextReplacement("001")
         compose.runOnIdle {
             assertEquals("001",model.state.invoiceDraft!!.rows.last().cells.getValue("product_code").reviewedValue)
