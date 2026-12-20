@@ -103,7 +103,15 @@ describe('Live readiness lifecycle', () => {
         Number(el.textContent?.replaceAll('.', '')),
       );
     const first = values();
-    expect(first).toEqual([128640, 146275, 112380, 38920]);
+    expect(first).toEqual([128640, 126382, 112380, 98725]);
+    expect(
+      Array.from(stats.querySelectorAll('.insight-card-label'), (el) => el.textContent),
+    ).toEqual([
+      'Tài liệu đã tải lên',
+      'Tài liệu xử lý thành công',
+      'Tài liệu đã xác nhận',
+      'Tệp đã xuất',
+    ]);
     await advance(3200);
     const next = values();
     expect(next.some((value, i) => value > first[i])).toBe(true);
