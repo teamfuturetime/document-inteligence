@@ -57,6 +57,7 @@ fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, up
         state = if (verified) upload.state else UploadUiState(),
         contextEnabled = contextEnabled,
         enabled = verified && image != null,
+        resumeEnabled = verified && !session.state.busy && session.state.issue == null,
         isDocumentReady = { kind -> session.state.providersFor(kind).local && image != null &&
             UploadAdmission.ready(session.state.backend, kind, RecognitionProvider.LOCAL, image.sizeBytes, image.mimeType) },
         onStart = { kind, origin ->
@@ -69,7 +70,9 @@ fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, up
                 } catch (_: IOException) { session.refresh() }
             }
         },
-        onRetry = upload::retry, onCancel = upload::cancel, onChoiceChanged = upload::clear,
+        onRetry = {
+            if (session.productClient() != null && !session.state.busy && session.state.issue == null) upload.retry()
+        }, onCancel = upload::cancel, onChoiceChanged = upload::clear,
     )
 }
 
@@ -80,10 +83,13 @@ fun UploadPanel(
     onChoiceChanged: () -> Unit,
     contextEnabled: Boolean = true,
     isDocumentReady: (String) -> Boolean = { true },
+    resumeEnabled: Boolean = enabled,
 ) {
     var kind by rememberSaveable { mutableStateOf("hoa_don") }
     var origin by rememberSaveable { mutableStateOf("synthetic") }
     val ready = enabled && isDocumentReady(kind)
+    // An acknowledged document only needs an authenticated GET, not upload admission.
+    val retryReady = if (state.result != null) resumeEnabled else ready
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.upload_title), Modifier.semantics { heading() })
         Text(stringResource(R.string.upload_scope))
@@ -119,7 +125,7 @@ fun UploadPanel(
             state.issue?.let { Text(stringResource(issueText(it))) }
         }
         if (state.busy) TextButton(onClick = onCancel) { Text(stringResource(R.string.upload_cancel)) }
-        if (state.canRetry && !state.busy) Button(onClick = onRetry, enabled = contextEnabled && ready) {
+        if (state.canRetry && !state.busy) Button(onClick = onRetry, enabled = contextEnabled && retryReady) {
             Text(stringResource(if (state.result == null) R.string.upload_retry else R.string.upload_resume_poll))
         }
         if (state.phase == UploadPhase.SUCCEEDED) {

@@ -61,7 +61,28 @@ Fixture regression `backend/tests/test_android_session_profile.py`: **9/9 PASS**
 Backend contracts: **29 PASS**. Repository/diff checks được chạy sau tài liệu.
 Các lần chạy mốc/repeat có overlap, không cộng thành số ca duy nhất mới.
 
-## Giới hạn và trạng thái
+## Correction R248-01
+
+Review tại `586a04123bcca39b61684492a7b0b75c29eaf452` phát hiện admission cho
+ảnh mới khóa cả GET sau ACK. Bản sửa tách `resumeEnabled` khỏi admission POST;
+giữ verified session, busy/issue, context, owner/lease và no-replay. Callback retry
+đọc lại session trước khi gọi ViewModel. Không đổi transport hoặc deadline.
+
+Regression Compose + UploadViewModel dùng gateway/session có kiểm soát: PNG
+2 MiB được ACK queued, pause, giới hạn giảm 5 xuống 1 MiB. Trước sửa, 2 ca chạy
+có 1 lỗi đúng tại assertion resume enabled; đối chứng chưa ACK vẫn chặn POST.
+Sau sửa, cả hai đạt, GET tăng từ 1 lên 2 và POST giữ đúng 1. Ca thứ ba giữ khóa
+access/context/busy/canRetry, đồng thời cho GET khi ảnh mới không còn sẵn sàng.
+Không coi gateway có kiểm soát là HTTP hoặc OCR thật.
+
+Fresh sau sửa, cùng JDK/Gradle và API36 arm64-v8a: **256/256 JVM**, **38/38 native**
+(35 ca cũ và 3 regression mới), debug/instrumentation APK và lintDebug đạt.
+Sáu HTTP/auth/SQLite cases dùng fixture nguồn ảnh kế thừa session profile trên
+loopback port18185; 32 ca còn lại là platform/decoder/controlled gateway/Compose.
+Font 100%. Contracts/repository/diff và CI đúng commit sửa được ghi trên PR.
+Chưa kiểm API24, thiết bị thật, release hay inference trong lượt correction.
+
+## Giới hạn và trạng thái hiện hành
 
 Google-only decoder dùng response kiểm soát đúng contract; sáu native HTTP cases
 dùng backend session unconfigured, không phải Google API thật. Chưa chạy API24,

@@ -39,6 +39,10 @@ Không suy tên model từ `provider_mode` và không tự chọn provider thay 
 
 `UploadWorkspace` và `checkAdmission` hiện gọi chính sách **LOCAL**. Chuyển loại
 tài liệu kiểm lại schema/giới hạn; callback bắt đầu cũng đọc lại session hiện hành.
+Retry chưa nhận ACK vẫn cần admission cho POST. Khi đã có document/run được
+server nhận, nút tiếp tục chỉ poll GET: không áp lại giới hạn ảnh, MIME hoặc
+provider/schema cho một lần gửi mới. Session phải verified, không busy/issue;
+context, lease/owner và trạng thái thao tác vẫn phải hợp lệ. Không tự gửi lại POST.
 Google-only không bật nút gửi qua transport Local. #221 bổ sung lựa chọn/consent;
 #219 đọc v2, #220 bảo vệ review, #222 mới nối POST/GET Google. Không coi `.google`
 là cho phép gọi transport cũ, consent đã có hoặc app đã hỗ trợ bảng hóa đơn v2.
