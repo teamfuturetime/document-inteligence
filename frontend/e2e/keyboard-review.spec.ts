@@ -324,7 +324,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
       'Word (DOCX)',
       'PNG',
     ]);
-    await page.keyboard.press('Home');
+    await page.keyboard.press(process.platform === 'darwin' ? 'j' : 'Home');
     await expect(format).toHaveValue('json');
     await page.keyboard.press('Tab');
     await expect(button('Xuất JSON đã xác nhận')).toBeFocused();
@@ -357,8 +357,12 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
 
     // Excel payload is an explicit HTTP double; native workbook readback runs separately.
     await tabTo(page, format);
-    await page.keyboard.press('Home');
-    await page.keyboard.press('ArrowDown');
+    // Headless Chromium on macOS opens the native picker on arrows. Use type-ahead there.
+    if (process.platform === 'darwin') await page.keyboard.press('e');
+    else {
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowDown');
+    }
     await expect(format).toHaveValue('xlsx');
     await page.keyboard.press('Tab');
     const excel = button('Xuất Excel (XLSX) đã xác nhận');
@@ -399,8 +403,11 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     expect(exportRequests).toBe(2); // No automatic JSON fallback after either error.
     // Explicit HTTP double, independently covered by native DOCX package readback.
     await tabTo(page, format);
-    await page.keyboard.press('End');
-    await page.keyboard.press('ArrowUp');
+    if (process.platform === 'darwin') await page.keyboard.press('w');
+    else {
+      await page.keyboard.press('End');
+      await page.keyboard.press('ArrowUp');
+    }
     await expect(format).toHaveValue('docx');
     await page.keyboard.press('Tab');
     const word = button('Xuất Word (DOCX) đã xác nhận');
@@ -429,7 +436,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     await expect(moveFocus ? source : word).toBeFocused();
     expect(exportRequests).toBe(2);
     await tabTo(page, format);
-    await page.keyboard.press('Home');
+    await page.keyboard.press(process.platform === 'darwin' ? 'j' : 'Home');
     await expect(format).toHaveValue('json');
     expect(exportRequests).toBe(2);
     await page.keyboard.press('Tab');
