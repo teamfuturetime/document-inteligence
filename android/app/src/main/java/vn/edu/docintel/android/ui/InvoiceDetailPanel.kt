@@ -49,8 +49,9 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
             Text("#", Modifier.width(80.dp))
             invoiceRowLabels.values.forEach { Text(stringResource(it), Modifier.width(220.dp).semantics { heading() }) }
         }
-        invoice.rows.forEach { row ->
-            key(row.rowId) {
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.width((80 + 220 * InvoiceMapping.COLUMNS.size).dp).height(520.dp).testTag("invoice-rows")) {
+            items(invoice.rows.size, key = { invoice.rows[it].rowId }) { index ->
+                val row = invoice.rows[index]
                 HorizontalDivider()
                 Row {
                     Column(Modifier.width(80.dp)) { Text(row.lineNo.toString()); if(editor != null) TextButton(onClick={if(mayEdit()) editor.removeInvoiceRow(row.rowId)}, enabled=editor.state.canEditInvoice, modifier=Modifier.testTag("invoice-remove-${row.rowId}")) { Text(stringResource(R.string.invoice_remove_row)) } }
