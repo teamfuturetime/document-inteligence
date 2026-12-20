@@ -1,4 +1,4 @@
-import { openWorkspace } from '../e2e/navigation';
+import { openLibrary, openWorkspace } from '../e2e/navigation';
 import { expect, test, chromium, type Page, type BrowserContext } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -13,6 +13,7 @@ async function readyHarness(context: BrowserContext) {
 async function open(page: Page) {
   await page.goto('/');
   await openWorkspace(page);
+  await openLibrary(page);
   if (index >= 10) await page.getByRole('button', { name: 'Trang sau', exact: true }).click();
   await page
     .getByRole('button', { name: 'Mở tài liệu', exact: true })
@@ -92,7 +93,7 @@ test('4 actual fetch timeout and manual retry', async ({ page }) => {
 test('5 unsaved navigation is blocked', async ({ page }) => {
   await open(page);
   await seller(page).fill('Navigation draft');
-  await page.getByRole('button', { name: 'Giới thiệu', exact: true }).click();
+  await page.getByRole('link', { name: /DocIntel/ }).click();
   await expect(page.getByRole('alert')).toContainText('trước khi chuyển trang');
   await expect(seller(page)).toHaveValue('Navigation draft');
   await saved(page);
@@ -122,6 +123,7 @@ test('7 reload recovery pauses writes', async ({ page }) => {
   await seller(page).fill('Reload draft');
   await page.reload();
   await openWorkspace(page);
+  await openLibrary(page);
   await page.getByRole('button', { name: 'Mở tài liệu', exact: true }).nth(index).click();
   await expect(seller(page)).toHaveValue('Reload draft');
   await expect(page.getByRole('alert')).toContainText('RECOVERED_DRAFT');
@@ -176,6 +178,7 @@ test('stale recovered draft never automatically replaces newer persisted server 
   });
   expect(savedServer.status()).toBe(200);
   await openWorkspace(page);
+  await openLibrary(page);
   await page.getByRole('button', { name: 'Mở tài liệu', exact: true }).nth(index).click();
   await expect(seller(page)).toHaveValue('Stale local');
   await page.waitForTimeout(1200);

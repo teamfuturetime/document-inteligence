@@ -1,5 +1,5 @@
 .review-panel {
-  padding: 24px;
+  padding: 18px;
   min-width: 0;
 }
 .review-panel h2 {
@@ -10,6 +10,10 @@
 }
 .review-panel h2 .ui-icon {
   color: var(--accent);
+}
+.review-panel > .panel-heading p {
+  margin: 5px 0 0;
+  font-size: 13px;
 }
 .review-panel > .panel-heading {
   margin-bottom: 14px;
@@ -29,7 +33,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px 20px;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -67,7 +71,7 @@
 .review-progress {
   display: grid;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -141,12 +145,13 @@
 .product-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 10px;
 }
 .product-field {
+  container-type: inline-size;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
-  padding: 16px;
+  padding: 4px 12px;
   background: var(--surface);
   min-width: 0;
   box-shadow: var(--shadow-xs);
@@ -178,7 +183,7 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 0;
 }
 .field-label-row label {
   font-size: 14px;
@@ -213,12 +218,17 @@
 }
 
 .field-help {
-  display: grid;
-  gap: 6px;
-  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 14px;
+  margin-top: 6px;
   font-size: 13px;
   line-height: 1.6;
   color: var(--muted);
+}
+.field-help > span:not(.machine-value) {
+  flex-basis: 100%;
 }
 .machine-value {
   display: block;
@@ -282,11 +292,7 @@
   }
 }
 .confidence-note {
-  margin: 0 0 20px;
-  padding: 12px 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--surface-soft);
+  margin: 0 0 14px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.7;
@@ -294,12 +300,20 @@
 
 .field-controls {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  margin-top: 14px;
-  padding-top: 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 6px;
   border-top: 1px solid var(--border-subtle);
+}
+@container (max-width: 440px) {
+  .field-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .field-reset-actions {
+    justify-content: space-between;
+  }
 }
 .field-controls > label {
   display: flex;
@@ -307,8 +321,9 @@
   gap: 8px;
   font-size: 13px;
   font-weight: 450;
+  min-height: 44px;
   line-height: 1.6;
-  padding: 8px 0;
+  padding: 11px 0;
   cursor: pointer;
 }
 .field-controls > label input {
@@ -324,7 +339,7 @@
 }
 .field-reset-actions button {
   font-size: 13px;
-  padding: 8px 12px;
+  padding: 6px;
 }
 .field-reset-actions button.clear-field:not(:disabled) {
   color: var(--danger-ink);
@@ -354,12 +369,10 @@
   font-weight: 550;
 }
 .save-status {
-  border-top: 1px solid var(--border-subtle);
-  margin: 16px 0 0;
-  padding: 16px 0 0;
+  margin: 10px 0 0;
   font-size: 13px;
   color: var(--muted);
-  min-height: 40px;
+  min-height: 20px;
 }
 .review-panel[data-review-state='dirty'] .save-status {
   color: var(--warning);
@@ -394,7 +407,7 @@
   margin: 0 0 14px;
 }
 .conflict-box .table-scroll {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   background: var(--surface);
   border-color: var(--border);
 }
@@ -433,18 +446,18 @@
 }
 .review-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr 1.4fr;
   gap: 10px;
-  padding: 14px 16px;
-  margin: 24px 0 0;
+  padding: 8px;
+  margin: 18px 0 0;
   background: var(--surface-soft);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
-@media (min-width: 769px) {
+@media (min-width: 769px) and (min-height: 600px) {
   .review-actions {
     position: sticky;
-    bottom: 16px;
+    bottom: 8px;
     z-index: 5;
     background: var(--surface-glass);
     backdrop-filter: blur(12px);
@@ -454,9 +467,9 @@
 }
 .review-actions button {
   white-space: normal;
-  min-height: 48px;
+  min-height: 44px;
   font-size: 13px;
-  padding: 10px 12px;
+  padding: 8px 4px;
 }
 .review-actions button.confirm-action:not(:disabled) {
   background: var(--success-soft);
@@ -467,12 +480,21 @@
   border-color: var(--success);
 }
 .export-controls {
-  grid-column: 1 / -1;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+.export-controls select {
+  flex: 1 1 136px;
+  width: auto;
+}
+.export-controls button {
+  flex: 1 1 auto;
 }
 .export-controls label {
   color: var(--ink-secondary);
@@ -484,7 +506,7 @@
   color: var(--ink-secondary);
   font-size: 13px;
 }
-.review-actions button.export-action:not(:disabled) {
+.review-export button.export-action:not(:disabled) {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--ink-inverse);
@@ -504,12 +526,68 @@
     padding: 14px;
   }
   .review-actions {
-    padding: 12px;
+    grid-template-columns: 1fr 1fr;
+    padding: 8px;
     gap: 8px;
   }
 }
-@media (max-width: 380px) {
-  .review-actions {
-    grid-template-columns: 1fr;
+@media (max-width: 640px) {
+  .review-actions .confirm-action,
+  .export-controls button {
+    grid-column: 1 / -1;
+    width: 100%;
   }
+}
+
+.review-panel :is(input, select, button, textarea, [tabindex]) {
+  scroll-margin-block: 150px 100px;
+}
+
+.review-panel {
+  container: editor / inline-size;
+  scroll-margin-top: 90px;
+}
+.review-jumps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding-block: 6px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+@media (min-height: 600px) {
+  .review-jumps {
+    position: sticky;
+    top: 74px;
+    z-index: 6;
+  }
+}
+.review-jumps button {
+  white-space: nowrap;
+  font-size: 13px;
+  padding-inline: 6px;
+}
+.jump-links {
+  display: none;
+  flex: 1;
+  justify-content: space-between;
+}
+@media (min-width: 1101px) {
+  .review-jumps .jump-source {
+    display: none;
+  }
+}
+@container editor (min-width: 560px) {
+  .review-jumps select {
+    display: none;
+  }
+  .review-jumps .jump-links {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+.review-panel [data-section]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }

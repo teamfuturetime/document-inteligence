@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import readiness from '../../contracts/examples/readiness-ready.json' with { type: 'json' };
 import { capabilities, processedDocument } from './error-fixture';
-import { openWorkspace } from './navigation';
+import { openLibrary, openWorkspace } from './navigation';
 
 // Explicit HTTP doubles exercise browser interaction and cancellation, not PNG rendering.
 for (const width of [1280, 390]) {
@@ -53,12 +53,17 @@ for (const width of [1280, 390]) {
     });
     await page.goto('/');
     await openWorkspace(page);
+    await openLibrary(page);
     await page.getByRole('button', { name: 'Mở tài liệu' }).click();
     const format = page.getByRole('combobox', { name: 'Định dạng xuất' });
     await expect(format).toHaveValue('json');
     await format.focus();
-    await page.keyboard.press('End');
-    await page.keyboard.press('ArrowUp');
+    // Use distinct PNG and PowerPoint prefixes on macOS native selects.
+    if (process.platform === 'darwin') await page.keyboard.type('pn');
+    else {
+      await page.keyboard.press('End');
+      await page.keyboard.press('ArrowUp');
+    }
     await expect(format).toHaveValue('png');
     expect(exports).toBe(0);
     await expect(page.getByText(/PNG là phiếu kết quả từ dữ liệu đã xác nhận/)).toBeVisible();
@@ -129,6 +134,7 @@ test('PNG late response is discarded after session verification with no replay (
   page.on('download', (download) => downloads.push(download.suggestedFilename()));
   await page.goto('/');
   await openWorkspace(page);
+  await openLibrary(page);
   await page.getByRole('button', { name: 'Mở tài liệu' }).click();
   await page.getByRole('combobox', { name: 'Định dạng xuất' }).selectOption('png');
   await page.getByRole('button', { name: 'Xuất PNG đã xác nhận' }).click();
