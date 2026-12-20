@@ -136,3 +136,18 @@ def test_missing_runtime_is_unavailable(runtime, page, monkeypatch):
     with pytest.raises(PipelineError) as error:
         recognize_raw(page, runtime, 30)
     assert error.value.code == "PROVIDER_UNAVAILABLE"
+
+
+@pytest.mark.parametrize("problem", ["version", "oversize"])
+def test_rejects_unpinned_or_oversized_worker_response(runtime, page, monkeypatch, problem):
+    data = payload()
+    data["versions"]["paddleocr"] = "9.9.9"
+    output = json.dumps(data).encode() if problem == "version" else b"x" * (4 * 1024 * 1024 + 1)
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0, output, b""),
+    )
+    with pytest.raises(PipelineError) as error:
+        recognize_raw(page, runtime, 30)
+    assert error.value.code == "INVALID_OCR_OUTPUT"
