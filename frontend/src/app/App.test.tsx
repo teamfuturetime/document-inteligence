@@ -28,6 +28,8 @@ function mockAPI(options: { mode?: string; empty?: boolean } = {}) {
         value = { ...capabilities, provider_mode: options.mode ?? 'fixture' };
       else if (path.endsWith('/fixtures'))
         value = { prediction_source: 'fixture', sample_ids: options.empty ? [] : ['fixture_001'] };
+      else if (path.endsWith('/document-schemas')) value = [];
+      else if (path.includes('/documents?')) value = { items: [], total: 0, limit: 10, offset: 0 };
       else value = fixture;
       return { ok: true, json: async () => value };
     }),
@@ -43,7 +45,7 @@ describe('Giao diện foundation trung thực', () => {
   it('ghi rõ fixture và khóa chức năng chưa triển khai', async () => {
     mockAPI();
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Mẫu minh họa' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mẫu minh họa' }));
     expect(await screen.findByDisplayValue('Nguyễn Minh An')).toHaveAttribute('readonly');
     expect(screen.getByText('Mẫu giả lập — chưa chạy OCR')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Xuất JSON' })).toBeDisabled();
@@ -60,18 +62,26 @@ describe('Giao diện foundation trung thực', () => {
   it('chế độ unconfigured không tự fallback sang fixture', async () => {
     mockAPI({ mode: 'unconfigured' });
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Mẫu minh họa' }));
-    expect(await screen.findByText(/Chế độ fixture chưa bật/)).toBeVisible();
-    expect(within(screen.getByRole('main')).queryByRole('combobox')).not.toBeInTheDocument();
-    expect(
-      vi
-        .mocked(fetch)
-        .mock.calls.every(([path]) =>
-          ['/capabilities', '/readiness', '/auth/session'].some((suffix) =>
-            String(path).endsWith(suffix),
-          ),
-        ),
-    ).toBe(true);
+    expect(await screen.findByRole('heading', { name: 'Xử lý tài liệu' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Mẫu minh họa' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: /DocIntel/ }));
+    const src = screen.getByRole('img', { name: /Hóa đơn giả lập Mây Mart/ }).getAttribute('src');
+    fireEvent.click(screen.getByRole('button', { name: 'Demo' }));
+    expect(await screen.findByRole('img', { name: /Hóa đơn giả lập Mây Mart/ })).toHaveAttribute(
+      'src',
+      src,
+    );
+    expect(screen.getByText('000128')).toBeVisible();
+    expect(screen.getByText('500.000 đ')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Xuất JSON' })).toHaveAttribute(
+      'download',
+      'demo-may-mart-000128.json',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Về giới thiệu' }));
+    expect(screen.getByRole('button', { name: 'Demo' })).toBeVisible();
+    expect(vi.mocked(fetch).mock.calls.some(([path]) => String(path).includes('/fixtures'))).toBe(
+      false,
+    );
   });
 
   it('cho biết lỗi backend và tải lại sau khi sửa kết nối', async () => {
@@ -92,7 +102,7 @@ describe('Giao diện foundation trung thực', () => {
   it('hiển thị catalogue trống', async () => {
     mockAPI({ empty: true });
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Mẫu minh họa' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mẫu minh họa' }));
     expect(await screen.findByText('Chưa có mẫu minh họa.')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Xuất JSON' })).not.toBeInTheDocument();
   });
@@ -107,7 +117,7 @@ describe('Giao diện foundation trung thực', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mẫu minh họa' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mẫu minh họa' }));
     expect(
       await screen.findByRole('heading', { name: 'Đối chiếu theo từng trường' }),
     ).toBeVisible();
