@@ -122,7 +122,7 @@ def unexpected_renderer(*args):
         ("xlsx", {"run_id": "r", "revision": "1.5"}),
         *[
             (name, {"run_id": "r", "revision": 1})
-            for name in ("DOCX", "png", "pptx", "json", "XLSX")
+            for name in ("DOCX", "PNG", "pptx", "json", "XLSX")
         ],
     ],
 )
@@ -169,7 +169,8 @@ def test_session_identity_and_owner(session_api, monkeypatch):
         ("reviewed-null", 422, "VALIDATION_FAILED"),
     ],
 )
-def test_persisted_guards(product, monkeypatch, fault, status, code):
+@pytest.mark.parametrize("format_name", ["xlsx", "png"])
+def test_persisted_guards(product, monkeypatch, fault, status, code, format_name):
     api, _ = product
     document = processed(api)
     path = "/api/v1/documents/" + document["document_id"]
@@ -196,8 +197,8 @@ def test_persisted_guards(product, monkeypatch, fault, status, code):
         params["run_id"] = "superseded"
     elif fault == "revision":
         params["revision"] = 2
-    monkeypatch.setattr(routes, "render_xlsx", unexpected_renderer)
-    error(api.get(path + "/export/xlsx", params=params), status, code)
+    monkeypatch.setattr(routes, "render_" + format_name, unexpected_renderer)
+    error(api.get(path + "/export/" + format_name, params=params), status, code)
     assert not exports(service, document["document_id"])
 
 
@@ -307,7 +308,7 @@ def test_persisted_text_at_xlsx_cell_limit_can_still_export_json(product, seller
 
 
 @pytest.mark.parametrize("mutation", ["save", "reprocess"])
-@pytest.mark.parametrize("format_name", ["xlsx", "docx"])
+@pytest.mark.parametrize("format_name", ["xlsx", "docx", "png"])
 def test_snapshot_render_releases_connection_and_keeps_receipt(
     product, monkeypatch, mutation, format_name
 ):
@@ -316,6 +317,7 @@ def test_snapshot_render_releases_connection_and_keeps_receipt(
     service = api.app.state.documents
     transaction = service.repository.transaction
     render = getattr(routes, "render_" + format_name)
+    accepted = []
     entered, release = Event(), Event()
     active = set()
 
@@ -331,6 +333,7 @@ def test_snapshot_render_releases_connection_and_keeps_receipt(
 
     def hold(artifact):
         assert not active
+        accepted.append(artifact.model_dump(mode="json"))
         entered.set()
         assert release.wait(10)
         return render(artifact)
@@ -375,7 +378,7 @@ def test_snapshot_render_releases_connection_and_keeps_receipt(
         assert list(book["Du lieu"].values)[1] == tuple(INVOICE.values())
         info = dict(list(book["Thong tin"].values)[1:])
         assert (info["run_id"], info["revision"]) == (params["run_id"], 1)
-    else:
+    elif format_name == "docx":
         from io import BytesIO
 
         from docx import Document
@@ -387,6 +390,15 @@ def test_snapshot_render_releases_connection_and_keeps_receipt(
         ]
         meta = dict(rows(report.tables[-1])[1:])
         assert (meta["Mã lần xử lý"], meta["Bản sửa đổi"]) == (params["run_id"], "1")
+    else:
+        from io import BytesIO
+
+        from PIL import Image
+
+        with Image.open(BytesIO(response.content)) as image:
+            assert image.width == 1600 and image.height <= 10000
+        assert accepted[0]["data"] == INVOICE
+        assert (accepted[0]["run_id"], accepted[0]["revision"]) == (params["run_id"], 1)
     (receipt,) = exports(service, document["document_id"])
     assert (receipt.run_id, receipt.revision, receipt.changes) == (
         params["run_id"],

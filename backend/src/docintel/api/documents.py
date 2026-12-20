@@ -24,6 +24,8 @@ from docintel.domain.documents import (
     RevisionRequest,
 )
 from docintel.exporting.docx import DOCX_MEDIA_TYPE, render_docx
+from docintel.exporting.png import PNG_MEDIA_TYPE, render_png
+from docintel.exporting.png_layout import PngLimitError
 from docintel.exporting.xlsx import XLSX_MEDIA_TYPE, XlsxCellLimitError, render_xlsx
 from docintel.services.documents import DocumentService, ProductError
 from docintel.services.notifications import notify_safely
@@ -31,6 +33,7 @@ from docintel.services.notifications import notify_safely
 router = APIRouter(prefix="/api/v1", tags=["product"], dependencies=[Depends(require_identity)])
 XLSX_OVERFLOW_CODE = "EXPORT_TOO_LARGE"
 XLSX_OVERFLOW_MESSAGE = "Nội dung vượt giới hạn ô Excel. Hãy tải bản JSON để giữ đầy đủ dữ liệu."
+PNG_OVERFLOW_MESSAGE = "Nội dung quá dài để xuất PNG. Hãy chọn Word hoặc Excel."
 
 
 def service(request: Request) -> DocumentService:
@@ -220,12 +223,13 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
     responses={
         200: {
             "description": (
-                "Confirmed XLSX workbook or editable A4 DOCX report. Both preserve invoice "
-                "v1, all invoice v2 headers/items, application fields and snapshot metadata."
+                "Confirmed XLSX workbook, editable A4 DOCX report or bounded PNG. All preserve "
+                "invoice v1, all invoice v2 headers/items, application fields "
+                "and snapshot metadata."
             ),
             "content": {
                 mime: {"schema": {"type": "string", "format": "binary"}}
-                for mime in (XLSX_MEDIA_TYPE, DOCX_MEDIA_TYPE)
+                for mime in (XLSX_MEDIA_TYPE, DOCX_MEDIA_TYPE, PNG_MEDIA_TYPE)
             },
             "headers": {
                 "Content-Disposition": {
@@ -241,7 +245,8 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
             "model": ErrorEnvelope,
             "description": (
                 "Invalid request, invalid confirmed data, or XLSX text exceeds the cell limit "
-                "after encoding. Use JSON export for XLSX cell overflow."
+                "after encoding, or PNG exceeds its 16M pixel budget. "
+                "Use JSON for XLSX overflow; Word/Excel for PNG overflow."
             ),
             "content": {
                 "application/json": {
@@ -254,7 +259,16 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
                                     "request_id": "synthetic-xlsx-overflow",
                                 }
                             }
-                        }
+                        },
+                        "png_pixel_overflow": {
+                            "value": {
+                                "error": {
+                                    "code": "EXPORT_TOO_LARGE",
+                                    "message": PNG_OVERFLOW_MESSAGE,
+                                    "request_id": "synthetic-png-overflow",
+                                }
+                            }
+                        },
                     }
                 }
             },
@@ -264,7 +278,7 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
 def export_binary(
     request: Request,
     document_id: str,
-    format: Literal["xlsx", "docx"],
+    format: Literal["xlsx", "docx", "png"],
     run_id: Annotated[str, Query(min_length=1, pattern=r"^\S+$")],
     revision: Annotated[int, Query(ge=1)],
 ) -> Response:
@@ -272,7 +286,13 @@ def export_binary(
     artifact = documents.export_snapshot(
         document_id, RevisionRequest(run_id=run_id, expected_revision=revision)
     )
-    if format == "docx":
+    if format == "png":
+        try:
+            payload = render_png(artifact)
+        except PngLimitError as exc:
+            raise ProductError(422, "EXPORT_TOO_LARGE", PNG_OVERFLOW_MESSAGE) from exc
+        media_type = PNG_MEDIA_TYPE
+    elif format == "docx":
         payload = render_docx(artifact)
         media_type = DOCX_MEDIA_TYPE
     else:

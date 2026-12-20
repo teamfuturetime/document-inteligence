@@ -7,8 +7,9 @@ và bảng hàng theo [XLSX invoice v2 mapping](xlsx-invoice-v2.md). Phần hai 
 
 Trạng thái: đặc tả cho [#129](https://github.com/teamfuturetime/document-inteligence/issues/129),
 theo thiết kế owner đã giao tại [#128](https://github.com/teamfuturetime/document-inteligence/issues/128).
-Chưa có renderer hoặc file sản phẩm của bốn định dạng mới. JSON hiện hành vẫn hoạt động.
-Nguồn đối chiếu: main `f10b35a`, [DEFINITIONS và ProductExportArtifact](../../backend/src/docintel/domain/documents.py),
+XLSX/DOCX đã tích hợp; #136 triển khai PNG ở app 0.10.0. PPTX chưa triển khai.
+JSON hiện hành vẫn hoạt động. Nguồn chuẩn hiện hành:
+[DEFINITIONS và ProductExportArtifact](../../backend/src/docintel/domain/documents.py),
 [FinalApplicationData](../../backend/src/docintel/domain/models.py),
 [normalization](../../pipeline/src/document_pipeline/normalization.py).
 
@@ -204,8 +205,8 @@ Evidence #134: [bảy HTTP downloads, readback và 34 trang LibreOffice](../repo
 
 ## PNG — phiếu 1600 px, font và giới hạn
 
-Triển khai dự kiến tại [#136](https://github.com/teamfuturetime/document-inteligence/issues/136)
-bằng Pillow. PNG là một ảnh RGB nền trắng, chữ đen, rộng **1600 px**; chiều cao H
+Triển khai tại [#136](https://github.com/teamfuturetime/document-inteligence/issues/136)
+bằng Pillow 12.3.0. PNG là một ảnh RGB nền trắng, chữ đen, rộng **1600 px**; chiều cao H
 là số nguyên dương tính từ layout thực, **1600 × H <=16000000**, tức H <=10000 px.
 Đây là budget ảnh output độc lập giới hạn upload; không nới upload hay lấy kích thước
 ảnh nguồn làm output. Không crop/scale ảnh nguồn để làm phiếu.
@@ -216,17 +217,18 @@ không chọn escape riêng theo glyph PNG hoặc chỉ khi chuỗi có control.
 Layout cố định: padding ngoài 64 px; vùng nội dung rộng 1472 px; title 48 px bold,
 nhãn 32 px bold, giá trị 32 px regular, metadata 24 px regular; gap giữa các nhóm 24 px.
 Thứ tự: title → đủ 5/7 nhóm nhãn–giá trị → `Thông tin xuất` với đủ chín metadata.
+Invoice v2 có đủ21 header, sau đó mỗi item một block dọc đủ8 trường theo persisted
+order/line_no rồi metadata; xem [mapping/null/precision](png-invoice-v2.md).
 Tính height bao gồm ascent/descent, line spacing >=1.25 lần font size, mọi gap/padding
 và metadata. Dùng đo glyph thực, không ước lượng theo số ký tự hoặc font mặc định OS.
 Wrap ở khoảng trắng; token liền dài phải chia theo grapheme cluster phù hợp chiều rộng,
 không tách dấu combining khỏi chữ. Không ellipsis, giảm font hoặc cắt phần cuối để vừa.
 
-Font bắt buộc Noto Sans regular/bold có glyph tiếng Việt. Ở issue triển khai phải chọn
-release/commit bất biến, lưu hai file font cần dùng cùng OFL/attribution và manifest
-SHA-256 từng file + nguồn/version/license; không dùng URL `main` làm pin.
-Nguồn lựa chọn: [Noto Sans metadata và license](https://github.com/google/fonts/tree/main/ofl/notosans)
-và [Noto font releases](https://notofonts.github.io/). Manifest hash phải tính từ bytes
-thực, không bịa hash hoặc lấy package version làm hash font. PR EX-01 không thêm font.
+Font Noto Sans regular/bold 2.008 có glyph tiếng Việt được pin tại official commit
+`ffebf8c1ee449e544955a7e813c54f9b73848eac`, không phải URL `main`.
+[Package resources, OFL/attribution và manifest](../../backend/src/docintel/exporting/fonts/README.md)
+ghi nguồn/version/license, SHA-256 thực của từng font và cmap coverage. Installed-wheel
+test xác minh assets và loader ngoài checkout. Runtime không tìm font OS hoặc tải mạng.
 Không silent fallback sang Arial/default font; thiếu font/hash không khớp/glyph không
 render được phải fail trước khi trả ảnh và không ghi `exported` thành công.
 
@@ -242,6 +244,9 @@ nền trắng và chế độ màu; kiểm layout bounds của từng dòng gồ
 dấu tiếng Việt/ID/tiền/sentinel. Có boundary test H=9999/10000/10001 ở bước layout
 và ít nhất một input persisted thật vượt budget; không chỉ mock chiều cao rồi gọi đó
 là visual evidence. Font lỗi và encode lỗi phải không tạo success event hoặc lưu ảnh lâu dài.
+Evidence #136: [bảy HTTP PNG, mapping/draw-input audit và 23 vùng kiểm trực quan](../reports/png-export-136-2026-12-20.md).
+Height native gần ngưỡng là9969, exact10000 kiểm bằng unit test. Scope invoice v2
+vẫn chờ nhóm trưởng xác nhận; evidence không thay PR approval hoặc nghiệm thu.
 
 ## PPTX — slide 16:9 và chia nội dung
 
