@@ -550,6 +550,7 @@ test('two accounts: native review/export, foreign identifiers, independent cooki
       ).status(),
     ).toBe(404);
     expect((await (await second.request.get('/api/v1/insights')).json()).documents).toBe(0);
+    await second.getByRole('button', { name: 'Tài liệu mới' }).click();
     const own = await upload(second);
     expect(own.document_id).not.toBe(doc.document_id);
     expect((await (await first.request.get('/api/v1/documents')).json()).total).toBe(1);
