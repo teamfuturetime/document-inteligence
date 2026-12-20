@@ -51,6 +51,7 @@ class UploadViewModel(
     }
 
     fun start(value: UploadOperation, port: UploadGateway) {
+        if (state.busy) return
         clear()
         operation = value; gateway = port
         execute()
