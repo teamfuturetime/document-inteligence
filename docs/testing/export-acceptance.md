@@ -246,3 +246,19 @@ leading zeros, exact decimal, monetary precision, encoding, UTF-16 boundary và
 local/session/foreign owner, HTTP 422, render/encoder/receipt/transaction/lost-ACK
 failures và concurrent row edits. [Excel thực tế](../reports/xlsx-invoice-v2-2026-12-19.md)
 là evidence chức năng synthetic, không nghiệm thu OCR hoặc #140.
+
+## PPTX — EX-10 / #138
+
+`test_export_pptx.py` readback cover metadata/5/7/21fields/tám fields mỗi item,
+null/empty/zero/exact decimal/order/mã trùng, E/control/combining/XML và long field
+qua nhiều slides. Kiểm16:9/editable shapes/bounds/no external relationships/no
+embedded images/fonts và serialization cleanup; short item không orphan amount.
+`test_export_pptx_api.py` kiểm native binary contract/snapshot/readback và regression
+JSON/XLSX/DOCX/PNG. Shared API matrices mở rộng PPTX cho local/session/foreign owner,
+draft/invalid/stale/query guards, font/render/serialize/receipt faults/rollback/lost
+ACK và concurrent save/reprocess với detached snapshot/receipt giữ revision cũ.
+
+[HTTP/native33-slide render và visual evidence](../reports/pptx-export-138-2026-12-20.md)
+ghi source/tool/font/sample IDs/hashes, actual counts và Windows limitations.
+Synthetic inference/Google transport không được gọi là native OCR hoặc Google live;
+PPTX editability kiểm riêng, không suy từ PDF/raster. Frontend selector thuộc139.

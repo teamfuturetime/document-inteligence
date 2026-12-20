@@ -26,6 +26,7 @@ from docintel.domain.documents import (
 from docintel.exporting.docx import DOCX_MEDIA_TYPE, render_docx
 from docintel.exporting.png import PNG_MEDIA_TYPE, render_png
 from docintel.exporting.png_layout import PngLimitError
+from docintel.exporting.pptx import PPTX_MEDIA_TYPE, render_pptx
 from docintel.exporting.xlsx import XLSX_MEDIA_TYPE, XlsxCellLimitError, render_xlsx
 from docintel.services.documents import DocumentService, ProductError
 from docintel.services.notifications import notify_safely
@@ -223,13 +224,14 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
     responses={
         200: {
             "description": (
-                "Confirmed XLSX workbook, editable A4 DOCX report or bounded PNG. All preserve "
+                "Confirmed XLSX workbook, editable A4 DOCX report, bounded PNG or editable "
+                "16:9 PPTX presentation. All preserve "
                 "invoice v1, all invoice v2 headers/items, application fields "
                 "and snapshot metadata."
             ),
             "content": {
                 mime: {"schema": {"type": "string", "format": "binary"}}
-                for mime in (XLSX_MEDIA_TYPE, DOCX_MEDIA_TYPE, PNG_MEDIA_TYPE)
+                for mime in (XLSX_MEDIA_TYPE, DOCX_MEDIA_TYPE, PNG_MEDIA_TYPE, PPTX_MEDIA_TYPE)
             },
             "headers": {
                 "Content-Disposition": {
@@ -278,7 +280,7 @@ def export(request: Request, document_id: str, run_id: str, revision: Annotated[
 def export_binary(
     request: Request,
     document_id: str,
-    format: Literal["xlsx", "docx", "png"],
+    format: Literal["xlsx", "docx", "png", "pptx"],
     run_id: Annotated[str, Query(min_length=1, pattern=r"^\S+$")],
     revision: Annotated[int, Query(ge=1)],
 ) -> Response:
@@ -286,7 +288,10 @@ def export_binary(
     artifact = documents.export_snapshot(
         document_id, RevisionRequest(run_id=run_id, expected_revision=revision)
     )
-    if format == "png":
+    if format == "pptx":
+        payload = render_pptx(artifact)
+        media_type = PPTX_MEDIA_TYPE
+    elif format == "png":
         try:
             payload = render_png(artifact)
         except PngLimitError as exc:
