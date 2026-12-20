@@ -24,7 +24,7 @@ internal fun InvoiceCellEditor(cell: InvoiceDisplayCell, label: String, edits: I
             label = {Text(label)}, enabled = model.state.canEditInvoice,
             modifier = Modifier.testTag("edit-${address.evidenceKey}").onFocusChanged {if(it.isFocused) onSelected()})
         Text(stringResource(if(edited && raw == null) R.string.invoice_editor_null else if(edited) R.string.invoice_editor_draft else R.string.invoice_editor_machine))
-        TextButton(onClick={if(mayEdit()) model.editInvoice(address,null)}, enabled=model.state.canEditInvoice) {Text(stringResource(R.string.invoice_clear_value))}
-        TextButton(onClick={if(mayEdit()) model.restoreInvoice(address)}, enabled=model.state.canEditInvoice && edited) {Text(stringResource(R.string.invoice_restore_machine))}
+        TextButton(onClick={if(mayEdit()) model.editInvoice(address,null)}, enabled=model.state.canEditInvoice) {Text(stringResource(R.string.invoice_clear_value, label))}
+        TextButton(onClick={if(mayEdit()) model.restoreInvoice(address)}, enabled=model.state.canEditInvoice && edited) {Text(stringResource(R.string.invoice_restore_machine, label))}
     }
 }

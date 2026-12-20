@@ -5,7 +5,7 @@
     <string name="invoice_editor_null">Bản nháp: null (đã xóa)</string>
     <string name="invoice_editor_draft">Bản nháp đã chỉnh sửa</string>
     <string name="invoice_editor_machine">Chưa sửa; dùng giá trị máy</string>
-    <string name="invoice_clear_value">Xóa giá trị (null)</string>
-    <string name="invoice_restore_machine">Khôi phục máy</string>
+    <string name="invoice_clear_value">Xóa %1$s (null)</string>
+    <string name="invoice_restore_machine">Khôi phục máy: %1$s</string>
     <string name="invoice_discard">Bỏ toàn bộ chỉnh sửa hóa đơn</string>
 </resources>

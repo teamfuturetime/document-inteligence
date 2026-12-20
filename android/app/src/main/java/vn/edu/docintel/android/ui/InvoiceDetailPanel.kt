@@ -46,8 +46,8 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
     if (invoice.rows.isEmpty()) Text(stringResource(R.string.invoice_v2_empty))
     else Column(Modifier.horizontalScroll(rememberScrollState()).testTag("invoice-v2-table")) {
         Row {
-            Text("#", Modifier.width(48.dp))
-            invoiceRowLabels.values.forEach { Text(stringResource(it), Modifier.width(164.dp).semantics { heading() }) }
+            Text("#", Modifier.width(80.dp))
+            invoiceRowLabels.values.forEach { Text(stringResource(it), Modifier.width(220.dp).semantics { heading() }) }
         }
         invoice.rows.forEach { row ->
             key(row.rowId) {
