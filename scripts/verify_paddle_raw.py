@@ -1,6 +1,7 @@
 """Native raw Paddle smoke check on explicitly pinned synthetic input images."""
 
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -12,6 +13,7 @@ from document_pipeline.config import PipelineConfig
 from document_pipeline.paddle import PaddleRuntime, recognize_raw
 from document_pipeline.paddle_assets import file_sha256
 from document_pipeline.preprocessing import prepare_image
+from document_pipeline.provenance import runtime_metadata
 from PIL import Image
 
 
@@ -55,14 +57,25 @@ def main() -> None:
         results.append(
             {
                 "sample": name,
+                "input_sha256": hashlib.sha256(data).hexdigest(),
                 "line_count": len(result.lines),
+                "scored_lines": sum(
+                    line.confidence is not None for line in result.lines
+                ),
                 "elapsed_seconds": time.monotonic() - started,
+                "preprocessing": page.metadata,
+                "config_sha256": config.sha256,
                 "metadata": metadata,
             }
         )
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    report = {
+        "source": runtime_metadata(),
+        "prediction_source": "model",
+        "results": results,
+    }
     args.output.write_text(
-        json.dumps(results, indent=2) + "\n", encoding="utf-8", newline="\n"
+        json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     print(
         json.dumps(
