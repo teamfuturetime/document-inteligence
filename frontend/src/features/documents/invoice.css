@@ -12,7 +12,8 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
   gap: 0.9rem;
 }
-.invoice-header span {
+.invoice-header span,
+.product-line-inputs span {
   color: var(--muted);
   font-size: 0.85rem;
 }
@@ -31,20 +32,58 @@
 .invoice-cell button {
   padding-inline: 0.55rem;
 }
-.invoice-details .table-scroll {
-  max-width: 100%;
-  overflow: auto;
-  margin-bottom: 0.75rem;
+
+.invoice-products {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  container-type: inline-size;
 }
-.invoice-details td {
-  padding: 0.4rem;
+.invoice-products li {
+  min-width: 0;
+  padding: 0 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
 }
-.invoice-details td .invoice-cell {
-  width: 8rem;
+.product-line-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-soft);
+  padding-inline: 12px 0;
+  margin: 0 -12px 10px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  font-size: 14px;
 }
-.invoice-details td:nth-child(3) .invoice-cell {
-  width: 14rem;
+.product-line-title .text-button {
+  color: var(--danger-ink);
 }
-.invoice-details td:nth-child(n + 5) input {
-  text-align: right;
+.product-line-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.product-line-inputs > div {
+  grid-column: span 2;
+}
+.product-line-inputs > :is([data-column='product_name'], [data-column='line_amount']) {
+  grid-column: span 4;
+}
+.product-line-inputs [data-column='line_amount'] input {
+  font-weight: 650;
+}
+@container (max-width: 460px) {
+  .product-line-inputs > div {
+    grid-column: span 3;
+  }
+  .product-line-inputs
+    > :is([data-column='product_name'], [data-column='line_amount'], [data-column='unit_price']) {
+    grid-column: 1/-1;
+  }
+}
+@container (max-width: 340px) {
+  .product-line-inputs > div {
+    grid-column: 1/-1;
+  }
 }

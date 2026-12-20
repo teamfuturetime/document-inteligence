@@ -112,46 +112,37 @@ export function InvoiceEditor({
       </div>
       <h3>Hàng hóa · {edits.rows.length} dòng</h3>
       <p className="subtle">Tiền VND · Để trống nếu không đọc được. Nhập 0 khi trên phiếu ghi 0.</p>
-      <div className="table-scroll" tabIndex={0} role="region" aria-label="Cuộn bảng hàng hóa">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">STT</th>
-              {Object.values(columns).map((name) => (
-                <th scope="col" key={name}>
-                  {name}
-                </th>
+      <ol className="invoice-products" aria-label="Danh sách hàng hóa">
+        {edits.rows.map((row, i) => (
+          <li key={row.row_id}>
+            <div className="product-line-title">
+              <strong>Dòng {i + 1}</strong>
+              <button
+                disabled={disabled}
+                type="button"
+                className="text-button"
+                aria-label={'Xóa dòng ' + (i + 1)}
+                onClick={() =>
+                  onChange({
+                    ...edits,
+                    rows: edits.rows.filter((r) => r.row_id !== row.row_id),
+                  })
+                }
+              >
+                Xóa dòng
+              </button>
+            </div>
+            <div className="product-line-inputs">
+              {Object.entries(columns).map(([key, label]) => (
+                <div key={key} data-column={key}>
+                  <span>{label}</span>
+                  {input(key, label + ' dòng ' + (i + 1), i)}
+                </div>
               ))}
-              <th scope="col">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {edits.rows.map((row, i) => (
-              <tr key={row.row_id}>
-                <th scope="row">{i + 1}</th>
-                {Object.entries(columns).map(([key, label]) => (
-                  <td key={key}>{input(key, label + ' dòng ' + (i + 1), i)}</td>
-                ))}
-                <td>
-                  <button
-                    disabled={disabled}
-                    type="button"
-                    aria-label={'Xóa dòng ' + (i + 1)}
-                    onClick={() =>
-                      onChange({
-                        ...edits,
-                        rows: edits.rows.filter((r) => r.row_id !== row.row_id),
-                      })
-                    }
-                  >
-                    Xóa
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </div>
+          </li>
+        ))}
+      </ol>
       <button
         type="button"
         disabled={disabled || edits.rows.length >= 200}
