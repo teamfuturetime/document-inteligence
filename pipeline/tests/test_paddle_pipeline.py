@@ -38,3 +38,43 @@ def test_explicit_paddle_uses_shared_extraction_and_source_frame(monkeypatch, tm
     assert fields["invoice_number"].evidence_token_ids == ("paddle-line-1",)
     assert result.metadata["evidence_granularity"] == "line"
     assert result.metadata["prediction_source"] == "model"
+
+
+def test_paddle_failure_propagates_without_fallback(monkeypatch, tmp_path):
+    from document_pipeline.errors import PipelineError
+
+    page = PreparedImage(b"", 20, 20, 10, 10, {"rotation": 0})
+
+    def fail(*_):
+        raise PipelineError("OCR_UNAVAILABLE", "test runtime failure")
+
+    monkeypatch.setattr(service, "prepare_image", lambda *_: page)
+    monkeypatch.setattr(service, "runtime_metadata", lambda: {})
+    monkeypatch.setattr(service, "recognize_paddle", fail)
+    monkeypatch.setattr(service, "recognize", lambda *_: pytest.fail("Unexpected fallback"))
+    with pytest.raises(PipelineError, match="test runtime failure"):
+        service.DocumentPipeline(tmp_path, paddle_runtime=object()).run(b"input", "hoa_don")
+
+
+def test_paddle_rejects_application_before_preprocessing(monkeypatch, tmp_path):
+    from document_pipeline.errors import PipelineError
+
+    monkeypatch.setattr(
+        service, "prepare_image", lambda *_: pytest.fail("Unexpected preprocessing")
+    )
+    with pytest.raises(PipelineError) as error:
+        service.DocumentPipeline(tmp_path, paddle_runtime=object()).run(b"input", "don_de_nghi")
+    assert error.value.code == "UNSUPPORTED_SCHEMA"
+
+
+def test_default_pipeline_keeps_tesseract_for_application(monkeypatch, tmp_path):
+    page = PreparedImage(b"", 20, 20, 10, 10, {"rotation": 0})
+    monkeypatch.setattr(service, "prepare_image", lambda *_: page)
+    monkeypatch.setattr(service, "runtime_metadata", lambda: {})
+    monkeypatch.setattr(
+        service, "recognize_paddle", lambda *_: pytest.fail("Unexpected Paddle call")
+    )
+    monkeypatch.setattr(service, "recognize", lambda *_: ((), {"engine": "tesseract"}))
+    result = service.DocumentPipeline(tmp_path).run(b"input", "don_de_nghi")
+    assert result.metadata["engine"] == "tesseract"
+    assert result.warnings == ("NO_TEXT_DETECTED",)
