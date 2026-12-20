@@ -56,6 +56,13 @@ def verify_review(api, path, detail):
             json={"run_id": run_id, "expected_revision": 1, "fields": fields},
         )
     )
+    check(
+        api.put(
+            path + "/review",
+            json={"run_id": run_id, "expected_revision": 1, "fields": fields},
+        ),
+        409,
+    )
     cleared = check(
         api.put(
             path + "/review",
