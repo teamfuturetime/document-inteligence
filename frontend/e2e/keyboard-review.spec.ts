@@ -323,6 +323,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
       'Excel (XLSX)',
       'Word (DOCX)',
       'PNG',
+      'PowerPoint (PPTX)',
     ]);
     await page.keyboard.press('Home');
     await expect(format).toHaveValue('json');
@@ -400,6 +401,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     // Explicit HTTP double, independently covered by native DOCX package readback.
     await tabTo(page, format);
     await page.keyboard.press('End');
+    await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowUp');
     await expect(format).toHaveValue('docx');
     await page.keyboard.press('Tab');
