@@ -1,3 +1,6 @@
+import pytest
+
+from document_pipeline.errors import PipelineError
 from document_pipeline.paddle import PaddleLine, PaddleResult
 from document_pipeline.paddle_evidence import source_tokens
 from document_pipeline.preprocessing import PreparedImage
@@ -20,3 +23,33 @@ def test_preserve_line_geometry_and_unknown_score():
     assert second.confidence == 0.8
     assert [x.token_id for x in (first, second)] == ["paddle-line-1", "paddle-line-2"]
     assert first.line_id == first.token_id
+
+
+@pytest.mark.parametrize(
+    "polygon",
+    [
+        ((-1.0, 1.0), (9.0, 1.0), (9.0, 5.0), (1.0, 5.0)),
+        ((1.0, 1.0), (11.0, 1.0), (9.0, 5.0), (1.0, 5.0)),
+        ((1.0, 1.0), (1.0, 1.0), (9.0, 5.0), (1.0, 5.0)),
+        ((1.0, 1.0), (9.0, 5.0), (9.0, 1.0), (1.0, 5.0)),
+    ],
+)
+def test_reject_invalid_polygon_before_clamping(polygon):
+    page = PreparedImage(b"", 20, 20, 10, 10, {"rotation": 0})
+    with pytest.raises(PipelineError) as error:
+        source_tokens(result(line(polygon=polygon)), page)
+    assert error.value.code == "INVALID_OCR_OUTPUT"
+
+
+def test_rotated_rescaled_polygon_maps_exactly_to_source():
+    page = PreparedImage(b"", 100, 50, 25, 50, {"rotation": 90})
+    polygon = ((2.5, 5.0), (10.0, 6.5), (9.0, 20.5), (3.0, 19.0))
+    (token,) = source_tokens(result(line(polygon=polygon)), page)
+    assert token.box == (10.0, 30.0, 41.0, 45.0)
+
+
+def test_empty_result_and_whitespace_are_distinct():
+    page = PreparedImage(b"", 10, 10, 10, 10, {"rotation": 0})
+    assert source_tokens(result(), page) == ()
+    with pytest.raises(PipelineError, match="dòng chữ rỗng"):
+        source_tokens(result(line(text="  ")), page)
