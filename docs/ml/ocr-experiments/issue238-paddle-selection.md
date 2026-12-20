@@ -36,3 +36,7 @@ Từ API metadata Hugging Face của tổ chức PaddlePaddle và truy xuất by
 | rec inference.pdiparams | 7965915 | `53cdc8b481a7394bb108f96d0fb3432b0a8f392e22c7d18f06dbb2d42b8b25f9` |
 
 Dùng URL `https://huggingface.co/PaddlePaddle/<model>/resolve/<revision>/<file>` theo hai revision ở trên. Wheel Windows CPython 3.12 SHA-256 `324b5122cf3887dfbd15db17f36e2421ef923fd4569d26111bf1a21fe84d442b`; Python package wheel PaddleOCR 3.6.0 SHA-256 `76a03d260a2b5f7f3f1af017fbdc0cae3ccb2a538d40ba898a3a791711c34c33`; PaddleX 3.6.0 `521362e4f5d83e337912b969b30f7542105b836f06b8a078e6e3a37c4774d91e`. Nguồn [PyPI PaddleX](https://pypi.org/project/paddlex/3.6.0/).
+
+## Nguồn và giấy phép
+
+Mã [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE) và [PaddlePaddle](https://github.com/PaddlePaddle/Paddle/blob/develop/LICENSE) công bố Apache-2.0. Cả hai model card phía trên ghi `apache-2.0` cho artifact; từ điển tích hợp trong `inference.yml` của đúng bản nhận dạng, không thay nguồn riêng. Không có giấy phép đặc biệt riêng cho từ điển được tìm thấy trong metadata bản công bố, giữ nguyên nguồn/hashes và attribution. Chưa audit tất cả dependencies hoặc quyền phân phối lại tập huấn luyện. Chỉ tải model phục vụ thử nghiệm nội bộ, không commit weights/không phân phối lại. #239 ghi licenses của packages đã khóa và hạn chế còn lại. Không gọi cloud job từ model card.
