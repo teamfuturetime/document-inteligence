@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -72,7 +73,7 @@ internal fun SourceImageViewer(
                 if (image != null) {
                     val index = remember(state.evidence) { state.evidence?.let(::EvidenceIndex) }
                     if (index != null) EvidenceControls(index, activeField, overlayVisible, toggleOverlay, chooseField)
-                    SourceImageFrame(image, viewport, change, index.takeIf { overlayVisible }, activeField)
+                    SourceImageFrame(image, viewport, change, index.takeIf { overlayVisible }, activeField, chooseField)
                 }
             }
             else -> Text(stringResource(R.string.source_viewer_loading))
@@ -88,10 +89,14 @@ private fun SourceImageFrame(
     change: (SourceViewport) -> Unit,
     evidence: EvidenceIndex?,
     activeField: String?,
+    chooseField: (String) -> Unit,
 ) {
     var measuredSize by remember { mutableStateOf(IntSize.Zero) }
     val currentViewport by rememberUpdatedState(viewport)
     val onChange by rememberUpdatedState(change)
+    val onTap by rememberUpdatedState<(Offset, SourceTransform) -> Unit>({ position, transform ->
+        evidence?.fieldAt(transform, position.x, position.y, activeField)?.let(chooseField)
+    })
     val frame = image.frame
     val bitmap = remember(image) { image.bitmap.asImageBitmap() }
     val label = stringResource(R.string.source_viewer_title)
@@ -121,14 +126,20 @@ private fun SourceImageFrame(
                 .semantics { contentDescription = label }
                 .pointerInput(image) {
                     awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var tapCandidate = !down.isConsumed
                         var gestureViewport = currentViewport
                         var handling = false
                         var totalZoom = 1f
-                        var totalPan = androidx.compose.ui.geometry.Offset.Zero
+                        var totalPan = Offset.Zero
                         do {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             if (event.changes.any { it.isConsumed }) break
+                            val primary = event.changes.firstOrNull { it.id == down.id }
+                            if (event.changes.size != 1 || primary == null ||
+                                (primary.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                tapCandidate = false
+                            }
                             val pan = event.calculatePan()
                             val zoom = event.calculateZoom()
                             val pinch = event.changes.count { it.pressed && it.previousPressed } >= 2
@@ -148,6 +159,13 @@ private fun SourceImageFrame(
                                     gestureViewport = transform.move(zoom, anchor.x, anchor.y, pan.x, pan.y)
                                     onChange(gestureViewport)
                                     event.changes.forEach { if (it.position != it.previousPosition) it.consume() }
+                                }
+                            } else {
+                                // The scrolling parent or another handler may consume in Main.
+                                val finalEvent = awaitPointerEvent(PointerEventPass.Final)
+                                if (finalEvent.changes.any { it.isConsumed }) break
+                                if (tapCandidate && primary != null && !primary.pressed && primary.previousPressed) {
+                                    onTap(primary.position, transform)
                                 }
                             }
                         } while (event.changes.any { it.pressed })
