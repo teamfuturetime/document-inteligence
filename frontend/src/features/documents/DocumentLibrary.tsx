@@ -3,10 +3,12 @@ import { Icon } from '../../components/Icon';
 import { DocumentTable } from './DocumentTable';
 import { Panel } from '../../components/Panel';
 import { PAGE_SIZE, statusOptions } from './documentQuery';
-import type { DocumentList } from './api';
+import { useState, useEffect } from 'react';
+import { request, type DocumentList } from './api';
 
 export function DocumentLibrary({
-  list,
+  refresh,
+  recovery,
   filter,
   setFilter,
   offset,
@@ -18,7 +20,8 @@ export function DocumentLibrary({
   busy,
   selectDocument,
 }: {
-  list: DocumentList | null;
+  refresh: number;
+  recovery: number;
   filter: string;
   setFilter: (value: string) => void;
   offset: number;
@@ -30,6 +33,25 @@ export function DocumentLibrary({
   busy: boolean;
   selectDocument: (id: string) => void;
 }) {
+  const [list, setList] = useState<DocumentList | null>(null);
+  const [error, setError] = useState('');
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    if (!backendReady) return;
+    setList(null);
+    setError('');
+    const controller = new AbortController();
+    const query = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+    if (filter) query.set('status', filter);
+    request<DocumentList>(`/documents?${query}`, { signal: controller.signal })
+      .then((value) => {
+        if (!controller.signal.aborted) setList(value);
+      })
+      .catch((reason: Error) => {
+        if (!controller.signal.aborted) setError(reason.message);
+      });
+    return () => controller.abort();
+  }, [filter, offset, attempt, refresh, backendReady, recovery]);
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const visibleItems = list
     ? normalizedQuery
@@ -98,7 +120,11 @@ export function DocumentLibrary({
         ))}
       </div>
       {normalizedQuery && <p className="subtle">Chỉ lọc tên tệp trong trang hiện tại.</p>}
-      {!list ? (
+      {error ? (
+        <div role="alert" className="notice">
+          {error} <button onClick={() => retry((n) => n + 1)}>Tải lại danh sách</button>
+        </div>
+      ) : !list ? (
         <DocumentSkeleton />
       ) : !list.items.length ? (
         <div className="list-state empty-documents">

@@ -10,7 +10,7 @@ import { OcrErrorGuidance } from './OcrErrorGuidance';
 import { ReviewPanel } from './ReviewPanel';
 import { SourcePreview } from './SourcePreview';
 import { APIError, jsonRequest, request, statusLabels } from './api';
-import type { DocumentDetail, DocumentList, ProductSchema } from './api';
+import type { DocumentDetail, ProductSchema } from './api';
 
 const POLL_INTERVAL_MS = 1200;
 const MAX_POLL_INTERVAL_MS = 9600;
@@ -37,7 +37,7 @@ export function Workspace({
   const uploadHintId = useId();
   const providerGroup = useId();
   const [schemas, setSchemas] = useState<ProductSchema[]>([]);
-  const [list, setList] = useState<DocumentList | null>(null);
+
   const [document, setDocument] = useState<DocumentDetail | null>(null);
   const [type, setType] = useState('hoa_don');
   const [choice, setChoice] = useState<'local' | 'gemini' | null>(null);
@@ -106,20 +106,6 @@ export function Workspace({
       });
     return () => controller.abort();
   }, [backendReady, recovery]);
-  useEffect(() => {
-    if (!backendReady) return;
-    const controller = new AbortController();
-    const query = new URLSearchParams({ limit: '10', offset: String(offset) });
-    if (filter) query.set('status', filter);
-    request<DocumentList>(`/documents?${query}`, { signal: controller.signal })
-      .then((value) => {
-        if (!controller.signal.aborted) setList(value);
-      })
-      .catch((reason: Error) => {
-        if (!controller.signal.aborted) setError(reason.message);
-      });
-    return () => controller.abort();
-  }, [filter, offset, refresh, backendReady, recovery]);
   const documentId = document?.document_id;
   const runId = document?.run.run_id;
   const processing = isProcessing(document?.run.status);
@@ -571,7 +557,8 @@ export function Workspace({
         </section>
       )}
       <DocumentLibrary
-        list={list}
+        refresh={refresh}
+        recovery={recovery}
         filter={filter}
         setFilter={setFilter}
         offset={offset}
