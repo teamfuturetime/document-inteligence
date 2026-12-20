@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw, ImageOps
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--scale", type=float, default=1.0)
     args = parser.parse_args()
     overlay = args.output.with_suffix(".png")
     if args.output.exists() or overlay.exists():
@@ -36,7 +37,7 @@ def main():
     )
     result = DocumentPipeline(
         ROOT / "runtime/models/tessdata_fast",
-        config=PipelineConfig(),
+        config=PipelineConfig(scale=args.scale),
         paddle_runtime=runtime,
     ).run(data, "hoa_don")
     with Image.open(directory / filename) as source:
