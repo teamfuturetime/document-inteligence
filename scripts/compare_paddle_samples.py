@@ -1,0 +1,105 @@
+"""Compare finalized native predictions against the five shared field labels."""
+
+import argparse
+import hashlib
+import json
+from collections import Counter
+from pathlib import Path
+
+from docintel.config import ROOT
+
+FIELDS = ("invoice_number", "invoice_date", "seller_name", "total_amount", "currency")
+
+
+def compare(paddle: dict, tesseract: dict, root: Path):
+    manifest = json.loads((root / "manifest.json").read_bytes())
+    other = {row["sample"]: row for row in tesseract["results"]}
+    results = []
+    for row in paddle["results"]:
+        sample = row["sample"]
+        paired = other[sample]
+        if row["status"] != "inferred" or paired["status"] != "inferred":
+            results.append(
+                {
+                    "sample": sample,
+                    "paddle": row["status"],
+                    "tesseract": paired["status"],
+                }
+            )
+            continue
+        if row["input_sha256"] != paired["input_sha256"]:
+            raise ValueError(f"Input mismatch: {sample}")
+        left, right = row["prediction"], paired["prediction"]
+        for key in ("config_sha256", "rules_sha256"):
+            if left["metadata"][key] != right["metadata"][key]:
+                raise ValueError(f"Configuration mismatch: {sample}/{key}")
+        filename = f"expected/{sample}.json"
+        data = (root / filename).read_bytes()
+        if hashlib.sha256(data).hexdigest() != manifest["sha256"][filename]:
+            raise ValueError(f"Label hash mismatch: {sample}")
+        label = json.loads(data)["data"]
+        fields = {}
+        for name in FIELDS:
+            values = [
+                next(
+                    f["normalized_value"]
+                    for f in pred["fields"]
+                    if f["field_id"] == name
+                )
+                for pred in (left, right)
+            ]
+            fields[name] = {
+                engine: "correct"
+                if value == label[name]
+                else "missing"
+                if value is None
+                else "wrong"
+                for engine, value in zip(("paddle", "tesseract"), values, strict=True)
+            }
+        results.append({"sample": sample, "fields": fields})
+    return results
+
+
+def summarize(rows):
+    paired = [row for row in rows if "fields" in row]
+    return {
+        engine: {
+            "overall": dict(
+                Counter(
+                    row["fields"][field][engine] for row in paired for field in FIELDS
+                )
+            ),
+            "by_field": {
+                field: dict(Counter(row["fields"][field][engine] for row in paired))
+                for field in FIELDS
+            },
+        }
+        for engine in ("paddle", "tesseract")
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--paddle", type=Path, required=True)
+    parser.add_argument("--tesseract", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    if args.output.exists():
+        parser.error("Output must be new")
+    p, t = args.paddle.read_bytes(), args.tesseract.read_bytes()
+    rows = compare(json.loads(p), json.loads(t), ROOT / "data/gemini-invoices")
+    report = {
+        "receipt_sha256": {
+            "paddle": hashlib.sha256(p).hexdigest(),
+            "tesseract": hashlib.sha256(t).hexdigest(),
+        },
+        "paired_count": sum("fields" in row for row in rows),
+        "results": rows,
+        "metrics": summarize(rows),
+    }
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report["metrics"]))
+
+
+if __name__ == "__main__":
+    main()
