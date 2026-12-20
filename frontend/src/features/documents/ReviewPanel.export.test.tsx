@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { refreshSession } from '../../lib/session';
 import { ReviewPanel } from './ReviewPanel';
@@ -400,12 +400,11 @@ describe('Export controls in persisted review', () => {
     vi.stubGlobal('fetch', fetch);
     render(editor());
     expect(screen.getByRole('combobox', { name: 'Định dạng xuất' })).toHaveValue('json');
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'JSON',
-      'Excel (XLSX)',
-      'Word (DOCX)',
-      'PNG',
-    ]);
+    expect(
+      within(screen.getByRole('combobox', { name: 'Định dạng xuất' }))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['JSON', 'Excel (XLSX)', 'Word (DOCX)', 'PNG']);
     let name = '';
     vi.mocked(HTMLAnchorElement.prototype.click).mockImplementation(function (
       this: HTMLAnchorElement,
