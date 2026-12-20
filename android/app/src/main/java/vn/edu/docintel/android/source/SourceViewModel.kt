@@ -25,6 +25,7 @@ data class SourceUiState(
     val evidence: SourceEvidence? = null,
     val image: SourceImage? = null,
     val issue: SourceIssue? = null,
+    val canRetry: Boolean = false,
 ) {
     override fun toString() = "SourceUiState[phase=$phase,content redacted]"
 }
@@ -89,7 +90,7 @@ class SourceViewModel(private val timeoutMillis: Long = SourceLimits.TIMEOUT_MIL
 
     private fun fail(capture: Binding, request: Long, issue: SourceIssue) {
         if (binding !== capture || epoch != request) return
-        state = SourceUiState(SourcePhase.ERROR, issue = issue)
+        state = SourceUiState(SourcePhase.ERROR, issue = issue, canRetry = issue != SourceIssue.AUTHENTICATION)
         if (issue == SourceIssue.AUTHENTICATION) { binding = null; epoch++ }
     }
 

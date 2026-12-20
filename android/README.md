@@ -1,5 +1,8 @@
 # Android client
 
+[Provider readiness #218](docs/google-readiness.md): Local và Google theo loại tài liệu,
+capabilities và session đã xác minh; interface bàn giao #221/#222.
+
 Theme preference Light/Dark/System: [Issue187 behavior and focused native tests](../docs/testing/android-theme-preference-187.md).
 
 **Đối chiếu GitHub ngày 10/12/2026:** upload/status [#107](https://github.com/teamfuturetime/document-inteligence/pull/107)
