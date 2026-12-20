@@ -42,7 +42,16 @@ internal class SourceViewportModel : ViewModel() {
 }
 
 @Composable
-internal fun SourceImageViewer(state: SourceUiState, viewport: SourceViewport, change: (SourceViewport) -> Unit, retry: () -> Unit) {
+internal fun SourceImageViewer(
+    state: SourceUiState,
+    viewport: SourceViewport,
+    change: (SourceViewport) -> Unit,
+    retry: () -> Unit,
+    overlayVisible: Boolean = false,
+    activeField: String? = null,
+    toggleOverlay: () -> Unit = {},
+    chooseField: (String) -> Unit = {},
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.source_viewer_title), style = MaterialTheme.typography.titleMedium)
         when (state.phase) {
@@ -60,7 +69,11 @@ internal fun SourceImageViewer(state: SourceUiState, viewport: SourceViewport, c
             }
             SourcePhase.READY -> {
                 val image = state.image as? BitmapSourceImage
-                if (image != null) SourceImageFrame(image, viewport, change)
+                if (image != null) {
+                    val index = remember(state.evidence) { state.evidence?.let(::EvidenceIndex) }
+                    if (index != null) EvidenceControls(index, activeField, overlayVisible, toggleOverlay, chooseField)
+                    SourceImageFrame(image, viewport, change, index.takeIf { overlayVisible }, activeField)
+                }
             }
             else -> Text(stringResource(R.string.source_viewer_loading))
         }
@@ -69,7 +82,13 @@ internal fun SourceImageViewer(state: SourceUiState, viewport: SourceViewport, c
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SourceImageFrame(image: BitmapSourceImage, viewport: SourceViewport, change: (SourceViewport) -> Unit) {
+private fun SourceImageFrame(
+    image: BitmapSourceImage,
+    viewport: SourceViewport,
+    change: (SourceViewport) -> Unit,
+    evidence: EvidenceIndex?,
+    activeField: String?,
+) {
     var measuredSize by remember { mutableStateOf(IntSize.Zero) }
     val currentViewport by rememberUpdatedState(viewport)
     val onChange by rememberUpdatedState(change)
@@ -142,6 +161,7 @@ private fun SourceImageFrame(image: BitmapSourceImage, viewport: SourceViewport,
                     dstOffset = IntOffset(transform.left.roundToInt(), transform.top.roundToInt()),
                     dstSize = IntSize(transform.width.roundToInt().coerceAtLeast(1), transform.height.roundToInt().coerceAtLeast(1)),
                 )
+                if (evidence != null) drawEvidence(evidence, transform, activeField)
             }
         }
     }
