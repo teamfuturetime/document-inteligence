@@ -3,6 +3,7 @@ export const exportFormats = [
   { value: 'json', label: 'JSON' },
   { value: 'xlsx', label: 'Excel (XLSX)' },
   { value: 'docx', label: 'Word (DOCX)' },
+  { value: 'png', label: 'PNG' },
 ] as const;
 export type ExportFormat = (typeof exportFormats)[number]['value'];
 
