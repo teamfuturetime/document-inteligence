@@ -34,6 +34,7 @@ data class ReviewSnapshot(
     val dataOrigin: String = "synthetic",
     val invoice: vn.edu.docintel.android.invoice.InvoiceSnapshot? = null,
     val historical: Boolean = false,
+    val sourceDocument: vn.edu.docintel.android.upload.ProductDocument? = null,
 ) {
     init { require(revision >= 1 && status in setOf("draft", "confirmed")) }
     val supportsLegacyActions get() = invoice == null && !historical

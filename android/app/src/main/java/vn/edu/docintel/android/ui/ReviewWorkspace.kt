@@ -43,10 +43,9 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     val key = "$ownerRevision:$backend:${target?.documentId}:${target?.runId}:${target?.inputSha256}"
     val viewport: SourceViewportModel = viewModel()
     val selection: EvidenceSelectionModel = viewModel()
-    SideEffect {
-        val context = key.takeIf { target != null }
-        viewport.bind(context)
-        selection.bind(context)
+    if (!enabled || !readsEnabled || !resumed || !verified || target == null) SideEffect {
+        viewport.bind(null)
+        selection.bind(null)
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         model.acceptExportResult(uri?.let { AndroidExportDestination(resolver, it) }, session::refresh)
@@ -75,21 +74,24 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
             if (historical) document?.let { runCatching { ReviewMapping.fromProduct(it) }.getOrNull() } else null
         }
         val snapshot = if (historical) historicalSnapshot else model.state.snapshot
-        val sourceState = rememberSourceState(session, document.takeIf { snapshot == null || snapshot.target == target }, source)
-        var requestedField by remember { mutableStateOf<String?>(null) }
-        val activeField = selection.current(key)
+        val visualKey = snapshot?.target?.let { "$key:${it.runId}" } ?: key
+        SideEffect { viewport.bind(visualKey); selection.bind(visualKey) }
+        val shownDocument = snapshot?.sourceDocument ?: document.takeIf { snapshot == null || snapshot.target == target }
+        val sourceState = rememberSourceState(session, shownDocument, source)
+        var requestedField by remember(visualKey) { mutableStateOf<String?>(null) }
+        val activeField = selection.current(visualKey)
         fun contextStillVisible() = session.ownerRevision == ownerRevision && session.settings.baseUrl == backend &&
             session.state.verified && session.state.ownerId != null &&
-            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && (historical || model.isBoundTo(key))
+            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && (historical || model.isBoundTo(key)) && (historical || model.state.snapshot?.target == snapshot?.target)
         SourceImageViewer(
-            sourceState, viewport.current(key), { viewport.update(key, it) }, source::retry,
+            sourceState, viewport.current(visualKey), { viewport.update(visualKey, it) }, source::retry,
             overlayVisible = selection.visible,
             activeField = activeField,
-            toggleOverlay = { if (contextStillVisible()) selection.toggle(key) },
+            toggleOverlay = { if (contextStillVisible()) selection.toggle(visualKey) },
             chooseField = { field ->
                 if (contextStillVisible() && (historical || model.state.accessVerified) &&
                     sourceState.evidence?.fields?.containsKey(field) == true &&
-                    selection.select(key, field)) {
+                    selection.select(visualKey, field)) {
                     requestedField = field
                 }
             },
@@ -97,7 +99,7 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
         if (historical) {
             Text(stringResource(R.string.invoice_v2_history))
             if (historicalSnapshot?.invoice != null) InvoiceDetailPanel(historicalSnapshot, activeField, requestedField,
-                { if (requestedField == it) requestedField = null }, { if (contextStillVisible()) selection.select(key, it) })
+                { if (requestedField == it) requestedField = null }, { if (contextStillVisible()) selection.select(visualKey, it) })
             else if (historicalSnapshot != null) historicalSnapshot.definitions.forEach { field ->
                 historicalSnapshot.effective[field.id]?.let { value ->
                     Text(stringResource(R.string.machine_field, field.label, reviewDisplay(value)))
@@ -106,7 +108,7 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
         } else ReviewPanel(
             model, activeField, requestedField,
             onExternalFocusHandled = { if (requestedField == it) requestedField = null },
-            onFieldSelected = { if (contextStillVisible()) selection.select(key, it) },
+            onFieldSelected = { if (contextStillVisible()) selection.select(visualKey, it) },
         ) { model.prepareExport()?.let(launcher::launch) }
     }
 }
