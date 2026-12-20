@@ -26,3 +26,8 @@ configured: `runtime/paddle-cpu/.venv/Scripts/python.exe scripts/measure_paddle_
 All eight receipts plus performance.json remain in ignored runtime storage.
 Seven intended images are still unavailable, so the ten-image acceptance
 remains incomplete.
+
+The local Tesseract distribution at the configured executable's directory
+occupied 75,658,744 bytes (recursive file sizes, excluding separately
+configured tessdata directory). Performance receipt SHA-256:
+`07539c647dc068ba378c9f03c5be3b047124e05e9f33dacfa1abdfaeb2e48819`.
