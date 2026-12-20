@@ -65,7 +65,7 @@ def test_docx_download_matches_persisted_json_and_xlsx_still_works(invoice_api):
         ("invalid", 422, "VALIDATION_FAILED"),
     ],
 )
-@pytest.mark.parametrize("format_name", ["docx", "png"])
+@pytest.mark.parametrize("format_name", ["docx", "png", "pptx"])
 def test_binary_snapshot_guards_stop_before_renderer(
     invoice_api, monkeypatch, fault, status, code, format_name
 ):
@@ -108,7 +108,7 @@ def test_binary_snapshot_guards_stop_before_renderer(
 
 
 @pytest.mark.parametrize("invoice_api", ["session"], indirect=True)
-@pytest.mark.parametrize("format_name", ["docx", "png"])
+@pytest.mark.parametrize("format_name", ["docx", "png", "pptx"])
 def test_binary_owner_and_expired_session_are_not_replayed(invoice_api, monkeypatch, format_name):
     import docintel.api.documents as routes
 
@@ -134,7 +134,7 @@ def test_binary_owner_and_expired_session_are_not_replayed(invoice_api, monkeypa
     ],
 )
 @pytest.mark.parametrize("invoice_api", ["local"], indirect=True)
-@pytest.mark.parametrize("format_name", ["docx", "png"])
+@pytest.mark.parametrize("format_name", ["docx", "png", "pptx"])
 def test_binary_query_validation(invoice_api, params, format_name):
     api, path, _ = invoice_api
     error(api.get(path + "/export/" + format_name, params=params), 422, "INVALID_REQUEST")

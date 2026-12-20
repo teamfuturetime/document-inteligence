@@ -173,10 +173,15 @@ def test_v2_overflow_returns_422_no_receipt_and_keeps_full_json(invoice_api):
     ("format_name", "fault"),
     [
         (format_name, fault)
-        for format_name in ("xlsx", "docx", "png")
+        for format_name in ("xlsx", "docx", "png", "pptx")
         for fault in ("renderer", "encoder", "insert", "rollback", "lost-ack")
     ]
-    + [("png", fault) for fault in ("draw", "font-missing", "font-corrupt")],
+    + [("png", "draw")]
+    + [
+        (format_name, fault)
+        for format_name in ("png", "pptx")
+        for fault in ("font-missing", "font-corrupt")
+    ],
 )
 def test_v2_failure_does_not_publish_attachment(invoice_api, monkeypatch, fault, format_name):
     api, path, doc = invoice_api
@@ -192,6 +197,10 @@ def test_v2_failure_does_not_publish_attachment(invoice_api, monkeypatch, fault,
     elif fault == "encoder":
         if format_name == "docx":
             monkeypatch.setattr(WordDocument, "save", fail)
+        elif format_name == "pptx":
+            from pptx.presentation import Presentation
+
+            monkeypatch.setattr(Presentation, "save", fail)
         elif format_name == "png":
             monkeypatch.setattr(Image.Image, "save", fail)
         else:
@@ -248,7 +257,7 @@ def test_v2_session_rejects_foreign_owner(invoice_api):
 
 
 @pytest.mark.parametrize("invoice_api", ["local"], indirect=True)
-@pytest.mark.parametrize("format_name", ["xlsx", "docx", "png"])
+@pytest.mark.parametrize("format_name", ["xlsx", "docx", "png", "pptx"])
 def test_v2_accepted_items_and_receipt_survive_a_new_persisted_revision(
     invoice_api, monkeypatch, format_name
 ):
@@ -308,6 +317,13 @@ def test_v2_accepted_items_and_receipt_survive_a_new_persisted_revision(
         assert ("Số lượng", "1.5") in rows(report.tables[1])
         assert ("Mã hàng (chưa có giá trị)", "") in rows(report.tables[2])
         assert ("Bản sửa đổi", "2") in rows(report.tables[-1])
+    elif format_name == "pptx":
+        from test_export_pptx import read_sections
+
+        content = read_sections(response.content)
+        assert ("Số lượng", "1.5") in content["item:1"]
+        assert ("Mã hàng (chưa có giá trị)", "") in content["item:2"]
+        assert ("Bản sửa đổi", "2") in content["metadata"]
     else:
         from io import BytesIO
 
