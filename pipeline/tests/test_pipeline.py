@@ -30,6 +30,12 @@ def words(lines):
     return tuple(tokens)
 
 
+def test_source_polygon_box_preserves_fractional_rotated_bounds():
+    page = PreparedImage(b"", 100, 50, 25, 50, {"rotation": 90})
+    polygon = ((2.5, 5.0), (10.0, 6.5), (9.0, 20.5), (3.0, 19.0))
+    assert page.source_polygon_box(polygon) == (10.0, 30.0, 41.0, 45.0)
+
+
 def test_extraction_preserves_zeros_multiline_and_conflicting_candidates():
     tokens = words(
         [
