@@ -17,7 +17,8 @@ import vn.edu.docintel.android.session.ConnectionSettings
 import vn.edu.docintel.android.session.SessionViewModel
 
 class NativeInvoiceEditorGuardTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule val bounded = org.junit.rules.RuleChain.outerRule(org.junit.rules.Timeout.seconds(120)).around(compose)
     private val id = "8".repeat(32)
     private val base get() = InstrumentationRegistry.getArguments().getString("invoiceProofBaseUrl")
         ?: "http://10.0.2.2:18189"
@@ -37,11 +38,11 @@ class NativeInvoiceEditorGuardTest {
         val review = provider[ReviewViewModel::class.java]
         val before = stats()
         if(InstrumentationRegistry.getArguments().getString("editorTheme")=="dark") {
-            compose.runOnIdle {provider[vn.edu.docintel.android.ui.ThemeViewModel::class.java].select(vn.edu.docintel.android.ui.ThemePreference.DARK)}
+            compose.runOnUiThread {provider[vn.edu.docintel.android.ui.ThemeViewModel::class.java].select(vn.edu.docintel.android.ui.ThemePreference.DARK)}
         }
-        compose.runOnIdle { session.configure(ConnectionSettings(base, "http://localhost:5173")) }
+        compose.runOnUiThread { session.configure(ConnectionSettings(base, "http://localhost:5173")) }
         compose.waitUntil(20_000) { session.state.verified && !session.state.busy }
-        compose.runOnIdle { session.login("alpha", "synthetic-passphrase-96".toCharArray()) }
+        compose.runOnUiThread { session.login("alpha", "synthetic-passphrase-96".toCharArray()) }
         compose.waitUntil(20_000) { library.state.page?.items?.any { it.documentId == id } == true }
         compose.onNodeWithTag("library-open-$id").performScrollTo().performClick()
         compose.waitUntil(20_000) { review.state.snapshot?.invoice != null && !review.state.busy }

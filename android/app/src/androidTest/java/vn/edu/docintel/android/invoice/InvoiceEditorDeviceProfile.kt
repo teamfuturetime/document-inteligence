@@ -14,9 +14,9 @@ internal fun <R: TestRule, A: ComponentActivity> AndroidComposeTestRule<R,A>.inv
     if(args.getString("editorLandscape")=="true") {
         runOnUiThread {activity.requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE}
         waitUntil(10000) {activity.resources.configuration.orientation==Configuration.ORIENTATION_LANDSCAPE}
-        runOnIdle {assertEquals(Configuration.ORIENTATION_LANDSCAPE,activity.resources.configuration.orientation)}
+        runOnUiThread {assertEquals(Configuration.ORIENTATION_LANDSCAPE,activity.resources.configuration.orientation)}
     }
     args.getString("editorFontScale")?.toFloat()?.let { expected ->
-        runOnIdle {assertEquals(expected,activity.resources.configuration.fontScale,0.01f)}
+        runOnUiThread {assertEquals(expected,activity.resources.configuration.fontScale,0.01f)}
     }
 }
