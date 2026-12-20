@@ -33,8 +33,10 @@ data class ReviewSnapshot(
     val confidence: Map<String, ReviewConfidence> = emptyMap(),
     val dataOrigin: String = "synthetic",
     val invoice: vn.edu.docintel.android.invoice.InvoiceSnapshot? = null,
+    val historical: Boolean = false,
 ) {
     init { require(revision >= 1 && status in setOf("draft", "confirmed")) }
+    val supportsLegacyActions get() = invoice == null && !historical
     val confirmed get() = status == "confirmed"
     val valid get() = validation.isEmpty()
     override fun toString() = "ReviewSnapshot[revision=$revision,status=$status,content redacted]"
