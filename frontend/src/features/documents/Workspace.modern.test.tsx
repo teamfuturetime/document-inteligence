@@ -190,7 +190,7 @@ describe('Workspace modern upload and document list', () => {
     const { container } = render(
       <Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />,
     );
-    await screen.findByRole('option', { name: 'Hóa đơn' });
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
 
     const dropzone = container.querySelector('.file-picker') as HTMLLabelElement;
     expect(dropzone).toHaveAttribute('data-drag-active', 'false');
