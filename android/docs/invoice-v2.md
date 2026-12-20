@@ -38,8 +38,8 @@ UTF-8 2 MiB, depth/node của reader và 65.536 bytes cho request sau JSON escap
 `ReviewRequests.save/revision` cũng từ chối v2 để gateway không phát request năm
 trường. `AndroidReviewGateway.export` từ chối cả base v2 trước GET detail và detail
 v2 vừa revalidate trước GET export, ngay cả khi caller bỏ qua UI. Đây là cổng bàn
-giao trước #220/#223/#224/#225, không phải implementation
-editor/export v2. Tuấn chỉ thay cổng khi luồng đủ bảng, CAS và export verification
+giao trước #224/#225. Local editor #223 không mở những cổng này.
+Tuấn chỉ thay cổng khi luồng đủ bảng, CAS và export verification
 đã sẵn sàng; không bỏ chốt chỉ để bật nút. V1 giữ đường ghi hiện hành.
 
 ## Kiểm tra
@@ -71,8 +71,10 @@ boundaries reject historical and v2 snapshots for legacy mutations/exports.
 
 InvoiceAddress identifies a header field or a cell by row ID and field key.
 InvoiceDisplayCell keeps machine, effective and persisted edit values separate.
-Use these addresses for a future editor draft (#223) and preserve the approved
-revision in #224/#225. The rendering layer never normalizes or recalculates money.
+The [local editor (#223)](invoice-editor.md) uses these addresses for RAM-only
+drafts; #224/#225 must preserve revision/CAS before enabling persistence/export.
+Historical snapshots remain read-only. The rendering layer never normalizes or
+recalculates money.
 
 The existing source viewer resolves only spans already carried by the selected
 run. Cell addresses scope row evidence and selection, including shared spans.
