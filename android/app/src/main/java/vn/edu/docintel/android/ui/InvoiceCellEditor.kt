@@ -18,7 +18,8 @@ internal fun InvoiceCellEditor(cell: InvoiceDisplayCell, label: String, edits: I
     val raw = if(edited) overrides.getValue(address.field).reviewedValue else cell.machine?.rawValue
     Column {
         InvoiceTextInput(raw.orEmpty(),label,"edit-${address.evidenceKey}",model.state.canEditInvoice,focus,
-            {if(mayEdit())model.editInvoice(address,it)},onSelected)
+            {if(mayEdit())model.editInvoice(address,it)},onSelected,
+            invalid=model.state.invoiceInputError == address)
         val baseline = model.state.snapshot!!.invoice!!.edits ?: InvoiceEdits(emptyMap(), emptyList())
         val provenance = invoiceCellState(baseline, edits, address)
         Text(stringResource(when(provenance) {

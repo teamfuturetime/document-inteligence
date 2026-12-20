@@ -78,4 +78,24 @@ class InvoiceEditorStateTest {
         assertFalse(model.state.invoiceDraft!!.header.containsKey("buyer_name"))
         assertEquals(0,port.saves+port.confirms+port.exports)
     }
+    @Test fun oversizedEditKeepsPriorDraftAndIdentifiesTheRejectedCell()=runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val port=port();val model=ReviewViewModel();model.bind("owner",port.value.target,port);advanceUntilIdle()
+        val address=InvoiceAddress("buyer_name")
+        model.editInvoice(address,"accepted")
+        val prior=model.state.invoiceDraft
+        model.editInvoice(address,"x".repeat(2049))
+        assertEquals(prior,model.state.invoiceDraft)
+        assertEquals(address,model.state.invoiceInputError)
+        assertEquals(ReviewIssue.INVALID_EDIT,model.state.issue)
+        model.editInvoice(address,"valid correction")
+        assertNull(model.state.invoiceInputError)
+        model.editInvoiceFlat("invoice_number","x".repeat(2049))
+        assertEquals(InvoiceAddress("invoice_number"),model.state.invoiceInputError)
+        assertTrue(model.state.draft.isEmpty())
+        model.discard()
+        assertNull(model.state.invoiceInputError);assertNull(model.state.issue)
+        assertFalse(model.state.dirty)
+        assertEquals(0,port.saves+port.confirms+port.exports)
+    }
 }

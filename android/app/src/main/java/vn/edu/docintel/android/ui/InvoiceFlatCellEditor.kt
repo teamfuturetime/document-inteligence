@@ -18,7 +18,8 @@ internal fun InvoiceFlatCellEditor(id: String, label: String, model: ReviewViewM
     val text=when(value) {is DocumentValue.Text->value.text;is DocumentValue.Integer->value.number.toString();else->""}
     val mayEdit=model.invoiceEditGuard()
     InvoiceTextInput(text,label,"edit-invoice-flat:$id",state.canEditInvoice,focus,
-        {if(mayEdit())model.editInvoiceFlat(id,it)},selected)
+        {if(mayEdit())model.editInvoiceFlat(id,it)},selected,
+        invalid=state.invoiceInputError == vn.edu.docintel.android.invoice.InvoiceAddress(id))
     Text(stringResource(when {
         local?.isReviewed == false -> R.string.invoice_editor_restore
         local?.value == DocumentValue.Missing -> R.string.invoice_editor_null
