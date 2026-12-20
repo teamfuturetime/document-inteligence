@@ -4,6 +4,7 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -69,13 +70,21 @@ class NativeEvidenceReviewTest {
         compose.waitUntil(20_000) { compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE }
         compose.waitUntil(20_000) { compose.onAllNodesWithTag("evidence-status").fetchSemanticsNodes().size == 1 }
         compose.onNodeWithTag("evidence-status").performScrollTo().assertTextContains("không có vùng bằng chứng.", substring = true)
-        compose.onNodeWithTag("evidence-toggle").performScrollTo()
+        compose.onNodeWithTag("evidence-field-menu").performScrollTo().performClick()
+        compose.onNodeWithTag("evidence-choose-seller_name").performClick()
+        canvas.performScrollTo().assertIsDisplayed()
         compose.runOnIdle {
             val view = compose.activity.window.decorView
             val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             try {
                 compose.activity.cacheDir.resolve("issue189-overlay.png").outputStream().use {
                     view.draw(Canvas(image))
+                    val pixels = IntArray(image.width)
+                    val paintedSelection = (0 until image.height).any { y ->
+                        image.getPixels(pixels, 0, image.width, 0, y, image.width, 1)
+                        pixels.contains(Color.YELLOW)
+                    }
+                    assertTrue("The rendered frame must contain the selected evidence stroke", paintedSelection)
                     assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, it))
                 }
             } finally { image.recycle() }
