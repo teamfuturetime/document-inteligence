@@ -262,3 +262,18 @@ ACK và concurrent save/reprocess với detached snapshot/receipt giữ revision
 ghi source/tool/font/sample IDs/hashes, actual counts và Windows limitations.
 Synthetic inference/Google transport không được gọi là native OCR hoặc Google live;
 PPTX editability kiểm riêng, không suy từ PDF/raster. Frontend selector thuộc139.
+
+## PowerPoint trên web — EX-11 / #139
+
+API/helper/component matrices thêm PPTX cho raw bytes/route/query/filename,
+HTTP/network/auth errors, abort/session/no replay, dirty/invalid/unconfirmed/busy,
+invoice v2 row locks, duplicate activation, diagnostics, cleanup và focus.
+`pptx-export.spec.ts` dùng HTTP doubles kiểm keyboard/manual retry, desktop/mobile,
+light/dark và late bytes sau session verification; không chứng minh renderer.
+
+`pptx-download.ts` tải file thật qua UI/backend/SQLite rồi đọc bằng python-pptx:
+16:9, ordered metadata/fields/items/null/zero/Unicode/IDs/decimal exact text và
+receipt đúng persisted run/revision. Native invoice/application suites và synthetic
+Google transport suite dùng cùng helper; application long-field giữ sentinel qua
+continuation slides. JSON/XLSX/DOCX/PNG tiếp tục được tải/readback theo suites cũ.
+[Evidence và giới hạn visual kế thừa](../reports/web-pptx-export-139-2026-12-20.md).

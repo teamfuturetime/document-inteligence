@@ -6,6 +6,7 @@ import { checkSourceGeometry } from './source-geometry';
 import { checkXlsxDownload } from './xlsx-download';
 import { checkDocxDownload } from './docx-download';
 import { checkPngDownload } from './png-download';
+import { checkPptxDownload } from './pptx-download';
 
 for (const kind of ['png', 'jpeg', 'pdf'] as const) {
   test(`native invoice ${kind}: upload, persisted edit, conflict, confirm and JSON download`, async ({
@@ -146,6 +147,7 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
     await checkXlsxDownload(page, testInfo, exported);
     await checkDocxDownload(page, testInfo, exported);
     await checkPngDownload(page, testInfo, exported);
+    await checkPptxDownload(page, testInfo, exported);
     await review.screenshot({ path: testInfo.outputPath(`invoice-${kind}-review.png`) });
     await page.screenshot({
       path: testInfo.outputPath(`invoice-${kind}-confirmed.png`),
