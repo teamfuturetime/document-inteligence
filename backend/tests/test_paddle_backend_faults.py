@@ -56,3 +56,32 @@ def test_runtime_fault_is_persisted_without_google_or_other_engine(monkeypatch, 
     assert result.run.status == "failed"
     assert result.run.error_code == "PADDLE_MODEL_UNAVAILABLE"
     assert result.run.metadata["local_engine"] == "paddleocr"
+
+
+def test_missing_model_manifest_is_reported_without_tesseract(monkeypatch, tmp_path):
+    interpreter = tmp_path / "python"
+    worker = tmp_path / "recognize.py"
+    interpreter.touch()
+    worker.touch()
+    missing = PaddleRuntime(interpreter, worker, tmp_path, tmp_path / "missing.json")
+    monkeypatch.setattr(documents, "paddle_runtime", lambda: missing)
+    monkeypatch.setattr(readiness, "paddle_runtime", lambda: missing)
+    settings = Settings(_env_file=None, runtime_dir=tmp_path, provider_mode="paddleocr")
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("Unexpected Tesseract probe")
+
+    monkeypatch.setattr(documents, "probe", unexpected)
+    monkeypatch.setattr(readiness, "probe", unexpected)
+    with TestClient(create_app(settings, start_worker=False)) as api:
+        response = api.post(
+            "/api/v1/documents",
+            params={
+                "document_type": "hoa_don",
+                "data_origin": "synthetic",
+                "filename": "sample.png",
+            },
+            content=b"missing",
+        )
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "PADDLE_MODEL_UNAVAILABLE"
