@@ -1,6 +1,7 @@
 package vn.edu.docintel.android.invoice
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
@@ -34,10 +35,14 @@ class InvoiceEditorHttpTest {
         val original=ReviewJson.snapshot(exchange("GET",path));val model=ReviewViewModel()
         try {
             compose.runOnUiThread {model.bind("owner",original.target,AndroidReviewGateway(endpoint,client,lease,original.target))}
-            compose.setContent {DocumentIntelligenceTheme {Column(Modifier.verticalScroll(rememberScrollState())) {ReviewPanel(model){fail("export")}}}}
+            compose.setContent {DocumentIntelligenceTheme(darkTheme=InstrumentationRegistry.getArguments().getString("editorTheme")=="dark") {androidx.compose.material3.Surface {Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())) {ReviewPanel(model){fail("export")}}}}}
             compose.waitUntil(10000){model.state.snapshot!=null&&!model.state.busy}
             val before=stats()
             compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().performTextReplacement("001")
+            compose.runOnIdle {model.restoreInvoice(InvoiceAddress("buyer_name"))}
+            compose.onNodeWithTag("edit-invoice-flat:invoice_number").performScrollTo().performClick().performTextReplacement("00042-LOCAL")
+            compose.onNodeWithTag("invoice-discard").assertExists()
+            compose.onNodeWithTag("review-reload").assertIsNotEnabled()
             compose.runOnIdle {
                 model.addInvoiceRow()
                 val row=model.state.invoiceDraft!!.rows.last().rowId
