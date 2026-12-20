@@ -21,3 +21,18 @@ Chọn `PP-OCRv5_mobile_det` tại [model card và revision gốc](https://huggi
 Đã đọc `inference.yml` ở revision trên và kiểm tra `PostProcess.character_dict` bằng Unicode NFC. Tập kiểm gồm 12 nguyên âm tiếng Việt, cả chữ hoa/thường, 6 trạng thái thanh điệu và đ/Đ (146 ký tự). Chỉ 56/146 có mặt trong 836 lớp từ điển; toàn bộ U+1EA0–U+1EF9 vắng, không có combining marks. Vì decoder phụ thuộc lớp từ điển, không thêm ký tự bằng tay vào YAML vì không đổi được trọng số. [Upstream #16339](https://github.com/PaddlePaddle/PaddleOCR/issues/16339) cũng ghi nhận thiếu chữ Việt. Rủi ro mất dấu rất đáng kể trên seller_name và nhãn trích xuất.
 
 Đối chiếu metadata các model khác: Latin v3 44/146 (rev `d90a4c51cd2c2a4cf1237426c220330bbe698198`); v6 small/medium 58/146, tiny 54/146 theo YAML gốc tại thời điểm khảo sát. [Upstream #18254](https://github.com/PaddlePaddle/PaddleOCR/issues/18254) ghi nhận vấn đề tương tự. Không tự mở rộng việc sang fine-tune hay engine ngoài phạm vi #237. Giữ ứng viên official v5 làm đối tượng thử có đối chứng và báo cáo đúng lỗi; nếu mục tiêu bắt buộc full dấu thì cần owner chốt tìm model khác (community checkpoint chưa xác minh artifact/lineage).
+
+## Artifact nguồn và kiểm tra hash
+
+Từ API metadata Hugging Face của tổ chức PaddlePaddle và truy xuất bytes cấu hình tại revision cố định. Hash weights là SHA-256 LFS công bố, chưa kiểm bytes weights tại bước khảo sát. Các hash JSON/YAML được tính trên bytes tải về ngày khảo sát. #239 phải tải đầy đủ ba file mỗi model và đối chiếu trước khi chạy, giữ ngoài Git.
+
+| Model / file | Bytes | SHA-256 |
+| --- | ---: | --- |
+| det inference.json | 229777 | `05feef1acb00aa4cd7362b15f7f501fc4f99d7b1fa73c1c871e0c7b1504b0f5c` |
+| det inference.yml | 903 | `98069072e1b6b37d727fd9d9f11725faa46d6ea0de012f2ed26caea011c37699` |
+| det inference.pdiparams | 4692937 | `afa1820cb16c1fd0dad589d0f8b389139061c1ef6d68019685fd07be997dda5b` |
+| rec inference.json | 217712 | `820b2ee8e5072de5156c3d55124c2b03c82ef278d59f453f857c0789bacb4da1` |
+| rec inference.yml | 6817 | `0bbe984570f597af3638e50bdf2e8276f3ab26a61966096538b3b0d1849f5c84` |
+| rec inference.pdiparams | 7965915 | `53cdc8b481a7394bb108f96d0fb3432b0a8f392e22c7d18f06dbb2d42b8b25f9` |
+
+Dùng URL `https://huggingface.co/PaddlePaddle/<model>/resolve/<revision>/<file>` theo hai revision ở trên. Wheel Windows CPython 3.12 SHA-256 `324b5122cf3887dfbd15db17f36e2421ef923fd4569d26111bf1a21fe84d442b`; Python package wheel PaddleOCR 3.6.0 SHA-256 `76a03d260a2b5f7f3f1af017fbdc0cae3ccb2a538d40ba898a3a791711c34c33`; PaddleX 3.6.0 `521362e4f5d83e337912b969b30f7542105b836f06b8a078e6e3a37c4774d91e`. Nguồn [PyPI PaddleX](https://pypi.org/project/paddlex/3.6.0/).
