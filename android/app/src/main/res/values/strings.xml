@@ -100,4 +100,24 @@
     <string name="source_viewer_zoom_in">Phóng to</string>
     <string name="source_viewer_zoom_out">Thu nhỏ</string>
     <string name="source_viewer_fit">Vừa khung</string>
+    <string name="recognition_provider">Provider: %1$s</string>
+    <string name="recognition_unknown">Chưa có metadata</string>
+    <string name="recognition_model">Model thực tế: %1$s</string>
+    <string name="recognition_attempted_model">Model được ghi nhận cho lượt thử: %1$s</string>
+    <string name="recognition_primary_model">Model chính: %1$s</string>
+    <string name="recognition_primary_error">Lỗi model chính: %1$s</string>
+    <string name="recognition_fallback_succeeded">Lượt xử lý bằng model dự phòng đã thành công.</string>
+    <string name="recognition_error_code">Mã lỗi: %1$s</string>
+    <string name="recognition_error_key">Khóa Google thiếu hoặc không hợp lệ. Kiểm tra cấu hình backend.</string>
+    <string name="recognition_error_quota">Google báo hết hạn mức hoặc giới hạn yêu cầu.</string>
+    <string name="recognition_error_timeout">Google xử lý quá thời gian.</string>
+    <string name="recognition_error_response">Phản hồi Google sai hoặc chưa đầy đủ.</string>
+    <string name="recognition_error_blocked">Nội dung bị Google chặn.</string>
+    <string name="recognition_error_changed">Cấu hình Google đã thay đổi sau khi nhận tài liệu.</string>
+    <string name="recognition_error_config">Backend chưa có cấu hình Google hợp lệ.</string>
+    <string name="recognition_error_network">Backend không kết nối được Google.</string>
+    <string name="recognition_error_unavailable">Provider hoặc model hiện không sẵn sàng.</string>
+    <string name="recognition_error_other">Lượt xử lý gặp lỗi. Xem mã lỗi từ backend.</string>
+    <string name="reprocess_google_disclosure">Chạy lại sẽ gửi ảnh đã lưu cho Google, có thể gửi thêm một lần cho model dự phòng và phát sinh phí. Hủy sẽ không gửi yêu cầu chạy lại.</string>
+    <string name="reprocess_google_consent">Tôi đồng ý gửi lại đúng ảnh này cho Google trong lượt chạy mới.</string>
 </resources>

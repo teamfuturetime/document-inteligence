@@ -49,6 +49,7 @@ object ProductJson {
         requireContract(root["is_latest_run"] == true && root.text("latest_run_id") == runId)
         val status = run.text("status").also { requireContract(it in states) }
         requireContract(root.text("status") == status)
+        vn.edu.docintel.android.recognition.RunRecognition.fromWire(run, status)
         val seen = mutableSetOf<String>()
         val definitions = arrayValue(root["definitions"]).map { objectValue(it).text("field_id") }.toSet()
         val fields = arrayValue(run["fields"]).map {

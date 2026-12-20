@@ -1,5 +1,7 @@
 # Android client
 
+[Google run history/reprocess #226](docs/google-run-history.md): actual metadata, fresh consent và GET-only recovery.
+
 [Google upload transport #222](docs/google-upload.md): consent theo operation; chờ UI #220/#221 trước khi bật gửi Google.
 
 [DocumentDetail invoice v2 #219](docs/invoice-v2.md): typed machine/edits mapping, row identity và cổng ghi trước editor đầy đủ.
