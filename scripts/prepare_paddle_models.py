@@ -24,7 +24,9 @@ def prepare(root: Path, manifest: dict) -> None:
             destination = directory / filename
             if destination.is_file():
                 if file_sha256(destination) != sha256:
-                    raise PaddleAssetError(f"Existing artifact hash mismatch: {filename}")
+                    raise PaddleAssetError(
+                        f"Existing artifact hash mismatch: {filename}"
+                    )
                 continue
             url = (
                 f"https://huggingface.co/{manifest['publisher']}/{model['id']}"
@@ -37,7 +39,9 @@ def prepare(root: Path, manifest: dict) -> None:
                     while chunk := response.read(1024 * 1024):
                         stream.write(chunk)
                 if file_sha256(partial) != sha256:
-                    raise PaddleAssetError(f"Downloaded artifact hash mismatch: {filename}")
+                    raise PaddleAssetError(
+                        f"Downloaded artifact hash mismatch: {filename}"
+                    )
                 partial.replace(destination)
             finally:
                 partial.unlink(missing_ok=True)
@@ -46,7 +50,9 @@ def prepare(root: Path, manifest: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT / "runtime/paddle-cpu/models")
-    parser.add_argument("--download", action="store_true", help="Explicitly fetch missing artifacts")
+    parser.add_argument(
+        "--download", action="store_true", help="Explicitly fetch missing artifacts"
+    )
     args = parser.parse_args()
     manifest = read_model_manifest(MANIFEST)
     try:
