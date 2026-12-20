@@ -38,7 +38,7 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
             InvoiceValueCard(cell, stringResource(label), activeField, requestedField, onHandled, onSelected,
                 flatValue = if (id in invoice.header) null else snapshot.machine[id],
                 selectionKey = if (id in invoice.header) cell.address.evidenceKey else id,
-                editor = editor.takeIf { id in invoice.header }, edits = edits)
+                editor = editor, edits = edits)
         }
     }
     Text(stringResource(R.string.invoice_v2_items), Modifier.semantics { heading() })
@@ -100,7 +100,11 @@ private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: St
             Text(label, style = MaterialTheme.typography.labelLarge)
             Text(stringResource(R.string.invoice_v2_machine, invoiceDisplay(machine, cell.address.field)))
             Text(stringResource(R.string.invoice_v2_effective, invoiceDisplay(effective, cell.address.field, cell.edit != null)))
-            if (editor != null && edits != null) InvoiceCellEditor(cell, label, edits, editor, editorFocus) { onSelected(selectionKey) }
+            if (editor != null && edits != null) {
+                if (cell.address.rowId != null || cell.address.field in InvoiceMapping.HEADER)
+                    InvoiceCellEditor(cell, label, edits, editor, editorFocus) { onSelected(selectionKey) }
+                else InvoiceFlatCellEditor(cell.address.field, label, editor, editorFocus) { onSelected(selectionKey) }
+            }
             if (active == selectionKey) Text(stringResource(R.string.invoice_v2_selected))
             if (cell.evidenceIds().isEmpty() && selectionKey.startsWith("invoice:")) Text(stringResource(R.string.invoice_v2_no_evidence))
         }
