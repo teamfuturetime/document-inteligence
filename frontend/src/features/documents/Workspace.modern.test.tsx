@@ -386,6 +386,9 @@ describe('Workspace modern upload and document list', () => {
     expect(evidenceFocus).toHaveTextContent('Đang đối chiếu: Số hóa đơn');
     expect(screen.getByRole('img', { name: 'Bằng chứng OCR: Số hóa đơn' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Chọn trường Đơn vị bán hàng' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
+    expect(await screen.findByText(/trước khi chuyển trang/)).toBeVisible();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     expect(sellerInput).toHaveValue('Công ty Đã Sửa');
   });
 });
