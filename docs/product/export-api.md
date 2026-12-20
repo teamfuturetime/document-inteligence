@@ -294,3 +294,5 @@ hoặc pixel budget PNG. Font/glyph lỗi fail safe500, không rasterize hoặc 
 Xem [mapping, measurement, encoding và font requirements](pptx-invoice-v2.md).
 OpenAPI/types/examples theo generator, JSON schemas/DB giữ nguyên. Không bật
 frontend selector ở #138; phần đó thuộc #139. JSON/XLSX/DOCX/PNG không đổi route.
+
+[Native HTTP/readback, toàn bộ33 slides render và visual findings](../reports/pptx-export-138-2026-12-20.md).
