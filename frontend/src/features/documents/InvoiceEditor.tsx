@@ -23,6 +23,27 @@ const labels: Record<string, string> = {
   cash_received: 'Tiền khách đưa',
   change_amount: 'Tiền thừa',
 };
+const parties = [
+  'invoice_time',
+  'seller_tax_id',
+  'seller_phone',
+  'seller_address',
+  'buyer_name',
+  'buyer_tax_id',
+  'buyer_address',
+];
+const payment = [
+  'subtotal',
+  'discount_amount',
+  'service_fee',
+  'tax_rate',
+  'tax_amount',
+  'tax_included',
+  'payment_method',
+  'cash_received',
+  'change_amount',
+];
+
 const columns: Record<string, string> = {
   product_code: 'Mã hàng',
   product_name: 'Tên hàng',
@@ -99,62 +120,78 @@ export function InvoiceEditor({
       </div>
     );
   }
+  function group(title: string, keys: string[], id: string) {
+    return (
+      <section className="invoice-group" aria-label={title}>
+        <h3 id={id} tabIndex={-1}>
+          {title}
+        </h3>
+        <div className="invoice-header">
+          {keys.map((key) => (
+            <div key={key} data-column={key}>
+              <span>{labels[key]}</span>
+              {input(key, labels[key])}
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="invoice-details" aria-label="Chi tiết hóa đơn">
-      <h3>Thông tin bổ sung</h3>
-      <div className="invoice-header">
-        {Object.entries(labels).map(([key, label]) => (
-          <div key={key}>
-            <span>{label}</span>
-            {input(key, label)}
-          </div>
-        ))}
-      </div>
-      <h3>Hàng hóa · {edits.rows.length} dòng</h3>
-      <p className="subtle">Tiền VND · Để trống nếu không đọc được. Nhập 0 khi trên phiếu ghi 0.</p>
-      <ol className="invoice-products" aria-label="Danh sách hàng hóa">
-        {edits.rows.map((row, i) => (
-          <li key={row.row_id}>
-            <div className="product-line-title">
-              <strong>Dòng {i + 1}</strong>
-              <button
-                disabled={disabled}
-                type="button"
-                className="text-button"
-                aria-label={'Xóa dòng ' + (i + 1)}
-                onClick={() =>
-                  onChange({
-                    ...edits,
-                    rows: edits.rows.filter((r) => r.row_id !== row.row_id),
-                  })
-                }
-              >
-                Xóa dòng
-              </button>
-            </div>
-            <div className="product-line-inputs">
-              {Object.entries(columns).map(([key, label]) => (
-                <div key={key} data-column={key}>
-                  <span>{label}</span>
-                  {input(key, label + ' dòng ' + (i + 1), i)}
-                </div>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ol>
-      <button
-        type="button"
-        disabled={disabled || edits.rows.length >= 200}
-        onClick={() =>
-          onChange({
-            ...edits,
-            rows: [...edits.rows, { row_id: crypto.randomUUID().replaceAll('-', ''), cells: {} }],
-          })
-        }
-      >
-        + Thêm dòng
-      </button>
+      {group('Bên bán và bên mua', parties, 'invoice-parties')}
+      <section className="invoice-group" aria-label="Hàng hóa">
+        <h3 id="invoice-items" tabIndex={-1}>
+          Hàng hóa · {edits.rows.length} dòng
+        </h3>
+        <p className="subtle">
+          Tiền VND · Để trống nếu không đọc được. Nhập 0 khi trên phiếu ghi 0.
+        </p>
+        <ol className="invoice-products" aria-label="Danh sách hàng hóa">
+          {edits.rows.map((row, i) => (
+            <li key={row.row_id}>
+              <div className="product-line-title">
+                <strong>Dòng {i + 1}</strong>
+                <button
+                  disabled={disabled}
+                  type="button"
+                  className="text-button"
+                  aria-label={'Xóa dòng ' + (i + 1)}
+                  onClick={() =>
+                    onChange({
+                      ...edits,
+                      rows: edits.rows.filter((r) => r.row_id !== row.row_id),
+                    })
+                  }
+                >
+                  Xóa dòng
+                </button>
+              </div>
+              <div className="product-line-inputs">
+                {Object.entries(columns).map(([key, label]) => (
+                  <div key={key} data-column={key}>
+                    <span>{label}</span>
+                    {input(key, label + ' dòng ' + (i + 1), i)}
+                  </div>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <button
+          type="button"
+          disabled={disabled || edits.rows.length >= 200}
+          onClick={() =>
+            onChange({
+              ...edits,
+              rows: [...edits.rows, { row_id: crypto.randomUUID().replaceAll('-', ''), cells: {} }],
+            })
+          }
+        >
+          + Thêm dòng
+        </button>
+      </section>
+      {group('Thanh toán và thuế', payment, 'invoice-payment')}
     </section>
   );
 }

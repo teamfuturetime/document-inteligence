@@ -1,6 +1,11 @@
 .invoice-details {
   min-width: 0;
   margin-block: 1.5rem;
+  display: grid;
+  gap: 24px;
+}
+.invoice-group {
+  min-width: 0;
   border-top: 1px solid var(--border);
 }
 .invoice-details h3 {
@@ -9,8 +14,12 @@
 }
 .invoice-header {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 0.9rem;
+}
+.invoice-header [data-column$='_address'],
+.invoice-header [data-column='invoice_time'] {
+  grid-column: 1/-1;
 }
 .invoice-header span,
 .product-line-inputs span {
@@ -78,12 +87,12 @@
     grid-column: span 3;
   }
   .product-line-inputs
-    > :is([data-column='product_name'], [data-column='line_amount'], [data-column='unit_price']) {
+    > :is([data-column='product_code'], [data-column='product_name'], [data-column='line_amount']) {
     grid-column: 1/-1;
   }
 }
 @container (max-width: 340px) {
-  .product-line-inputs > div {
+  .product-line-inputs > :is([data-column='unit_price'], [data-column='discount_amount']) {
     grid-column: 1/-1;
   }
 }
