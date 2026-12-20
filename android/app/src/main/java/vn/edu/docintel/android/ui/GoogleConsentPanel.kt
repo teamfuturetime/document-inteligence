@@ -27,6 +27,7 @@ fun GoogleConsentPanel(context: ConsentContext, available: Boolean, model: Strin
     var send by remember(context, available) { mutableStateOf(false) }
     var prepared by remember(context, available) { mutableStateOf(false) }
     var approval by remember(context, available) { mutableStateOf<UploadConsent?>(null) }
+    val dialogConsent = approval
     DisposableEffect(context, available) { onDispose { approval?.revoke() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         approval?.revoke(); approval = null; dialog = false; rights = false; send = false; prepared = false; onClear()
@@ -41,7 +42,7 @@ fun GoogleConsentPanel(context: ConsentContext, available: Boolean, model: Strin
                 model?.let { Text(stringResource(R.string.google_model, it)) }
                 Text(stringResource(if (available) R.string.google_available else R.string.google_unavailable))
                 Text(stringResource(R.string.google_transport_pending))
-                Button(onClick = { approval?.revoke(); approval = null; onClear(); prepared = false; dialog = true; rights = false; send = false }, enabled = available) {
+                Button(onClick = { approval?.revoke(); approval = null; onClear(); approval = UploadConsent(context); prepared = false; dialog = true; rights = false; send = false }, enabled = available) {
                     Text(stringResource(R.string.google_prepare))
                 }
                 if (prepared) Text(stringResource(R.string.google_prepared))
@@ -49,7 +50,7 @@ fun GoogleConsentPanel(context: ConsentContext, available: Boolean, model: Strin
         }
     }
     if (dialog && available) AlertDialog(
-        onDismissRequest = { dialog = false; rights = false; send = false },
+        onDismissRequest = { approval?.revoke(); approval = null; dialog = false; rights = false; send = false },
         title = { Text(stringResource(R.string.google_consent_title)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             Text(stringResource(R.string.google_warning))
@@ -57,11 +58,13 @@ fun GoogleConsentPanel(context: ConsentContext, available: Boolean, model: Strin
             Row(Modifier.toggleable(send, role = Role.Checkbox, onValueChange = { send = it })) { Checkbox(send, null); Text(stringResource(R.string.google_send)) }
         } },
         confirmButton = { TextButton(enabled = rights && send, onClick = {
-            val consent = UploadConsent(context)
-            consent.rights = rights; consent.send = send
-            if (consent.approve()) { approval = consent; onPrepared(consent); prepared = true }
+            val consent = dialogConsent
+            if (consent != null && consent === approval) {
+                consent.rights = rights; consent.send = send
+                if (consent.approve()) { onPrepared(consent); prepared = true }
+            }
             dialog = false
         }) { Text(stringResource(R.string.google_accept)) } },
-        dismissButton = { TextButton(onClick = { dialog = false; rights = false; send = false }) { Text(stringResource(R.string.google_decline)) } },
+        dismissButton = { TextButton(onClick = { approval?.revoke(); approval = null; dialog = false; rights = false; send = false }) { Text(stringResource(R.string.google_decline)) } },
     )
 }

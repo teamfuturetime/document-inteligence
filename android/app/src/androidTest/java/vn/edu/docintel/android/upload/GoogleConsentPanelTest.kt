@@ -47,6 +47,18 @@ class GoogleConsentPanelTest {
         compose.runOnIdle {assertFalse(consent!!.approve());assertEquals(1,calls)}
         compose.onNodeWithText("Đã chuẩn bị lựa chọn cho ảnh này; chưa gửi ảnh.").assertDoesNotExist()
     }
+    @Test fun recreationWhileDialogOpenDropsBothDecisions() {
+        val restoration=StateRestorationTester(compose);var calls=0
+        restoration.setContent { DocumentIntelligenceTheme { GoogleConsentPanel(context(),true,"synthetic-model",{}, {calls++}) } }
+        compose.onNodeWithText("Xác nhận ảnh cho Google").performClick()
+        compose.onNodeWithText("Tôi có quyền sử dụng mẫu ảnh này").performClick()
+        compose.onNodeWithText("Tôi đồng ý gửi ảnh hiện tại đến Google").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.runOnIdle {assertEquals(0,calls)}
+        compose.onNodeWithText("Đồng ý, chuẩn bị").assertDoesNotExist()
+        compose.onNodeWithText("Xác nhận ảnh cho Google").performClick()
+        compose.onNodeWithText("Đồng ý, chuẩn bị").assertIsNotEnabled()
+    }
     @Test fun unavailableReadinessDoesNotOfferConfirmationButLocalRemainsSelectable() {
         var selected:RecognitionProvider?=null
         compose.setContent { DocumentIntelligenceTheme { GoogleConsentPanel(context(),false,null,{selected=it},{fail("Must not prepare")}) } }
