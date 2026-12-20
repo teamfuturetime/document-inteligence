@@ -1,3 +1,4 @@
+import { openLibrary } from './navigation';
 import { expect, test } from '@playwright/test';
 import readiness from '../../contracts/examples/readiness-ready.json' with { type: 'json' };
 import { capabilities, processedDocument } from './error-fixture';
@@ -53,6 +54,7 @@ for (const width of [1280, 390]) {
     });
     await page.goto('/');
     await openWorkspace(page);
+    await openLibrary(page);
     await page.getByRole('button', { name: 'Mở tài liệu' }).click();
     const format = page.getByRole('combobox', { name: 'Định dạng xuất' });
     await expect(format).toHaveValue('json');
@@ -128,6 +130,7 @@ test('PNG late response is discarded after session verification with no replay (
   page.on('download', (download) => downloads.push(download.suggestedFilename()));
   await page.goto('/');
   await openWorkspace(page);
+  await openLibrary(page);
   await page.getByRole('button', { name: 'Mở tài liệu' }).click();
   await page.getByRole('combobox', { name: 'Định dạng xuất' }).selectOption('png');
   await page.getByRole('button', { name: 'Xuất PNG đã xác nhận' }).click();
