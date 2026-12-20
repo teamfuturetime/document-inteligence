@@ -415,3 +415,13 @@
     width: 100%;
   }
 }
+
+@media (max-width: 480px) {
+  .document-list > .panel-heading .document-controls label {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .document-list .document-controls > button {
+    width: 100%;
+  }
+}
