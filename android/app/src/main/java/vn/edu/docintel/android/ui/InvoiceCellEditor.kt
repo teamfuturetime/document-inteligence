@@ -35,6 +35,8 @@ internal fun InvoiceCellEditor(cell: InvoiceDisplayCell, label: String, edits: I
         val provenance = invoiceCellState(baseline, edits, address)
         Text(stringResource(when(provenance) {
             InvoiceCellState.PERSISTED -> R.string.invoice_editor_persisted
+            InvoiceCellState.PERSISTED_NULL -> R.string.invoice_editor_persisted_null
+            InvoiceCellState.PERSISTED_EMPTY -> R.string.invoice_editor_persisted_empty
             InvoiceCellState.LOCAL_NULL -> R.string.invoice_editor_null
             InvoiceCellState.LOCAL_EMPTY -> R.string.invoice_editor_empty
             InvoiceCellState.LOCAL_RESTORE -> R.string.invoice_editor_restore
