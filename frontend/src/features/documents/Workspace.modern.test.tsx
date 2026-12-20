@@ -392,3 +392,21 @@ describe('Workspace modern upload and document list', () => {
     expect(sellerInput).toHaveValue('Công ty Đã Sửa');
   });
 });
+it('restores library filters when returning from a document', async () => {
+  stubWorkspaceFetch({ detail: sampleDetail });
+  render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
+  const enter = () => fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
+  enter();
+  await screen.findByText('hoa_don_001.png');
+  fireEvent.click(screen.getByRole('button', { name: 'Đã xử lý' }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Hóa đơn' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Mở tài liệu' }));
+  await screen.findByRole('region', { name: 'Đối chiếu ảnh nguồn' });
+  enter();
+  expect(screen.getByRole('searchbox')).toHaveValue('Hóa đơn');
+  expect(screen.getByRole('button', { name: 'Đã xử lý' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await screen.findByRole('row', { name: /hoa_don_001/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
