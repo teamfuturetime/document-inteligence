@@ -48,7 +48,10 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     val retainedRun = model.state.snapshot?.target?.runId.takeIf { model.isBoundTo(key) } ?: target?.runId
     val visualKey = "$key:$retainedRun"
     SideEffect {
-        val context = visualKey.takeIf { verified && target != null }
+        // ON_RESUME re-verifies the session and temporarily hides ownerId. Only
+        // retain an already bound context while that verification is pending.
+        val retainingVerification = session.state.configured && session.state.issue == null && model.isBoundTo(key)
+        val context = visualKey.takeIf { target != null && (verified || retainingVerification) }
         viewport.bind(context)
         selection.bind(context)
     }
