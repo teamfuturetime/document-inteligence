@@ -1,3 +1,4 @@
+import { demoDownload } from './demoDownload';
 import { useState } from 'react';
 import { details, invoiceImage, items, total } from './demoInvoice';
 import { StatusPill } from '../components/StatusPill';
@@ -27,7 +28,7 @@ export default function DocumentDemo() {
         <section className="source-panel">
           <div className="panel-heading">
             <h2>Hóa đơn mẫu</h2>
-            <StatusPill tone="info">Chỉ xem</StatusPill>
+            <StatusPill tone="info">Dữ liệu mẫu</StatusPill>
           </div>
           <div className="image-stage">
             <img {...invoiceImage} />
@@ -63,9 +64,16 @@ export default function DocumentDemo() {
             </button>
           ))}
           {entry(total)}
-          <button type="button" disabled>
+          <a
+            className="ui-button primary demo-download"
+            {...demoDownload}
+            aria-describedby="demo-download-note"
+          >
             Xuất JSON
-          </button>
+          </a>
+          <p id="demo-download-note" className="subtle">
+            Tệp mẫu chưa xác nhận, gồm {items.length} mặt hàng.
+          </p>
         </section>
       </div>
     </>

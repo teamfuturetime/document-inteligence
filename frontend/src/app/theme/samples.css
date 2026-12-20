@@ -315,3 +315,12 @@
     position: static;
   }
 }
+
+.demo-download {
+  width: 100%;
+  margin-top: 18px;
+  text-decoration: none;
+}
+.demo-download:hover {
+  background: var(--accent-hover);
+}

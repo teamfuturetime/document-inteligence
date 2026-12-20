@@ -73,7 +73,10 @@ describe('Giao diện foundation trung thực', () => {
     );
     expect(screen.getByText('000128')).toBeVisible();
     expect(screen.getByText('500.000 đ')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Xuất JSON' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Xuất JSON' })).toHaveAttribute(
+      'download',
+      'demo-may-mart-000128.json',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Về giới thiệu' }));
     expect(screen.getByRole('button', { name: 'Demo' })).toBeVisible();
     expect(vi.mocked(fetch).mock.calls.some(([path]) => String(path).includes('/fixtures'))).toBe(
