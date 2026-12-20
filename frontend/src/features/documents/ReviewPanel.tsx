@@ -566,10 +566,12 @@ export function ReviewPanel({
         >
           <strong>
             {actionKind === 'export' &&
-            exportFormat === 'docx' &&
+            (exportFormat === 'docx' || exportFormat === 'png') &&
             error instanceof APIError &&
             error.code === 'EXPORT_TOO_LARGE'
-              ? 'Không xuất được báo cáo Word.'
+              ? exportFormat === 'png'
+                ? 'Nội dung quá dài để xuất PNG.'
+                : 'Không xuất được báo cáo Word.'
               : error.message}
           </strong>
           {error instanceof APIError && (
@@ -588,6 +590,16 @@ export function ReviewPanel({
               <p>
                 Thử xuất lại Word hoặc chọn JSON trong Định dạng xuất để tải dữ liệu thủ công. Giữ
                 mã yêu cầu khi cần hỗ trợ.
+              </p>
+            )}
+          {actionKind === 'export' &&
+            exportFormat === 'png' &&
+            error instanceof APIError &&
+            error.status === 422 &&
+            error.code === 'EXPORT_TOO_LARGE' && (
+              <p>
+                Chọn Word (DOCX) hoặc Excel (XLSX) trong Định dạng xuất, rồi bấm Xuất định dạng đã
+                chọn để tải đầy đủ dữ liệu.
               </p>
             )}
           {actionKind === 'export' &&

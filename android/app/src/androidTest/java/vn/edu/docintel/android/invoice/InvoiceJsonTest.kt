@@ -31,4 +31,34 @@ class InvoiceJsonTest {
         val root=JSONObject(text);root.getJSONObject("run").remove("invoice")
         assertThrows(IOException::class.java) { ProductJson.decode(root.toString().toByteArray()) }
     }
+    @Test fun rawAndReviewedUnicodeBoundariesSurviveTheAndroidJsonReader() {
+        val supplementary=String(Character.toChars(0x20000))
+        for (value in listOf("A".repeat(2048),supplementary.repeat(1500),supplementary.repeat(2048),"A".repeat(1024)+supplementary.repeat(1024))) {
+            for (edited in listOf(false,true)) {
+                val bytes=unicodeFixture(value,edited)
+                val document=ProductJson.decode(bytes)
+                val review=ReviewJson.snapshot(bytes)
+                assertEquals(DocumentValue.Text(value),document.invoice!!.header["buyer_name"])
+                assertEquals(document.invoice,review.invoice)
+                assertFalse(ReviewUiState(snapshot=review,accessVerified=true).canExport)
+            }
+        }
+    }
+    @Test fun unicodeOver2048CodepointsStillFailsClosed() {
+        for (value in listOf("A".repeat(2049),String(Character.toChars(0x20000)).repeat(2049))) {
+            for (edited in listOf(false,true)) {
+                val bytes=unicodeFixture(value,edited)
+                assertThrows(IOException::class.java){ProductJson.decode(bytes)}
+                assertThrows(IOException::class.java){ReviewJson.snapshot(bytes)}
+            }
+        }
+    }
+    private fun unicodeFixture(value:String,edited:Boolean):ByteArray {
+        val root=JSONObject(String(fixture(),Charsets.UTF_8))
+        if(edited) root.getJSONObject("review").getJSONObject("invoice_edits").getJSONObject("header")
+            .put("buyer_name",JSONObject().put("is_reviewed",true).put("reviewed_value",value))
+        else root.getJSONObject("run").getJSONObject("invoice").getJSONObject("header")
+            .put("buyer_name",JSONObject().put("raw_value",value).put("normalized_value",value).put("observation","found"))
+        return root.toString().toByteArray(Charsets.UTF_8)
+    }
 }

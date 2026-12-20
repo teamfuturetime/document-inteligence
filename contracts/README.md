@@ -1,5 +1,15 @@
 # Nguồn chuẩn hợp đồng
 
+## App 0.11.0 — PPTX v1/v2
+
+Binary export inventory thêm `pptx`, MIME PowerPoint và editable16:9 report cho
+invoice v1/application/v2 đủ headers/items. Shared persisted snapshot/guards và
+receipt ordering giữ nguyên. OpenAPI/generated types và readiness examples được
+cập nhật qua generators; JSON schemas1.0.0/2.0.0, DB schema2 không đổi.
+Xem [API](../docs/product/export-api.md#pptx--app-0110),
+[mapping/pagination/fonts](../docs/product/pptx-invoice-v2.md).
+Không bật frontend selector trước #139.
+
 ## App 0.10.0 — PNG v1/v2
 
 Binary route thêm `png` bên cạnh `xlsx`, `docx`; run/revision bắt buộc và shared

@@ -17,10 +17,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import vn.edu.docintel.android.R
@@ -42,6 +44,8 @@ internal fun ReviewFieldCard(
     focusRequested: Boolean,
     onFocusHandled: () -> Unit,
     onDelete: () -> Unit,
+    active: Boolean,
+    onSelected: () -> Unit,
     navigation: @Composable () -> Unit,
 ) {
     val id = definition.id
@@ -60,7 +64,8 @@ internal fun ReviewFieldCard(
     )
     val focusRequester = remember { FocusRequester() }
     val bringIntoView = remember { BringIntoViewRequester() }
-    val destination = Modifier.focusRequester(focusRequester).bringIntoViewRequester(bringIntoView)
+    val destination = Modifier.onFocusChanged { if (it.isFocused) onSelected() }
+        .focusRequester(focusRequester).bringIntoViewRequester(bringIntoView)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -68,7 +73,7 @@ internal fun ReviewFieldCard(
                 Modifier
                     .then(if (state.canEdit) Modifier else destination.focusable())
                     .testTag("review-field-heading-$id")
-                    .semantics { heading(); stateDescription = progressLabel },
+                    .semantics { heading(); stateDescription = progressLabel; selected = active },
             )
             Text(stringResource(R.string.review_machine, reviewDisplay(snapshot.machine[id] ?: DocumentValue.Missing)))
             snapshot.confidence[id]?.let { Text(stringResource(R.string.review_confidence, it.score?.toString() ?: "null", it.method)) }

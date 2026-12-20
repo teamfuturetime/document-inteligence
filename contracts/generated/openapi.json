@@ -2578,7 +2578,7 @@
   },
   "info": {
     "title": "AI-02 Document Intelligence",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4119,7 +4119,8 @@
               "enum": [
                 "xlsx",
                 "docx",
-                "png"
+                "png",
+                "pptx"
               ],
               "title": "Format",
               "type": "string"
@@ -4150,6 +4151,12 @@
         "responses": {
           "200": {
             "content": {
+              "application/vnd.openxmlformats-officedocument.presentationml.presentation": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
                 "schema": {
                   "format": "binary",
@@ -4169,7 +4176,7 @@
                 }
               }
             },
-            "description": "Confirmed XLSX workbook, editable A4 DOCX report or bounded PNG. All preserve invoice v1, all invoice v2 headers/items, application fields and snapshot metadata.",
+            "description": "Confirmed XLSX workbook, editable A4 DOCX report, bounded PNG or editable 16:9 PPTX presentation. All preserve invoice v1, all invoice v2 headers/items, application fields and snapshot metadata.",
             "headers": {
               "Cache-Control": {
                 "schema": {

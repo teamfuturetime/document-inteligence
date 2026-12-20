@@ -1,0 +1,4 @@
+# Optional isolated CPython 3.12 CPU environment (not backend dependencies).
+paddlepaddle==3.3.1
+paddleocr==3.6.0
+paddlex==3.6.0

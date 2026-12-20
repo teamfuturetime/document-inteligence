@@ -9,6 +9,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,9 +55,30 @@ fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, up
     ImageSelectionPanel(selection, imageEnabled, onImageAction)
     val image = (selection.state as? SelectionState.Ready)?.value?.image
     val verified = session.state.verified && session.state.ownerId != null
+    DisposableEffect(session.ownerRevision, selection.selectionRevision, session.state.verified, session.state.backend) {
+        upload.clearGoogleConsent()
+        onDispose { upload.clearGoogleConsent() }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { upload.clearGoogleConsent() }
     UploadPanel(
         state = if (verified) upload.state else UploadUiState(),
         contextEnabled = contextEnabled,
+        consentOwner = session.ownerRevision,
+        consentSelection = selection.selectionRevision,
+        googleModel = session.state.backend?.geminiModel,
+        googleReady = { kind -> verified && image != null && session.state.providersFor(kind).google &&
+            UploadAdmission.ready(session.state.backend, kind, RecognitionProvider.GOOGLE, image.sizeBytes, image.mimeType) },
+        onGoogleClear = upload::clearGoogleConsent,
+        onGooglePrepared = { consent ->
+            val client = session.productClient()
+            if (client != null && image != null && consent.approve() &&
+                session.ownerRevision == consent.context.owner && selection.selectionRevision == consent.context.selection &&
+                (selection.state as? SelectionState.Ready)?.value?.image === image &&
+                session.state.providersFor(consent.context.kind).google) {
+                try { upload.prepareGoogle(GoogleUploadIntent(client.lease(), image, consent)) }
+                catch (_: IOException) { consent.revoke(); session.refresh() }
+            } else consent.revoke()
+        },
         enabled = verified && image != null,
         resumeEnabled = verified && !session.state.busy && session.state.issue == null,
         isDocumentReady = { kind -> session.state.providersFor(kind).local && image != null &&
@@ -84,10 +107,18 @@ fun UploadPanel(
     contextEnabled: Boolean = true,
     isDocumentReady: (String) -> Boolean = { true },
     resumeEnabled: Boolean = enabled,
+    consentOwner: Long = 0,
+    consentSelection: Long = 0,
+    googleModel: String? = null,
+    googleReady: (String) -> Boolean = { false },
+    onGooglePrepared: (UploadConsent) -> Unit = {},
+    onGoogleClear: () -> Unit = {},
 ) {
     var kind by rememberSaveable { mutableStateOf("hoa_don") }
     var origin by rememberSaveable { mutableStateOf("synthetic") }
+    var provider by remember(kind, consentOwner, consentSelection) { mutableStateOf(RecognitionProvider.LOCAL) }
     val ready = enabled && isDocumentReady(kind)
+    val consentContext = ConsentContext(consentOwner, consentSelection, kind, origin, provider, googleModel)
     // An acknowledged document only needs an authenticated GET, not upload admission.
     val retryReady = if (state.result != null) resumeEnabled else ready
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -105,10 +136,13 @@ fun UploadPanel(
             FilterChip(origin == "sample", { if (origin != "sample") { origin = "sample"; onChoiceChanged() } },
                 label = { Text(stringResource(R.string.origin_sample)) }, enabled = contextEnabled && !state.busy)
         }
-        Button(onClick = { onStart(kind, origin) }, enabled = contextEnabled && ready && state.phase == UploadPhase.EMPTY) {
+        GoogleConsentPanel(consentContext, enabled && contextEnabled && !state.busy && state.phase == UploadPhase.EMPTY && googleReady(kind),
+            googleModel, onProvider = { provider = it; onChoiceChanged() }, onPrepared = onGooglePrepared,
+            choicesEnabled = contextEnabled && !state.busy, onClear = onGoogleClear)
+        if (provider == RecognitionProvider.LOCAL) Button(onClick = { onStart(kind, origin) }, enabled = contextEnabled && ready && state.phase == UploadPhase.EMPTY) {
             Text(stringResource(R.string.upload_action))
         }
-        if (!ready && state.phase == UploadPhase.EMPTY) Text(stringResource(R.string.upload_requirements))
+        if (provider == RecognitionProvider.LOCAL && !ready && state.phase == UploadPhase.EMPTY) Text(stringResource(R.string.upload_requirements))
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             if (state.busy) CircularProgressIndicator()
             val phase = when (state.phase) {

@@ -21,6 +21,7 @@ data class UploadUiState(
     val result: ProductDocument? = null,
     val issue: UploadIssue? = null,
     val canRetry: Boolean = false,
+    val pendingGoogle: GoogleUploadIntent? = null,
 ) {
     val busy get() = phase in setOf(UploadPhase.UPLOADING, UploadPhase.POLLING)
 }
@@ -59,11 +60,23 @@ class UploadViewModel(
     fun retry() { if (state.canRetry && !state.busy) execute() }
 
     fun cancel() {
+        clearGoogleConsent()
         epoch++; job?.cancel()
         if (operation != null && state.busy) state = state.copy(phase = UploadPhase.PAUSED, canRetry = true)
     }
 
+    fun prepareGoogle(intent: GoogleUploadIntent) {
+        if (state.pendingGoogle?.consent === intent.consent) return
+        clearGoogleConsent()
+        state = state.copy(pendingGoogle = intent)
+    }
+    fun clearGoogleConsent() {
+        state.pendingGoogle?.revoke()
+        state = state.copy(pendingGoogle = null)
+    }
+
     fun clear() {
+        clearGoogleConsent()
         epoch++; job?.cancel(); operation = null; gateway = null
         state = UploadUiState()
     }
