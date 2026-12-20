@@ -65,7 +65,7 @@ export function DocumentLibrary({
     <Panel className="document-list">
       <div className="panel-heading">
         <h2 aria-live="polite">
-          {list
+          {backendReady && list
             ? `${list.total.toLocaleString('vi-VN')} tài liệu${filter ? ' phù hợp' : ''}`
             : 'Danh sách tài liệu'}
         </h2>
@@ -130,7 +130,11 @@ export function DocumentLibrary({
         ))}
       </div>
       {normalizedQuery && <p className="subtle">Chỉ lọc tên tệp trong trang hiện tại.</p>}
-      {error ? (
+      {!backendReady ? (
+        <p role="status" className="notice">
+          Chờ kết nối để tải danh sách tài liệu.
+        </p>
+      ) : error ? (
         <div role="alert" className="notice">
           {error} <button onClick={() => retry((n) => n + 1)}>Tải lại danh sách</button>
         </div>
@@ -168,7 +172,7 @@ export function DocumentLibrary({
           selectDocument={selectDocument}
         />
       )}
-      {list && list.total > 0 && (
+      {backendReady && list && list.total > 0 && (
         <nav className="pagination" aria-label="Phân trang tài liệu">
           <button
             disabled={offset === 0}
