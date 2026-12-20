@@ -7,7 +7,8 @@ và bảng hàng theo [XLSX invoice v2 mapping](xlsx-invoice-v2.md). Phần hai 
 
 Trạng thái: đặc tả cho [#129](https://github.com/teamfuturetime/document-inteligence/issues/129),
 theo thiết kế owner đã giao tại [#128](https://github.com/teamfuturetime/document-inteligence/issues/128).
-XLSX/DOCX đã tích hợp; #136 triển khai PNG ở app 0.10.0. PPTX chưa triển khai.
+XLSX/DOCX đã tích hợp; #136 triển khai PNG ở app 0.10.0. #138 thêm PPTX ở app0.11.0
+theo [mapping/pagination v1/v2](pptx-invoice-v2.md); frontend selector thuộc #139.
 JSON hiện hành vẫn hoạt động. Nguồn chuẩn hiện hành:
 [DEFINITIONS và ProductExportArtifact](../../backend/src/docintel/domain/documents.py),
 [FinalApplicationData](../../backend/src/docintel/domain/models.py),

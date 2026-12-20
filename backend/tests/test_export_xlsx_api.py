@@ -122,7 +122,7 @@ def unexpected_renderer(*args):
         ("xlsx", {"run_id": "r", "revision": "1.5"}),
         *[
             (name, {"run_id": "r", "revision": 1})
-            for name in ("DOCX", "PNG", "pptx", "json", "XLSX")
+            for name in ("DOCX", "PNG", "PPTX", "json", "XLSX")
         ],
     ],
 )
@@ -308,7 +308,7 @@ def test_persisted_text_at_xlsx_cell_limit_can_still_export_json(product, seller
 
 
 @pytest.mark.parametrize("mutation", ["save", "reprocess"])
-@pytest.mark.parametrize("format_name", ["xlsx", "docx", "png"])
+@pytest.mark.parametrize("format_name", ["xlsx", "docx", "png", "pptx"])
 def test_snapshot_render_releases_connection_and_keeps_receipt(
     product, monkeypatch, mutation, format_name
 ):
@@ -389,6 +389,13 @@ def test_snapshot_render_releases_connection_and_keeps_receipt(
             str(v) for v in INVOICE.values()
         ]
         meta = dict(rows(report.tables[-1])[1:])
+        assert (meta["Mã lần xử lý"], meta["Bản sửa đổi"]) == (params["run_id"], "1")
+    elif format_name == "pptx":
+        from test_export_pptx import read_sections
+
+        content = read_sections(response.content)
+        assert [value for _, value in content["data"]] == [str(v) for v in INVOICE.values()]
+        meta = dict(content["metadata"])
         assert (meta["Mã lần xử lý"], meta["Bản sửa đổi"]) == (params["run_id"], "1")
     else:
         from io import BytesIO
