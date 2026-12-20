@@ -1,3 +1,4 @@
+import { openLibrary } from './navigation';
 import { openWorkspace } from './navigation';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
@@ -97,6 +98,7 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
     const staleRevision = detail.review.revision;
     await page.reload();
     await openWorkspace(page);
+    await openLibrary(page);
     await page
       .getByRole('row')
       .filter({ hasText: filename })
