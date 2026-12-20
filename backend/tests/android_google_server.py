@@ -23,14 +23,14 @@ IMAGES = Path(__file__).resolve().parents[2] / "data/gemini-invoices/images"
 HEADERS = {"X-Controlled-Fixture": "google227-no-google-no-ocr"}
 
 
-def controlled_payload(sample):
+def controlled_payload(sample, *, product_code="001"):
     """Deliberate fixed transport responses, selected by a test control, NOT OCR/gold."""
     data = dict.fromkeys(gemini.BASE + gemini.HEAD)
     rows = []
     for index in range(2 if sample == "HD10" else 1):
         row = dict.fromkeys(gemini.COLUMNS)
         row.update(
-            product_code="001",
+            product_code=product_code,
             product_name="Synthetic transport row",
             unit="mau",
             quantity="1.5" if sample == "HD04" else "1",
@@ -83,7 +83,12 @@ def google_app(runtime: Path, *, controlled_google: bool):
             raise PipelineError("GEMINI_TIMEOUT", "Controlled timeout response")
         if state["mode"] == "fallback" and settings.gemini_model == "gemini-controlled227":
             raise PipelineError("GEMINI_QUOTA", "Controlled quota response")
-        return controlled_payload(state["sample"])
+        code = (
+            None
+            if state["mode"] == "missing-codes"
+            else ("999" if state["mode"] == "wrong-codes" else "001")
+        )
+        return controlled_payload(state["sample"], product_code=code)
 
     @asynccontextmanager
     async def lifespan(application):
@@ -175,7 +180,16 @@ def google_app(runtime: Path, *, controlled_google: bool):
 
     @app.post("/__google227/config", include_in_schema=False)
     def configure(sample: str, mode: str = "direct"):
-        if sample not in hashes or mode not in {"direct", "fallback", "both-fail", "blocked"}:
+        if sample not in hashes or mode not in {
+            "direct",
+            "fallback",
+            "both-fail",
+            "blocked",
+            "missing-codes",
+            "wrong-codes",
+        }:
+            raise HTTPException(422)
+        if mode in {"missing-codes", "wrong-codes"} and sample != "HD10":
             raise HTTPException(422)
         state.update(sample=sample, mode=mode)
         return {"controlled_fixture": True, **state}

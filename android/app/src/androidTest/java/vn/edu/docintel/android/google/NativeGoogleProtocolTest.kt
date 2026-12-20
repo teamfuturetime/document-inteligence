@@ -9,6 +9,7 @@ import org.docintel.client.*
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
+import vn.edu.docintel.android.invoice.InvoiceSnapshot
 import vn.edu.docintel.android.recognition.RunRecognition
 import vn.edu.docintel.android.reprocess.*
 import vn.edu.docintel.android.review.ReviewMapping
@@ -64,6 +65,15 @@ class NativeGoogleProtocolTest {
         } finally {bytes.fill(0)}
     }
 
+    private fun assertHd10Codes(invoice:InvoiceSnapshot) {
+        assertEquals(2,invoice.rows.size)
+        invoice.rows.forEachIndexed { index,row ->
+            assertEquals("HD10 row ${index+1} must retain product_code 001",
+                DocumentValue.Text("001"),row.values["product_code"])
+        }
+        assertEquals(invoice.rows[0].values["product_code"],invoice.rows[1].values["product_code"])
+    }
+
     @Test fun threeSyntheticPngsKeepDecimalTaxDuplicateRowsAndFreshReprocessCasWithOwnerIsolation() {
         val client=client();val http=ProductHttp(endpoint,client)
         try {
@@ -81,7 +91,7 @@ class NativeGoogleProtocolTest {
                     }
                     "HD10" -> {
                         assertEquals(2,invoice.rows.size);assertNotEquals(invoice.rows[0].rowId,invoice.rows[1].rowId)
-                        assertEquals(invoice.rows[0].values["product_code"],invoice.rows[1].values["product_code"])
+                        assertHd10Codes(invoice)
                         assertEquals(DocumentValue.Integer(0),invoice.rows[0].values["discount_amount"])
                         assertEquals(DocumentValue.Integer(1000),invoice.rows[1].values["discount_amount"])
                     }
@@ -100,12 +110,32 @@ class NativeGoogleProtocolTest {
             val deadline=System.nanoTime()+15_000_000_000L
             while(!current.terminal && System.nanoTime()<deadline){Thread.sleep(50);current=http.document(client.lease(),latest.documentId,CallCancellation())}
             assertEquals("succeeded",current.status);assertEquals(accepted.runId,current.runId)
+            assertHd10Codes(checkNotNull(current.invoice))
             assertEquals(before.getInt("posts")+1,fixture().getInt("posts"))
             val foreign=client("beta")
             try {
                 val failure=assertThrows(ProductStatusException::class.java){ProductHttp(endpoint,foreign).document(foreign.lease(),latest.documentId,CallCancellation())}
                 assertEquals(404,failure.status)
             } finally {foreign.logout(CallCancellation())}
+        } finally {client.logout(CallCancellation())}
+    }
+
+    @Test fun hd10OracleRejectsMissingAndEquallyWrongCodesThroughTheRealProtocol() {
+        val client=client()
+        try {
+            for((mode,mutated) in listOf("missing-codes" to DocumentValue.Missing,"wrong-codes" to DocumentValue.Text("999"))) {
+                val (_,value)=upload(client,"HD10",mode)
+                assertEquals("succeeded",value.status)
+                val invoice=checkNotNull(value.invoice)
+                assertEquals(2,invoice.rows.size);assertNotEquals(invoice.rows[0].rowId,invoice.rows[1].rowId)
+                assertEquals(listOf(mutated,mutated),invoice.rows.map{it.values["product_code"]})
+                assertEquals(DocumentValue.Integer(0),invoice.rows[0].values["discount_amount"])
+                assertEquals(DocumentValue.Integer(1000),invoice.rows[1].values["discount_amount"])
+                // The old equality-only oracle accepts both of these corrupted responses.
+                assertEquals(invoice.rows[0].values["product_code"],invoice.rows[1].values["product_code"])
+                val failure=assertThrows(AssertionError::class.java){assertHd10Codes(invoice)}
+                assertTrue(failure.message.orEmpty().contains("product_code 001"))
+            }
         } finally {client.logout(CallCancellation())}
     }
 

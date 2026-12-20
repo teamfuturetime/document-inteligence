@@ -18,7 +18,7 @@ FULL_UI_ACCEPTANCE_BLOCKED**. Người dùng giữ UI của Tuấn và chọn ch
 Public demo HTTPS preflight đọc readiness/capabilities: Google có model/không lỗi,
 ocr_ready=false. Không login/write demo và không xem đó là Android acceptance.
 
-## Thực chạy
+## Thực chạy ban đầu — head 618ad373
 
 Build `:app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
 :app:lintDebug`: **279/279 JVM**, debug/instrumentation APK/lint PASS.
@@ -44,6 +44,33 @@ packet head hoặc cộng với2 fresh protocol tests thành35 fresh UI acceptan
 Fixture Google mới: **4/4 pytest**; full backend/pipeline, Ruff/contracts/repository
 và CI đúng final head được ghi trên PR sau khi hoàn tất. Không dùng CI của dependency
 thay CI packet. Backend/domain/API/schema/session implementation không thay đổi.
+
+## Correction R257-01 — oracle mã HD10
+
+Review phát hiện test chỉ so sánh hai mã với nhau nên `Missing == Missing` cũng PASS.
+Đã thêm assertion từng hàng phải là `DocumentValue.Text("001")`, rồi mới kiểm trùng;
+kiểm lại sau reprocess. Giữ các assertion row_id riêng, giảm dòng0/1000 và CAS/owner.
+Fixture test-only thêm hai mode HD10 `missing-codes`/`wrong-codes`; negative native
+control xác nhận response sai vẫn có hai giá trị bằng nhau nhưng bị oracle từ chối.
+Các mode này không được chọn cho mẫu khác; không đổi production app/backend/contracts.
+
+Trước sửa, method nguyên bản chạy trên fixture đổi cả hai mã HD10 thành null vẫn
+**OK (1 test)**; SQLite lưu `[null,null]` cho cả upload/reprocess. Cùng mutation và
+APK test mới: **1 failure đúng tại assertion giữ mã001**. Đây là expected mutation
+rejection, không tính là một ca PASS hoặc một regression bất ngờ. Suite fixture
+chuẩn sau sửa **3/3 native API36 arm64-v8a PASS**, gồm negative controls cho cả
+missing và cùng sai999. Build/lint/instrumentation compile và **279/279 JVM PASS**.
+Backend fixture mới **7/7 pytest PASS**, đối chiếu HTTP và SQLite raw/normalized codes.
+
+Counters trên runtime sạch sau sửa: **9 POST=9 accepted,18 GET,11 simulated calls**;
+hai uploads tăng thêm thuộc negative controls. SQLite10 documents/11 runs/7 revisions/
+18 events (8 uploaded,1 reprocess_requested,7 processed,2 processing_failed).
+Bốn run HD10 persisted lần lượt có hai cặp mã001 (upload/reprocess), một cặp null
+và một cặp999 chủ động gây lỗi. Google/OCR false; không đọc expected/gold.
+
+Head correction và CI mới ghi trên PR #257. Base vẫn là PR256; đây là branch/stack
+verification, chưa là main integration. Không kế thừa CI618ad373 làm CI bản sửa;
+không đổi trạng thái Draft hoặc kết luận thiếu full UI phía dưới.
 
 ## Chưa đạt nghiệm thu toàn luồng
 

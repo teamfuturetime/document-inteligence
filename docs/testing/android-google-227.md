@@ -49,10 +49,21 @@ adb -s <task-serial> shell am instrument -w -r \
 ```
 
 Test 1 đọc ba PNG, tạo explicit consent test, POST202/poll bounded; kiểm decimal,
-external tax/global discount, row_id riêng/mã trùng/0 và read-only gate v2. Sau đó
-chạy lại bằng fresh authorized ticket/CAS và kiểm beta không đọc tài liệu alpha.
+external tax/global discount, row_id riêng/mã trùng/0 và read-only gate v2. Từng mã
+HD10 phải là `DocumentValue.Text("001")` trước khi kiểm hai mã trùng nhau; kiểm lại
+cả hai mã sau fresh authorized reprocess/CAS và kiểm beta không đọc tài liệu alpha.
 Test 2 mô phỏng fallback thành công, cả hai thất bại và blocked; đối chiếu actual
-metadata/error, không suy thành công từ tên model. Endpoint stats chỉ giữ counters,
+metadata/error, không suy thành công từ tên model. Test 3 là negative control qua
+HTTP/auth/SQLite: chọn riêng HD10 với `missing-codes` (`null,null`) hoặc `wrong-codes`
+(`999,999`), xác nhận hai mã vẫn bằng nhau nhưng oracle `001` phải ném AssertionError.
+Các mode lỗi này chỉ có trong test app và bị từ chối với HD04/HD09. Không coi response
+cố ý sai là dữ liệu đạt nghiệm thu. Backend pytest đối chiếu cả raw/normalized code
+và result_json persisted trong SQLite.
+
+Suite mới 3 ca trên runtime sạch có 9 POST/9 accepted,18 GET,11 simulated calls:
+6 uploads của suite gốc,2 uploads mutation và1 reprocess. Hai native cases ban đầu
+có counters7/14/9 là evidence lịch sử riêng; không cộng mutation probe thành ca PASS.
+Endpoint stats chỉ giữ counters,
 không chứa cookie/CSRF/dữ liệu hóa đơn. Server xử lý queue sau authenticated GET,
 không có background worker hoặc inference trong fixture.
 
