@@ -210,3 +210,33 @@ test('theme controls share a session-only choice when storage is full', async ({
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/);
 });
+
+test('Demo opens the bundled document without starting OCR or requesting the fixture API', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/v1/fixtures') || request.method() === 'POST')
+      requests.push(request.url());
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Xử lý tài liệu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Demo' })).toHaveCount(0);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 840 });
+    await openIntroduction(page);
+    await page.getByRole('button', { name: 'Demo', exact: true }).click();
+    const image = page.getByRole('img', { name: /Đơn đề nghị giả lập/ });
+    await expect(image).toBeVisible();
+    await expect
+      .poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+    const field = page.getByRole('button', { name: 'Xem bằng chứng: Họ và tên' });
+    await field.click();
+    await expect(field).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Xuất JSON' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Về giới thiệu' }).click();
+    await openWorkspace(page);
+  }
+  expect(requests).toEqual([]);
+});
