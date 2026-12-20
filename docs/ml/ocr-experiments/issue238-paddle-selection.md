@@ -13,3 +13,11 @@ Chọn thử `paddlepaddle==3.3.1` CPU, `paddleocr==3.6.0`, `paddlex==3.6.0`, th
 ## Detector đề xuất
 
 Chọn `PP-OCRv5_mobile_det` tại [model card và revision gốc](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det/tree/0d63e78e2b680928f6b1747d76a08db6e645efb7). Metadata ghi weights 4.692.937 bytes. Detector chỉ định vị dòng chữ/polygon, không nhận dạng tiếng Việt. Ưu tiên model mobile cho máy CPU; không lấy tốc độ upstream làm số đo của DocIntel. Bật detector và recognizer, tắt tự xoay tài liệu, unwarp và orientation classifier để không tạo hệ tọa độ/preprocessing thứ hai. Dùng nguyên ảnh chuẩn hóa sẵn của pipeline và giữ cấu hình đối chứng cho #244.
+
+## Recognizer và giới hạn tiếng Việt
+
+[PP-OCRv5 multilingual](https://www.paddleocr.ai/v3.6.0/en/version3.x/algorithm/PP-OCRv5/PP-OCRv5_multi_languages.html) liệt kê `vi` trong nhóm Latin. Chọn thử `latin_PP-OCRv5_mobile_rec` tại [revision gốc](https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec/tree/ab2cd5cc5fa6309be2e5acdfe66eca2c2c127d57), weights 7.965.915 bytes. Đây là ứng viên thí nghiệm có giới hạn, không cam kết đủ ký tự tiếng Việt.
+
+Đã đọc `inference.yml` ở revision trên và kiểm tra `PostProcess.character_dict` bằng Unicode NFC. Tập kiểm gồm 12 nguyên âm tiếng Việt, cả chữ hoa/thường, 6 trạng thái thanh điệu và đ/Đ (146 ký tự). Chỉ 56/146 có mặt trong 836 lớp từ điển; toàn bộ U+1EA0–U+1EF9 vắng, không có combining marks. Vì decoder phụ thuộc lớp từ điển, không thêm ký tự bằng tay vào YAML vì không đổi được trọng số. [Upstream #16339](https://github.com/PaddlePaddle/PaddleOCR/issues/16339) cũng ghi nhận thiếu chữ Việt. Rủi ro mất dấu rất đáng kể trên seller_name và nhãn trích xuất.
+
+Đối chiếu metadata các model khác: Latin v3 44/146 (rev `d90a4c51cd2c2a4cf1237426c220330bbe698198`); v6 small/medium 58/146, tiny 54/146 theo YAML gốc tại thời điểm khảo sát. [Upstream #18254](https://github.com/PaddlePaddle/PaddleOCR/issues/18254) ghi nhận vấn đề tương tự. Không tự mở rộng việc sang fine-tune hay engine ngoài phạm vi #237. Giữ ứng viên official v5 làm đối tượng thử có đối chứng và báo cáo đúng lỗi; nếu mục tiêu bắt buộc full dấu thì cần owner chốt tìm model khác (community checkpoint chưa xác minh artifact/lineage).
