@@ -246,3 +246,16 @@ leading zeros, exact decimal, monetary precision, encoding, UTF-16 boundary và
 local/session/foreign owner, HTTP 422, render/encoder/receipt/transaction/lost-ACK
 failures và concurrent row edits. [Excel thực tế](../reports/xlsx-invoice-v2-2026-12-19.md)
 là evidence chức năng synthetic, không nghiệm thu OCR hoặc #140.
+
+## PNG web — EX-09 / #137
+
+Shared API/component suites mở rộng PNG và giữ regression JSON/XLSX/DOCX.
+`e2e/png-download.ts` decode file tải qua UI bằng Pillow và kiểm signature,
+dimensions/pixel budget, persisted params/filename, headers và receipt. Native
+invoice/application suites dùng Tesseract; `gemini.mock.ts` kiểm invoice v2 ba
+items với synthetic Google transport và backend/SQLite/PNG render thật.
+Application suite tạo persisted content hợp lệ vượt budget để kiểm422, không
+receipt/download/fallback, và manual Word action. `png-export.spec.ts` dùng
+HTTP doubles rõ ràng cho keyboard/theme/overflow/server error/session abort.
+Đọc [kết quả thực chạy, hashes và visual limits](../reports/web-png-export-137-2026-12-20.md);
+decode không chứng minh toàn bộ chữ lossless hoặc nghiệm thu140/85.

@@ -60,6 +60,9 @@ export function ExportControls({
           Word là báo cáo chỉnh sửa được từ dữ liệu đã xác nhận, không phải bản khôi phục ảnh gốc.
         </p>
       )}
+      {format === 'png' && (
+        <p>PNG là phiếu kết quả từ dữ liệu đã xác nhận, không phải ảnh tài liệu gốc.</p>
+      )}
     </div>
   );
 }

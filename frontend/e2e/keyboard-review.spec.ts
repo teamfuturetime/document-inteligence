@@ -322,6 +322,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
       'JSON',
       'Excel (XLSX)',
       'Word (DOCX)',
+      'PNG',
     ]);
     await page.keyboard.press('Home');
     await expect(format).toHaveValue('json');
@@ -356,8 +357,8 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
 
     // Excel payload is an explicit HTTP double; native workbook readback runs separately.
     await tabTo(page, format);
-    await page.keyboard.press('End');
-    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowDown');
     await expect(format).toHaveValue('xlsx');
     await page.keyboard.press('Tab');
     const excel = button('Xuất Excel (XLSX) đã xác nhận');
@@ -399,6 +400,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     // Explicit HTTP double, independently covered by native DOCX package readback.
     await tabTo(page, format);
     await page.keyboard.press('End');
+    await page.keyboard.press('ArrowUp');
     await expect(format).toHaveValue('docx');
     await page.keyboard.press('Tab');
     const word = button('Xuất Word (DOCX) đã xác nhận');
