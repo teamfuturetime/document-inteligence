@@ -52,3 +52,9 @@ Extraction 5 trường hóa đơn giữ rule hiện có. Tesseract line tokens c
 Worker CPython 3.12 được gọi qua IPC cục bộ bằng tiến trình backend hiện tại, đường dẫn interpreter/model rõ ràng và timeout theo ngân sách pipeline. Không truyền ảnh qua URL, không dùng upload ngoài hệ thống. Tắt tự tải/check host ở runtime, truyền local `text_detection_model_dir` và `text_recognition_model_dir` vào constructor v3, tắt 3 module tùy chọn. Cần chặn outbound trong smoke test #239 và kiểm thực tế để xác nhận runtime không mở kết nối. Không coi flag hoặc cache ấm là bằng chứng offline.
 
 Fail-closed khi thiếu runtime, dependency, file/sha sai hoặc lỗi khởi tạo/inference; giữ mã lỗi riêng phân biệt với ảnh không có chữ. Không fallback Tesseract, Gemini hoặc fixture. Model preparation là lệnh có chủ ý riêng, kiểm hash trước khi đặt vào thư mục runtime. Không ghi raw hóa đơn, token, secret hoặc stack có dữ liệu lên log. Worker không đọc expected/gold.
+
+## Thiết kế thử nghiệm và dữ liệu
+
+Main `6afe1880` có `HD04.png`, `HD09.png`, `HD10.png` dưới [data/gemini-invoices](../../../data/gemini-invoices/manifest.json); đây là mẫu synthetic từng dùng phát triển Google, không phải holdout. Thiếu HD01–03, HD05–08, cần chủ dự án cung cấp nguồn/quyền và hash, không thay bằng bản sao. Chỉ truy cập ảnh trong inference. Khóa outputs mới dùng expected để chấm 5 trường Local. Không tính CER toàn trang từ JSON field labels, chỉ tính khi có bản chép độc lập đúng đoạn. Báo cả lỗi/missing/abstention theo ảnh.
+
+Cố định cùng bytes, preprocessing, rules và ngân sách, hai engine trên cùng máy. Tách cold init và warm inference, chạy tuần tự ít nhất ba lượt warm mỗi engine sau khi bộ mẫu được chốt; đo wall time, CPU và peak RAM gồm tiến trình con, disk size của runtime/model. Ghi mẫu số và thất bại. #246 kiểm nghiệm native riêng với PNG/JPEG/PDF, owner/run/revision/export, giữ Tesseract và Google mock regressions.
