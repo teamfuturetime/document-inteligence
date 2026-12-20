@@ -37,7 +37,6 @@ export function Workspace({
   const uploadHintId = useId();
   const uploadId = useId();
   const [expandUpload, setExpandUpload] = useState(false);
-  const showUpload = !document || !!file || expandUpload;
   const providerGroup = useId();
   const [schemas, setSchemas] = useState<ProductSchema[]>([]);
 
@@ -53,6 +52,7 @@ export function Workspace({
   const retryReady = retryRemote ? !!capabilities?.gemini_model : !!capabilities?.ocr_ready;
   const [origin, setOrigin] = useState('synthetic');
   const [file, setFile] = useState<File | null>(null);
+  const showUpload = !document || !!file || expandUpload;
   const [dragActive, setDragActive] = useState(false);
   const [fileAnnouncement, setFileAnnouncement] = useState('');
   const [selection, setSelection] = useState<{ key: string; label?: string }>({
