@@ -31,6 +31,8 @@ import vn.edu.docintel.android.R
 import vn.edu.docintel.android.selection.SelectionState
 import vn.edu.docintel.android.selection.SelectionViewModel
 import vn.edu.docintel.android.session.SessionViewModel
+import vn.edu.docintel.android.session.RecognitionProvider
+import vn.edu.docintel.android.session.providersFor
 import vn.edu.docintel.android.upload.*
 
 @Composable
@@ -51,21 +53,26 @@ fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, up
     ImageSelectionPanel(selection, imageEnabled, onImageAction)
     val image = (selection.state as? SelectionState.Ready)?.value?.image
     val verified = session.state.verified && session.state.ownerId != null
-    val ready = session.state.backend?.let { it.ready && it.ocrReady } == true
     UploadPanel(
         state = if (verified) upload.state else UploadUiState(),
         contextEnabled = contextEnabled,
-        enabled = verified && ready && image != null,
+        enabled = verified && image != null,
+        resumeEnabled = verified && !session.state.busy && session.state.issue == null,
+        isDocumentReady = { kind -> session.state.providersFor(kind).local && image != null &&
+            UploadAdmission.ready(session.state.backend, kind, RecognitionProvider.LOCAL, image.sizeBytes, image.mimeType) },
         onStart = { kind, origin ->
             val client = session.productClient()
-            if (client != null && image != null) {
+            if (client != null && image != null && session.state.providersFor(kind).local &&
+                UploadAdmission.ready(session.state.backend, kind, RecognitionProvider.LOCAL, image.sizeBytes, image.mimeType)) {
                 try {
                     val operation = UploadOperation(client.lease(), image, kind, origin)
                     upload.start(operation, AndroidUploadGateway(resolver, session.settings.endpoint(BuildConfig.DEBUG), client))
                 } catch (_: IOException) { session.refresh() }
             }
         },
-        onRetry = upload::retry, onCancel = upload::cancel, onChoiceChanged = upload::clear,
+        onRetry = {
+            if (session.productClient() != null && !session.state.busy && session.state.issue == null) upload.retry()
+        }, onCancel = upload::cancel, onChoiceChanged = upload::clear,
     )
 }
 
@@ -75,9 +82,14 @@ fun UploadPanel(
     onStart: (String, String) -> Unit, onRetry: () -> Unit, onCancel: () -> Unit,
     onChoiceChanged: () -> Unit,
     contextEnabled: Boolean = true,
+    isDocumentReady: (String) -> Boolean = { true },
+    resumeEnabled: Boolean = enabled,
 ) {
     var kind by rememberSaveable { mutableStateOf("hoa_don") }
     var origin by rememberSaveable { mutableStateOf("synthetic") }
+    val ready = enabled && isDocumentReady(kind)
+    // An acknowledged document only needs an authenticated GET, not upload admission.
+    val retryReady = if (state.result != null) resumeEnabled else ready
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.upload_title), Modifier.semantics { heading() })
         Text(stringResource(R.string.upload_scope))
@@ -93,10 +105,10 @@ fun UploadPanel(
             FilterChip(origin == "sample", { if (origin != "sample") { origin = "sample"; onChoiceChanged() } },
                 label = { Text(stringResource(R.string.origin_sample)) }, enabled = contextEnabled && !state.busy)
         }
-        Button(onClick = { onStart(kind, origin) }, enabled = contextEnabled && enabled && state.phase == UploadPhase.EMPTY) {
+        Button(onClick = { onStart(kind, origin) }, enabled = contextEnabled && ready && state.phase == UploadPhase.EMPTY) {
             Text(stringResource(R.string.upload_action))
         }
-        if (!enabled && state.phase == UploadPhase.EMPTY) Text(stringResource(R.string.upload_requirements))
+        if (!ready && state.phase == UploadPhase.EMPTY) Text(stringResource(R.string.upload_requirements))
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             if (state.busy) CircularProgressIndicator()
             val phase = when (state.phase) {
@@ -113,7 +125,7 @@ fun UploadPanel(
             state.issue?.let { Text(stringResource(issueText(it))) }
         }
         if (state.busy) TextButton(onClick = onCancel) { Text(stringResource(R.string.upload_cancel)) }
-        if (state.canRetry && !state.busy) Button(onClick = onRetry, enabled = contextEnabled && enabled) {
+        if (state.canRetry && !state.busy) Button(onClick = onRetry, enabled = contextEnabled && retryReady) {
             Text(stringResource(if (state.result == null) R.string.upload_retry else R.string.upload_resume_poll))
         }
         if (state.phase == UploadPhase.SUCCEEDED) {
