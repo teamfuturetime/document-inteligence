@@ -382,3 +382,36 @@
     min-width: 0;
   }
 }
+
+@media (min-width: 761px) {
+  .document-list > .panel-heading .document-controls label {
+    display: none;
+  }
+  .document-controls {
+    flex: 1;
+    max-width: 460px;
+  }
+}
+.document-controls > button {
+  order: 1;
+}
+@media (max-width: 760px) {
+  .document-list .status-filter-chips {
+    display: none;
+  }
+  .document-list .document-controls {
+    width: 100%;
+    align-items: flex-end;
+  }
+  .document-list .document-search {
+    flex-basis: 100%;
+  }
+  .document-list > .panel-heading .document-controls label {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+  .workspace-heading > button {
+    width: 100%;
+  }
+}
