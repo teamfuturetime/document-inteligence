@@ -7,7 +7,6 @@ import { useState, useEffect } from 'react';
 import { request, type DocumentList } from './api';
 
 export function DocumentLibrary({
-  refresh,
   recovery,
   filter,
   setFilter,
@@ -20,7 +19,6 @@ export function DocumentLibrary({
   busy,
   selectDocument,
 }: {
-  refresh: number;
   recovery: number;
   filter: string;
   setFilter: (value: string) => void;
@@ -51,7 +49,7 @@ export function DocumentLibrary({
         if (!controller.signal.aborted) setError(reason.message);
       });
     return () => controller.abort();
-  }, [filter, offset, attempt, refresh, backendReady, recovery]);
+  }, [filter, offset, attempt, backendReady, recovery]);
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const visibleItems = list
     ? normalizedQuery

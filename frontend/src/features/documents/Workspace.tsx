@@ -63,7 +63,6 @@ export function Workspace({
   const [filter, setFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [offset, setOffset] = useState(0);
-  const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
@@ -131,7 +130,6 @@ export function Workspace({
             : current,
         );
         if (!isProcessing(result.run.status)) {
-          setRefresh((old) => old + 1);
           return;
         }
         delay = POLL_INTERVAL_MS;
@@ -153,7 +151,6 @@ export function Workspace({
     setRetryError(null);
     setLastOpened(value.document_id);
     setDocument(value);
-    setRefresh((old) => old + 1);
   }
   async function selectDocument(id: string, run?: string) {
     if (!backendReady) return;
@@ -312,7 +309,6 @@ export function Workspace({
       )}
       {library ? (
         <DocumentLibrary
-          refresh={refresh}
           recovery={recovery}
           filter={filter}
           setFilter={setFilter}
