@@ -1,3 +1,4 @@
+import { openLibrary } from './navigation';
 import { openWorkspace } from './navigation';
 import readiness from '../../contracts/examples/readiness-ready.json' with { type: 'json' };
 import { expect, test } from '@playwright/test';
@@ -37,6 +38,7 @@ test('failed OCR requires explicit keyboard retry before review (HTTP/inference 
   });
   await page.goto('/');
   await openWorkspace(page);
+  await openLibrary(page);
   await page.getByRole('button', { name: 'Mở tài liệu' }).click();
   await expect(page.getByRole('alert')).toContainText('Xử lý mất quá nhiều thời gian');
   await page.waitForTimeout(1500);
