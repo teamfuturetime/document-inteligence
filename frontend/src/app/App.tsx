@@ -9,7 +9,7 @@ import { SessionBoundary } from '../features/auth/SessionBoundary';
 import { useLiveReadiness } from '../lib/readiness';
 
 export function App() {
-  const [page, setPage] = useState<'intro' | 'demo' | 'workspace'>('intro');
+  const [page, setPage] = useState<'intro' | 'demo' | 'workspace'>('workspace');
   const previousPage = useRef(page);
   useEffect(() => {
     if (previousPage.current !== page) {
@@ -39,7 +39,12 @@ export function App() {
       <a className="skip-link" href="#main-content">
         Đi đến nội dung
       </a>
-      <AppNavigation active={page} onNavigate={navigate} blockedMessage={navigationError} />
+      <AppNavigation
+        showDemo={capabilities?.provider_mode === 'fixture'}
+        active={page}
+        onNavigate={navigate}
+        blockedMessage={navigationError}
+      />
       <main id="main-content" tabIndex={-1}>
         {navigationError && <Notice tone="danger" message={navigationError} />}
         <BackendStatus connection={connection} />
