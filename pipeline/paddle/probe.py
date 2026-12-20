@@ -30,9 +30,13 @@ def main() -> None:
             parser.exit(1, f"Missing {role} model directory\n")
     os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
     sys.addaudithook(deny_network)
-    versions = {
-        name: importlib.metadata.version(name) for name in ("paddlepaddle", "paddleocr", "paddlex")
-    }
+    expected = {"paddlepaddle": "3.3.1", "paddleocr": "3.6.0", "paddlex": "3.6.0"}
+    try:
+        versions = {name: importlib.metadata.version(name) for name in expected}
+    except importlib.metadata.PackageNotFoundError as error:
+        parser.exit(1, f"Missing Paddle CPU dependency: {error.name}\n")
+    if versions != expected:
+        parser.exit(1, "Unexpected Paddle CPU dependencies; use the locked profile\n")
     from paddleocr import PaddleOCR
 
     ocr = PaddleOCR(
