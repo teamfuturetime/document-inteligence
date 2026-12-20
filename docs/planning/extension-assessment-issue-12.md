@@ -44,3 +44,29 @@ Tại `main@e3420d6`, [PR #216](https://github.com/teamfuturetime/document-intel
 - Có cần policy cấu hình thực tế hay giữ trần an toàn đang có?
 - Nếu chọn policy, approval của ai quyết định version và tác động lên confirmed revisions?
 - Các hướng tài liệu và provider khác để backlog đến khi có nhu cầu, dataset và phương án kiểm chứng độc lập.
+
+## Update after the Paddle Local experiment
+
+At main `8b1d8118`, the optional Paddle CPU research and environment
+(PR #258 and #259) have merged. Adapter/source evidence PR #264/#265 and
+Local selection PR #266 remain in review. The experiment is invoice-only;
+it retains five-field extraction and the source coordinate frame. The
+experimental profile does not replace the default Tesseract engine,
+integrate CCCD, add a student form, or authorize a new external service.
+The current Android operational parser requires a separate compatibility
+decision before enabling the new profile for that client.
+
+The three manifest-verified synthetic development images HD04/09/10 were
+executed with both native engines (PR #267/#268). They provide partial
+development evidence only: Paddle returned three correct invoice numbers
+and abstained on twelve other field instances; Tesseract returned six
+correct, six missing and three wrong fields. Seven intended images remain
+unavailable; no new metric is transferred to another document type.
+
+Prior PR #28 and #231 are integrated. The owner previously approved the
+assessment scope and deferred implementation pending #85. #85 remains
+open. The current decision requested on #12 is whether to keep policy,
+CCCD, student applications and other providers deferred or define a
+separate acceptance for a specific port. Existing provider authorization,
+data permission, schema/validation versioning and independent dataset
+requirements continue to apply.
