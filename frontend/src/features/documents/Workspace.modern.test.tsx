@@ -190,7 +190,7 @@ describe('Workspace modern upload and document list', () => {
     const { container } = render(
       <Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />,
     );
-    await screen.findByText('hoa_don_001.png');
+    await screen.findByRole('option', { name: 'Hóa đơn' });
 
     const dropzone = container.querySelector('.file-picker') as HTMLLabelElement;
     expect(dropzone).toHaveAttribute('data-drag-active', 'false');
@@ -261,6 +261,7 @@ describe('Workspace modern upload and document list', () => {
   it('filters documents client-side by filename search and clears search results', async () => {
     stubWorkspaceFetch();
     render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
     await screen.findByText('hoa_don_001.png');
 
     const searchInput = screen.getByRole('searchbox', { name: 'Tìm theo tên tệp trong trang này' });
@@ -287,6 +288,7 @@ describe('Workspace modern upload and document list', () => {
     }));
     stubWorkspaceFetch({ documents });
     render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
     await screen.findByText('invoice-1.png');
     const search = screen.getByRole('searchbox', { name: /Tìm theo tên tệp/ });
     fireEvent.change(search, { target: { value: 'invoice-11' } });
@@ -305,6 +307,7 @@ describe('Workspace modern upload and document list', () => {
       onDocumentsQuery: (params) => requestedStatuses.push(params.get('status')),
     });
     render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
     await screen.findByText('hoa_don_001.png');
 
     const chipGroup = screen.getByRole('group', { name: 'Lọc nhanh theo trạng thái' });
@@ -343,6 +346,7 @@ describe('Workspace modern upload and document list', () => {
     stubWorkspaceFetch({ holdDocuments });
 
     render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
     const skeletonStatus = screen.getByRole('status', { name: 'Đang tải danh sách tài liệu' });
     expect(skeletonStatus).toBeVisible();
     expect(skeletonStatus.querySelectorAll('.document-skeleton-row')).toHaveLength(4);
@@ -359,6 +363,7 @@ describe('Workspace modern upload and document list', () => {
     const { container } = render(
       <Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />,
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
     await screen.findByText('hoa_don_001.png');
 
     const firstRow = screen.getByRole('row', { name: /hoa_don_001\.png/ });
