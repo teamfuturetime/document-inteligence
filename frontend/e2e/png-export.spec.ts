@@ -58,7 +58,8 @@ for (const width of [1280, 390]) {
     const format = page.getByRole('combobox', { name: 'Định dạng xuất' });
     await expect(format).toHaveValue('json');
     await format.focus();
-    await page.keyboard.press('End');
+    // Chromium on macOS keeps the current native select value on End.
+    await page.keyboard.press(process.platform === 'darwin' ? 'p' : 'End');
     await expect(format).toHaveValue('png');
     expect(exports).toBe(0);
     await expect(page.getByText(/PNG là phiếu kết quả từ dữ liệu đã xác nhận/)).toBeVisible();
