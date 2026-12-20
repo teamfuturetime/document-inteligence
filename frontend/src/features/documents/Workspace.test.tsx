@@ -93,7 +93,12 @@ function mockWorkspace(sendUpload?: (options?: RequestInit) => Promise<Response>
   });
 }
 
+async function enterLibrary() {
+  fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
+  await advance(0);
+}
 async function open(id: string) {
+  await enterLibrary();
   await act(async () => {
     const row = screen.getByRole('row', { name: new RegExp(`${id}\\.png`) });
     fireEvent.click(within(row).getByRole('button', { name: 'Mở tài liệu' }));
@@ -170,6 +175,7 @@ describe('Theo dõi trạng thái OCR', () => {
       if (String(path).endsWith('/invoice-b')) return second.promise;
       return original(path, options);
     });
+    await enterLibrary();
     const buttons = screen.getAllByRole('button', { name: 'Mở tài liệu' });
     act(() => {
       fireEvent.click(buttons[0]);
