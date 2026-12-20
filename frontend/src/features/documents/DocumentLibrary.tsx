@@ -3,7 +3,7 @@ import { Icon } from '../../components/Icon';
 import { DocumentTable } from './DocumentTable';
 import { Panel } from '../../components/Panel';
 import { filenameKey, PAGE_SIZE, statusOptions } from './documentQuery';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { request, type DocumentList } from './api';
 
 export function DocumentLibrary({
@@ -55,6 +55,11 @@ export function DocumentLibrary({
       });
     return () => controller.abort();
   }, [filter, offset, attempt, backendReady, recovery, setOffset]);
+  const search = useRef<HTMLInputElement>(null);
+  function clearSearch() {
+    setSearchQuery('');
+    search.current?.focus();
+  }
   const normalizedQuery = filenameKey(searchQuery);
   const visibleItems = list
     ? normalizedQuery
@@ -78,6 +83,7 @@ export function DocumentLibrary({
               <Icon name="search" size={16} />
             </span>
             <input
+              ref={search}
               type="search"
               aria-label="Tìm theo tên tệp trong trang này"
               placeholder="Tìm trong trang…"
@@ -89,7 +95,7 @@ export function DocumentLibrary({
                 type="button"
                 className="text-button document-search-clear"
                 aria-label="Xóa tìm kiếm"
-                onClick={() => setSearchQuery('')}
+                onClick={clearSearch}
               >
                 <Icon name="close" size={16} />
               </button>
@@ -129,7 +135,11 @@ export function DocumentLibrary({
           </button>
         ))}
       </div>
-      {normalizedQuery && <p className="subtle">Chỉ lọc tên tệp trong trang hiện tại.</p>}
+      {normalizedQuery && list && backendReady && (
+        <p role="status" className="subtle">
+          {visibleItems.length} / {list.items.length} tên tệp khớp trên trang này.
+        </p>
+      )}
       {!backendReady ? (
         <p role="status" className="notice">
           Chờ kết nối để tải danh sách tài liệu.
@@ -160,7 +170,7 @@ export function DocumentLibrary({
         <div className="list-state empty-documents">
           <Icon name="search" size={32} />
           <p>Không tìm thấy tài liệu khớp với &ldquo;{searchQuery.trim()}&rdquo; trên trang này.</p>
-          <button type="button" onClick={() => setSearchQuery('')}>
+          <button type="button" onClick={clearSearch}>
             Xóa từ khóa tìm kiếm
           </button>
         </div>
