@@ -21,7 +21,10 @@ class InvoiceEditorTest {
     @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
     @Test fun textNullRestoreAndRecreationKeepLocalDraftAndMachineSeparate() {
         val bytes=InstrumentationRegistry.getInstrumentation().context.assets.open("invoice219-detail.json").use{it.readBytes()}
-        val snapshot=ReviewJson.snapshot(bytes)
+        val wire=org.json.JSONObject(String(bytes,Charsets.UTF_8))
+        wire.getJSONObject("review").getJSONObject("invoice_edits").getJSONObject("header").put("buyer_name",
+            org.json.JSONObject().put("is_reviewed",true).put("reviewed_value","Persisted buyer"))
+        val snapshot=ReviewJson.snapshot(wire.toString().toByteArray())
         val model=ViewModelProvider(compose.activity)[ReviewViewModel::class.java]
         var writes=0
         val requested=androidx.compose.runtime.mutableStateOf<String?>(null)
@@ -37,6 +40,7 @@ class InvoiceEditorTest {
         }}
         compose.runOnUiThread{model.bind("owner",snapshot.target,gateway)};show()
         compose.waitUntil(10000){model.state.snapshot!=null}
+        compose.onNodeWithTag("invoice:buyer_name").performScrollTo().assert(hasText(compose.activity.getString(vn.edu.docintel.android.R.string.invoice_editor_persisted)))
         compose.runOnIdle {requested.value="invoice:buyer_name"}
         compose.onNodeWithTag("edit-invoice:buyer_name").assertIsFocused().assertIsDisplayed()
         compose.runOnIdle {assertFalse(model.state.dirty);assertEquals(0,writes)}

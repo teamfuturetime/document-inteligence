@@ -29,9 +29,18 @@ internal fun InvoiceCellEditor(cell: InvoiceDisplayCell, label: String, edits: I
     val raw = if(edited) overrides.getValue(address.field).reviewedValue else cell.machine?.rawValue
     Column {
         OutlinedTextField(value = raw.orEmpty(), onValueChange = {if(mayEdit()) model.editInvoice(address,it)},
-            label = {Text(label)}, enabled = model.state.canEditInvoice,
+            label = {Text(label)}, maxLines = 4, enabled = model.state.canEditInvoice,
             modifier = Modifier.testTag("edit-${address.evidenceKey}").focusRequester(focus).bringIntoViewRequester(viewport).onFocusChanged {if(it.isFocused) {onSelected();scope.launch {viewport.bringIntoView()}}})
-        Text(stringResource(if(edited && raw == null) R.string.invoice_editor_null else if(edited) R.string.invoice_editor_draft else R.string.invoice_editor_machine))
+        val baseline = model.state.snapshot!!.invoice!!.edits ?: InvoiceEdits(emptyMap(), emptyList())
+        val provenance = invoiceCellState(baseline, edits, address)
+        Text(stringResource(when(provenance) {
+            InvoiceCellState.PERSISTED -> R.string.invoice_editor_persisted
+            InvoiceCellState.LOCAL_NULL -> R.string.invoice_editor_null
+            InvoiceCellState.LOCAL_EMPTY -> R.string.invoice_editor_empty
+            InvoiceCellState.LOCAL_RESTORE -> R.string.invoice_editor_restore
+            InvoiceCellState.LOCAL_VALUE -> R.string.invoice_editor_draft
+            InvoiceCellState.MACHINE -> if(cell.machine == null) R.string.invoice_editor_unset else R.string.invoice_editor_machine
+        }))
         TextButton(onClick={if(mayEdit()) model.editInvoice(address,null)}, enabled=model.state.canEditInvoice) {Text(stringResource(R.string.invoice_clear_value, label))}
         TextButton(onClick={if(mayEdit()) model.restoreInvoice(address)}, enabled=model.state.canEditInvoice && edited) {Text(stringResource(R.string.invoice_restore_machine, label))}
     }
