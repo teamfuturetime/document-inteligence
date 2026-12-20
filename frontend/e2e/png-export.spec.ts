@@ -1,8 +1,7 @@
-import { openLibrary } from './navigation';
 import { expect, test } from '@playwright/test';
 import readiness from '../../contracts/examples/readiness-ready.json' with { type: 'json' };
 import { capabilities, processedDocument } from './error-fixture';
-import { openWorkspace } from './navigation';
+import { openLibrary, openWorkspace } from './navigation';
 
 // Explicit HTTP doubles exercise browser interaction and cancellation, not PNG rendering.
 for (const width of [1280, 390]) {

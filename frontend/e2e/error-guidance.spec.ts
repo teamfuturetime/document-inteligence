@@ -1,5 +1,4 @@
-import { openLibrary } from './navigation';
-import { openWorkspace } from './navigation';
+import { openLibrary, openWorkspace } from './navigation';
 import readiness from '../../contracts/examples/readiness-ready.json' with { type: 'json' };
 import { expect, test } from '@playwright/test';
 import { capabilities, errorDocument, processedDocument } from './error-fixture';

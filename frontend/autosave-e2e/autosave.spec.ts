@@ -1,5 +1,4 @@
-import { openLibrary } from '../e2e/navigation';
-import { openWorkspace } from '../e2e/navigation';
+import { openLibrary, openWorkspace } from '../e2e/navigation';
 import { expect, test, chromium, type Page, type BrowserContext } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

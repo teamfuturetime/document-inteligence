@@ -1,5 +1,4 @@
-import { openLibrary } from './navigation';
-import { openWorkspace } from './navigation';
+import { openLibrary, openWorkspace } from './navigation';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';

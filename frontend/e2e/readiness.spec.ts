@@ -1,5 +1,4 @@
-import { openLibrary } from './navigation';
-import { openIntroduction, openWorkspace } from './navigation';
+import { openIntroduction, openLibrary, openWorkspace } from './navigation';
 import { expect, test, type Page } from '@playwright/test';
 import ready from '../../contracts/examples/readiness-ready.json' with { type: 'json' };
 import notReady from '../../contracts/examples/readiness-not-ready.json' with { type: 'json' };
