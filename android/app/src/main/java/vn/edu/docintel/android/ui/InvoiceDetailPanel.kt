@@ -20,10 +20,15 @@ import vn.edu.docintel.android.upload.DocumentValue
 
 @Composable
 internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, requestedField: String?,
-    onHandled: (String) -> Unit, onSelected: (String) -> Unit) {
-    val invoice = snapshot.invoice ?: return
+    onHandled: (String) -> Unit, onSelected: (String) -> Unit, editor: vn.edu.docintel.android.review.ReviewViewModel? = null) {
+    val original = snapshot.invoice ?: return
+    val mayEdit = editor?.invoiceEditGuard() ?: { false }
+    val edits = editor?.state?.invoiceDraft ?: InvoiceDraft.initial(original)
+    val invoice = original.copy(rows = edits.rows.mapIndexed { index, row ->
+        InvoiceRow(row.rowId, index + 1, original.rows.firstOrNull { it.rowId == row.rowId }?.values.orEmpty())
+    })
     Text(stringResource(R.string.invoice_v2_title), Modifier.semantics { heading() })
-    Text(stringResource(R.string.invoice_v2_readonly))
+    Text(stringResource(if(editor == null) R.string.invoice_v2_readonly else R.string.invoice_editor_local))
     for ((title, fields) in listOf(R.string.invoice_v2_seller to invoiceSellerLabels,
         R.string.invoice_v2_buyer to invoiceBuyerLabels, R.string.invoice_v2_totals to invoiceTotalsLabels)) {
         Text(stringResource(title), Modifier.semantics { heading() })
@@ -32,10 +37,12 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
                 InvoiceAddress(id), null, snapshot.effective[id], null)
             InvoiceValueCard(cell, stringResource(label), activeField, requestedField, onHandled, onSelected,
                 flatValue = if (id in invoice.header) null else snapshot.machine[id],
-                selectionKey = if (id in invoice.header) cell.address.evidenceKey else id)
+                selectionKey = if (id in invoice.header) cell.address.evidenceKey else id,
+                editor = editor.takeIf { id in invoice.header }, edits = edits)
         }
     }
     Text(stringResource(R.string.invoice_v2_items), Modifier.semantics { heading() })
+    if (editor != null) Button(onClick = { if(mayEdit()) editor.addInvoiceRow() }, enabled = editor.state.canEditInvoice && edits.rows.size < 200, modifier = Modifier.testTag("invoice-add-row")) { Text(stringResource(R.string.invoice_add_row)) }
     if (invoice.rows.isEmpty()) Text(stringResource(R.string.invoice_v2_empty))
     else Column(Modifier.horizontalScroll(rememberScrollState()).testTag("invoice-v2-table")) {
         Row {
@@ -46,11 +53,11 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
             key(row.rowId) {
                 HorizontalDivider()
                 Row {
-                    Text(row.lineNo.toString(), Modifier.width(48.dp))
+                    Column(Modifier.width(80.dp)) { Text(row.lineNo.toString()); if(editor != null) TextButton(onClick={if(mayEdit()) editor.removeInvoiceRow(row.rowId)}, enabled=editor.state.canEditInvoice, modifier=Modifier.testTag("invoice-remove-${row.rowId}")) { Text(stringResource(R.string.invoice_remove_row)) } }
                     invoice.rowCells(row).forEach { cell ->
                         InvoiceValueCard(cell, stringResource(R.string.invoice_v2_line, row.lineNo) + " ? " +
                             stringResource(invoiceRowLabels.getValue(cell.address.field)), activeField, requestedField,
-                            onHandled, onSelected, modifier = Modifier.width(164.dp))
+                            onHandled, onSelected, modifier = Modifier.width(220.dp), editor = editor, edits = edits)
                     }
                 }
             }
@@ -78,7 +85,7 @@ private fun invoiceDisplay(value: DocumentValue?, field: String, deleted: Boolea
 @Composable
 private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: String?, requested: String?,
     onHandled: (String) -> Unit, onSelected: (String) -> Unit, modifier: Modifier = Modifier,
-    flatValue: DocumentValue? = null, selectionKey: String = cell.address.evidenceKey) {
+    flatValue: DocumentValue? = null, selectionKey: String = cell.address.evidenceKey, editor: vn.edu.docintel.android.review.ReviewViewModel? = null, edits: InvoiceEdits? = null) {
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(requested, selectionKey) {
         if (requested == selectionKey) { requester.bringIntoView(); onHandled(selectionKey) }
@@ -91,6 +98,7 @@ private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: St
             Text(label, style = MaterialTheme.typography.labelLarge)
             Text(stringResource(R.string.invoice_v2_machine, invoiceDisplay(machine, cell.address.field)))
             Text(stringResource(R.string.invoice_v2_effective, invoiceDisplay(effective, cell.address.field, cell.edit != null)))
+            if (editor != null && edits != null) InvoiceCellEditor(cell, label, edits, editor) { onSelected(selectionKey) }
             if (active == selectionKey) Text(stringResource(R.string.invoice_v2_selected))
             if (cell.evidenceIds().isEmpty() && selectionKey.startsWith("invoice:")) Text(stringResource(R.string.invoice_v2_no_evidence))
         }
