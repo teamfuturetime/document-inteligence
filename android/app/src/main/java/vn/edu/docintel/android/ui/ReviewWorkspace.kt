@@ -4,6 +4,10 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
@@ -30,7 +34,12 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     val target = document?.takeIf { it.status == "succeeded" }?.let { ReviewTarget(it.documentId, it.runId, it.sha256, it.documentType) }
     val key = "${session.ownerRevision}:${session.settings.baseUrl}:${target?.documentId}:${target?.runId}:${target?.inputSha256}"
     val viewport: SourceViewportModel = viewModel()
-    SideEffect { viewport.bind(key.takeIf { target != null }) }
+    val selection: EvidenceSelectionModel = viewModel()
+    SideEffect {
+        val context = key.takeIf { target != null }
+        viewport.bind(context)
+        selection.bind(context)
+    }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         model.acceptExportResult(uri?.let { AndroidExportDestination(resolver, it) }, session::refresh)
     }
@@ -55,7 +64,25 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     if (enabled && readsEnabled && resumed && verified && target != null && model.isBoundTo(key)) key(key) {
         val source: SourceViewModel = viewModel()
         val sourceState = rememberSourceState(session, document, source)
-        SourceImageViewer(sourceState, viewport.current(key), { viewport.update(key, it) }, source::retry)
-        ReviewPanel(model) { model.prepareExport()?.let(launcher::launch) }
+        var requestedField by remember { mutableStateOf<String?>(null) }
+        val activeField = selection.current(key)
+        SourceImageViewer(
+            sourceState, viewport.current(key), { viewport.update(key, it) }, source::retry,
+            overlayVisible = selection.visible,
+            activeField = activeField,
+            toggleOverlay = { selection.toggle(key) },
+            chooseField = { field ->
+                if (model.isBoundTo(key) && model.state.accessVerified &&
+                    model.state.snapshot?.definitions?.any { it.id == field } == true &&
+                    selection.select(key, field)) {
+                    requestedField = field
+                }
+            },
+        )
+        ReviewPanel(
+            model, activeField, requestedField,
+            onExternalFocusHandled = { if (requestedField == it) requestedField = null },
+            onFieldSelected = { selection.select(key, it) },
+        ) { model.prepareExport()?.let(launcher::launch) }
     }
 }
