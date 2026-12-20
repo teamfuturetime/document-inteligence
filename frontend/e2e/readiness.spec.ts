@@ -1,4 +1,4 @@
-import { openWorkspace } from './navigation';
+import { openIntroduction, openLibrary, openWorkspace } from './navigation';
 import { expect, test, type Page } from '@playwright/test';
 import ready from '../../contracts/examples/readiness-ready.json' with { type: 'json' };
 import notReady from '../../contracts/examples/readiness-not-ready.json' with { type: 'json' };
@@ -170,6 +170,7 @@ async function backend(page: Page) {
 }
 
 async function open(page: Page) {
+  await openLibrary(page);
   await page.getByRole('button', { name: 'Mở tài liệu', exact: true }).click();
   await expect(page.getByLabel('Đơn vị bán hàng *')).toBeEnabled();
 }
@@ -207,6 +208,8 @@ for (const width of [1280, 390])
     await installPausedClock(page);
     await page.goto('/');
     await initialStatus(page, 'Chưa sẵn sàng');
+    const indicator = page.getByRole('banner').locator('.connection-indicator');
+    await expect(indicator).toHaveAttribute('data-status', 'not_ready');
     await openWorkspace(page);
     await expect(page.getByRole('region', { name: 'Tài khoản hiện tại' })).toContainText('alpha');
     await page.getByLabel('PNG/JPG/PDF một trang').setInputFiles({
@@ -231,6 +234,7 @@ for (const width of [1280, 390])
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await expect(page.getByRole('status', { name: 'Xác minh phiên' })).toBeVisible();
     await expect(status(page)).toContainText('Đang kết nối lại');
+    await expect(indicator).toHaveAttribute('data-status', 'reconnecting');
     const input = page.getByLabel('Đơn vị bán hàng *');
     await input.fill('');
     await expect(input).toBeEnabled();
@@ -303,16 +307,21 @@ test('late owner response cannot repopulate workspace; verified 401 clears only 
     started();
     await held;
   });
-  await page.getByRole('combobox', { name: 'Trạng thái', exact: true }).selectOption('succeeded');
+  await page.reload();
+  await openLibrary(page);
+  await expect
+    .poll(async () => JSON.stringify(await stored(page)))
+    .toContain('Alpha private pending');
   await observed;
   api.owner('beta');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.getByRole('region', { name: 'Tài khoản hiện tại' })).toContainText('beta');
   release();
+  await openLibrary(page);
   await expect(page.getByRole('row', { name: /beta-synthetic.png/ })).toBeVisible();
   await expect(page.getByRole('row', { name: /alpha-synthetic.png/ })).toHaveCount(0);
   expect(Object.keys(await stored(page)).some((key) => key.includes('a'.repeat(32)))).toBe(false);
-  await open(page);
+  await page.getByRole('button', { name: 'Mở tài liệu' }).click();
   await page.getByLabel('Đơn vị bán hàng *').fill('Beta private pending');
   api.expire();
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -413,6 +422,7 @@ for (const failure of ['not_ready', 'offline'] as const)
     await installPausedClock(page);
     await page.goto('/');
     await initialStatus(page, 'Sẵn sàng');
+    await openIntroduction(page);
     const pill = page.locator('.intro-status .status-pill');
     await expect(pill).toHaveText('OCR sẵn sàng');
     await expect(pill).toHaveClass(/tone-success/);

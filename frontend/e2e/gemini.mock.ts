@@ -2,7 +2,7 @@ import { recordExportEvidence } from './export-evidence';
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
-import { openWorkspace } from './navigation';
+import { openIntroduction, openWorkspace, openLibrary } from './navigation';
 import { checkXlsxDownload } from './xlsx-download';
 import { checkDocxDownload } from './docx-download';
 import { checkPngDownload } from './png-download';
@@ -12,6 +12,9 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   page,
 }, testInfo) => {
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Xử lý tài liệu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mẫu minh họa' })).toHaveCount(0);
+  await openIntroduction(page);
   const stats = page.getByRole('region', { name: 'Thống kê tài liệu' });
   await expect(stats).toBeVisible();
   await expect(page.locator('body')).not.toContainText(/google|gemini|gemma/i);
@@ -34,12 +37,14 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   );
   await expect(page.locator('body')).not.toContainText(/google|gemini|gemma/i);
   await history.click();
+  await expect(page.locator('.upload-panel')).toBeHidden();
+  await page.getByRole('button', { name: 'Thêm tài liệu' }).click();
   const upload = await page.locator('.upload-panel').boundingBox();
   const review = await page.locator('.document-detail').boundingBox();
-  const library = await page.locator('.document-list').boundingBox();
-  if (!upload || !review || !library) throw new Error('Thiếu khu vực xử lý tài liệu');
+  await expect(page.locator('.document-list')).toHaveCount(0);
+  if (!upload || !review) throw new Error('Thiếu khu vực xử lý tài liệu');
   expect(upload.y + upload.height).toBeLessThanOrEqual(review.y);
-  expect(review.y + review.height).toBeLessThanOrEqual(library.y);
+
   await page.getByLabel('Mã hàng dòng 1').fill('');
   await page.getByRole('button', { name: /Thêm dòng/ }).click();
   await page.getByLabel('Tên hàng dòng 2').fill('Mẫu');
@@ -144,4 +149,82 @@ test('Local and Server switch by click and keyboard on mobile', async ({ page })
   await server.press('ArrowLeft');
   await expect(local).toBeChecked();
   expect(await offset()).toBe(0);
+});
+
+test('Invoice review keeps source, sections and export reachable at each width', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await openWorkspace(page);
+  await page
+    .getByLabel('PNG/JPG/PDF một trang')
+    .setInputFiles(
+      fileURLToPath(new URL('../../data/gemini-invoices/images/HD04.png', import.meta.url)),
+    );
+  await page.getByRole('button', { name: 'Xử lý', exact: true }).click();
+  const quantity = page.getByLabel('Số lượng dòng 1', { exact: true });
+  await expect(quantity).toHaveValue('1.5');
+  const nav = page.getByRole('navigation', { name: 'Đi đến phần trích xuất' });
+  const menu = nav.getByLabel('Đi đến mục');
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    async function jump(key: string, name: string) {
+      if (await menu.isVisible()) await menu.selectOption(key);
+      else await nav.getByRole('button', { name, exact: true }).click();
+    }
+    await jump('invoice-items', 'Hàng hóa');
+    await expect(page.getByRole('heading', { name: /Hàng hóa/ })).toBeFocused();
+    await expect(quantity).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    expect(
+      await page.locator('.invoice-products').evaluate((e) => e.scrollWidth <= e.clientWidth),
+    ).toBe(true);
+    await quantity.focus();
+    await expect(page.locator('.evidence-focus')).toContainText('Số lượng dòng 1');
+    if (width <= 1100) {
+      await nav.getByRole('button', { name: 'Ảnh gốc' }).click();
+      await expect(page.locator('.source-panel')).toBeFocused();
+      await page.getByRole('button', { name: 'Về kết quả' }).click();
+      await expect(quantity).toBeFocused();
+    }
+    await jump('finish', 'Xác nhận và xuất');
+    await expect(page.getByLabel('Định dạng xuất')).toBeInViewport();
+  }
+});
+test('open an invoice from the library and return to the filtered list', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/');
+  await openWorkspace(page);
+  await page
+    .getByLabel('PNG/JPG/PDF một trang')
+    .setInputFiles(
+      fileURLToPath(new URL('../../data/gemini-invoices/images/HD04.png', import.meta.url)),
+    );
+  await page.getByRole('button', { name: 'Xử lý', exact: true }).click();
+  await expect(page.getByLabel('Số lượng dòng 1', { exact: true })).toHaveValue('1.5');
+  await openLibrary(page);
+  await page.getByRole('searchbox').fill('hd04');
+  const open = page.getByRole('button', { name: 'Mở tài liệu' }).first();
+  await expect(open).toBeVisible();
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(open).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({
+      path: testInfo.outputPath('library-' + width + '.png'),
+      fullPage: true,
+    });
+  }
+  await open.click();
+  await expect(page.getByLabel('Số lượng dòng 1', { exact: true })).toHaveValue('1.5');
+  await openLibrary(page);
+  await expect(page.getByRole('searchbox')).toHaveValue('hd04');
+  await page.getByRole('button', { name: 'Tài liệu mới' }).click();
+  await expect(page.locator('.document-detail')).toHaveCount(0);
+  await expect(page.locator('.upload-panel')).toBeVisible();
 });

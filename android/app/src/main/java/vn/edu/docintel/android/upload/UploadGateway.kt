@@ -40,6 +40,7 @@ class AndroidUploadGateway(
 
     override suspend fun upload(operation: UploadOperation): ProductDocument {
         session.verify(operation.lease, 0)
+        operation.requireConsent()
         checkAdmission(call(probe::read), operation)
         var bytes: ByteArray? = null
         try {
@@ -53,8 +54,8 @@ class AndroidUploadGateway(
 }
 
 fun checkAdmission(status: BackendStatus, operation: UploadOperation) {
-    // This existing transport sends Local only. Google consent/query wiring belongs to #222.
-    if (!UploadAdmission.ready(status, operation.documentType, RecognitionProvider.LOCAL,
+    operation.requireConsent()
+    if (!UploadAdmission.ready(status, operation.documentType, operation.provider,
         operation.image.sizeBytes, operation.image.mimeType)) {
         throw UploadNotReadyException()
     }

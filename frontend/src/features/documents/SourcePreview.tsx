@@ -29,10 +29,12 @@ function stepZoomOut(current: number): number {
 export function SourcePreview({
   document,
   active,
+  activeLabel,
   onSelectField,
 }: {
   document: DocumentDetail;
   active: string;
+  activeLabel?: string;
   onSelectField?: (fieldId: string) => void;
 }) {
   const [zoom, setZoom] = useState(1);
@@ -50,7 +52,7 @@ export function SourcePreview({
   const labelsByField = new Map<string, string>(
     document.definitions.map((definition) => [definition.field_id, definition.label]),
   );
-  const label = labelsByField.get(active) ?? active;
+  const label = activeLabel ?? labelsByField.get(active) ?? active;
   const field = (document.run.fields ?? []).find((item) => item.field_id === active);
   const [row, column] = active.split(':');
   const invoice = document.run.invoice;
@@ -192,8 +194,26 @@ export function SourcePreview({
           <h2>
             <Icon name="eye" /> Ảnh nguồn
           </h2>
-          <p className="subtle">Chọn một trường để xem bằng chứng OCR.</p>
         </div>
+        <button
+          type="button"
+          className="text-button return-review"
+          onClick={() => {
+            const panel = previewRef.current
+              ?.closest('.review-workspace')
+              ?.querySelector('.review-panel');
+            const target =
+              Array.from(panel?.querySelectorAll<HTMLElement>('[data-source-key]') ?? []).find(
+                (el) => el.dataset.sourceKey === active,
+              ) ??
+              window.document.getElementById('field-' + active) ??
+              panel?.querySelector<HTMLElement>('h2');
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: 'center' });
+          }}
+        >
+          Về kết quả
+        </button>
         <div className="source-tools">
           <div className="zoom-stepper" role="group" aria-label="Điều khiển thu phóng">
             <button
@@ -207,7 +227,7 @@ export function SourcePreview({
               <Icon name="zoomOut" size={16} />
             </button>
             <label className="zoom-control">
-              <span className="zoom-control-label">Thu phóng</span>
+              <span className="visually-hidden">Thu phóng</span>
               <select value={zoom} onChange={(event) => applyZoom(Number(event.target.value))}>
                 {ZOOM_PRESETS.map((preset) => (
                   <option key={preset} value={preset}>
@@ -235,7 +255,7 @@ export function SourcePreview({
             onClick={resetToFit}
           >
             <Icon name="fit" size={16} />
-            <span>Vừa khung</span>
+            <span className="visually-hidden">Vừa khung</span>
           </button>
           <button type="button" className="text-button" onClick={() => applyZoom(1)}>
             Về 100%
@@ -243,11 +263,14 @@ export function SourcePreview({
           <button
             type="button"
             className={`evidence-toggle${showEvidence ? ' is-active' : ''}`}
+            title={showEvidence ? 'Ẩn vùng bằng chứng' : 'Hiện vùng bằng chứng'}
             aria-pressed={showEvidence}
             onClick={() => setShowEvidence((current) => !current)}
           >
             <Icon name="layers" size={16} />
-            <span>{showEvidence ? 'Ẩn vùng bằng chứng' : 'Hiện vùng bằng chứng'}</span>
+            <span className="visually-hidden">
+              {showEvidence ? 'Ẩn vùng bằng chứng' : 'Hiện vùng bằng chứng'}
+            </span>
           </button>
         </div>
       </div>
@@ -363,23 +386,34 @@ export function SourcePreview({
           )}
         </div>
       </div>
-      <dl className="source-facts">
-        <div>
-          <dt>Kích thước nguồn</dt>
-          <dd>
-            {document.image_width} × {document.image_height} px
-          </dd>
-        </div>
-        <div>
-          <dt>Tệp</dt>
-          <dd>{document.filename}</dd>
-        </div>
-      </dl>
       <p id={descriptionId} className="subtle evidence-description">
         {evidence.length
           ? `${evidence.length} vùng chữ được dùng làm bằng chứng.`
           : 'Trường này chưa có bằng chứng nguồn; hãy đối chiếu trực tiếp.'}
       </p>
+      <details className="source-meta">
+        <summary>Thông tin tệp</summary>{' '}
+        <dl className="source-facts">
+          <div>
+            <dt>Kích thước nguồn</dt>
+            <dd>
+              {document.image_width} × {document.image_height} px
+            </dd>
+          </div>
+          <div>
+            <dt>Tệp</dt>
+            <dd>{document.filename}</dd>
+          </div>
+          <div>
+            <dt>Mã lần xử lý</dt>
+            <dd>{document.run.run_id.slice(0, 12)}</dd>
+          </div>
+          <div>
+            <dt>SHA-256</dt>
+            <dd>{document.input_sha256.slice(0, 12)}…</dd>
+          </div>
+        </dl>
+      </details>
     </section>
   );
 }

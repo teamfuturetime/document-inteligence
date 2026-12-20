@@ -1,5 +1,5 @@
 import { recordExportEvidence } from './export-evidence';
-import { openWorkspace } from './navigation';
+import { openLibrary, openWorkspace } from './navigation';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -99,6 +99,7 @@ for (const kind of ['png', 'jpeg', 'pdf'] as const) {
     const staleRevision = detail.review.revision;
     await page.reload();
     await openWorkspace(page);
+    await openLibrary(page);
     await page
       .getByRole('row')
       .filter({ hasText: filename })
