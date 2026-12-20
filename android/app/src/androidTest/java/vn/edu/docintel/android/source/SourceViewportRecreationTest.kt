@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -45,7 +46,8 @@ class SourceViewportRecreationTest {
             }
         }
         show()
-        compose.onNodeWithText("Phóng to").performClick()
+        compose.onNodeWithText("Phóng to").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
         scenario.onActivity { assertEquals(1.5f, ViewModelProvider(it)[SourceViewportModel::class.java].current("synthetic-context").zoom, .01f) }
         compose.onNodeWithText("Thu phóng 150%", substring = true).assertIsDisplayed()
         scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
@@ -62,6 +64,8 @@ class SourceViewportRecreationTest {
                 assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         } finally { screenshot.recycle() }
-        compose.onNodeWithText("Vừa khung").performClick().assertIsNotEnabled()
+        val fit = compose.onNodeWithText("Vừa khung")
+        fit.performSemanticsAction(SemanticsActions.OnClick)
+        fit.assertIsNotEnabled()
     }
 }
