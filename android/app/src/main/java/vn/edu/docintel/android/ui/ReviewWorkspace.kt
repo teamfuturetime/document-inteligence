@@ -1,6 +1,10 @@
 package vn.edu.docintel.android.ui
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import vn.edu.docintel.android.R
+import vn.edu.docintel.android.invoice.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -33,6 +37,7 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     val resumed = lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
     val verified = session.state.verified && session.state.ownerId != null
     val target = document?.takeIf { it.status == "succeeded" }?.let { ReviewTarget(it.documentId, it.runId, it.sha256, it.documentType) }
+    val historical = document?.payload?.get("is_latest_run") == false
     val ownerRevision = session.ownerRevision
     val backend = session.settings.baseUrl
     val key = "$ownerRevision:$backend:${target?.documentId}:${target?.runId}:${target?.inputSha256}"
@@ -48,8 +53,8 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     }
     // Session verification can finish while STARTED, before the result's following RESUME.
     // Also observe the paused model: stopped composition can coalesce session false -> true.
-    LaunchedEffect(key, verified, model.state.accessVerified, resumed, readsEnabled) {
-        if (target == null) model.clear()
+    LaunchedEffect(key, verified, model.state.accessVerified, resumed, readsEnabled, historical) {
+        if (target == null || historical) model.clear()
         else if (!verified || !resumed || !readsEnabled) {
             if (model.isBoundTo(key)) model.pause() else model.clear()
         } else {
@@ -64,28 +69,41 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (activity?.isChangingConfigurations != true) model.pause() }
     // Gate synchronously, before effects: a previous owner's state never gets one frame in the new UI.
-    if (enabled && readsEnabled && resumed && verified && target != null && model.isBoundTo(key)) key(key) {
+    if (enabled && readsEnabled && resumed && verified && target != null && (historical || model.isBoundTo(key))) key(key, historical) {
         val source: SourceViewModel = viewModel()
-        val sourceState = rememberSourceState(session, document, source)
+        val historicalSnapshot = remember(document, historical) {
+            if (historical) document?.let { runCatching { ReviewMapping.fromProduct(it) }.getOrNull() } else null
+        }
+        val snapshot = if (historical) historicalSnapshot else model.state.snapshot
+        val sourceState = rememberSourceState(session, document.takeIf { snapshot == null || snapshot.target == target }, source)
         var requestedField by remember { mutableStateOf<String?>(null) }
         val activeField = selection.current(key)
         fun contextStillVisible() = session.ownerRevision == ownerRevision && session.settings.baseUrl == backend &&
             session.state.verified && session.state.ownerId != null &&
-            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && model.isBoundTo(key)
+            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && (historical || model.isBoundTo(key))
         SourceImageViewer(
             sourceState, viewport.current(key), { viewport.update(key, it) }, source::retry,
             overlayVisible = selection.visible,
             activeField = activeField,
             toggleOverlay = { if (contextStillVisible()) selection.toggle(key) },
             chooseField = { field ->
-                if (contextStillVisible() && model.state.accessVerified &&
-                    model.state.snapshot?.definitions?.any { it.id == field } == true &&
+                if (contextStillVisible() && (historical || model.state.accessVerified) &&
+                    sourceState.evidence?.fields?.containsKey(field) == true &&
                     selection.select(key, field)) {
                     requestedField = field
                 }
             },
         )
-        ReviewPanel(
+        if (historical) {
+            Text(stringResource(R.string.invoice_v2_history))
+            if (historicalSnapshot?.invoice != null) InvoiceDetailPanel(historicalSnapshot, activeField, requestedField,
+                { if (requestedField == it) requestedField = null }, { if (contextStillVisible()) selection.select(key, it) })
+            else if (historicalSnapshot != null) historicalSnapshot.definitions.forEach { field ->
+                historicalSnapshot.effective[field.id]?.let { value ->
+                    Text(stringResource(R.string.machine_field, field.label, reviewDisplay(value)))
+                }
+            } else Text(stringResource(R.string.invoice_v2_missing))
+        } else ReviewPanel(
             model, activeField, requestedField,
             onExternalFocusHandled = { if (requestedField == it) requestedField = null },
             onFieldSelected = { if (contextStillVisible()) selection.select(key, it) },
