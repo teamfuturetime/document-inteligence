@@ -70,8 +70,13 @@ describe('Live readiness lifecycle', () => {
     api();
     render(<App />);
     await advance();
+    expect(count('/insights')).toBe(0);
+    fireEvent.click(screen.getByRole('link', { name: /DocIntel/ }));
+    await advance();
     const stats = screen.getByRole('region', { name: 'Thống kê tài liệu' });
-    expect(Array.from(stats.querySelectorAll('strong'), (item) => item.textContent)).toEqual([
+    expect(screen.getByText('Số liệu minh họa')).toBeVisible();
+    fireEvent.click(screen.getByText('Thống kê của bạn'));
+    expect(Array.from(stats.querySelectorAll('dd'), (item) => item.textContent)).toEqual([
       '12',
       '14',
       '8',
@@ -82,9 +87,46 @@ describe('Live readiness lifecycle', () => {
     await advance();
     expect(stats).not.toBeInTheDocument();
     expect(count('/insights')).toBe(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Giới thiệu' }));
+    fireEvent.click(screen.getByRole('link', { name: /DocIntel/ }));
     await advance();
     expect(count('/insights')).toBe(2);
+  });
+  it('advances the simulation independently and pauses without refetching personal totals', async () => {
+    api();
+    render(<App />);
+    await advance();
+    fireEvent.click(screen.getByRole('link', { name: /DocIntel/ }));
+    await advance();
+    const stats = screen.getByRole('region', { name: 'Thống kê tài liệu' });
+    const values = () =>
+      Array.from(stats.querySelectorAll('strong'), (el) =>
+        Number(el.textContent?.replaceAll('.', '')),
+      );
+    const first = values();
+    expect(first).toEqual([128640, 126382, 112380, 98725]);
+    expect(
+      Array.from(stats.querySelectorAll('.insight-card-label'), (el) => el.textContent),
+    ).toEqual([
+      'Tài liệu đã tải lên',
+      'Tài liệu xử lý thành công',
+      'Tài liệu đã xác nhận',
+      'Tệp đã xuất',
+    ]);
+    await advance(3200);
+    const next = values();
+    expect(next.some((value, i) => value > first[i])).toBe(true);
+    expect(next.every((value, i) => value >= first[i])).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng hiệu ứng đếm' }));
+    await advance(3500);
+    expect(values()).toEqual(next);
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục hiệu ứng đếm' }));
+    await advance(3200);
+    expect(values()).not.toEqual(next);
+    fireEvent.click(screen.getByText('Thống kê của bạn'));
+    expect(Array.from(stats.querySelectorAll('dd'), (el) => Number(el.textContent))).toEqual([
+      12, 14, 8, 3,
+    ]);
+    expect(count('/insights')).toBe(1);
   });
   it('does not request private statistics before login', async () => {
     api();
@@ -95,6 +137,8 @@ describe('Live readiness lifecycle', () => {
         : original(path, options),
     );
     render(<App />);
+    await advance();
+    fireEvent.click(screen.getByRole('link', { name: /DocIntel/ }));
     await advance();
     expect(count('/insights')).toBe(0);
     expect(screen.queryByRole('region', { name: 'Thống kê tài liệu' })).not.toBeInTheDocument();
@@ -152,8 +196,6 @@ describe('Live readiness lifecycle', () => {
     const { readiness, capability } = api();
     readiness.mockResolvedValueOnce(response(notReady, 503));
     render(<App />);
-    await advance();
-    fireEvent.click(screen.getByRole('button', { name: 'Xử lý tài liệu' }));
     await advance();
     fireEvent.change(screen.getByLabelText('Ảnh PNG/JPG một trang'), {
       target: { files: [new File(['sample'], 'sample.png', { type: 'image/png' })] },

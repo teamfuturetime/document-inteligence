@@ -1,9 +1,9 @@
-import { useId, useRef, useState } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { StatusPill } from './StatusPill';
 import { ThemeToggle } from './ThemeToggle';
 
-export type AppPage = 'intro' | 'workspace' | 'demo';
+export type AppPage = 'intro' | 'workspace' | 'demo' | 'invoiceDemo';
 
 const items = [
   { page: 'intro', label: 'Giới thiệu', icon: 'grid' },
@@ -11,12 +11,22 @@ const items = [
   { page: 'demo', label: 'Mẫu minh họa', icon: 'sample' },
 ] as const;
 
-type Props = { active: AppPage; onNavigate: (page: AppPage) => boolean; blockedMessage?: string };
+type Props = {
+  showDemo?: boolean;
+  active: AppPage;
+  onNavigate: (page: AppPage) => boolean;
+  blockedMessage?: string;
+};
 
-function MenuContent({ active, onNavigate }: Props) {
+function MenuContent({ active, onNavigate, drawer, showDemo }: Props & { drawer?: boolean }) {
+  const links = items.filter(
+    ({ page }) => page !== 'intro' && (page !== 'demo' || showDemo) && (drawer || page !== active),
+  );
   return (
     <>
       <a
+        title="Giới thiệu DocIntel"
+        aria-label="DocIntel – Giới thiệu"
         className="brand"
         href="#main-content"
         onClick={(event) => {
@@ -27,35 +37,37 @@ function MenuContent({ active, onNavigate }: Props) {
         <span className="brand-mark">
           <Icon name="document" size={23} />
         </span>
-        <span>
-          DocIntel<small>Biểu mẫu tiếng Việt</small>
-        </span>
+        <span>DocIntel{drawer && <small>Biểu mẫu tiếng Việt</small>}</span>
       </a>
-      <p className="nav-caption">Không gian tài liệu</p>
-      <nav aria-label="Điều hướng chính">
-        {items.map((item) => (
-          <button
-            key={item.page}
-            type="button"
-            aria-current={active === item.page ? 'page' : undefined}
-            onClick={() => onNavigate(item.page)}
-          >
-            <Icon name={item.icon} />
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </nav>
-      <div className="sidebar-note">
-        <Icon name="lock" />
-        <p>
-          Dữ liệu lưu trên máy<small>Chỉ dùng synthetic/sample hợp lệ.</small>
-        </p>
-      </div>
+      {drawer && <p className="nav-caption">Không gian tài liệu</p>}
+      {links.length > 0 && (
+        <nav aria-label="Điều hướng chính">
+          {links.map((item) => (
+            <button
+              key={item.page}
+              type="button"
+              aria-current={active === item.page ? 'page' : undefined}
+              onClick={() => onNavigate(item.page)}
+            >
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
+      {drawer && (
+        <div className="sidebar-note">
+          <Icon name="lock" />
+          <p>
+            Dữ liệu lưu trên máy<small>Chỉ dùng synthetic/sample hợp lệ.</small>
+          </p>
+        </div>
+      )}
     </>
   );
 }
 
-export function AppNavigation(props: Props) {
+export function AppNavigation({ status, ...props }: Props & { status?: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pointerDownOutside = useRef(false);
   const dialogId = useId();
@@ -77,10 +89,10 @@ export function AppNavigation(props: Props) {
 
   return (
     <>
-      <aside className="app-sidebar">
-        <MenuContent {...props} />
-      </aside>
       <header className="app-header">
+        <div className="top-navigation">
+          <MenuContent {...props} />
+        </div>
         <button
           type="button"
           className="menu-trigger"
@@ -94,17 +106,10 @@ export function AppNavigation(props: Props) {
         >
           <Icon name="menu" />
         </button>
-        <span className="header-location">
-          <span className="header-prefix">
-            Workspace <span aria-hidden="true">/</span>
-          </span>
-          <strong>{items.find((item) => item.page === props.active)?.label}</strong>
-        </span>
         <div className="header-actions">
           <ThemeToggle />
-          <StatusPill tone="info" dot>
-            Local · 0.6.0
-          </StatusPill>
+          <StatusPill tone="info">Local · 0.6.0</StatusPill>
+          {status}
         </div>
       </header>
       <dialog
@@ -138,6 +143,8 @@ export function AppNavigation(props: Props) {
           <Icon name="close" />
         </button>
         <MenuContent
+          drawer
+          showDemo={props.showDemo}
           active={props.active}
           onNavigate={(page) => {
             const accepted = props.onNavigate(page);

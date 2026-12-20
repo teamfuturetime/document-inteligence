@@ -190,7 +190,7 @@ describe('Workspace modern upload and document list', () => {
     const { container } = render(
       <Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />,
     );
-    await screen.findByText('hoa_don_001.png');
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
 
     const dropzone = container.querySelector('.file-picker') as HTMLLabelElement;
     expect(dropzone).toHaveAttribute('data-drag-active', 'false');
@@ -261,6 +261,7 @@ describe('Workspace modern upload and document list', () => {
   it('filters documents client-side by filename search and clears search results', async () => {
     stubWorkspaceFetch();
     render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
     await screen.findByText('hoa_don_001.png');
 
     const searchInput = screen.getByRole('searchbox', { name: 'Tìm theo tên tệp trong trang này' });
@@ -287,6 +288,7 @@ describe('Workspace modern upload and document list', () => {
     }));
     stubWorkspaceFetch({ documents });
     render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
     await screen.findByText('invoice-1.png');
     const search = screen.getByRole('searchbox', { name: /Tìm theo tên tệp/ });
     fireEvent.change(search, { target: { value: 'invoice-11' } });
@@ -305,6 +307,7 @@ describe('Workspace modern upload and document list', () => {
       onDocumentsQuery: (params) => requestedStatuses.push(params.get('status')),
     });
     render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
     await screen.findByText('hoa_don_001.png');
 
     const chipGroup = screen.getByRole('group', { name: 'Lọc nhanh theo trạng thái' });
@@ -343,6 +346,7 @@ describe('Workspace modern upload and document list', () => {
     stubWorkspaceFetch({ holdDocuments });
 
     render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
     const skeletonStatus = screen.getByRole('status', { name: 'Đang tải danh sách tài liệu' });
     expect(skeletonStatus).toBeVisible();
     expect(skeletonStatus.querySelectorAll('.document-skeleton-row')).toHaveLength(4);
@@ -359,6 +363,7 @@ describe('Workspace modern upload and document list', () => {
     const { container } = render(
       <Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />,
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
     await screen.findByText('hoa_don_001.png');
 
     const firstRow = screen.getByRole('row', { name: /hoa_don_001\.png/ });
@@ -381,6 +386,48 @@ describe('Workspace modern upload and document list', () => {
     expect(evidenceFocus).toHaveTextContent('Đang đối chiếu: Số hóa đơn');
     expect(screen.getByRole('img', { name: 'Bằng chứng OCR: Số hóa đơn' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Chọn trường Đơn vị bán hàng' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
+    expect(await screen.findByText(/trước khi chuyển trang/)).toBeVisible();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     expect(sellerInput).toHaveValue('Công ty Đã Sửa');
   });
+});
+it('restores library filters when returning from a document', async () => {
+  stubWorkspaceFetch({ detail: sampleDetail });
+  render(<Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />);
+  const enter = () => fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
+  enter();
+  await screen.findByText('hoa_don_001.png');
+  fireEvent.click(screen.getByRole('button', { name: 'Đã xử lý' }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Hóa đơn' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Mở tài liệu' }));
+  await screen.findByRole('region', { name: 'Đối chiếu ảnh nguồn' });
+  enter();
+  expect(screen.getByRole('searchbox')).toHaveValue('Hóa đơn');
+  expect(screen.getByRole('button', { name: 'Đã xử lý' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await screen.findByRole('row', { name: /hoa_don_001/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+it('retries a failed list request while keeping the selected upload', async () => {
+  let requests = 0;
+  stubWorkspaceFetch({
+    onDocumentsQuery: () => {
+      if (++requests === 1) throw new Error('offline');
+    },
+  });
+  const { container } = render(
+    <Workspace capabilities={baseCapabilities} onUnsavedChange={vi.fn()} />,
+  );
+  fireEvent.change(container.querySelector('input[type=file]')!, {
+    target: { files: [new File(['sample'], 'selected.png', { type: 'image/png' })] },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Tải lại danh sách' }));
+  await screen.findByText('hoa_don_001.png');
+  expect(requests).toBe(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Tài liệu mới' }));
+  expect(screen.getByRole('group', { name: 'Tệp đã chọn' })).toHaveTextContent('selected.png');
+  expect(screen.getByRole('button', { name: 'Xử lý' })).toBeEnabled();
 });

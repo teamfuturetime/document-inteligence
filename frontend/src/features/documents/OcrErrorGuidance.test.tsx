@@ -76,6 +76,7 @@ it.each([
     }),
   );
   render(<Workspace capabilities={capabilities} onUnsavedChange={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Mở tài liệu' }));
   await screen.findByText(/Xử lý mất quá nhiều thời gian/);
   expect(writes).not.toHaveBeenCalled();
