@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { openIntroduction, openWorkspace } from './navigation';
@@ -238,7 +239,37 @@ test('Demo opens the bundled document without starting OCR or requesting the fix
     await field.click();
     await expect(field).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('img', { name: 'Vùng đang chọn: Táo đỏ' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Xuất JSON' })).toBeDisabled();
+    const pending = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Xuất JSON' }).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe('demo-may-mart-000128.json');
+    const sample = JSON.parse(await readFile(await file.path(), 'utf8'));
+    expect(sample).toMatchObject({
+      data_origin: 'synthetic',
+      confirmed: false,
+      data: {
+        invoice_number: '000128',
+        invoice_date: '2026-10-12',
+        seller_name: 'Mây Mart',
+        currency: 'VND',
+        total_amount: 500000,
+        tax_amount: null,
+      },
+    });
+    expect(sample.data.items).toHaveLength(8);
+    expect(sample.data.items[7]).toMatchObject({
+      line_no: 8,
+      product_name: 'Táo đỏ',
+      quantity: '1',
+      unit_price: 40000,
+      line_amount: 40000,
+    });
+    expect(
+      sample.data.items.reduce(
+        (sum: number, item: { line_amount: number }) => sum + item.line_amount,
+        0,
+      ),
+    ).toBe(500000);
     await page.getByRole('button', { name: 'Về giới thiệu' }).click();
     await openWorkspace(page);
   }
