@@ -37,7 +37,7 @@
   gap: 12px;
   align-items: center;
 }
-.intro-hero .primary {
+.hero-actions .ui-button {
   min-height: 48px;
   padding: 14px 20px;
 }
@@ -169,7 +169,7 @@
   .hero-actions {
     width: 100%;
   }
-  .intro-hero .primary {
+  .hero-actions .ui-button {
     width: 100%;
   }
 }
@@ -365,42 +365,81 @@
   }
 }
 
-.intro-samples {
+.intro-insights {
+  border-bottom: 1px solid var(--border-subtle);
+}
+.insight-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.intro-insights .insight-grid {
+  margin: 0;
+}
+.insight-motion {
+  width: 44px;
+  padding: 0;
+}
+.personal-insights {
+  margin-top: 16px;
+  font-size: 14px;
+}
+.personal-insights summary {
+  cursor: pointer;
+  color: var(--accent);
+  width: fit-content;
+  padding-block: 10px;
+}
+.personal-insights dl {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 40px;
-  align-items: start;
-  background: var(--bg);
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
 }
-.intro-samples .eyebrow {
-  margin: 0 0 8px;
-}
-.intro-samples h2 {
-  margin: 0 0 16px;
-}
-.intro-samples p {
+.personal-insights dt {
   color: var(--muted);
-  font-size: 15px;
-  max-width: 54ch;
 }
-.scope-note {
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius);
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
+.personal-insights dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
 }
-.scope-note strong {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--ink);
+@media (max-width: 640px) {
+  .intro-insights .section-heading {
+    flex-wrap: nowrap;
+  }
+  .intro-insights .insight-motion {
+    flex-shrink: 0;
+  }
+  .intro-insights .insight-grid article {
+    padding: 12px;
+  }
+  .intro-insights .insight-card-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
-.scope-note p {
-  margin: 0 0 12px;
+.intro-insights strong {
+  font-size: clamp(30px, 3vw, 44px);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
 }
-@media (max-width: 900px) {
-  .intro-samples {
-    grid-template-columns: 1fr;
-    gap: 24px;
+.intro-insights strong span {
+  display: inline-block;
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro-insights [data-running='true'] strong span {
+    animation: insight-count 300ms var(--ease-out);
+  }
+}
+@keyframes insight-count {
+  from {
+    transform: translateY(5px);
+    color: var(--accent);
+  }
+  to {
+    transform: translateY(0);
+    color: var(--ink);
   }
 }

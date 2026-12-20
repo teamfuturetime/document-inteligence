@@ -1,9 +1,9 @@
 {
   "asset": "invoice-may-mart.webp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "source": "AI-generated illustration of a fictional Vietnamese grocery receipt",
   "source_png_sha256": "e13d10cdf809568d45379e2ac7e0acdd5801cc18537acf5495d059038c40adeb",
   "data_origin": "synthetic",
   "sha256": "69f0f3c095b7e0963e77a131627285fffc1ceefb52efd473411713270623eac7",
-  "purpose": "Introduction page illustration only. Excluded from OCR evaluation."
+  "purpose": "Introduction and interactive read-only demo illustration. Regions and values manually transcribed. Excluded from OCR evaluation."
 }
