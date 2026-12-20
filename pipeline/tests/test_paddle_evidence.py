@@ -1,6 +1,7 @@
 import pytest
 
 from document_pipeline.errors import PipelineError
+from document_pipeline.extraction import extract
 from document_pipeline.paddle import PaddleLine, PaddleResult
 from document_pipeline.paddle_evidence import source_tokens
 from document_pipeline.preprocessing import PreparedImage
@@ -53,3 +54,44 @@ def test_empty_result_and_whitespace_are_distinct():
     assert source_tokens(result(), page) == ()
     with pytest.raises(PipelineError, match="dòng chữ rỗng"):
         source_tokens(result(line(text="  ")), page)
+
+
+def test_line_tokens_extract_five_local_fields_without_word_boxes():
+    page = PreparedImage(b"", 10, 10, 10, 10, {"rotation": 0})
+    tokens = source_tokens(
+        result(
+            line("Số hóa đơn: 0012", score=None),
+            line("Ngày hóa đơn: 12/12/2026"),
+            line("Đơn vị bán hàng: Công ty Mẫu"),
+            line("Tổng thanh toán: 1.250.000 VND"),
+        ),
+        page,
+    )
+    fields = {field.field_id: field for field in extract(tokens, "hoa_don", minimum_ocr_score=0.5)}
+    assert {key: field.normalized_value for key, field in fields.items()} == {
+        "invoice_number": "0012",
+        "invoice_date": "2026-12-12",
+        "seller_name": "Công ty Mẫu",
+        "total_amount": 1250000,
+        "currency": "VND",
+    }
+    assert fields["invoice_number"].ocr_score is None
+    assert (
+        fields["total_amount"].evidence_token_ids
+        == fields["currency"].evidence_token_ids
+        == ("paddle-line-4",)
+    )
+    assert all(
+        set(field.evidence_token_ids) <= {token.token_id for token in tokens}
+        for field in fields.values()
+    )
+
+
+def test_low_line_score_keeps_evidence_but_abstains():
+    page = PreparedImage(b"", 10, 10, 10, 10, {"rotation": 0})
+    tokens = source_tokens(result(line("Số hóa đơn: 0012", score=0.2)), page)
+    fields = {field.field_id: field for field in extract(tokens, "hoa_don", minimum_ocr_score=0.5)}
+    prediction = fields["invoice_number"]
+    assert prediction.normalized_value is None
+    assert prediction.evidence_token_ids == ("paddle-line-1",)
+    assert prediction.ocr_score == 0.2
