@@ -51,3 +51,44 @@ def test_paddle_readiness_checks_selected_engine_even_with_gemini(monkeypatch, t
 
     monkeypatch.setattr(readiness, "probe_paddle", failure)
     assert readiness.provider_at_startup(settings) == "unavailable"
+
+
+def test_local_admission_records_paddle_and_rejects_other_schema(monkeypatch, tmp_path):
+    import json
+
+    from docintel.config import Settings
+    from docintel.services.documents import DocumentService, ProductError
+
+    service = DocumentService(
+        Settings(_env_file=None, runtime_dir=tmp_path, provider_mode="paddleocr")
+    )
+    monkeypatch.setattr(service, "ensure_ready", lambda: True)
+    assert json.loads(service.route("hoa_don", "local", False)) == {
+        "metadata": {"local_engine": "paddleocr"}
+    }
+    with pytest.raises(ProductError):
+        service.route("don_de_nghi", "local", False)
+
+
+def test_queued_paddle_run_does_not_switch_to_tesseract(monkeypatch, tmp_path):
+    import io
+
+    from PIL import Image
+
+    from docintel.config import Settings
+    from docintel.services.documents import DocumentService
+
+    settings = Settings(_env_file=None, runtime_dir=tmp_path, provider_mode="paddleocr")
+    service = DocumentService(settings)
+    monkeypatch.setattr(service, "ensure_ready", lambda: True)
+    image = io.BytesIO()
+    Image.new("RGB", (40, 40), "white").save(image, format="PNG")
+    detail = service.upload(image.getvalue(), "hoa_don", "synthetic", "sample.png", None)
+    assert detail.run.metadata["local_engine"] == "paddleocr"
+    restart = DocumentService(settings.model_copy(update={"provider_mode": "tesseract"}))
+    monkeypatch.setattr(restart.pipeline, "run", lambda *a: pytest.fail("Unexpected fallback"))
+    assert restart.process_next()
+    failed = restart.detail(detail.document_id)
+    assert failed.run.status == "failed"
+    assert failed.run.error_code == "LOCAL_ENGINE_CHANGED"
+    assert failed.run.metadata["local_engine"] == "paddleocr"
