@@ -60,3 +60,20 @@ vẫn tạo đúng một receipt. Fixture không chạy OCR hay gọi Google.
 
 Lệnh build theo [Android README](../README.md). JVM/parser instrumentation là
 controlled evidence; không chứng minh Google live hoặc đầy đủ picker→export.
+
+
+## Read-only Android detail (#220)
+
+ReviewPanel selects the v2 detail from the decoded invoice payload. Legacy
+review controls remain on the v1 panel. Historical runs use their selected
+snapshot without binding a writable review gateway. UI state and request
+boundaries reject historical and v2 snapshots for legacy mutations/exports.
+
+InvoiceAddress identifies a header field or a cell by row ID and field key.
+InvoiceDisplayCell keeps machine, effective and persisted edit values separate.
+Use these addresses for a future editor draft (#223) and preserve the approved
+revision in #224/#225. The rendering layer never normalizes or recalculates money.
+
+The existing source viewer resolves only spans already carried by the selected
+run. Cell addresses scope row evidence and selection, including shared spans.
+The seven item columns scroll horizontally while the review page scrolls vertically.
