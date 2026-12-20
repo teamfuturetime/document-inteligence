@@ -37,12 +37,13 @@ fun ReviewPanel(
             state.issue?.let { Text(stringResource(issue(it)), color = MaterialTheme.colorScheme.error) }
             state.notice?.let { Text(stringResource(notice(it))) }
         }
-        TextButton(onClick = model::reload, enabled = !state.busy, modifier = Modifier.testTag("review-reload")) { Text(stringResource(R.string.review_reload)) }
+        TextButton(onClick = model::reload, enabled = !state.busy && !(snapshot?.invoice != null && state.dirty), modifier = Modifier.testTag("review-reload")) { Text(stringResource(R.string.review_reload)) }
         if (snapshot != null) {
             Text(stringResource(R.string.review_identity, snapshot.target.documentId, snapshot.target.runId, snapshot.revision.toString(), snapshot.status))
             Text(stringResource(if (state.dirty) R.string.review_unsaved else R.string.review_persisted))
             if (snapshot.invoice != null) {
-                InvoiceDetailPanel(snapshot, activeField, externalFocus, onExternalFocusHandled, onFieldSelected)
+                InvoiceDetailPanel(snapshot, activeField, externalFocus, onExternalFocusHandled, onFieldSelected, model)
+                if(state.dirty) TextButton(onClick=model::discard, enabled=state.canEditInvoice, modifier=Modifier.testTag("invoice-discard")) { Text(stringResource(R.string.invoice_discard)) }
             } else {
                 val progress = state.progressFor(snapshot)
                 val validationByField = snapshot.validation.groupBy { it.fieldId }
