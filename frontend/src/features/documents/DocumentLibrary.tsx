@@ -127,7 +127,7 @@ export function DocumentLibrary({
       ) : !list.items.length ? (
         <div className="list-state empty-documents">
           <Icon name="document" size={32} />
-          <p>Chưa có tài liệu phù hợp. Hãy tải ảnh sample đầu tiên.</p>
+          <p>{filter ? 'Không có tài liệu ở trạng thái này.' : 'Bạn chưa tải lên tài liệu nào.'}</p>
           {filter && (
             <button
               type="button"

@@ -529,9 +529,7 @@ test('two accounts: native review/export, foreign identifiers, independent cooki
     await workspace(second);
     await login(second, 'beta');
     await openLibrary(second);
-    await expect(
-      second.getByText('Chưa có tài liệu phù hợp. Hãy tải ảnh sample đầu tiên.'),
-    ).toBeVisible();
+    await expect(second.getByText('Bạn chưa tải lên tài liệu nào.')).toBeVisible();
     for (const suffix of [
       '',
       '/image',
