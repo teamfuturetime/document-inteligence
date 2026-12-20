@@ -102,6 +102,9 @@ def verify_review(api, path, detail):
         )
     )
     assert exported["data"] == values
+    assert exported["run_id"] == run_id
+    assert exported["revision"] == confirmed["review"]["revision"]
+    assert check(api.get(path))["run"] == detail["run"]
 
 
 def main():
