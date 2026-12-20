@@ -42,7 +42,8 @@ class NativeInvoiceEditorGuardTest {
         compose.onNodeWithTag("library-open-$id").performScrollTo().performClick()
         compose.waitUntil(20_000) { review.state.snapshot?.invoice != null && !review.state.busy }
         val row=review.state.snapshot!!.invoice!!.rows.first().rowId
-        compose.onNodeWithTag("edit-invoice:$row:quantity").performScrollTo().performTextReplacement("1.5")
+        compose.onNodeWithTag("edit-invoice:$row:quantity").performScrollTo().performClick().performTextReplacement("1.5")
+        compose.onNodeWithTag("edit-invoice:$row:quantity").assertIsDisplayed()
         compose.runOnIdle { assertTrue(review.state.dirty) }
         compose.onNodeWithText(compose.activity.getString(R.string.library_return_upload)).performScrollTo().performClick()
         compose.onNodeWithText(compose.activity.getString(R.string.unsaved_continue)).performClick()

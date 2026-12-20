@@ -90,7 +90,7 @@ private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: St
     val requester = remember { BringIntoViewRequester() }
     val editorFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(requested, selectionKey) {
-        if (requested == selectionKey) { requester.bringIntoView(); if(editor != null) editorFocus.requestFocus(); onHandled(selectionKey) }
+        if (requested == selectionKey) { if(editor != null) editorFocus.requestFocus() else requester.bringIntoView(); onHandled(selectionKey) }
     }
     val machine = cell.machine?.normalizedValue ?: flatValue
     val effective = cell.effective.takeUnless { it == DocumentValue.Missing && machine == null && cell.edit == null }

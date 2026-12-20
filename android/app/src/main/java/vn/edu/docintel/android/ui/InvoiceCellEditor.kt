@@ -3,15 +3,6 @@ package vn.edu.docintel.android.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import kotlinx.coroutines.launch
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import vn.edu.docintel.android.R
 import vn.edu.docintel.android.invoice.*
@@ -22,15 +13,12 @@ internal fun InvoiceCellEditor(cell: InvoiceDisplayCell, label: String, edits: I
     model: ReviewViewModel, focus: androidx.compose.ui.focus.FocusRequester, onSelected: () -> Unit) {
     val address = cell.address
     val mayEdit = model.invoiceEditGuard()
-    val viewport = remember { BringIntoViewRequester() }
-    val scope = rememberCoroutineScope()
     val overrides = if(address.rowId == null) edits.header else edits.rows.first { it.rowId == address.rowId }.cells
     val edited = overrides.containsKey(address.field)
     val raw = if(edited) overrides.getValue(address.field).reviewedValue else cell.machine?.rawValue
     Column {
-        OutlinedTextField(value = raw.orEmpty(), onValueChange = {if(mayEdit()) model.editInvoice(address,it)},
-            label = {Text(label)}, maxLines = 4, enabled = model.state.canEditInvoice,
-            modifier = Modifier.testTag("edit-${address.evidenceKey}").focusRequester(focus).bringIntoViewRequester(viewport).onFocusChanged {if(it.isFocused) {onSelected();scope.launch {viewport.bringIntoView()}}})
+        InvoiceTextInput(raw.orEmpty(),label,"edit-${address.evidenceKey}",model.state.canEditInvoice,focus,
+            {if(mayEdit())model.editInvoice(address,it)},onSelected)
         val baseline = model.state.snapshot!!.invoice!!.edits ?: InvoiceEdits(emptyMap(), emptyList())
         val provenance = invoiceCellState(baseline, edits, address)
         Text(stringResource(when(provenance) {
