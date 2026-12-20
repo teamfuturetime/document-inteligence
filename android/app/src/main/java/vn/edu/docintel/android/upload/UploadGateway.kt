@@ -13,6 +13,7 @@ import org.docintel.client.HttpUrlConnectionTransport
 import org.docintel.client.SessionClient
 import vn.edu.docintel.android.session.BackendProbe
 import vn.edu.docintel.android.session.BackendStatus
+import vn.edu.docintel.android.session.RecognitionProvider
 
 interface UploadGateway {
     suspend fun upload(operation: UploadOperation): ProductDocument
@@ -52,8 +53,9 @@ class AndroidUploadGateway(
 }
 
 fun checkAdmission(status: BackendStatus, operation: UploadOperation) {
-    if (!status.ready || !status.ocrReady || status.providerMode != "tesseract" || status.authMode != "session"
-        || operation.image.sizeBytes > status.maxUploadBytes || operation.image.mimeType !in status.uploadMediaTypes) {
+    // This existing transport sends Local only. Google consent/query wiring belongs to #222.
+    if (!UploadAdmission.ready(status, operation.documentType, RecognitionProvider.LOCAL,
+        operation.image.sizeBytes, operation.image.mimeType)) {
         throw UploadNotReadyException()
     }
 }
