@@ -65,7 +65,11 @@ describe('Giao diện foundation trung thực', () => {
     expect(await screen.findByRole('heading', { name: 'Xử lý tài liệu' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Mẫu minh họa' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: /DocIntel/ }));
-    expect(screen.queryByText(/mẫu minh họa/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Demo' }));
+    expect(await screen.findByDisplayValue('Nguyễn Minh An')).toHaveAttribute('readonly');
+    expect(screen.getByRole('button', { name: 'Xuất JSON' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Về giới thiệu' }));
+    expect(screen.getByRole('button', { name: 'Demo' })).toBeVisible();
     expect(vi.mocked(fetch).mock.calls.some(([path]) => String(path).includes('/fixtures'))).toBe(
       false,
     );

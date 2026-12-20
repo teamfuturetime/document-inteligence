@@ -125,7 +125,7 @@ describe('Introduction', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu xử lý tài liệu' }));
     expect(onStart).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Xem mẫu minh họa' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Demo' }));
     expect(onDemo).toHaveBeenCalledTimes(1);
   });
 });

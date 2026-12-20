@@ -37,7 +37,7 @@
   gap: 12px;
   align-items: center;
 }
-.intro-hero .primary {
+.hero-actions .ui-button {
   min-height: 48px;
   padding: 14px 20px;
 }
@@ -169,7 +169,7 @@
   .hero-actions {
     width: 100%;
   }
-  .intro-hero .primary {
+  .hero-actions .ui-button {
     width: 100%;
   }
 }
@@ -362,45 +362,5 @@
 @media (max-width: 480px) {
   .intro-journey ol {
     grid-template-columns: 1fr;
-  }
-}
-
-.intro-samples {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 40px;
-  align-items: start;
-  background: var(--bg);
-}
-.intro-samples .eyebrow {
-  margin: 0 0 8px;
-}
-.intro-samples h2 {
-  margin: 0 0 16px;
-}
-.intro-samples p {
-  color: var(--muted);
-  font-size: 15px;
-  max-width: 54ch;
-}
-.scope-note {
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius);
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
-}
-.scope-note strong {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--ink);
-}
-.scope-note p {
-  margin: 0 0 12px;
-}
-@media (max-width: 900px) {
-  .intro-samples {
-    grid-template-columns: 1fr;
-    gap: 24px;
   }
 }

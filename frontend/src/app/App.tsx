@@ -1,12 +1,14 @@
 import { Introduction } from '../features/Introduction';
 import { BackendStatus } from '../components/BackendStatus';
 import { Notice } from '../components/Notice';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { FixtureViewer } from '../features/FixtureViewer';
 import { AppNavigation } from '../components/AppNavigation';
 import { Workspace } from '../features/documents/Workspace';
 import { SessionBoundary } from '../features/auth/SessionBoundary';
 import { useLiveReadiness } from '../lib/readiness';
+
+const DocumentDemo = lazy(() => import('../features/DocumentDemo'));
 
 export function App() {
   const [page, setPage] = useState<'intro' | 'demo' | 'workspace'>('workspace');
@@ -66,15 +68,18 @@ export function App() {
           </SessionBoundary>
         ) : (
           <section className="section demo-section">
-            <p className="eyebrow">PHÒNG MẪU</p>
-            <h1>Đối chiếu theo từng trường</h1>
-            <p className="lead">
-              Xem hợp đồng dữ liệu và các tình huống cần kiểm tra trước khi xây luồng review đầy đủ.
-            </p>
-            {capabilities ? (
-              <FixtureViewer mode={capabilities.provider_mode} />
+            <div className="panel-heading">
+              <h1>Đối chiếu theo từng trường</h1>
+              <button type="button" onClick={() => navigate('intro')}>
+                Về giới thiệu
+              </button>
+            </div>
+            {capabilities?.provider_mode === 'fixture' ? (
+              <FixtureViewer mode="fixture" />
             ) : (
-              <p>Đang chờ khả năng backend.</p>
+              <Suspense fallback={<p role="status">Đang mở tài liệu mẫu…</p>}>
+                <DocumentDemo />
+              </Suspense>
             )}
           </section>
         )}

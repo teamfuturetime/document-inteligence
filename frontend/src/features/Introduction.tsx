@@ -39,6 +39,9 @@ export function Introduction({
             <Button variant="primary" onClick={onStart}>
               Bắt đầu xử lý tài liệu <Icon name="arrow" />
             </Button>
+            <Button onClick={onDemo}>
+              <Icon name="sample" /> Demo
+            </Button>
           </div>
           <p className="intro-footnote">
             Một trang · PNG, JPEG hoặc PDF · dữ liệu synthetic/sample
@@ -139,32 +142,6 @@ export function Introduction({
           ảnh.
         </p>
       </section>
-      {capabilities?.provider_mode === 'fixture' && (
-        <section className="section intro-samples">
-          <div>
-            <p className="eyebrow">Làm quen với các trường dữ liệu</p>
-            <h2>Mẫu minh họa có nguồn gốc rõ</h2>
-            <p>
-              Khám phá giao diện bằng ảnh và dự đoán synthetic. Mẫu có lỗi chủ ý để kiểm tra UI;
-              không phải phép đo chất lượng AI.
-            </p>
-            <Button onClick={onDemo}>
-              Xem mẫu minh họa <Icon name="arrow" />
-            </Button>
-          </div>
-          <div className="scope-note">
-            <strong>Phạm vi hiện hành</strong>
-            <p>
-              Hóa đơn và đơn đề nghị 7 trường, một trang đánh máy. Chưa hỗ trợ chữ viết tay hoặc
-              triển khai công khai.
-            </p>
-            <span className="subtle">
-              Các định dạng xuất bổ sung được triển khai theo từng issue; giao diện hiện chỉ cung
-              cấp JSON đã xác nhận.
-            </span>
-          </div>
-        </section>
-      )}
     </>
   );
 }
