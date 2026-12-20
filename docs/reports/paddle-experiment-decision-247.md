@@ -67,3 +67,31 @@ Completion requires the remaining seven authorized images, full paired
 comparison, full performance coverage, #246 integration evidence and an
 independent reviewer rerun. Do not close #82–#85 or claim the experiment has
 been accepted while these gates remain open.
+
+## Integration evidence and reviewer reproduction
+
+[PR #271](https://github.com/teamfuturetime/document-inteligence/pull/271)
+contains 10 commits and native PNG/JPEG/single-page PDF results with
+23/23/25 source spans. The persisted explicit-null review, validation,
+confirmation, JSON export, stale CAS and preview dimensions passed.
+A genuine historical Tesseract run was readable after selecting Paddle.
+The existing Tesseract native verification passed 26 checks; 90 targeted
+tests and the three latest fault tests also passed. The media conversions
+derive from HD09 and are not independent accuracy examples.
+
+Reviewer task after the related PRs integrate: prepare the locked CPU
+environment, run
+`uv run --project backend --locked python scripts/verify_paddle_evidence.py --output runtime/paddle-cpu/reviewer-hd09.json`
+and record the Git SHA, observed source frame, evidence count, field
+abstentions and receipt SHA-256 on #247. Separately run the existing product
+verifier on Tesseract. The reviewer result has not yet been supplied.
+
+Receipt sources:
+- [#267 native sample receipt](https://github.com/teamfuturetime/document-inteligence/pull/267):
+  SHA-256 `278651d60785005980e346f4cbe5640647c48ff167c8f09ed5d6f95c7c09aedc`.
+- [#268 comparison](https://github.com/teamfuturetime/document-inteligence/pull/268):
+  SHA-256 `d96983a73025cefdb4c90579e70352f4164b9f847e672b9f12e02afb46a361f3`.
+- [#270 performance](https://github.com/teamfuturetime/document-inteligence/pull/270):
+  SHA-256 `07539c647dc068ba378c9f03c5be3b047124e05e9f33dacfa1abdfaeb2e48819`.
+
+Full ten-sample acceptance and reviewer reproduction remain outstanding.
