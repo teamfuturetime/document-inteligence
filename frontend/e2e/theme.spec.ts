@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { openWorkspace } from './navigation';
+import { openIntroduction, openWorkspace } from './navigation';
 
 test('theme layout and actual file-picker handshake across six widths (presentation)', async ({
   page,
@@ -8,6 +8,7 @@ test('theme layout and actual file-picker handshake across six widths (presentat
   for (const width of [1440, 1024, 820, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
+    await openIntroduction(page);
     await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
     await expect(page.getByRole('status', { name: 'Trạng thái backend' })).toContainText(
       'backend đã kết nối',
@@ -59,11 +60,11 @@ test('skip link modal Escape focus and reduced motion work in a real browser (pr
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Đi đến nội dung' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
+  await openIntroduction(page);
   expect(
     await page.locator('.intro-hero').evaluate((el) => getComputedStyle(el).animationName),
   ).toBe('none');
@@ -83,6 +84,7 @@ test('theme switching, reload persistence, and dark mode layout across six width
 }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await openIntroduction(page);
   await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
 
   const toggle = page.locator('.app-header').getByRole('button', { name: 'Chế độ tối' });
@@ -125,6 +127,7 @@ test('theme switching, reload persistence, and dark mode layout across six width
   });
 
   await page.reload();
+  await openIntroduction(page);
   await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   expect(
@@ -148,6 +151,7 @@ test('theme switching, reload persistence, and dark mode layout across six width
   for (const width of [1440, 1024, 820, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
+    await openIntroduction(page);
     await expect(page.getByRole('heading', { name: 'OCR cho tài liệu tiếng Việt.' })).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(

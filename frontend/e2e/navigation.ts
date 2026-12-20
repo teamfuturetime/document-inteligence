@@ -1,15 +1,16 @@
 import { expect, type Page } from '@playwright/test';
-/** Follow the real navigation UI, including the mobile modal drawer. */
+export async function openIntroduction(page: Page) {
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: /DocIntel/ })
+    .click();
+  await expect(page.locator('.intro-hero')).toBeVisible();
+}
+
 export async function openWorkspace(page: Page) {
   await expect(page.getByRole('main')).toBeVisible();
-  const trigger = page.getByRole('button', { name: 'Mở điều hướng', exact: true });
-  if (await trigger.isVisible()) {
-    await trigger.click();
-    const drawer = page.getByRole('dialog', { name: 'Điều hướng di động' });
-    await expect(drawer).toBeVisible();
-    await drawer.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
-    await expect(drawer).not.toBeVisible();
-  } else {
-    await page.getByRole('button', { name: 'Xử lý tài liệu', exact: true }).click();
+  if (await page.locator('.intro-hero').isVisible()) {
+    await page.getByRole('button', { name: 'Bắt đầu xử lý tài liệu' }).click();
+    await expect(page.locator('.intro-hero')).not.toBeVisible();
   }
 }
