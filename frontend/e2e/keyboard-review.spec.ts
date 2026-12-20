@@ -233,6 +233,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     }
     async function open() {
       await expect(page.getByRole('heading', { name: 'Xử lý tài liệu' })).toBeVisible();
+      await activate('Tài liệu của tôi');
       await activate('Mở tài liệu');
     }
     await page.goto('/');
