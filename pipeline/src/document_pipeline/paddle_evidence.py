@@ -2,7 +2,7 @@
 
 from document_pipeline.errors import PipelineError
 from document_pipeline.models import Token
-from document_pipeline.paddle import PaddleResult
+from document_pipeline.paddle import PaddleResult, PaddleRuntime, recognize_raw
 from document_pipeline.preprocessing import PreparedImage
 
 
@@ -40,3 +40,8 @@ def source_tokens(result: PaddleResult, page: PreparedImage) -> tuple[Token, ...
             )
         )
     return tuple(tokens)
+
+
+def recognize_paddle(page: PreparedImage, runtime: PaddleRuntime, timeout: float):
+    result, metadata = recognize_raw(page, runtime, timeout)
+    return source_tokens(result, page), {**metadata, "evidence_granularity": "line"}

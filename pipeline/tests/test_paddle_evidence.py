@@ -1,5 +1,6 @@
 import pytest
 
+from document_pipeline import paddle_evidence
 from document_pipeline.errors import PipelineError
 from document_pipeline.extraction import extract
 from document_pipeline.paddle import PaddleLine, PaddleResult
@@ -95,3 +96,21 @@ def test_low_line_score_keeps_evidence_but_abstains():
     assert prediction.normalized_value is None
     assert prediction.evidence_token_ids == ("paddle-line-1",)
     assert prediction.ocr_score == 0.2
+
+
+def test_recognition_metadata_identifies_actual_line_granularity(monkeypatch):
+    page = PreparedImage(b"", 10, 10, 10, 10, {"rotation": 0})
+    runtime = object()
+
+    def mock_raw(image, selected, timeout):
+        assert (image, selected, timeout) == (page, runtime, 15)
+        return result(line()), {"engine": "paddleocr", "model_revision": "locked"}
+
+    monkeypatch.setattr(paddle_evidence, "recognize_raw", mock_raw)
+    tokens, metadata = paddle_evidence.recognize_paddle(page, runtime, 15)
+    assert len(tokens) == 1
+    assert metadata == {
+        "engine": "paddleocr",
+        "model_revision": "locked",
+        "evidence_granularity": "line",
+    }
