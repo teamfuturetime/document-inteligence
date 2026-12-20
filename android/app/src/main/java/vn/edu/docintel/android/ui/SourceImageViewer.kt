@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
@@ -105,7 +106,7 @@ private fun SourceImageFrame(image: BitmapSourceImage, viewport: SourceViewport,
                     var totalZoom = 1f
                     var totalPan = androidx.compose.ui.geometry.Offset.Zero
                     do {
-                        val event = awaitPointerEvent()
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
                         if (event.changes.any { it.isConsumed }) break
                         val pan = event.calculatePan()
                         val zoom = event.calculateZoom()

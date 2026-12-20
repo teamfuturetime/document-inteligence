@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
@@ -50,14 +51,16 @@ class SourceViewerComposeTest {
         canvas.performTouchInput { swipeUp() }
         compose.runOnIdle { assertTrue("Parent must scroll at fit", scroll.value > 0); assertEquals(SourceViewport(), viewport) }
         canvas.performTouchInput {
-            val midpoint = Offset(center.x, height * .35f)
+            val midpoint = center
             pinch(start0 = midpoint - Offset(25f, 0f), start1 = midpoint + Offset(25f, 0f),
                 end0 = midpoint - Offset(150f, 0f), end1 = midpoint + Offset(150f, 0f))
         }
-        compose.runOnIdle { assertTrue(viewport.zoom > 1f); assertTrue(viewport.zoom <= MAX_SOURCE_ZOOM) }
+        compose.runOnIdle { assertTrue("Pinch must magnify the frame, zoom=${viewport.zoom}", viewport.zoom > 1f); assertTrue(viewport.zoom <= MAX_SOURCE_ZOOM) }
         canvas.performTouchInput { swipeUp() }
         compose.runOnIdle { assertTrue(viewport.panY < 0f) }
-        compose.onNodeWithText("Vừa khung").performScrollTo().performClick().assertIsNotEnabled()
+        val fit = compose.onNodeWithText("Vừa khung")
+        fit.performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        fit.assertIsNotEnabled()
         compose.runOnIdle { assertEquals(SourceViewport(), viewport) }
     }
 
