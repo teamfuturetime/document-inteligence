@@ -13,7 +13,7 @@ const items = [
 
 type Props = { active: AppPage; onNavigate: (page: AppPage) => boolean; blockedMessage?: string };
 
-function MenuContent({ active, onNavigate }: Props) {
+function MenuContent({ active, onNavigate, drawer }: Props & { drawer?: boolean }) {
   return (
     <>
       <a
@@ -27,11 +27,9 @@ function MenuContent({ active, onNavigate }: Props) {
         <span className="brand-mark">
           <Icon name="document" size={23} />
         </span>
-        <span>
-          DocIntel<small>Biểu mẫu tiếng Việt</small>
-        </span>
+        <span>DocIntel{drawer && <small>Biểu mẫu tiếng Việt</small>}</span>
       </a>
-      <p className="nav-caption">Không gian tài liệu</p>
+      {drawer && <p className="nav-caption">Không gian tài liệu</p>}
       <nav aria-label="Điều hướng chính">
         {items.map((item) => (
           <button
@@ -45,12 +43,14 @@ function MenuContent({ active, onNavigate }: Props) {
           </button>
         ))}
       </nav>
-      <div className="sidebar-note">
-        <Icon name="lock" />
-        <p>
-          Dữ liệu lưu trên máy<small>Chỉ dùng synthetic/sample hợp lệ.</small>
-        </p>
-      </div>
+      {drawer && (
+        <div className="sidebar-note">
+          <Icon name="lock" />
+          <p>
+            Dữ liệu lưu trên máy<small>Chỉ dùng synthetic/sample hợp lệ.</small>
+          </p>
+        </div>
+      )}
     </>
   );
 }
@@ -77,10 +77,10 @@ export function AppNavigation(props: Props) {
 
   return (
     <>
-      <aside className="app-sidebar">
-        <MenuContent {...props} />
-      </aside>
       <header className="app-header">
+        <div className="top-navigation">
+          <MenuContent {...props} />
+        </div>
         <button
           type="button"
           className="menu-trigger"
@@ -95,9 +95,6 @@ export function AppNavigation(props: Props) {
           <Icon name="menu" />
         </button>
         <span className="header-location">
-          <span className="header-prefix">
-            Workspace <span aria-hidden="true">/</span>
-          </span>
           <strong>{items.find((item) => item.page === props.active)?.label}</strong>
         </span>
         <div className="header-actions">
@@ -138,6 +135,7 @@ export function AppNavigation(props: Props) {
           <Icon name="close" />
         </button>
         <MenuContent
+          drawer
           active={props.active}
           onNavigate={(page) => {
             const accepted = props.onNavigate(page);

@@ -15,8 +15,8 @@ test('theme layout and actual file-picker handshake across six widths (presentat
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    if (width >= 640) {
-      const brand = page.locator('.app-sidebar .brand');
+    if (width > 740) {
+      const brand = page.locator('.top-navigation .brand');
       const mark = await brand.locator('.brand-mark').boundingBox();
       const text = await brand.locator('span').last().boundingBox();
       expect(mark).not.toBeNull();
