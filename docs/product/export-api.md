@@ -277,3 +277,7 @@ Xem [mapping/layout/font policy](png-invoice-v2.md),
 [font provenance/OFL](../../backend/src/docintel/exporting/fonts/README.md) và
 [native HTTP, mapping/draw-input audit và kiểm trực quan](../reports/png-export-136-2026-12-20.md).
 Decode PNG không phải OCR readback lossless; leader scope/review là gate riêng.
+
+Web EX-09/#137 thêm [PNG trong shared export controls](web-png-export.md), giữ
+JSON mặc định và hướng dẫn chọn Word/Excel thủ công khi overflow. Xem
+[browser download/visual evidence](../reports/web-png-export-137-2026-12-20.md).
