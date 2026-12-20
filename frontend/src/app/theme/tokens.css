@@ -81,7 +81,6 @@
   --duration-base: 220ms;
 
   /* Layout */
-  --sidebar: 240px;
   --control: 44px;
   --content-gutter: clamp(16px, 3vw, 48px);
 
