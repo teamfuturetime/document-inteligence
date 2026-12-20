@@ -14,3 +14,9 @@ export async function openWorkspace(page: Page) {
     await expect(page.locator('.intro-hero')).not.toBeVisible();
   }
 }
+
+export async function openLibrary(page: Page) {
+  await page.getByRole('button', { name: 'Tài liệu của tôi', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Tài liệu của tôi', exact: true })).toBeVisible();
+  await expect(page.locator('.upload-panel, .document-detail')).toHaveCount(0);
+}
