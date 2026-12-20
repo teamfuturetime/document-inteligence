@@ -32,6 +32,7 @@ data class ReviewSnapshot(
     val validation: List<ReviewValidation>,
     val confidence: Map<String, ReviewConfidence> = emptyMap(),
     val dataOrigin: String = "synthetic",
+    val invoice: vn.edu.docintel.android.invoice.InvoiceSnapshot? = null,
 ) {
     init { require(revision >= 1 && status in setOf("draft", "confirmed")) }
     val confirmed get() = status == "confirmed"
