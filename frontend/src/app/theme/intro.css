@@ -364,3 +364,45 @@
     grid-template-columns: 1fr;
   }
 }
+
+.intro-insights {
+  border-bottom: 1px solid var(--border-subtle);
+}
+.insight-title,
+.insight-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.intro-insights .insight-grid {
+  margin: 0;
+}
+.insight-controls button {
+  font-size: 13px;
+  padding-inline: 12px;
+}
+.intro-insights strong {
+  font-size: clamp(30px, 3vw, 44px);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.intro-insights strong span {
+  display: inline-block;
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro-insights [data-running='true'] strong span {
+    animation: insight-count 300ms var(--ease-out);
+  }
+}
+@keyframes insight-count {
+  from {
+    transform: translateY(5px);
+    color: var(--accent);
+  }
+  to {
+    transform: translateY(0);
+    color: var(--ink);
+  }
+}
