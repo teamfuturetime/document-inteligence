@@ -1,0 +1,55 @@
+package vn.edu.docintel.android.invoice
+
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import vn.edu.docintel.android.review.*
+import vn.edu.docintel.android.ui.*
+
+/** Canonical synthetic detail, controlled gateway. No backend/OCR execution. */
+class InvoiceEditorTest {
+    @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
+    @Test fun textNullRestoreAndRecreationKeepLocalDraftAndMachineSeparate() {
+        val bytes=InstrumentationRegistry.getInstrumentation().context.assets.open("invoice219-detail.json").use{it.readBytes()}
+        val snapshot=ReviewJson.snapshot(bytes)
+        val model=ViewModelProvider(compose.activity)[ReviewViewModel::class.java]
+        var writes=0
+        val gateway=object:ReviewGateway {
+            override fun verify(){}
+            override suspend fun load()=snapshot
+            override suspend fun save(base:ReviewSnapshot,changed:Map<String,ReviewDecision>):ReviewSnapshot {writes++;error("write")}
+            override suspend fun confirm(base:ReviewSnapshot):ReviewSnapshot {writes++;error("write")}
+            override suspend fun export(base:ReviewSnapshot):ByteArray {writes++;error("write")}
+        }
+        fun show()=compose.activityRule.scenario.onActivity {activity->activity.setContent {
+            DocumentIntelligenceTheme {Column(Modifier.verticalScroll(rememberScrollState())) {ReviewPanel(model){error("export")}}}
+        }}
+        compose.runOnUiThread{model.bind("owner",snapshot.target,gateway)};show()
+        compose.waitUntil(10000){model.state.snapshot!=null}
+        compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().performTextReplacement("001")
+        compose.runOnIdle{assertTrue(model.state.dirty);assertEquals("001",model.state.invoiceDraft!!.header.getValue("buyer_name").reviewedValue)}
+        compose.activityRule.scenario.recreate();show()
+        compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().assertTextContains("001")
+        compose.runOnIdle {
+            model.editInvoice(InvoiceAddress("buyer_name"),null)
+            assertNull(model.state.invoiceDraft!!.header.getValue("buyer_name").reviewedValue)
+            model.restoreInvoice(InvoiceAddress("buyer_name"))
+            model.addInvoiceRow();val id=model.state.invoiceDraft!!.rows.last().rowId
+            model.editInvoice(InvoiceAddress("quantity",id),"1.5")
+            model.editInvoice(InvoiceAddress("product_code",id),"001")
+            assertEquals(snapshot.invoice!!.machine,model.state.snapshot!!.invoice!!.machine)
+            model.save();model.confirm();assertNull(model.prepareExport());assertEquals(0,writes)
+            model.discard();assertFalse(model.state.dirty)
+        }
+    }
+}
