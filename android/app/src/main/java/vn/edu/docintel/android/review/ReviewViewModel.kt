@@ -34,7 +34,7 @@ data class ReviewUiState(
 ) {
     val busy get() = activity != ReviewActivity.IDLE
     val dirty get() = draft.isNotEmpty()
-    val canEdit get() = snapshot != null && snapshot.invoice == null && accessVerified && !busy && !needsComparison
+    val canEdit get() = snapshot != null && snapshot.supportsLegacyActions && accessVerified && !busy && !needsComparison
     val canSave get() = canEdit && dirty
     val canConfirm get() = canEdit && !dirty && snapshot?.valid == true && !snapshot.confirmed
     val canExport get() = canEdit && !dirty && snapshot?.valid == true && snapshot.confirmed
@@ -133,7 +133,14 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
             val fresh = capture.port.load(); validate(capture, fresh); current(capture, request)
             val original = state.snapshot
             val changed = original != null && (fresh.target != original.target || fresh.revision != original.revision || fresh.status != original.status || fresh.decisions != original.decisions || fresh.effective != original.effective)
-            state = if (original != null && (changed || state.needsComparison)) state.copy(
+            // V2 has no editable legacy draft or comparison editor. A successful GET
+            // can replace its read-only snapshot; V1 retains explicit comparison.
+            val acceptReadOnly = original?.invoice != null && state.draft.isEmpty()
+            state = if (acceptReadOnly) state.copy(
+                snapshot = fresh, activity = ReviewActivity.IDLE, comparison = null,
+                needsComparison = false, issue = null, exported = null,
+                notice = if (fresh.target.runId != original?.target?.runId) ReviewNotice.RUN_UPDATED else ReviewNotice.LOADED,
+            ) else if (original != null && (changed || state.needsComparison)) state.copy(
                 activity = ReviewActivity.IDLE, comparison = ReviewComparison(original, fresh, state.draft.toMap()),
                 needsComparison = true, issue = ReviewIssue.CONFLICT,
             ) else state.copy(snapshot = fresh, activity = ReviewActivity.IDLE, issue = null,
