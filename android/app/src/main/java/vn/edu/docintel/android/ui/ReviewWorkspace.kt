@@ -43,9 +43,14 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
     val key = "$ownerRevision:$backend:${target?.documentId}:${target?.runId}:${target?.inputSha256}"
     val viewport: SourceViewportModel = viewModel()
     val selection: EvidenceSelectionModel = viewModel()
-    if (!enabled || !readsEnabled || !resumed || !verified || target == null) SideEffect {
-        viewport.bind(null)
-        selection.bind(null)
+    // Retention follows identity, not temporary visibility during recreation/pause.
+    // Rendering and callbacks below still require a verified RESUMED context.
+    val retainedRun = model.state.snapshot?.target?.runId.takeIf { model.isBoundTo(key) } ?: target?.runId
+    val visualKey = "$key:$retainedRun"
+    SideEffect {
+        val context = visualKey.takeIf { verified && target != null }
+        viewport.bind(context)
+        selection.bind(context)
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         model.acceptExportResult(uri?.let { AndroidExportDestination(resolver, it) }, session::refresh)
@@ -74,8 +79,6 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
             if (historical) document?.let { runCatching { ReviewMapping.fromProduct(it) }.getOrNull() } else null
         }
         val snapshot = if (historical) historicalSnapshot else model.state.snapshot
-        val visualKey = snapshot?.target?.let { "$key:${it.runId}" } ?: key
-        SideEffect { viewport.bind(visualKey); selection.bind(visualKey) }
         val shownDocument = snapshot?.sourceDocument ?: document.takeIf { snapshot == null || snapshot.target == target }
         val sourceState = rememberSourceState(session, shownDocument, source)
         var requestedField by remember(visualKey) { mutableStateOf<String?>(null) }

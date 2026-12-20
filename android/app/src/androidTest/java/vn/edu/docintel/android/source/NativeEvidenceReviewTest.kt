@@ -96,6 +96,20 @@ class NativeEvidenceReviewTest {
         assertEquals(before, endpoint("/__library/stats"))
     }
 
+    @Test fun pauseHidesEvidenceAndResumeRetainsSelectionWithoutWrites() {
+        val before = endpoint("/__library/stats")
+        open()
+        compose.onNodeWithTag("review-edit-currency").performScrollTo().performClick()
+        val expected = compose.onNodeWithTag("evidence-status").fetchSemanticsNode().config[
+            androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text }
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        compose.onNodeWithTag("evidence-status").assertDoesNotExist()
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("evidence-status").fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithTag("evidence-status").performScrollTo().assertTextEquals(expected)
+        assertEquals(before, endpoint("/__library/stats"))
+    }
+
     @Test fun expiredSessionHidesViewerAndReviewContext() {
         open()
         compose.onNodeWithTag("evidence-field-menu").performScrollTo().performClick()
