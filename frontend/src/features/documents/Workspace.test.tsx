@@ -281,6 +281,7 @@ describe('Gửi lại upload', () => {
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
     expect(screen.getByRole('heading', { name: 'uploaded.png' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm tài liệu' }));
     expect(screen.getByRole('button', { name: 'Xử lý' })).toBeDisabled();
   });
 

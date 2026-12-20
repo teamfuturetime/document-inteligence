@@ -35,6 +35,8 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   );
   await expect(page.locator('body')).not.toContainText(/google|gemini|gemma/i);
   await history.click();
+  await expect(page.locator('.upload-panel')).toBeHidden();
+  await page.getByRole('button', { name: 'Thêm tài liệu' }).click();
   const upload = await page.locator('.upload-panel').boundingBox();
   const review = await page.locator('.document-detail').boundingBox();
   await expect(page.locator('.document-list')).toHaveCount(0);

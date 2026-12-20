@@ -35,6 +35,9 @@ export function Workspace({
   const uploadLabel = pdfEnabled ? 'PNG/JPG/PDF một trang' : 'Ảnh PNG/JPG một trang';
   const maxUploadMiB = ((capabilities?.max_upload_bytes ?? 5_242_880) / 1024 / 1024).toFixed(0);
   const uploadHintId = useId();
+  const uploadId = useId();
+  const [expandUpload, setExpandUpload] = useState(false);
+  const showUpload = !document || !!file || expandUpload;
   const providerGroup = useId();
   const [schemas, setSchemas] = useState<ProductSchema[]>([]);
 
@@ -237,6 +240,7 @@ export function Workspace({
       if (signal.aborted || sequence !== operationRevision.current) return;
       updated(result);
       setActive(result.definitions[0].field_id);
+      setExpandUpload(false);
       uploadAttempt.current = null;
       setFile(null);
       setFileAnnouncement('');
@@ -292,7 +296,9 @@ export function Workspace({
           <p>
             {library
               ? 'Tìm và mở lại tài liệu để kiểm tra kết quả hoặc xem lịch sử.'
-              : 'Chọn tệp, bấm Xử lý rồi kiểm tra kết quả trước khi xuất.'}
+              : document
+                ? 'Đối chiếu với bản gốc, xác nhận rồi xuất kết quả.'
+                : 'Chọn tệp, bấm Xử lý rồi kiểm tra kết quả trước khi xuất.'}
           </p>
         </div>
         <button
@@ -304,6 +310,7 @@ export function Workspace({
               return;
             }
             setError('');
+            setExpandUpload(false);
             setLibrary(!library);
             setDocument(null);
             setRetryError(null);
@@ -340,8 +347,23 @@ export function Workspace({
         />
       ) : (
         <>
-          {' '}
-          <Panel className="upload-panel" aria-label="Tải tài liệu" aria-busy={busy}>
+          {document && !file && (
+            <button
+              aria-expanded={showUpload}
+              aria-controls={uploadId}
+              onClick={() => setExpandUpload((old) => !old)}
+            >
+              <Icon name="upload" />
+              {showUpload ? 'Thu gọn' : 'Thêm tài liệu'}
+            </button>
+          )}
+          <Panel
+            id={uploadId}
+            hidden={!showUpload}
+            className="upload-panel"
+            aria-label="Tải tài liệu"
+            aria-busy={busy}
+          >
             <div className="panel-heading upload-heading">
               <h2>
                 <Icon name="upload" /> Thêm tài liệu
