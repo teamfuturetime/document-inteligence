@@ -401,6 +401,7 @@ for (const { width, moveFocus } of [1280, 390].flatMap((width) =>
     await tabTo(page, format);
     await page.keyboard.press('End');
     await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
     await expect(format).toHaveValue('docx');
     await page.keyboard.press('Tab');
     const word = button('Xuất Word (DOCX) đã xác nhận');

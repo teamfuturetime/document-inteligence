@@ -66,3 +66,18 @@ it('describes PNG as a confirmed-data receipt and requires explicit export', () 
   fireEvent.change(select, { target: { value: 'xlsx' } });
   expect(screen.queryByText(/PNG là phiếu kết quả/)).not.toBeInTheDocument();
 });
+
+it('describes PowerPoint as an editable single-document report and requires explicit export', () => {
+  const props = controls();
+  const select = screen.getByRole('combobox', { name: 'Định dạng xuất' });
+  expect(select).toHaveValue('json');
+  fireEvent.change(select, { target: { value: 'pptx' } });
+  expect(screen.getByText(/PowerPoint là báo cáo chỉnh sửa được/)).toHaveTextContent(
+    'của tài liệu đang chọn, chưa phải dashboard tổng hợp nhiều tài liệu',
+  );
+  expect(props.onExport).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Xuất PowerPoint (PPTX) đã xác nhận' }));
+  expect(props.onExport).toHaveBeenCalledExactlyOnceWith('pptx');
+  fireEvent.change(select, { target: { value: 'json' } });
+  expect(screen.queryByText(/PowerPoint là báo cáo chỉnh sửa được/)).not.toBeInTheDocument();
+});
