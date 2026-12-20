@@ -14,6 +14,11 @@ def deny_network(event: str, args: tuple) -> None:
         "socket.connect_ex",
         "socket.getaddrinfo",
         "socket.gethostbyname",
+        "socket.gethostbyname_ex",
+        "socket.gethostbyaddr",
+        "socket.getnameinfo",
+        "socket.sendto",
+        "socket.sendmsg",
     }:
         raise RuntimeError("Network access is forbidden during the Paddle CPU probe")
 
@@ -25,6 +30,7 @@ def initialize(det: Path, rec: Path):
         if not path.is_dir():
             raise RuntimeError(f"Missing {role} model directory")
     os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
+    os.environ["HF_HUB_OFFLINE"] = "1"
     sys.addaudithook(deny_network)
     expected = {"paddlepaddle": "3.3.1", "paddleocr": "3.6.0", "paddlex": "3.6.0"}
     try:
