@@ -88,4 +88,16 @@
     <string name="upload_not_ready">Backend chưa sẵn sàng hoặc chưa nhận loại/kích thước ảnh này. Kiểm tra lại trước khi thử.</string>
     <string name="upload_rejected">Backend từ chối thao tác. Hãy kiểm tra ảnh và cấu hình trước khi chọn lại.</string>
     <string name="upload_timeout">Đã hết thời gian theo dõi. Có thể tiếp tục kiểm tra cùng tài liệu.</string>
+    <string name="source_viewer_title">Ảnh nguồn từ máy chủ</string>
+    <string name="source_viewer_loading">Đang tải ảnh nguồn…</string>
+    <string name="source_viewer_auth">Phiên đã thay đổi. Hãy xác minh lại phiên để xem ảnh.</string>
+    <string name="source_viewer_unavailable">Máy chủ không có ảnh nguồn cho tài liệu này.</string>
+    <string name="source_viewer_busy">Đang giải phóng bộ đọc ảnh. Vui lòng thử lại.</string>
+    <string name="source_viewer_timeout">Đã hết thời gian tải ảnh nguồn.</string>
+    <string name="source_viewer_error">Không đọc được ảnh nguồn.</string>
+    <string name="source_viewer_retry">Thử tải lại ảnh</string>
+    <string name="source_viewer_zoom">Thu phóng %1$d%% (100–400%% so với Vừa khung)</string>
+    <string name="source_viewer_zoom_in">Phóng to</string>
+    <string name="source_viewer_zoom_out">Thu nhỏ</string>
+    <string name="source_viewer_fit">Vừa khung</string>
 </resources>
