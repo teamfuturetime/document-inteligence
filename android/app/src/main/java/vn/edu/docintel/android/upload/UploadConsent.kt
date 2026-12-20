@@ -22,8 +22,10 @@ class UploadConsent(val context: ConsentContext) {
 class GoogleUploadIntent(val lease: SessionClient.Lease, val image: SelectedImage,
     val consent: UploadConsent) {
     init { require(consent.approve()) }
-    fun validFor(currentLease: SessionClient.Lease, currentImage: SelectedImage, context: ConsentContext) =
-        consent.approve() && lease === currentLease && image === currentImage && consent.context == context
+    fun verify(client: SessionClient, currentImage: SelectedImage, context: ConsentContext) {
+        client.verify(lease, 200)
+        require(consent.approve() && image === currentImage && consent.context == context)
+    }
     fun revoke() = consent.revoke()
     override fun toString() = "GoogleUploadIntent[redacted]"
 }
