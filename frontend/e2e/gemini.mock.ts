@@ -37,10 +37,10 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   await history.click();
   const upload = await page.locator('.upload-panel').boundingBox();
   const review = await page.locator('.document-detail').boundingBox();
-  const library = await page.locator('.document-list').boundingBox();
-  if (!upload || !review || !library) throw new Error('Thiếu khu vực xử lý tài liệu');
+  await expect(page.locator('.document-list')).toHaveCount(0);
+  if (!upload || !review) throw new Error('Thiếu khu vực xử lý tài liệu');
   expect(upload.y + upload.height).toBeLessThanOrEqual(review.y);
-  expect(review.y + review.height).toBeLessThanOrEqual(library.y);
+
   await page.getByLabel('Mã hàng dòng 1').fill('');
   await page.getByRole('button', { name: /Thêm dòng/ }).click();
   await page.getByLabel('Tên hàng dòng 2').fill('Mẫu');
