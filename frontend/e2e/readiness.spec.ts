@@ -1,4 +1,4 @@
-import { openWorkspace } from './navigation';
+import { openIntroduction, openWorkspace } from './navigation';
 import { expect, test, type Page } from '@playwright/test';
 import ready from '../../contracts/examples/readiness-ready.json' with { type: 'json' };
 import notReady from '../../contracts/examples/readiness-not-ready.json' with { type: 'json' };
@@ -413,6 +413,7 @@ for (const failure of ['not_ready', 'offline'] as const)
     await installPausedClock(page);
     await page.goto('/');
     await initialStatus(page, 'Sẵn sàng');
+    await openIntroduction(page);
     const pill = page.locator('.intro-status .status-pill');
     await expect(pill).toHaveText('OCR sẵn sàng');
     await expect(pill).toHaveClass(/tone-success/);

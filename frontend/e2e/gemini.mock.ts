@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
-import { openWorkspace } from './navigation';
+import { openIntroduction, openWorkspace } from './navigation';
 import { checkXlsxDownload } from './xlsx-download';
 import { checkDocxDownload } from './docx-download';
 import { checkPngDownload } from './png-download';
@@ -10,6 +10,9 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   page,
 }, testInfo) => {
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Xử lý tài liệu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mẫu minh họa' })).toHaveCount(0);
+  await openIntroduction(page);
   const stats = page.getByRole('region', { name: 'Thống kê tài liệu' });
   await expect(stats).toBeVisible();
   await expect(page.locator('body')).not.toContainText(/google|gemini|gemma/i);
