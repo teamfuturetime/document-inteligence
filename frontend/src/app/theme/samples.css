@@ -256,3 +256,71 @@
     padding: 20px 16px;
   }
 }
+
+.demo-invoice .source-panel {
+  position: sticky;
+  top: 86px;
+  z-index: 2;
+}
+.demo-invoice .image-stage {
+  max-width: min(100%, max(200px, 100dvh - 218px));
+  margin-inline: auto;
+}
+.demo-invoice rect {
+  fill: var(--focus-ring);
+  stroke: var(--accent);
+  stroke-width: 5;
+}
+.demo-invoice .fields-panel button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  margin-top: 6px;
+  box-shadow: none;
+  border-color: transparent;
+  border-bottom-color: var(--border);
+  font-variant-numeric: tabular-nums;
+  padding: 9px 12px;
+}
+.demo-invoice button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+.demo-invoice button small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.demo-invoice button strong {
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .demo-invoice .source-panel {
+    padding: 8px;
+  }
+  .demo-invoice .source-panel .panel-heading {
+    margin-bottom: 6px;
+  }
+  .demo-invoice .image-stage {
+    max-width: min(100%, 32dvh);
+  }
+  .demo-invoice button {
+    scroll-margin-top: calc(32dvh + 170px);
+  }
+}
+@media (max-height: 520px) {
+  .demo-invoice .source-panel {
+    position: static;
+  }
+}
+
+.demo-download {
+  width: 100%;
+  margin-top: 18px;
+  text-decoration: none;
+}
+.demo-download:hover {
+  background: var(--accent-hover);
+}

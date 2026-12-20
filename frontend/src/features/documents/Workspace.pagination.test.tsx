@@ -55,6 +55,8 @@ it('navigates tied document pages in server order without duplicates on a fixed 
       onUnsavedChange={vi.fn()}
     />,
   );
+  expect(offsets).toEqual([]);
+  fireEvent.click(screen.getByRole('button', { name: 'Tài liệu của tôi' }));
   const names = () =>
     within(screen.getByRole('table'))
       .getAllByText(/^invoice-[0-9a-f]\.png$/)
