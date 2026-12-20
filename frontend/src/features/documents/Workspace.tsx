@@ -73,6 +73,7 @@ export function Workspace({
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [error, setError] = useState('');
   const [retryError, setRetryError] = useState<{ code: string; requestId?: string } | null>(null);
   const [pollErrorRunId, setPollErrorRunId] = useState<string | null>(null);
@@ -99,6 +100,7 @@ export function Workspace({
   const onDirtyChange = useCallback(
     (value: boolean) => {
       setDirty(value);
+      if (!value) setBlocked(false);
       onUnsavedChange(value);
     },
     [onUnsavedChange],
@@ -298,7 +300,7 @@ export function Workspace({
           disabled={busy}
           onClick={() => {
             if (dirty) {
-              setError('Hãy lưu nháp hoặc bỏ chỉnh sửa trước khi chuyển trang.');
+              setBlocked(true);
               return;
             }
             setError('');
@@ -312,6 +314,11 @@ export function Workspace({
           {library ? 'Tài liệu mới' : 'Tài liệu của tôi'}
         </button>
       </section>
+      {blocked && (
+        <p role="alert" className="notice">
+          Hãy lưu nháp hoặc bỏ chỉnh sửa trước khi chuyển trang.
+        </p>
+      )}
       {error && (
         <p className="notice" role="alert">
           {error}
