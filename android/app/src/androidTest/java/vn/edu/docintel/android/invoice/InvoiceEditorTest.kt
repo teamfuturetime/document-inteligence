@@ -3,6 +3,7 @@ package vn.edu.docintel.android.invoice
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
@@ -36,7 +37,7 @@ class InvoiceEditorTest {
             override suspend fun export(base:ReviewSnapshot):ByteArray {writes++;error("write")}
         }
         fun show()=compose.activityRule.scenario.onActivity {activity->activity.setContent {
-            DocumentIntelligenceTheme {Column(Modifier.verticalScroll(rememberScrollState())) {ReviewPanel(model, externalFocus=requested.value, onExternalFocusHandled={requested.value=null}){error("export")}}}
+            DocumentIntelligenceTheme(darkTheme=InstrumentationRegistry.getArguments().getString("editorTheme")=="dark") {androidx.compose.material3.Surface {Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())) {ReviewPanel(model, externalFocus=requested.value, onExternalFocusHandled={requested.value=null}){error("export")}}}}
         }}
         compose.runOnUiThread{model.bind("owner",snapshot.target,gateway)};show()
         compose.waitUntil(10000){model.state.snapshot!=null}
@@ -44,7 +45,8 @@ class InvoiceEditorTest {
         compose.runOnIdle {requested.value="invoice:buyer_name"}
         compose.onNodeWithTag("edit-invoice:buyer_name").assertIsFocused().assertIsDisplayed()
         compose.runOnIdle {assertFalse(model.state.dirty);assertEquals(0,writes)}
-        compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().performTextReplacement("001")
+        compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().performClick().performTextReplacement("001")
+        compose.onNodeWithTag("edit-invoice:buyer_name").assertIsDisplayed()
         compose.runOnIdle{assertTrue(model.state.dirty);assertEquals("001",model.state.invoiceDraft!!.header.getValue("buyer_name").reviewedValue)}
         compose.runOnIdle {
             val view=compose.activity.window.decorView
@@ -54,6 +56,32 @@ class InvoiceEditorTest {
         }
         compose.activityRule.scenario.recreate();show()
         compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().assertTextContains("001")
+        compose.onNodeWithTag("edit-invoice-flat:invoice_number").performScrollTo().performClick().performTextReplacement("00042")
+        compose.runOnIdle {assertEquals(vn.edu.docintel.android.upload.DocumentValue.Text("00042"),model.state.draft.getValue("invoice_number").value)}
+        val first=snapshot.invoice!!.rows.first().rowId
+        val second=snapshot.invoice!!.rows[1].rowId
+        // Reveal the outer table before scrolling its independent virtual row viewport.
+        compose.onNodeWithTag("invoice-rows").performScrollTo().performScrollToIndex(0)
+        val table=compose.onNodeWithTag("invoice-v2-table")
+        val horizontal=table.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.HorizontalScrollAxisRange]
+        table.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy){it(-horizontal.maxValue(),0f)}
+        val remove=compose.onNodeWithTag("invoice-remove-$first")
+        remove.performScrollTo()
+        // performScrollTo handles only the nearest scroll parent; also reveal the
+        // row control in the outer review page, using measured semantics bounds.
+        val page=compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag("invoice-v2-table")))
+        // Offscreen boundsInRoot is clipped to Rect.Zero; use the layout position.
+        val delta=remove.fetchSemanticsNode().positionInRoot.y-page.fetchSemanticsNode().positionInRoot.y
+        page.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy){it(0f,delta)}
+        remove.assertIsDisplayed().performClick()
+        compose.runOnIdle {assertFalse("Deleted row must immediately disappear",model.state.invoiceDraft!!.rows.any{it.rowId==first})}
+        compose.runOnIdle {requested.value="invoice:$second:quantity"}
+        compose.onNodeWithTag("edit-invoice:$second:quantity").assertIsFocused().assertIsDisplayed().performTextReplacement("2.5")
+        compose.runOnIdle {
+            assertEquals(second,model.state.invoiceDraft!!.rows.first().rowId)
+            assertEquals("2.5",model.state.invoiceDraft!!.rows.first().cells.getValue("quantity").reviewedValue)
+            assertEquals(2,model.state.snapshot!!.invoice!!.machine.rows.size)
+        }
         compose.runOnIdle {
             model.editInvoice(InvoiceAddress("buyer_name"),null)
             assertNull(model.state.invoiceDraft!!.header.getValue("buyer_name").reviewedValue)
