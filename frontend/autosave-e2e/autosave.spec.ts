@@ -92,7 +92,7 @@ test('4 actual fetch timeout and manual retry', async ({ page }) => {
 test('5 unsaved navigation is blocked', async ({ page }) => {
   await open(page);
   await seller(page).fill('Navigation draft');
-  await page.getByRole('button', { name: 'Giới thiệu', exact: true }).click();
+  await page.getByRole('link', { name: /DocIntel/ }).click();
   await expect(page.getByRole('alert')).toContainText('trước khi chuyển trang');
   await expect(seller(page)).toHaveValue('Navigation draft');
   await saved(page);
