@@ -43,13 +43,18 @@ export function DocumentLibrary({
     if (filter) query.set('status', filter);
     request<DocumentList>(`/documents?${query}`, { signal: controller.signal })
       .then((value) => {
-        if (!controller.signal.aborted) setList(value);
+        if (controller.signal.aborted) return;
+        if (offset > 0 && offset >= value.total) {
+          setOffset(Math.max(0, Math.ceil(value.total / PAGE_SIZE) - 1) * PAGE_SIZE);
+          return;
+        }
+        setList(value);
       })
       .catch((reason: Error) => {
         if (!controller.signal.aborted) setError(reason.message);
       });
     return () => controller.abort();
-  }, [filter, offset, attempt, backendReady, recovery]);
+  }, [filter, offset, attempt, backendReady, recovery, setOffset]);
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const visibleItems = list
     ? normalizedQuery
