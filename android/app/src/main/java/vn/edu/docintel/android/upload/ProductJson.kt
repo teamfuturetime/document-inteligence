@@ -24,6 +24,7 @@ data class ProductDocument(
     val machineFields: List<MachineField>,
     val review: Map<String, Any?>?,
     val payload: Map<String, Any?>,
+    val invoice: vn.edu.docintel.android.invoice.InvoiceSnapshot? = null,
 ) {
     val terminal get() = status in setOf("succeeded", "failed", "unavailable")
     override fun toString() = "ProductDocument[status=$status, content redacted]"
@@ -59,7 +60,8 @@ object ProductJson {
             MachineField(key, documentValue(field["normalized_value"]), observation)
         }
         val review = if (root["review"] == null) null else objectValue(root["review"])
-        return ProductDocument(id, runId, kind, origin, sha, status, fields, review, root)
+        return ProductDocument(id, runId, kind, origin, sha, status, fields, review, root,
+            vn.edu.docintel.android.invoice.InvoiceMapping.fromWire(kind, status, run, review))
     }
 
     /** Shared strict product JSON reader: keeps byte/depth/node budgets and duplicate-key rejection. */
