@@ -1,3 +1,4 @@
+import { invoiceImage } from './demoInvoice';
 import { DocumentInsights } from './documents/DocumentInsights';
 import type { useLiveReadiness } from '../lib/readiness';
 import type { Capabilities } from '../lib/api';
@@ -60,14 +61,7 @@ export function Introduction({
           </div>
           <div className="hero-paper-frame">
             <div className="hero-paper">
-              <img
-                src="/samples/invoice-may-mart.webp"
-                width={1254}
-                height={1254}
-                alt="Hóa đơn giả lập Mây Mart gồm 8 mặt hàng, tổng 500.000 đồng"
-                fetchPriority="high"
-                decoding="async"
-              />
+              <img {...invoiceImage} fetchPriority="high" decoding="async" />
             </div>
           </div>
         </div>
