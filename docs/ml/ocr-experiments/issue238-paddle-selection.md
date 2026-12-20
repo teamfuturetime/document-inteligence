@@ -46,3 +46,9 @@ Mã [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE) và
 [Tài liệu pipeline v3.6](https://www.paddleocr.ai/v3.6.0/en/version3.x/pipeline_usage/OCR.html) mô tả trường `rec_texts`, `rec_scores`, `rec_polys` và `rec_boxes`. Giữ list song song theo vị trí; kiểm độ dài, polygon hữu hạn, shape và bounds; chuyển polygon sang box bao trên frame processed rồi dùng `PreparedImage.source_box` để quy về ảnh nguồn. Một token/span cho một dòng mà engine thực trả, ID ổn định trong run; không bịa word box, split giả hoặc score cấp từ. Score nhận dạng là score cấp dòng, không phải xác suất đúng field đã calibrate. Nếu không có score thì null. Empty recognition hợp lệ cần khác lỗi cấu hình/model/IPC/deadline.
 
 Extraction 5 trường hóa đơn giữ rule hiện có. Tesseract line tokens cấp từ có thể khác Paddle cấp dòng, do đó cần đối chiếu các ca nhãn và giá trị nằm chung dòng ở #241, không sửa rules âm thầm để nâng điểm. Giữ prediction/review tách riêng và explicit null. Chỉ adapter internal thay đổi; public contract phải đồng bộ nếu thật sự cần đổi.
+
+## Offline và failure mode
+
+Worker CPython 3.12 được gọi qua IPC cục bộ bằng tiến trình backend hiện tại, đường dẫn interpreter/model rõ ràng và timeout theo ngân sách pipeline. Không truyền ảnh qua URL, không dùng upload ngoài hệ thống. Tắt tự tải/check host ở runtime, truyền local `text_detection_model_dir` và `text_recognition_model_dir` vào constructor v3, tắt 3 module tùy chọn. Cần chặn outbound trong smoke test #239 và kiểm thực tế để xác nhận runtime không mở kết nối. Không coi flag hoặc cache ấm là bằng chứng offline.
+
+Fail-closed khi thiếu runtime, dependency, file/sha sai hoặc lỗi khởi tạo/inference; giữ mã lỗi riêng phân biệt với ảnh không có chữ. Không fallback Tesseract, Gemini hoặc fixture. Model preparation là lệnh có chủ ý riêng, kiểm hash trước khi đặt vào thư mục runtime. Không ghi raw hóa đơn, token, secret hoặc stack có dữ liệu lên log. Worker không đọc expected/gold.
