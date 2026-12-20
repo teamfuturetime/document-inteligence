@@ -247,15 +247,18 @@ local/session/foreign owner, HTTP 422, render/encoder/receipt/transaction/lost-A
 failures và concurrent row edits. [Excel thực tế](../reports/xlsx-invoice-v2-2026-12-19.md)
 là evidence chức năng synthetic, không nghiệm thu OCR hoặc #140.
 
-## PNG web — EX-09 / #137
+## PPTX — EX-10 / #138
 
-Shared API/component suites mở rộng PNG và giữ regression JSON/XLSX/DOCX.
-`e2e/png-download.ts` decode file tải qua UI bằng Pillow và kiểm signature,
-dimensions/pixel budget, persisted params/filename, headers và receipt. Native
-invoice/application suites dùng Tesseract; `gemini.mock.ts` kiểm invoice v2 ba
-items với synthetic Google transport và backend/SQLite/PNG render thật.
-Application suite tạo persisted content hợp lệ vượt budget để kiểm422, không
-receipt/download/fallback, và manual Word action. `png-export.spec.ts` dùng
-HTTP doubles rõ ràng cho keyboard/theme/overflow/server error/session abort.
-Đọc [kết quả thực chạy, hashes và visual limits](../reports/web-png-export-137-2026-12-20.md);
-decode không chứng minh toàn bộ chữ lossless hoặc nghiệm thu140/85.
+`test_export_pptx.py` readback cover metadata/5/7/21fields/tám fields mỗi item,
+null/empty/zero/exact decimal/order/mã trùng, E/control/combining/XML và long field
+qua nhiều slides. Kiểm16:9/editable shapes/bounds/no external relationships/no
+embedded images/fonts và serialization cleanup; short item không orphan amount.
+`test_export_pptx_api.py` kiểm native binary contract/snapshot/readback và regression
+JSON/XLSX/DOCX/PNG. Shared API matrices mở rộng PPTX cho local/session/foreign owner,
+draft/invalid/stale/query guards, font/render/serialize/receipt faults/rollback/lost
+ACK và concurrent save/reprocess với detached snapshot/receipt giữ revision cũ.
+
+[HTTP/native33-slide render và visual evidence](../reports/pptx-export-138-2026-12-20.md)
+ghi source/tool/font/sample IDs/hashes, actual counts và Windows limitations.
+Synthetic inference/Google transport không được gọi là native OCR hoặc Google live;
+PPTX editability kiểm riêng, không suy từ PDF/raster. Frontend selector thuộc139.
