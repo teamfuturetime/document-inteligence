@@ -193,6 +193,25 @@ export function SourcePreview({
             <Icon name="eye" /> Ảnh nguồn
           </h2>
         </div>
+        <button
+          type="button"
+          className="text-button return-review"
+          onClick={() => {
+            const panel = previewRef.current
+              ?.closest('.review-workspace')
+              ?.querySelector('.review-panel');
+            const target =
+              Array.from(panel?.querySelectorAll<HTMLElement>('[data-source-key]') ?? []).find(
+                (el) => el.dataset.sourceKey === active,
+              ) ??
+              window.document.getElementById('field-' + active) ??
+              panel?.querySelector<HTMLElement>('h2');
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: 'center' });
+          }}
+        >
+          Về kết quả
+        </button>
         <div className="source-tools">
           <div className="zoom-stepper" role="group" aria-label="Điều khiển thu phóng">
             <button

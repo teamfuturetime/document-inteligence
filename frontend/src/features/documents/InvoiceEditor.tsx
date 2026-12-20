@@ -86,6 +86,7 @@ export function InvoiceEditor({
     }
     const attrs = {
       'aria-label': label,
+      'data-source-key': (row?.row_id ?? 'header') + ':' + key,
       disabled,
       value: String(value ?? ''),
       onFocus: () => onFocus((row?.row_id ?? 'header') + ':' + key),

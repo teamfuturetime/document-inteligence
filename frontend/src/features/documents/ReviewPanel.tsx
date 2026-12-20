@@ -460,7 +460,7 @@ export function ReviewPanel({
     ['general', 'Thông tin chung'],
     ...(base.run.invoice && review?.invoice_edits
       ? [
-          ['invoice-parties', 'Bên bán và mua'],
+          ['invoice-parties', 'Hai bên'],
           ['invoice-items', 'Hàng hóa'],
           ['invoice-payment', 'Thanh toán'],
         ]
@@ -476,7 +476,11 @@ export function ReviewPanel({
             `:scope > [data-section="${key}"], :scope > .invoice-details [data-section="${key}"]`,
           );
     target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: 'start' });
+    if (key === 'finish') {
+      panel?.querySelector('.review-export')?.scrollIntoView({ block: 'center' });
+    } else {
+      target?.scrollIntoView({ block: 'start' });
+    }
   }
   return (
     <section
@@ -831,7 +835,10 @@ export function ReviewPanel({
                   <button
                     className="text-button"
                     aria-label={`Xem vùng nguồn: ${definition.label}`}
-                    onClick={() => onFieldChange(key)}
+                    onClick={() => {
+                      onFieldChange(key);
+                      if (window.matchMedia?.('(max-width: 1100px)').matches) jumpTo('source');
+                    }}
                     type="button"
                   >
                     Xem vùng nguồn

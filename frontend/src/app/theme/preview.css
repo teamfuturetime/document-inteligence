@@ -287,3 +287,13 @@
     padding: 14px;
   }
 }
+
+@media (min-width: 1101px) {
+  .source-panel .return-review {
+    display: none;
+  }
+}
+.source-panel .return-review {
+  font-size: 13px;
+  padding-inline: 6px;
+}
