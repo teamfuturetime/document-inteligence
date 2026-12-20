@@ -69,6 +69,13 @@ def verify_review(api, path, detail):
         )
     )
     assert check(api.get(path))["review"]["effective_data"]["seller_name"] is None
+    check(
+        api.post(
+            path + "/confirm",
+            json={"run_id": run_id, "expected_revision": cleared["review"]["revision"]},
+        ),
+        422,
+    )
     restored = check(
         api.put(
             path + "/review",
@@ -85,7 +92,6 @@ def verify_review(api, path, detail):
             json={
                 "run_id": run_id,
                 "expected_revision": restored["review"]["revision"],
-                "approved": True,
             },
         )
     )
