@@ -17,41 +17,96 @@ export function DocumentInsights() {
     getSessionSnapshot,
   );
   const canRead = !uncertain && !!session && (session.mode === 'local' || !!session.user);
-  return <Statistics key={revision} canRead={canRead} />;
+  return (
+    <section
+      className="section intro-insights"
+      aria-label={canRead ? 'Thống kê tài liệu' : 'Hoạt động xử lý'}
+    >
+      <Illustration />
+      {canRead && <Statistics key={revision} />}
+    </section>
+  );
 }
 
 type Counts = Pick<ProductInsights, (typeof cards)[number][0]>;
 const format = new Intl.NumberFormat('vi-VN');
 
-// A local illustration only. The four counters advance at different rates.
-function simulatedCounts(tick: number): Counts {
-  return {
-    documents: Math.floor(tick / 3),
-    completed_runs: Math.floor(Math.max(0, tick - 2) / 3),
-    confirmed_documents: Math.floor(Math.max(0, tick - 5) / 4),
-    corrected_fields: Math.floor(Math.max(0, tick - 4) / 2),
-  };
-}
+// Presentation only. Never seed the account's statistics or write activity to the API.
+const example: Counts = {
+  documents: 128640,
+  completed_runs: 146275,
+  confirmed_documents: 112380,
+  corrected_fields: 38920,
+};
 
-function Statistics({ canRead }: { canRead: boolean }) {
-  const [personal, setPersonal] = useState(false);
+function Illustration() {
+  const [counts, setCounts] = useState(example);
   const [paused, setPaused] = useState(
     () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
   );
-  const [tick, setTick] = useState(() => (paused ? 30 : 0));
-  const showPersonal = canRead && personal;
   useEffect(() => {
-    if (paused || showPersonal) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) setTick((previous) => previous + 1);
-    }, 300);
-    return () => window.clearInterval(timer);
-  }, [paused, showPersonal]);
+    if (paused) return;
+    let timer: number;
+    function schedule() {
+      timer = window.setTimeout(
+        () => {
+          if (!document.hidden) {
+            const [key] = cards[Math.floor(Math.random() * cards.length)];
+            const increment = Math.random() < 0.75 ? 1 : 2;
+            setCounts((previous) => ({ ...previous, [key]: previous[key] + increment }));
+          }
+          schedule();
+        },
+        850 + Math.random() * 2150,
+      );
+    }
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [paused]);
+  return (
+    <>
+      <div className="section-heading">
+        <div className="insight-title">
+          <h2>Hoạt động xử lý</h2>
+          <StatusPill tone="neutral">Số liệu minh họa</StatusPill>
+        </div>
+        <button
+          type="button"
+          className="text-button insight-motion"
+          aria-label={paused ? 'Tiếp tục hiệu ứng đếm' : 'Tạm dừng hiệu ứng đếm'}
+          title={paused ? 'Tiếp tục' : 'Tạm dừng'}
+          onClick={() => setPaused((value) => !value)}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d={paused ? 'M4 2L14 8L4 14Z' : 'M3 2H6V14H3ZM10 2H13V14H10Z'} />
+          </svg>
+        </button>
+      </div>
+      <div className="insight-grid" data-running={!paused}>
+        {cards.map(([key, label, icon, tone]) => (
+          <article key={key} className="insight-card" data-tone={tone}>
+            <div className="insight-card-header">
+              <span className="insight-card-icon" aria-hidden="true">
+                <Icon name={icon} size={18} />
+              </span>
+              <span className="insight-card-label">
+                {key === 'documents' ? 'Tài liệu đã xử lý' : label}
+              </span>
+            </div>
+            <strong>
+              <span key={counts[key]}>{format.format(counts[key])}</span>
+            </strong>
+          </article>
+        ))}
+      </div>
+    </>
+  );
+}
 
+function Statistics() {
   const [insights, setInsights] = useState<ProductInsights | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!canRead) return;
     const controller = new AbortController();
     request<ProductInsights>('/insights', { signal: controller.signal })
       .then((value) => {
@@ -61,63 +116,25 @@ function Statistics({ canRead }: { canRead: boolean }) {
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [canRead]);
+  }, []);
 
-  const counts = showPersonal ? insights : simulatedCounts(tick);
   return (
-    <section
-      className="section intro-insights"
-      aria-label={canRead ? 'Thống kê tài liệu' : 'Mô phỏng xử lý tài liệu'}
-    >
-      <div className="section-heading">
-        <div className="insight-title">
-          <h2>{showPersonal ? 'Tài liệu của bạn' : 'Hoạt động xử lý'}</h2>
-          {!showPersonal && (
-            <StatusPill tone="info" dot={!paused}>
-              Mô phỏng
-            </StatusPill>
-          )}
-        </div>
-        <div className="insight-controls">
-          {!showPersonal && (
-            <button type="button" onClick={() => setPaused((value) => !value)}>
-              {paused ? 'Tiếp tục' : 'Tạm dừng'}
-            </button>
-          )}
-          {canRead && (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => setPersonal((value) => !value)}
-            >
-              {showPersonal ? 'Xem mô phỏng' : 'Xem số liệu thật'}
-            </button>
-          )}
-        </div>
-      </div>
-      {counts ? (
-        <div className="insight-grid" data-running={!showPersonal && !paused}>
-          {cards.map(([key, label, icon, tone]) => (
-            <article key={key} className="insight-card" data-tone={tone}>
-              <div className="insight-card-header">
-                <span className="insight-card-icon" aria-hidden="true">
-                  <Icon name={icon} size={18} />
-                </span>
-                <span className="insight-card-label">{label}</span>
-              </div>
-              <strong>
-                <span key={counts[key]}>
-                  {counts[key] == null ? '—' : format.format(counts[key])}
-                </span>
-              </strong>
-            </article>
+    <details className="personal-insights">
+      <summary>Thống kê của bạn</summary>
+      {insights ? (
+        <dl>
+          {cards.map(([key, label]) => (
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd>{insights[key] == null ? '—' : format.format(insights[key])}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
       ) : (
         <p className="subtle" role="status">
           {failed ? 'Chưa tải được thống kê tài liệu.' : 'Đang tải thống kê…'}
         </p>
       )}
-    </section>
+    </details>
   );
 }

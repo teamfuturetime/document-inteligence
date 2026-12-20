@@ -74,9 +74,9 @@ describe('Live readiness lifecycle', () => {
     fireEvent.click(screen.getByRole('link', { name: /DocIntel/ }));
     await advance();
     const stats = screen.getByRole('region', { name: 'Thống kê tài liệu' });
-    expect(screen.getByText('Mô phỏng')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Xem số liệu thật' }));
-    expect(Array.from(stats.querySelectorAll('strong'), (item) => item.textContent)).toEqual([
+    expect(screen.getByText('Số liệu minh họa')).toBeVisible();
+    fireEvent.click(screen.getByText('Thống kê của bạn'));
+    expect(Array.from(stats.querySelectorAll('dd'), (item) => item.textContent)).toEqual([
       '12',
       '14',
       '8',
@@ -99,22 +99,25 @@ describe('Live readiness lifecycle', () => {
     await advance();
     const stats = screen.getByRole('region', { name: 'Thống kê tài liệu' });
     const values = () =>
-      Array.from(stats.querySelectorAll('strong'), (el) => Number(el.textContent));
+      Array.from(stats.querySelectorAll('strong'), (el) =>
+        Number(el.textContent?.replaceAll('.', '')),
+      );
     const first = values();
-    await advance(4500);
+    expect(first).toEqual([128640, 146275, 112380, 38920]);
+    await advance(3200);
     const next = values();
-    expect(next).toHaveLength(4);
-    expect(next.every((value, i) => value > first[i])).toBe(true);
-    expect(new Set(next).size).toBeGreaterThan(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
-    await advance(3000);
+    expect(next.some((value, i) => value > first[i])).toBe(true);
+    expect(next.every((value, i) => value >= first[i])).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng hiệu ứng đếm' }));
+    await advance(3500);
     expect(values()).toEqual(next);
-    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục' }));
-    await advance(1800);
-    expect(values()[0]).toBeGreaterThan(next[0]);
-    fireEvent.click(screen.getByRole('button', { name: 'Xem số liệu thật' }));
-    await advance(1800);
-    expect(values()).toEqual([12, 14, 8, 3]);
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục hiệu ứng đếm' }));
+    await advance(3200);
+    expect(values()).not.toEqual(next);
+    fireEvent.click(screen.getByText('Thống kê của bạn'));
+    expect(Array.from(stats.querySelectorAll('dd'), (el) => Number(el.textContent))).toEqual([
+      12, 14, 8, 3,
+    ]);
     expect(count('/insights')).toBe(1);
   });
   it('does not request private statistics before login', async () => {
