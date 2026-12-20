@@ -471,7 +471,7 @@ export function ReviewPanel({
           </h2>
           <p className="subtle">
             {review
-              ? `Revision ${review.revision} · ${statusLabels[review.review_status]}`
+              ? `Bản lưu ${review.revision} · ${statusLabels[review.review_status]}`
               : statusLabels[base.run.status]}
           </p>
         </div>
@@ -547,8 +547,7 @@ export function ReviewPanel({
         </div>
       )}
       <p className="confidence-note">
-        Điểm OCR là tín hiệu heuristic từ vùng chữ, chưa phải xác suất trường đúng. Hãy kiểm tra ảnh
-        trước khi xác nhận.
+        Đối chiếu với ảnh gốc trước khi xác nhận. Điểm OCR chỉ để tham khảo.
       </p>
       {!base.is_latest_run && (
         <p className="fixture-banner">
@@ -851,7 +850,7 @@ export function ReviewPanel({
                   </label>
                   <div className="field-reset-actions">
                     <button
-                      className="clear-field"
+                      className="clear-field text-button"
                       type="button"
                       disabled={!editable}
                       onClick={() => change(key, null)}
@@ -860,6 +859,7 @@ export function ReviewPanel({
                     </button>
                     <button
                       type="button"
+                      className="text-button"
                       disabled={!editable}
                       onClick={() => change(key, null, false)}
                     >

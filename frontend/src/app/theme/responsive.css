@@ -76,9 +76,7 @@
 .field-value textarea {
   min-height: 104px;
 }
-.field-reset-actions > button {
-  flex: 1 1 140px;
-}
+
 @media (max-width: 380px) {
   .app-header {
     gap: 8px;
