@@ -133,6 +133,18 @@ def main():
                 assert run["status"] == "succeeded", run.get("error_code")
                 assert run["metadata"]["engine"] == "paddleocr"
                 assert run["spans"]
+                assert run["metadata"]["evidence_granularity"] == "line"
+                assert len(run["fields"]) == 5
+                spans = {span["span_id"] for span in run["spans"]}
+                assert len(spans) == len(run["spans"])
+                for span in run["spans"]:
+                    x0, y0, x1, y1 = span["box"]
+                    assert 0 <= x0 < x1 <= detail["image_width"]
+                    assert 0 <= y0 < y1 <= detail["image_height"]
+                for field in run["fields"]:
+                    assert set(field["evidence_span_ids"]) <= spans
+                    if field["normalized_value"] is not None:
+                        assert field["evidence_span_ids"]
                 verify_review(
                     api, f"/api/v1/documents/{created['document_id']}", detail
                 )
