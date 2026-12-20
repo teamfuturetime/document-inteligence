@@ -46,9 +46,9 @@ class NativeEvidenceReviewTest {
         compose.runOnIdle { model<SessionViewModel>().login("alpha", "synthetic-passphrase-96".toCharArray()) }
         compose.waitUntil(20_000) { compose.runOnUiThread { model<LibraryViewModel>().state.phase == LibraryPhase.READY } }
         compose.onNodeWithText("Trang sau").performScrollTo().performClick()
-        compose.waitUntil(20_000) { compose.runOnUiThread { model<LibraryViewModel>().state.request.offset == 10 } }
+        compose.waitUntil(20_000) { compose.runOnUiThread { model<LibraryViewModel>().state.let { it.phase == LibraryPhase.READY && it.request.offset == 10 } } }
         compose.onNodeWithTag("library-open-${"a".repeat(32)}").performScrollTo().performClick()
-        compose.waitUntil(20_000) { compose.runOnUiThread { model<ReviewViewModel>().state.snapshot?.revision == 3L } }
+        compose.waitUntil(20_000) { compose.runOnUiThread { model<ReviewViewModel>().state.let { it.snapshot?.revision == 3L && !it.busy } } }
         compose.waitUntil(20_000) {
             compose.onAllNodesWithContentDescription("Ảnh nguồn từ máy chủ").fetchSemanticsNodes().size == 1
         }
