@@ -22,7 +22,10 @@ object InvoiceRowSearch {
 
     /** NFC supports canonically equivalent Vietnamese without numeric conversion/accent removal. */
     private fun searchable(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFC)
-        .lowercase(Locale.ROOT).trim().split(Regex("\\s+")).joinToString(" ")
+        .lowercase(Locale.ROOT).map {
+            // Match InvoiceMapping/domain text normalization for unsaved raw input too.
+            if (it.isWhitespace() || Character.isSpaceChar(it) || it == '\u0085' || it in '\u001c'..'\u001f') ' ' else it
+        }.joinToString("").trim().split(Regex(" +")).joinToString(" ")
 
     /** Wrap in display order; duplicate codes remain distinct stable row IDs. */
     fun next(matches: List<InvoiceAddress>, currentRow: String?, backwards: Boolean = false): InvoiceAddress? {

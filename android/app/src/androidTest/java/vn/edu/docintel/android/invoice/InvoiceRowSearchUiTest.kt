@@ -100,7 +100,7 @@ class InvoiceRowSearchUiTest {
     @Test fun recreationKeepsRamDraftButResetsQueryAndDiscardOrNewOwnerClearsSearch() {
         start()
         val row = snapshot.invoice!!.rows.first().rowId
-        compose.runOnIdle { model.editInvoice(InvoiceAddress("product_name", row), "Cà phê 😀") }
+        compose.runOnIdle { model.editInvoice(InvoiceAddress("product_name", row), "Cà\u00a0phê 😀") }
         query("CÀ PHÊ 😀"); count(1)
         val draft = model.state.invoiceDraft
         compose.activityRule.scenario.recreate(); show()

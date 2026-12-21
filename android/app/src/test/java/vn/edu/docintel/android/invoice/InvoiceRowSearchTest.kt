@@ -58,6 +58,18 @@ class InvoiceRowSearchTest {
         assertEquals(2, machine.rows.size)
     }
 
+    @Test fun draftUnicodeWhitespaceMatchesTheEffectiveBackendTextWithoutRewritingInput() {
+        val base = fixture(1); val id = base.rows.single().rowId
+        for (separator in listOf("\u00a0", "\u0085", "\u2028", "\u001c", "\t\n")) {
+            val raw = "  Cà${separator}phê  😀 "
+            val edits = InvoiceDraft.change(InvoiceDraft.initial(base), InvoiceAddress("product_name", id), InvoiceEdit(raw))
+            assertEquals(id, InvoiceRowSearch.matches(base, edits, "CÀ PHÊ 😀").single().rowId)
+            assertEquals(id, InvoiceRowSearch.matches(base, edits, "CÀ${separator}PHÊ").single().rowId)
+            assertEquals(raw, edits.rows.single().cells.getValue("product_name").reviewedValue)
+            assertTrue(InvoiceRowSearch.matches(base, edits, separator).isEmpty())
+        }
+    }
+
     @Test fun cursorWrapsByRowIdAndRecoversAfterDeletionWithoutChangingRows() {
         val base = fixture(3); val edits = InvoiceDraft.initial(base)
         val matches = InvoiceRowSearch.matches(base, edits, "001")

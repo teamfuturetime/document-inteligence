@@ -31,7 +31,7 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
     val search = key(snapshot, searchGeneration) { remember { InvoiceSearchUi() } }
     DisposableEffect(search) { onDispose { search.alive = false } }
     val maySearch = editor?.invoiceSearchGuard() ?: { search.alive }
-    val matches = InvoiceRowSearch.matches(original, edits, search.query)
+    val matches = remember(original, edits, search.query) { InvoiceRowSearch.matches(original, edits, search.query) }
     val position = matches.indexOfFirst { it.rowId == search.activeRow } + 1
     val localRequest = search.pending
     val focusRequest = requestedField ?: localRequest?.address?.evidenceKey
