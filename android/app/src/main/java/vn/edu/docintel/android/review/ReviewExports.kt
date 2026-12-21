@@ -18,6 +18,8 @@ object ReviewExports {
             }
         }
         ExportProvenance.verify(root["provenance"], expected)
-        vn.edu.docintel.android.history.HistoryTime.parse(root["exported_at"])
+        val timestamp = wireText(root["exported_at"])
+        checkWire(ExportDate.valid(timestamp.take(10)))
+        vn.edu.docintel.android.history.HistoryTime.parse(timestamp)
     }
 }

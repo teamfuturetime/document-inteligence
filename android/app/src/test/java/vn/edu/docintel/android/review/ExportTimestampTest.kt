@@ -13,13 +13,13 @@ class ExportTimestampTest {
         "provenance" to mapOf("data_origin" to "synthetic", "prediction_source" to "model"), "exported_at" to time,
     )
     @Test fun acceptsExplicitOffsetsAndSubsecondPrecisionWithoutChangingBytes() {
-        for (time in listOf("2026-12-21T00:00:00Z", "2026-12-21T07:00:00.123456+07:00", "2024-02-29T23:59:59-05:30")) {
+        for (time in listOf("2026-12-21T00:00:00Z", "2026-12-21T07:00:00.123456+07:00", "2024-02-29T23:59:59-05:30", "1500-03-01T00:00:00Z")) {
             ReviewExports.verify(artifact(time), snapshot)
         }
     }
     @Test fun rejectsBlankImpossibleOrTimezoneFreeTimestamps() {
         for (time in listOf(null, 123L, "", "yesterday", "2026-12-21T00:00:00", "2026-02-29T00:00:00Z",
-            "2026-12-21T24:00:00Z", "2026-12-21T00:00:00+25:00", "2026-12-21T00:00:00Zextra")) {
+            "2026-12-21T24:00:00Z", "2026-12-21T00:00:00+25:00", "2026-12-21T00:00:00Zextra", "1500-02-29T00:00:00Z")) {
             assertThrows(IOException::class.java) { ReviewExports.verify(artifact(time), snapshot) }
         }
     }
