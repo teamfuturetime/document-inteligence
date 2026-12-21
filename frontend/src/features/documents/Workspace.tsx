@@ -600,7 +600,7 @@ export function Workspace({
               {remote &&
                 serverReady &&
                 (selectedUploadModel
-                  ? ` Tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${selectedUploadModel} (không dự phòng) và có thể phát sinh phí.`
+                  ? ` Tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${selectedUploadModel} và có thể phát sinh phí.`
                   : ' Tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.')}
             </p>
             {!available && (
@@ -692,7 +692,7 @@ export function Workspace({
                       {reprocessRemote
                         ? serverReady
                           ? selectedReprocessModel
-                            ? `Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${selectedReprocessModel} (không dự phòng) và có thể phát sinh phí.`
+                            ? `Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${selectedReprocessModel} và có thể phát sinh phí.`
                             : 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
                           : 'Server tạm thời không khả dụng. Bạn có thể chuyển sang Local để xử lý lại.'
                         : capabilities.ocr_ready

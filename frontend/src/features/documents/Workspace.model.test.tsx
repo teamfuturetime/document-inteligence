@@ -194,7 +194,7 @@ describe('Workspace model selection', () => {
     expect(screen.getByRole('button', { name: 'Model: gemini-3.6-flash' })).toBeVisible();
     expect(
       screen.getByText(
-        /Tệp sẽ được gửi đến dịch vụ bên ngoài bằng gemini-3\.6-flash \(không dự phòng\) và có thể phát sinh phí\./,
+        /Tệp sẽ được gửi đến dịch vụ bên ngoài bằng gemini-3\.6-flash và có thể phát sinh phí\./,
       ),
     ).toBeVisible();
 

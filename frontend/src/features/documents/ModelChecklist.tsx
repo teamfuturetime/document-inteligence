@@ -151,7 +151,6 @@ export function ModelChecklist({
                 </span>
                 <span className="model-checklist-copy">
                   <code className="model-checklist-name">{model}</code>
-                  <span className="model-checklist-meta">Không dự phòng</span>
                 </span>
               </label>
             );

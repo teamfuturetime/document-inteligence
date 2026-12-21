@@ -38,7 +38,6 @@ describe('ModelChecklist', () => {
     for (const model of MODELS) {
       expect(within(group).getByText(model)).toBeVisible();
     }
-    expect(within(group).getAllByText('Không dự phòng')).toHaveLength(MODELS.length);
     expect(within(group).getByRole('radio', { name: /Tự động \(auto\)/ })).toBeChecked();
   });
 
