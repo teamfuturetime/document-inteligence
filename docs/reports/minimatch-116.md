@@ -136,3 +136,33 @@ Required jobs: Backend checks, Frontend checks, Windows launcher checks,
 Evaluation regression, OCR integration, Browser E2E and the Product checks gate.
 Browser CI includes native, session, autosave and synthetic Google suites.
 Final-head remote CI and post-merge integrated CI are PENDING at this milestone.
+
+## Residual findings and operational guidance
+
+Final full audit UTC `2026-12-21T18:02:45.569714+00:00`, source `4a40398b`,
+exited 1: two affected packages, moderate1/critical1/low0/high0. Final omit-dev
+exited 0 with no findings. Minimatch no longer appears in the audit response.
+
+| Residual package | Official advisory | Current / patched line |
+|---|---|---|
+| semver (dev) | [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) | 7.8.5 / 7.8.6 |
+| vite (dev) | [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) | 8.3.6 / 8.3.7 |
+
+Primary sources checked on the task date: semver concerns untrusted range parsing;
+Vite concerns network-exposed development servers. Repository Vite scripts bind
+127.0.0.1. Keep that binding; do not expose the dev server or treat build success as
+remediation of the Vite finding. Owner should prioritize separate residual triage;
+no package upgrade, issue implementation or exploit for these findings is included
+in #116. Audit metadata alone does not establish a product exploit path.
+
+For future reproduction, use repository Node/npm pins, `npm --prefix frontend ci`,
+the full/omit-dev audit commands, ls/explain and frontend checks listed above.
+Retain stdout, stderr, exit, UTC, source and lock hash in ignored runtime; distinguish
+registry/network errors from finding exits. Omit-dev=0 is not a comprehensive
+security audit. Recheck all findings at review/integration time.
+
+If a legitimate matching regression is found, revert the atomic dependency commit
+through a reviewed follow-up commit/PR and report the reopened exposure; do not
+allowlist findings or weaken checks. Remove the inherited major override only when
+upstream ranges support an appropriate patched release and repeat compatibility
+checks. Owner merge, final integrated CI and issue closure remain separate gates.
