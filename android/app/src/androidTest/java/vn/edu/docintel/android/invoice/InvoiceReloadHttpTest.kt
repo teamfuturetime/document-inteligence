@@ -47,7 +47,10 @@ class InvoiceReloadHttpTest {
             compose.runOnUiThread {model.reload()}
             compose.waitUntil(10000){model.state.snapshot?.revision==saved.revision&&!model.state.busy}
             compose.onNodeWithTag("invoice:buyer_name").performScrollTo().assert(hasText("HTTP updated",substring=true))
-            compose.runOnIdle {assertFalse(model.state.needsComparison);model.save();model.confirm();assertNull(model.prepareExport())}
+            compose.runOnIdle {
+                assertFalse(model.state.needsComparison); assertFalse(model.state.dirty)
+                assertFalse(model.state.canSave); assertNull(model.prepareExport())
+            }
             val after=stats()
             for(k in listOf("documents","runs","revisions","events","document_writes"))assertEquals(k,before.getInt(k),after.getInt(k))
         } finally {compose.runOnUiThread {model.clear()};client.logout(CallCancellation())}
