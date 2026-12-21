@@ -26,8 +26,11 @@ class InvoiceRevisionGatewayTest {
             val raw = http.exchange("GET", http.uri("/api/v1/documents/" + "8".repeat(32)), byteArrayOf(), CallCancellation())
             val original = try { ReviewJson.snapshot(raw) } finally { raw.fill(0) }
             val gateway = AndroidReviewGateway(endpoint, client, lease, original.target)
-            val row = original.invoice!!.rows.first().rowId
-            var edits = InvoiceDraft.initial(original.invoice!!)
+            // Other independent tests intentionally persist zero rows or invalid raw values.
+            // Prepare this case's explicit table instead of depending on execution order.
+            var edits = InvoiceEdits(emptyMap(), original.invoice!!.rows.map { InvoiceEditedRow(it.rowId, emptyMap()) })
+            if (edits.rows.isEmpty()) edits = InvoiceDraft.add(edits)
+            val row = edits.rows.first().rowId
             edits = InvoiceDraft.change(edits, InvoiceAddress("buyer_name"), InvoiceEdit("Synthetic 001"))
             edits = InvoiceDraft.change(edits, InvoiceAddress("quantity", row), InvoiceEdit("1.5"))
             edits = InvoiceDraft.change(edits, InvoiceAddress("product_code", row), InvoiceEdit("001"))

@@ -11,15 +11,13 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
-import org.docintel.client.*
-import org.json.JSONObject
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.rules.Timeout
 import vn.edu.docintel.android.review.*
-import vn.edu.docintel.android.session.SessionJson
 import vn.edu.docintel.android.ui.*
 
 /** Native Compose panel + actual FastAPI/session/SQLite synthetic data; no OCR. */
@@ -29,17 +27,12 @@ class InvoiceRevisionUiTest {
 
     @Test fun explicitSaveThenConfirmPreservesDraftAcrossRecreationAndMatchesServer() {
         compose.invoiceEditorProfile()
-        val base = requireNotNull(InstrumentationRegistry.getArguments().getString("invoice224BaseUrl"))
-        val endpoint = BackendEndpoint(base, "http://localhost:5173", true)
-        val client = SessionClient(endpoint, HttpUrlConnectionTransport(endpoint), SessionJson())
-        client.login("alpha", "synthetic-passphrase-96".toCharArray(), CallCancellation())
-        val lease = client.lease(); val http = ReviewHttp(endpoint, client, lease)
-        fun load(): ReviewSnapshot {
-            val bytes = http.exchange("GET", http.uri("/api/v1/documents/" + "8".repeat(32)), byteArrayOf(), CallCancellation())
-            return try { ReviewJson.snapshot(bytes) } finally { bytes.fill(0) }
+        InvoiceRevisionHttpSession().use { session ->
+        val initial = runBlocking {
+            val draft = session.prepareDraft("UI")
+            session.gateway(draft.target).confirmInvoice(draft)
         }
-        fun stats() = JSONObject(java.net.URL(base + "/__library/stats").readText())
-        val initial = load(); val before = stats()
+        val before = session.stats()
         val model = ViewModelProvider(compose.activity)[ReviewViewModel::class.java]
         fun show() = compose.activityRule.scenario.onActivity { activity -> activity.setContent {
             DocumentIntelligenceTheme(darkTheme = InstrumentationRegistry.getArguments().getString("editorTheme") == "dark") {
@@ -49,7 +42,7 @@ class InvoiceRevisionUiTest {
             }
         } }
         try {
-            compose.runOnUiThread { model.bind("owner", initial.target, AndroidReviewGateway(endpoint, client, lease, initial.target)) }
+            compose.runOnUiThread { model.bind("owner", initial.target, session.gateway(initial.target)) }
             show(); compose.waitUntil(10000) { model.state.snapshot != null && !model.state.busy }
             val text = "Synthetic UI buyer ${initial.revision}"
             compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().performTextReplacement(text)
@@ -71,12 +64,13 @@ class InvoiceRevisionUiTest {
                     image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
                 } } finally { image.recycle() }
             }
-            val persisted = load(); assertTrue(persisted.confirmed)
+            val persisted = session.detail(); assertTrue(persisted.confirmed)
             assertEquals(text, persisted.invoice!!.edits!!.header.getValue("buyer_name").reviewedValue)
             assertEquals(initial.revision + 1, persisted.revision)
-            val after = stats()
+            val after = session.stats()
             assertEquals(before.getInt("revisions") + 1, after.getInt("revisions"))
             assertEquals(before.getInt("document_writes") + 2, after.getInt("document_writes"))
-        } finally { compose.runOnUiThread { model.clear() }; client.logout(CallCancellation()) }
+        } finally { compose.runOnUiThread { model.clear() } }
+        }
     }
 }
