@@ -1,11 +1,13 @@
 package vn.edu.docintel.android.review
 
+import java.text.Normalizer
 import vn.edu.docintel.android.invoice.InvoiceMapping
 import vn.edu.docintel.android.upload.DocumentValue
 
 internal object InvoiceExportHeader {
     val flatKeys = setOf("invoice_number", "invoice_date", "seller_name", "total_amount", "currency")
     private val money = setOf("subtotal", "discount_amount", "tax_amount", "service_fee", "cash_received", "change_amount")
+    private val whitespace = Regex("[\\s\\p{Z}\\u0085\\u001C-\\u001F]+")
 
     fun verifyAdditional(data: Map<String, Any?>, expected: ReviewSnapshot) {
         val saved = expected.invoice ?: run { checkWire(false); return }
@@ -28,6 +30,11 @@ internal object InvoiceExportHeader {
             val value = checkNotNull(expected.effective[key])
             ExportScalar.verify(data[key], value, if (key == "total_amount") ExportScalar.Kind.MONEY else ExportScalar.Kind.TEXT, nullable = false)
             if (key != "total_amount") checkWire((data[key] as String).isNotBlank())
+            if (key in setOf("invoice_number", "seller_name")) {
+                val text = data[key] as String
+                val canonical = whitespace.replace(Normalizer.normalize(text, Normalizer.Form.NFC), " ").trim()
+                checkWire(text == canonical && canonical.isNotEmpty())
+            }
         }
         checkWire(data["currency"] == "VND")
         checkWire(ExportDate.valid(data["invoice_date"] as String))
