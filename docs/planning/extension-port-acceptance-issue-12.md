@@ -103,3 +103,26 @@ quota/rate limit, HTTP failure, data origin, no fallback và hash input
 khớp run. Chỉ chạy native service sau khi có quyền; dataset synthetic
 riêng, manifest/labels tách khỏi inference, report từng mẫu và error/field
 metrics/geometry coverage. Không chuyển trực tiếp điểm solo sang nền.
+
+## VLM local và VLM API
+
+[Solo VLM adapter](https://github.com/teamfuturetime/document-inteligence/blob/c884a0b/solo/backend/src/ai02_solo/vlm.py)
+source commit `8925cb01` của canhtungdz và
+[tài liệu VLM](https://github.com/teamfuturetime/document-inteligence/blob/c884a0b/solo/docs/vlm.md)
+mô tả local Ollama và API multimodal với transport giả lập.
+Tài liệu không xác nhận native model, độ chính xác hoặc runtime thực tế.
+
+Cần lựa chọn một hypothesis cụ thể, loại tài liệu, model/version/digest,
+prompt version/hash và schema/validation version trước chạy. Với local,
+chỉ tải weights sau khi owner duyệt license/tài nguyên; không tự download
+lúc upload. Provider từ xa cần quyền dữ liệu, consent, giới hạn chi phí
+và secrets server riêng. Kiểm tra model digest, output schema strict,
+invalid JSON, token budget, deadline, mất kết nối, dữ liệu không có
+evidence, review/null preservation và no fallback. VLM không tự cung cấp
+confidence calibrated; thiếu geometry phải thể hiện mức evidence thực.
+Dataset riêng, đóng băng split/hash trước inference, chấm field/abstention,
+lỗi cấu trúc và latency; tách mock, native development và independent
+validation.
+
+Gemini invoice v2 hiện hành là integration đã có nguồn và gate riêng.
+Không tự alias VLM solo thành Gemini/Gemma hoặc thay default Local.
