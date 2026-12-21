@@ -101,3 +101,21 @@ ESLint config (exit 2); corrected cwd to frontend and captured the successful
 baseline before updating dependencies. An initial console encoding error printing
 the tree did not affect saved npm stdout or its successful exit receipt.
 No behavioral test gap requiring a new regression test was identified.
+
+## Frontend validation
+
+Windows x64, pinned Node/npm, dependency bytes from `4a40398b`:
+
+| Command (npm --prefix frontend) | Result |
+|---|---|
+| run contracts:check | PASS |
+| run typecheck | PASS |
+| run lint | PASS |
+| run format:check | PASS |
+| test | PASS, 343 tests / 23 files |
+| run build | PASS, 62 transformed modules |
+
+Receipts/stdout/stderr: `contracts`, `typecheck`, `lint`, `format`, `unit`, `build`
+under runtime evidence. No production source, expected tests or generated contract
+was changed to obtain these results. These local checks do not replace Linux,
+native OCR/browser, Windows launcher CI or independent reviewer approval.
