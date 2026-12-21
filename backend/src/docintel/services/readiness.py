@@ -11,9 +11,16 @@ from docintel import __version__
 from docintel.config import Settings
 from docintel.domain.operations import Readiness
 from docintel.repositories.schema import SCHEMA_VERSION
+from docintel.services.local_ocr import paddle_runtime, probe_paddle
 
 
 def provider_at_startup(settings: Settings):
+    if settings.provider_mode == "paddleocr":
+        try:
+            probe_paddle(paddle_runtime(), timeout=settings.provider_timeout_seconds)
+        except PipelineError:
+            return "unavailable"
+        return "ready"
     if not settings.gemini_error:
         return "ready"
     if settings.provider_mode != "tesseract":
@@ -58,7 +65,7 @@ def inspect_readiness(state, settings: Settings):
         worker_status = (
             "ready" if worker.thread.is_alive() and not worker.stop.is_set() else "stopped"
         )
-    elif settings.provider_mode != "tesseract":
+    elif settings.provider_mode not in ("tesseract", "paddleocr"):
         worker_status = "disabled"
     database = database_status(settings.runtime_dir) if lifecycle == "running" else "not_checked"
     ready = (
