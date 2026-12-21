@@ -39,6 +39,7 @@ export function Workspace({
   const uploadId = useId();
   const [expandUpload, setExpandUpload] = useState(false);
   const providerGroup = useId();
+  const reprocessProviderGroup = useId();
   const [schemas, setSchemas] = useState<ProductSchema[]>([]);
 
   const [document, setDocument] = useState<DocumentDetail | null>(null);
@@ -54,7 +55,26 @@ export function Workspace({
   const remote = type === 'hoa_don' && choice === 'gemini';
   const available = remote ? serverReady : !!capabilities?.ocr_ready;
   const retryRemote = document?.run.metadata?.provider === 'gemini';
-  const retryReady = retryRemote ? !!capabilities?.gemini_model : !!capabilities?.ocr_ready;
+  const currentRunKey = document ? `${document.document_id}:${document.run.run_id}` : null;
+  const [reprocessRunKey, setReprocessRunKey] = useState<string | null>(null);
+  const [reprocessChoice, setReprocessChoice] = useState<'local' | 'gemini'>('local');
+  const [reprocessModel, setReprocessModel] = useState<string | null>(null);
+  if (currentRunKey !== reprocessRunKey) {
+    setReprocessRunKey(currentRunKey);
+    const meta = document?.run.metadata as
+      { provider?: string; model?: string; model_selection?: string } | undefined;
+    const isGeminiRun = document?.document_type === 'hoa_don' && meta?.provider === 'gemini';
+    setReprocessChoice(isGeminiRun ? 'gemini' : 'local');
+    setReprocessModel(
+      isGeminiRun && meta?.model_selection === 'explicit' && typeof meta.model === 'string'
+        ? meta.model
+        : null,
+    );
+  }
+  const reprocessRemote = document?.document_type === 'hoa_don' && reprocessChoice === 'gemini';
+  const selectedReprocessModel =
+    reprocessModel && geminiModels.includes(reprocessModel) ? reprocessModel : null;
+  const retryReady = reprocessRemote ? serverReady : !!capabilities?.ocr_ready;
   const [origin, setOrigin] = useState('synthetic');
   const [file, setFile] = useState<File | null>(null);
   const showUpload = !document || !!file || expandUpload;
@@ -290,7 +310,13 @@ export function Workspace({
         'POST',
         {
           expected_run_id: document.latest_run_id,
-          ...(retryRemote ? { provider: 'gemini', send_to_google: true } : {}),
+          ...(reprocessRemote
+            ? {
+                provider: 'gemini',
+                send_to_google: true,
+                ...(selectedReprocessModel ? { model: selectedReprocessModel } : {}),
+              }
+            : {}),
         },
         signal,
       );
@@ -620,12 +646,69 @@ export function Workspace({
                   </button>
                 </Toolbar>
               </div>
-              {retryRemote && (
-                <p className="subtle">
-                  {document.is_latest_run && retryReady
-                    ? 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
-                    : 'Server'}
-                </p>
+              {document.document_type === 'hoa_don' && document.is_latest_run && capabilities ? (
+                <div className="reprocess-panel" aria-label="Tùy chọn xử lý lại">
+                  <div className="reprocess-panel-row">
+                    <div className="provider-controls">
+                      <div className="provider-choice" role="radiogroup" aria-label="Nơi xử lý lại">
+                        {(['local', 'gemini'] as const).map((mode) => (
+                          <label key={mode}>
+                            <input
+                              type="radio"
+                              name={reprocessProviderGroup}
+                              value={mode}
+                              disabled={
+                                busy ||
+                                dirty ||
+                                processing ||
+                                (mode === 'gemini' ? !serverReady : !capabilities.ocr_ready)
+                              }
+                              checked={mode === reprocessChoice}
+                              onChange={() => {
+                                setReprocessChoice(mode);
+                                setRetryError(null);
+                              }}
+                            />
+                            <span>{mode === 'local' ? 'Local' : 'Server'}</span>
+                          </label>
+                        ))}
+                      </div>
+                      {reprocessRemote && serverReady && geminiModels.length > 0 && (
+                        <ModelChecklist
+                          label="Chọn model xử lý lại"
+                          models={geminiModels}
+                          defaultModel={capabilities.gemini_model ?? null}
+                          fallbackModel={capabilities.gemini_fallback_model ?? null}
+                          value={selectedReprocessModel}
+                          disabled={busy || dirty || processing}
+                          onChange={(next) => {
+                            setReprocessModel(next);
+                            setRetryError(null);
+                          }}
+                        />
+                      )}
+                    </div>
+                    <p className="reprocess-panel-hint">
+                      {reprocessRemote
+                        ? serverReady
+                          ? selectedReprocessModel
+                            ? `Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${selectedReprocessModel} (không dự phòng) và có thể phát sinh phí.`
+                            : 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
+                          : 'Server tạm thời không khả dụng. Bạn có thể chuyển sang Local để xử lý lại.'
+                        : capabilities.ocr_ready
+                          ? 'Xử lý lại trực tiếp trên máy bằng OCR Local.'
+                          : 'OCR Local chưa sẵn sàng.'}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                retryRemote && (
+                  <p className="subtle">
+                    {document.is_latest_run && retryReady
+                      ? 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
+                      : 'Server'}
+                  </p>
+                )
               )}
               {processing && (
                 <p className="processing-state" role="status" data-processing={document.run.status}>
