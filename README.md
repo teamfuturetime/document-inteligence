@@ -1,6 +1,13 @@
 # AI-02 — OCR hóa đơn tiếng Việt
 
-Một ứng dụng local: tải ảnh hóa đơn → OCR Tesseract tiếng Việt → trích xuất có vùng nguồn → sửa/lưu nháp → kiểm tra và xác nhận → tải JSON từ bản đã lưu trên server.
+Một ứng dụng local: tải ảnh hóa đơn → OCR Tesseract tiếng Việt → trích xuất có vùng nguồn → sửa/lưu nháp → kiểm tra và xác nhận → xuất từng tài liệu từ bản đã lưu trên server.
+
+Web trên main đã có JSON/XLSX/DOCX/PNG/PPTX cho từng hóa đơn/đơn đề nghị đã xác nhận.
+JSON mặc định; chọn format chưa tự tải. Xem [export runbook](docs/product/export-runbook.md)
+về workflow, dữ liệu/precision, giới hạn và xử lý lỗi. Đây là báo cáo từ dữ liệu,
+không phục dựng ảnh gốc hoặc dashboard nhiều tài liệu. [Trạng thái sau merge #140](docs/reports/export-post-merge-140.md)
+phân biệt implementation/CI với packet delivery và final acceptance còn PENDING;
+không mở cloud/public deployment, batch hoặc Android export UI.
 
 **Nền sản phẩm chính trên `main`:** React trong `frontend/`, FastAPI `docintel` trong `backend/`, native pipeline trong `pipeline/`, SQLite cho lịch sử/revisions. Nền kế thừa `nhatquang@a03ea30`, được tích hợp qua [PR #3](https://github.com/teamfuturetime/document-inteligence/pull/3); hướng dẫn nhóm qua [PR #14](https://github.com/teamfuturetime/document-inteligence/pull/14). [Quyết định nền](docs/decisions/0008-primary-invoice-platform.md) · [khảo sát nhánh tại thời điểm consolidation](docs/branch-inventory.md).
 
@@ -79,12 +86,12 @@ flowchart LR
     C --> D[Extraction + immutable prediction/evidence]
     D --> E[Review fields + save revision]
     E --> F[Backend validation + confirm]
-    F --> G[Export latest persisted confirmed JSON]
+    F --> G[Export latest persisted confirmed JSON/XLSX/DOCX/PNG/PPTX]
 ```
 
 1. Chọn hóa đơn, nguồn synthetic, ảnh `data/product/images/hoa_don_007.png`; xác nhận chính sách dữ liệu rồi upload.
 2. Đợi OCR, đối chiếu vùng nguồn và sửa các trường. Thử xóa seller, lưu nháp, tải lại: giá trị null phải còn; chưa được xác nhận.
-3. Điền lại theo ảnh, lưu, **Xác nhận bản lưu**, **Xuất JSON đã xác nhận**. Server kiểm run/revision; không lấy JSON tùy ý từ client.
+3. Điền lại theo ảnh, lưu, **Xác nhận bản lưu**; chọn **Định dạng xuất** rồi bấm nút xuất tương ứng (mặc định **Xuất JSON đã xác nhận**). Server kiểm run/revision; không lấy dữ liệu form chưa lưu. Xem [nội dung từng format và troubleshooting](docs/product/export-runbook.md).
 4. Mở hai tab và lưu cùng revision để thấy 409; chạy OCR lại vẫn giữ lịch sử cũ. [Demo/backup/troubleshooting](docs/product/runbook.md).
 
 ## Kiểm tra trước PR
