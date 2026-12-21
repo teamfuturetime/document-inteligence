@@ -9,10 +9,12 @@ object InvoiceReviewRequests {
     private val fields = setOf("invoice_number", "invoice_date", "seller_name", "total_amount", "currency")
     private val rowId = Regex("[0-9a-f]{32}")
 
+    internal fun supports(base: ReviewSnapshot) = !base.historical && base.target.documentType == "hoa_don" &&
+        base.invoice != null && base.definitions.size == fields.size && base.definitions.map { it.id }.toSet() == fields
+
     internal fun requireBase(base: ReviewSnapshot): InvoiceSnapshot {
-        require(!base.historical && base.target.documentType == "hoa_don")
-        require(base.definitions.size == fields.size && base.definitions.map { it.id }.toSet() == fields)
-        return requireNotNull(base.invoice) { "An invoice snapshot is required" }
+        require(supports(base)) { "A complete current invoice snapshot is required" }
+        return requireNotNull(base.invoice)
     }
 
     fun save(base: ReviewSnapshot, changed: Map<String, ReviewDecision>, edits: InvoiceEdits? = null): ByteArray {

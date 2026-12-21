@@ -11,7 +11,7 @@ import vn.edu.docintel.android.invoice.*
 @OptIn(ExperimentalCoroutinesApi::class)
 class InvoiceEditorStateTest {
     @After fun reset()=Dispatchers.resetMain()
-    private fun port()=ReviewFake(reviewFixture().copy(invoice=InvoiceSnapshot(InvoiceMachine(emptyMap(),emptyList()),null,
+    private fun port()=ReviewFake(invoiceRevisionFixture().copy(invoice=InvoiceSnapshot(InvoiceMachine(emptyMap(),emptyList()),null,
         emptyMap(),emptyList(),emptyList(),emptyList(),emptyList())))
     @Test fun tableOnlyEditIsDirtyAndNeverOpensLegacyWrites()=runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
