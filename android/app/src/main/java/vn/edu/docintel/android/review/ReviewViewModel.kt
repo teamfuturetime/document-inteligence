@@ -41,7 +41,7 @@ data class ReviewUiState(
     private val canWriteInvoice get() = canEditInvoice && snapshot?.let(InvoiceReviewRequests::supports) == true
     val canSave get() = (canEdit || canWriteInvoice) && dirty
     val canConfirm get() = (canEdit || canWriteInvoice) && !dirty && snapshot?.valid == true && !snapshot.confirmed
-    val canExport get() = canEdit && !dirty && snapshot?.valid == true && snapshot.confirmed
+    val canExport get() = accessVerified && !busy && !needsComparison && !dirty && snapshot?.let(ExportSnapshot::eligible) == true
     override fun toString() = "ReviewUiState[activity=$activity,content redacted]"
 }
 
@@ -57,7 +57,11 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     @Volatile private var epoch = 0L
     @Volatile private var verified = false
     private var job: Job? = null
-    private data class ExportTicket(val binding: Binding, val base: ReviewSnapshot, var destination: ExportDestination? = null)
+    private data class ExportTicket(val id: String, val binding: Binding, val base: ReviewSnapshot, var destination: ExportDestination? = null)
+    private val exportChooser = ExportChooser()
+    val exportRequest: ExportRequest? get() = exportChooser.pending
+    var exportLaunchId by mutableStateOf<String?>(null)
+        private set
     private var exportTicket by mutableStateOf<ExportTicket?>(null)
     val hasPendingExport: Boolean get() = exportTicket != null
 
@@ -88,6 +92,8 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     fun clear() {
         epoch++; job?.cancel(); binding = null; verified = false
         exportTicket = null
+        exportLaunchId = null
+        exportChooser.invalidate()
         state = ReviewUiState()
     }
 
@@ -285,23 +291,58 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     fun prepareExport(): String? {
         val capture = binding ?: return null
         val base = state.snapshot ?: return null
-        if (!state.canExport) return null
-        exportTicket = ExportTicket(capture, base)
-        return "document-${base.target.documentId}-r${base.revision}.json"
+        if (!state.canExport || exportTicket != null) return null
+        val filename = "document-${base.target.documentId}-r${base.revision}.json"
+        val request = exportChooser.begin(filename) ?: return null
+        exportTicket = ExportTicket(request.id, capture, base)
+        state = state.copy(issue = null, notice = null, exported = null)
+        return filename
+    }
+
+    fun markExportLaunched(id: String): Boolean {
+        val ticket = exportTicket ?: return false
+        if (ticket.id != id) return false
+        // A recreated host must not invalidate an already open chooser just
+        // because the app is correctly paused/unverified behind that chooser.
+        if (exportChooser.pending?.let { it.id == id && it.launched } == true) return false
+        if (!state.canExport || binding !== ticket.binding) {
+            exportChooser.consume(id); exportTicket = null
+            return false
+        }
+        return exportChooser.launch(id)
+    }
+
+    /** The host launches DocumentsUI only for this explicit UI action, never on bind/reload. */
+    fun requestExport() {
+        if (prepareExport() != null) exportLaunchId = exportRequest?.id
+    }
+
+    fun exportLaunchFailed(id: String) {
+        if (!exportChooser.consume(id)) return
+        exportLaunchId = null
+        if (exportTicket?.id != id) return
+        exportTicket = null
+        state = state.copy(issue = ReviewIssue.REJECTED, notice = null, exported = null)
     }
 
     /** Result delivery can precede ON_RESUME even if the Activity never reached ON_STOP.
      * Keep the destination pending until the RESUMED coordinator verifies owner and revision.
      */
-    fun acceptExportResult(destination: ExportDestination?, revalidateOwner: () -> Unit) {
+    fun acceptExportResult(id: String, destination: ExportDestination?, revalidateOwner: () -> Unit) {
+        if (!exportChooser.consume(id)) return
+        exportLaunchId = null
+        if (exportTicket?.id != id) return
+        if (destination == null) { exportTicket = null; return }
         pause()
         revalidateOwner()
         exportTo(destination)
     }
 
     fun exportTo(destination: ExportDestination?) {
-        if (destination == null) { exportTicket = null; return }
         val ticket = exportTicket ?: return
+        exportChooser.consume(ticket.id)
+        exportLaunchId = null
+        if (destination == null) { exportTicket = null; return }
         ticket.destination = destination
         resumeExport()
     }
@@ -318,16 +359,25 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         }
         exportTicket = null
         run(ReviewActivity.EXPORT) { capture, request ->
-            val bytes = capture.port.export(ticket.base)
             try {
-                current(capture, request)
-                checkWire(bytes.isNotEmpty() && bytes.size <= 2 * 1024 * 1024)
-                destination.write(bytes) { current(capture, request) }
-                current(capture, request)
-                val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-                state = state.copy(activity = ReviewActivity.IDLE, notice = ReviewNotice.EXPORTED,
-                    exported = ExportMetadata(ticket.base.target, ticket.base.revision, bytes.size, digest))
-            } finally { bytes.fill(0) }
+                val bytes = capture.port.export(ticket.base)
+                try {
+                    current(capture, request)
+                    checkWire(bytes.isNotEmpty() && bytes.size <= ReviewJson.MAX_RESPONSE_BYTES)
+                    destination.write(bytes) { current(capture, request) }
+                    current(capture, request)
+                    // SAF and the backend cannot form one atomic transaction. Do not
+                    // announce current-snapshot success if it changed during writing.
+                    val fresh = capture.port.load()
+                    validate(capture, fresh); current(capture, request)
+                    ExportSnapshot.requireSame(ticket.base, fresh)
+                    val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                    state = state.copy(activity = ReviewActivity.IDLE, notice = ReviewNotice.EXPORTED,
+                        exported = ExportMetadata(ticket.base.target, ticket.base.revision, bytes.size, digest))
+                } finally { bytes.fill(0) }
+            } catch (failure: ReviewHttpException) {
+                if (failure.status == 409) conflict(capture, request, ticket.base) else throw failure
+            }
         }
     }
 

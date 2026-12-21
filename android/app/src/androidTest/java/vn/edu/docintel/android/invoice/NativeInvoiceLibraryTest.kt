@@ -43,12 +43,13 @@ class NativeInvoiceLibraryTest {
         compose.waitUntil(20_000) { review.state.snapshot?.invoice != null && !review.state.busy }
         val title = compose.activity.getString(R.string.invoice_v2_title)
         compose.onNodeWithText(title).performScrollTo().assertIsDisplayed()
-        // #224 exposes explicit typed actions; merely browsing must not activate them.
+        // #225 exposes export too; merely browsing must not activate any action.
         compose.onNodeWithTag("review-confirm").assertExists()
         compose.onNodeWithTag("review-save").assertIsNotEnabled()
-        compose.onNodeWithTag("review-export").assertDoesNotExist()
+        compose.onNodeWithTag("review-export").assertExists()
         compose.runOnIdle {
-            assertNull(review.prepareExport())
+            assertTrue(review.state.canExport)
+            assertFalse(review.hasPendingExport)
         }
         compose.activityRule.scenario.recreate()
         compose.waitUntil(20_000) { session.state.verified && review.state.snapshot?.invoice != null && !review.state.busy }

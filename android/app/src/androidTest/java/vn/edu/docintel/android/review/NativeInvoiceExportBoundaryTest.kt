@@ -32,15 +32,23 @@ class NativeInvoiceExportBoundaryTest {
         val raw=vn.edu.docintel.android.upload.ProductHttp(endpoint,client).document(client.lease(),"a".repeat(32),CallCancellation())
         return raw.sha256
     }
-    @Test fun directConfirmedV2ExportDoesNotReadOrCreateAnyExportReceipt()=runBlocking<Unit> {
+    @Test fun explicitConfirmedV2ExportVerifiesFullSavedDataAndRecordsExactlyOneReceipt()=runBlocking<Unit> {
         val client=client()
         try {
             val gateway=gateway(client,true);val snapshot=gateway.load();assertTrue(snapshot.confirmed);assertNotNull(snapshot.invoice)
             val before=stats()
-            try{gateway.export(snapshot);fail("V2 export must be refused")}catch(_:IOException){}
-            val after=stats();assertEquals(before.getInt("export_gets"),after.getInt("export_gets"))
-            assertEquals(before.getInt("export_events"),after.getInt("export_events"))
-            assertEquals(before.getInt("detail_gets"),after.getInt("detail_gets"))
+            val bytes=gateway.export(snapshot)
+            try {
+                ReviewJson.export(bytes,snapshot)
+                val data=JSONObject(String(bytes,Charsets.UTF_8))
+                assertEquals("2.0.0",data.getString("schema_version"))
+                assertEquals(snapshot.revision,data.getLong("revision"))
+                assertEquals(snapshot.invoice!!.rows.size,data.getJSONObject("data").getJSONArray("items").length())
+                assertEquals(22,data.getJSONObject("data").length())
+            } finally {bytes.fill(0)}
+            val after=stats();assertEquals(before.getInt("export_gets")+1,after.getInt("export_gets"))
+            assertEquals(before.getInt("export_events")+1,after.getInt("export_events"))
+            assertEquals(before.getInt("detail_gets")+2,after.getInt("detail_gets"))
         }finally{client.logout(CallCancellation())}
     }
     @Test fun refreshedV2AlsoStopsExportWhenLegacyBaseHasSameFlatFieldsAndRevision()=runBlocking<Unit> {

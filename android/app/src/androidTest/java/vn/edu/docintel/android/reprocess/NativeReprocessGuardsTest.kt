@@ -40,7 +40,7 @@ class NativeReprocessGuardsTest {
             compose.waitForIdle()
             assertEquals(ReprocessPhase.IDLE, app.state().phase)
             assertEquals(before.getInt("posts"), reprocessFixture().getInt("posts"))
-            app.main { app.review().acceptExportResult(null) { app.session().refresh() } }
+            app.main { app.review().acceptExportResult(app.review().exportRequest?.id ?: "consumed", null) { app.session().refresh() } }
             compose.waitUntil(5000) { !app.main { app.review().hasPendingExport } }
             // Revalidation restores the panel before its review GET and enabled semantics settle.
             compose.waitUntil(5000) {
@@ -60,7 +60,7 @@ class NativeReprocessGuardsTest {
             compose.onNodeWithTag("reprocess-prepare").assertIsEnabled()
             assertEquals(before.getInt("posts"), reprocessFixture().getInt("posts"))
         } finally {
-            app.main { app.review().acceptExportResult(null) { app.session().refresh() } }
+            app.main { app.review().acceptExportResult(app.review().exportRequest?.id ?: "consumed", null) { app.session().refresh() } }
             app.cleanup()
         }
     }

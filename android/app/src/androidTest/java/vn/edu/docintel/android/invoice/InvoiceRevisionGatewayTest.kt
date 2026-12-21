@@ -51,7 +51,8 @@ class InvoiceRevisionGatewayTest {
             assertEquals(before.getInt("revisions") + 1, after.getInt("revisions"))
             assertEquals(before.getInt("document_writes") + 2, after.getInt("document_writes"))
             val exports = JSONObject(java.net.URL(base + "/__invoice219/stats").readText())
-            try { gateway.export(confirmed); fail("V2 export belongs to #225") } catch (_: java.io.IOException) { }
+            // Saving/confirming must not export automatically. Explicit export is
+            // covered by NativeInvoiceExportBoundaryTest under #225.
             val afterExport = JSONObject(java.net.URL(base + "/__invoice219/stats").readText())
             assertEquals(exports.getInt("export_gets"), afterExport.getInt("export_gets"))
         } finally { client.logout(CallCancellation()) }

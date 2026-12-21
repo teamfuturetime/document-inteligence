@@ -29,7 +29,7 @@ class LibraryNavigationTest {
         assertFalse(model.hasPendingExport)
         assertNotNull(model.prepareExport()); assertTrue(model.hasPendingExport)
         model.pause(); assertTrue(model.hasPendingExport)
-        model.acceptExportResult(null) { }
+        model.acceptExportResult(model.exportRequest?.id ?: "consumed", null) { }
         assertFalse(model.hasPendingExport); assertEquals(0, port.exports)
         model.clear()
     }

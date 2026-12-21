@@ -23,6 +23,7 @@
     <string name="review_save">Lưu bản sửa</string>
     <string name="review_confirm">Xác nhận revision đã lưu</string>
     <string name="review_export">Lưu JSON từ backend</string>
+    <string name="invoice_export_json">JSON hóa đơn v2 gồm đầy đủ thông tin và bảng hàng đã lưu. Tệp máy chủ được kiểm tra đúng revision rồi giữ nguyên bytes.</string>
     <string name="review_export_receipt">Đã lưu revision %1$s · %2$s bytes\nSHA256: %3$s</string>
     <string name="review_continue">Tiếp tục</string>
     <string name="review_cancel">Hủy</string>

@@ -8,6 +8,7 @@
 [Google upload transport #222](docs/google-upload.md): consent theo operation; UI hiện chuẩn bị lựa chọn, chưa bật gửi Google.
 
 [DocumentDetail invoice v2 #219](docs/invoice-v2.md): typed machine/edits mapping, row identity và cổng ghi trước editor đầy đủ.
+[Persisted JSON v2 export #225](docs/invoice-v2.md#json-export-v2-225): đối chiếu đủ header/items, session/revision và lưu nguyên bytes qua DocumentsUI; [native runbook](docs/review-export-testing.md#json-v2-không-ocr-225).
 [Provider readiness #218](docs/google-readiness.md): Local và Google theo loại tài liệu,
 capabilities và session đã xác minh; interface bàn giao #221/#222.
 
