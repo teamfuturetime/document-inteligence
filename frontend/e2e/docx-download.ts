@@ -1,4 +1,6 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { resolve } from 'node:path';
+import { recordExportEvidence } from './export-evidence';
+import { expect, type Download, type Page, type Response, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -6,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 import type { components } from '../src/lib/api.generated';
 
 type Artifact = components['schemas']['ProductExportArtifact'];
-const root = fileURLToPath(new URL('../..', import.meta.url));
+const root = resolve(
+  process.env.DOCINTEL_ACCEPTANCE_APP_ROOT || fileURLToPath(new URL('../..', import.meta.url)),
+);
 const readReport = `
 import json, sys
 from pathlib import Path
@@ -52,16 +56,27 @@ print(json.dumps({"fields":len(mapping),"items":len(items),"metadata":meta,"read
 `;
 
 /** Browser/native backend bytes; inference provenance belongs to the calling test. */
-export async function checkDocxDownload(page: Page, testInfo: TestInfo, artifact: Artifact) {
-  await page.getByRole('combobox', { name: 'Định dạng xuất' }).selectOption('docx');
+export async function checkDocxDownload(
+  page: Page,
+  testInfo: TestInfo,
+  artifact: Artifact,
+  sample = 'confirmed',
+  existing?: { response: Response; download: Download },
+) {
+  if (!existing) await page.getByRole('combobox', { name: 'Định dạng xuất' }).selectOption('docx');
   const button = page.getByRole('button', { name: 'Xuất Word (DOCX) đã xác nhận', exact: true });
   await expect(button).toBeEnabled();
-  const responseEvent = page.waitForResponse((r) =>
-    new URL(r.url()).pathname.endsWith('/export/docx'),
-  );
-  const downloadEvent = page.waitForEvent('download');
-  await button.click();
-  const [response, download] = await Promise.all([responseEvent, downloadEvent]);
+  const { response, download } =
+    existing ||
+    (await (async () => {
+      const responseEvent = page.waitForResponse((r) =>
+        new URL(r.url()).pathname.endsWith('/export/docx'),
+      );
+      const downloadEvent = page.waitForEvent('download');
+      await button.click();
+      const [response, download] = await Promise.all([responseEvent, downloadEvent]);
+      return { response, download };
+    })());
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toBe(
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -75,8 +90,8 @@ export async function checkDocxDownload(page: Page, testInfo: TestInfo, artifact
   expect(download.suggestedFilename()).toBe(
     `document-${artifact.document_id}-r${artifact.revision}.docx`,
   );
-  const path = testInfo.outputPath('confirmed-download.docx');
-  const source = testInfo.outputPath('docx-persisted.json');
+  const path = testInfo.outputPath(`${sample}-download.docx`);
+  const source = testInfo.outputPath(`${sample}-docx-persisted.json`);
   await download.saveAs(path);
   await writeFile(source, JSON.stringify(artifact));
   const report = JSON.parse(
@@ -86,11 +101,13 @@ export async function checkDocxDownload(page: Page, testInfo: TestInfo, artifact
       { cwd: root, encoding: 'utf8', windowsHide: true },
     ),
   );
-  // JSON and DOCX are separate requests: timestamps differ, persisted business data does not.
-  expect(Date.parse(report.metadata[6])).toBeGreaterThanOrEqual(Date.parse(artifact.exported_at));
+  // A manual DOCX may precede its canonical JSON request; compare its own request interval.
+  expect(Date.parse(report.metadata[6])).toBeGreaterThanOrEqual(
+    response.request().timing().startTime - 1000,
+  );
   expect(Date.parse(report.metadata[6])).toBeLessThanOrEqual(Date.now() + 1000);
   await writeFile(
-    testInfo.outputPath('docx-roundtrip.json'),
+    testInfo.outputPath(`${sample}-docx-roundtrip.json`),
     JSON.stringify(
       {
         document_id: artifact.document_id,
@@ -107,5 +124,6 @@ export async function checkDocxDownload(page: Page, testInfo: TestInfo, artifact
       2,
     ),
   );
+  await recordExportEvidence(page, testInfo, artifact, 'docx', response, download, sample);
   await expect(button).toBeFocused();
 }

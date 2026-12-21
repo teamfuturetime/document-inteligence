@@ -37,7 +37,7 @@ class ReprocessRepository(private val verifyOwner: () -> Unit,
         decode(raw).also { target.verifyIdentity(it) }
     } finally { raw.fill(0) }
     private fun admission(target: ReprocessTarget, cancel: CallCancellation) {
-        ReprocessAdmission.requireReady(probe(cancel), target.type)
+        ReprocessAdmission.requireReady(probe(cancel), target.type, target.provider)
         cancel.check(); verify()
     }
     override suspend fun prepare(target: ReprocessTarget): ProductDocument = call {
@@ -45,6 +45,7 @@ class ReprocessRepository(private val verifyOwner: () -> Unit,
         document(target, fetch(target, it))
     }
     override suspend fun submit(ticket: ReprocessTicket): ProductDocument = call {
+        ticket.requireConsent()
         admission(ticket.target, it)
         document(ticket.target, send(ticket, it)).also { value ->
             if (value.runId == ticket.target.runId) throw IOException("Accepted response did not advance the run")

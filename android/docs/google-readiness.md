@@ -37,7 +37,8 @@ Không suy tên model từ `provider_mode` và không tự chọn provider thay 
 | Cả hai cấu hình và schema hợp lệ | Có | Có |
 | Readiness 503, fixture hoặc không provider hợp lệ | Không | Không |
 
-`UploadWorkspace` và `checkAdmission` hiện gọi chính sách **LOCAL**. Chuyển loại
+`UploadWorkspace` hiện tạo operation **LOCAL**; `checkAdmission` theo provider của
+operation đã ràng buộc consent trong [#222](google-upload.md). Chuyển loại
 tài liệu kiểm lại schema/giới hạn; callback bắt đầu cũng đọc lại session hiện hành.
 Retry chưa nhận ACK vẫn cần admission cho POST. Khi đã có document/run được
 server nhận, nút tiếp tục chỉ poll GET: không áp lại giới hạn ảnh, MIME hoặc
