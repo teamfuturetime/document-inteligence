@@ -1,6 +1,8 @@
 package vn.edu.docintel.android.invoice
 
 import androidx.activity.ComponentActivity
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -46,6 +48,19 @@ class InvoiceRevisionUiTest {
             show(); compose.waitUntil(10000) { model.state.snapshot != null && !model.state.busy }
             val text = "Synthetic UI buyer ${initial.revision}"
             compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().performTextReplacement(text)
+            val orientation = compose.activity.resources.configuration.orientation
+            val requestedOrientation = compose.activity.requestedOrientation
+            val rotated = if (orientation == Configuration.ORIENTATION_PORTRAIT) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT
+            compose.runOnUiThread { compose.activity.requestedOrientation = if (rotated == Configuration.ORIENTATION_LANDSCAPE)
+                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            compose.waitUntil(10000) { compose.activity.resources.configuration.orientation == rotated }
+            show()
+            compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().assertTextContains(text)
+            compose.runOnIdle { assertTrue(model.state.dirty); assertEquals(initial.revision, model.state.snapshot!!.revision) }
+            assertEquals(before.getInt("document_writes"), session.stats().getInt("document_writes"))
+            compose.runOnUiThread { compose.activity.requestedOrientation = requestedOrientation }
+            compose.waitUntil(10000) { compose.activity.resources.configuration.orientation == orientation }
+            show()
             compose.activityRule.scenario.recreate(); show()
             compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().assertTextContains(text)
             compose.onNodeWithTag("review-confirm").performScrollTo().assertIsNotEnabled()
