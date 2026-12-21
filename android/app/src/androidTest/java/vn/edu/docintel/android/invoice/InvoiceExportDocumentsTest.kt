@@ -1,6 +1,7 @@
 package vn.edu.docintel.android.invoice
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -17,6 +18,7 @@ class InvoiceExportDocumentsTest {
     @get:Rule val bounded: RuleChain = RuleChain.outerRule(Timeout.seconds(180)).around(compose)
 
     @Test fun cancelThenSaveWritesExactlyTheConfirmedServerResponseAndLogoutKeepsTheCopy() {
+        compose.invoiceEditorProfile()
         InvoiceExportHttpSession().use { http ->
             val expected = runBlocking { http.prepareConfirmed() }
             val app = InvoiceExportApp(compose)
@@ -24,6 +26,8 @@ class InvoiceExportDocumentsTest {
             val filename = "document-${expected.target.documentId}-r${expected.revision}.json"
             val before = http.stats()
             val counts = http.stats("/__invoice219/stats")
+            compose.onNodeWithTag("review-export").performScrollTo().assertIsDisplayed()
+            app.capture("ready")
             InvoiceExportDocumentsUi(compose.activity.contentResolver).use { system ->
                 val wait: (Long, () -> Boolean) -> Unit = { timeout, condition -> compose.waitUntil(timeout, condition) }
                 app.export(); system.await(filename, wait); system.cancel(); app.ready()
@@ -42,6 +46,9 @@ class InvoiceExportDocumentsTest {
                     ReviewJson.export(bytes, expected)
                     assertEquals(expected.revision, app.state().exported?.revision)
                     assertEquals(bytes.size, app.state().exported?.sizeBytes)
+                    compose.onNodeWithText("SHA256:", substring = true).performScrollTo().assertIsDisplayed()
+                        .assertTextContains(app.state().exported!!.sha256, substring = true)
+                    app.capture("saved")
                     val after = http.stats()
                     for (key in listOf("documents", "runs", "revisions", "document_writes")) assertEquals(key, before.getInt(key), after.getInt(key))
                     assertEquals(before.getInt("events") + 1, after.getInt("events"))

@@ -48,4 +48,15 @@ internal class InvoiceExportApp(private val compose: AndroidComposeTestRule<Acti
         main { session().logout() }
         compose.waitUntil(15000) { state().snapshot == null && !state().busy }
     }
+    fun capture(name: String) = main {
+        require(Regex("[a-z-]+").matches(name))
+        val view = compose.activity.window.decorView
+        val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+        try {
+            view.draw(android.graphics.Canvas(bitmap))
+            compose.activity.cacheDir.resolve("export225-$name.png").outputStream().use {
+                check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally { bitmap.recycle() }
+    }
 }
