@@ -65,9 +65,20 @@ class InvoiceRevisionUiTest {
             compose.onNodeWithTag("edit-invoice:buyer_name").performScrollTo().assertTextContains(text)
             compose.onNodeWithTag("review-confirm").performScrollTo().assertIsNotEnabled()
             compose.onNodeWithTag("review-save").performScrollTo().assertIsEnabled().performClick()
-            if (initial.confirmed) compose.onNodeWithTag("review-dialog-accept").performClick()
+            val cancel = compose.activity.getString(vn.edu.docintel.android.R.string.review_cancel)
+            if (initial.confirmed) {
+                compose.onNodeWithText(cancel).performClick()
+                compose.runOnIdle { assertTrue(model.state.dirty); assertEquals(initial.revision, model.state.snapshot!!.revision) }
+                assertEquals(before.getInt("document_writes"), session.stats().getInt("document_writes"))
+                compose.onNodeWithTag("review-save").performScrollTo().performClick()
+                compose.onNodeWithTag("review-dialog-accept").performClick()
+            }
             compose.waitUntil(10000) { !model.state.busy && model.state.snapshot?.revision == initial.revision + 1 }
             compose.onNodeWithTag("review-confirm").performScrollTo().assertIsEnabled().performClick()
+            compose.onNodeWithText(cancel).performClick()
+            compose.runOnIdle { assertFalse(model.state.snapshot!!.confirmed); assertFalse(model.state.dirty) }
+            assertEquals(before.getInt("document_writes") + 1, session.stats().getInt("document_writes"))
+            compose.onNodeWithTag("review-confirm").performScrollTo().performClick()
             compose.onNodeWithTag("review-dialog-accept").performClick()
             compose.waitUntil(10000) { !model.state.busy && model.state.snapshot?.confirmed == true }
             compose.runOnIdle {
