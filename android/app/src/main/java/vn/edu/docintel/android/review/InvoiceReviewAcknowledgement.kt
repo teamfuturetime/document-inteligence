@@ -24,4 +24,13 @@ internal object InvoiceReviewAcknowledgement {
             }
         }
     }
+    fun confirmed(base: ReviewSnapshot, ack: ReviewSnapshot) {
+        val original = InvoiceReviewRequests.requireBase(base)
+        val invoice = ack.invoice
+        checkWire(!ack.historical && ack.target == base.target && ack.revision == base.revision && ack.confirmed && ack.valid)
+        checkWire(ack.machine == base.machine && ack.decisions == base.decisions && ack.effective == base.effective)
+        checkWire(ack.definitions == base.definitions && ack.dataOrigin == base.dataOrigin)
+        checkWire(invoice != null && invoice.machine == original.machine && invoice.edits == original.edits &&
+            invoice.header == original.header && invoice.rows == original.rows)
+    }
 }
