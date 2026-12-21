@@ -65,7 +65,9 @@ for status, database, worker, provider in (
     )
 
 invoice = json.loads(
-    (ROOT / "contracts/examples/product-export-synthetic.json").read_text(encoding="utf-8")
+    (ROOT / "contracts/examples/product-export-synthetic.json").read_text(
+        encoding="utf-8"
+    )
 )
 invoice["schema_version"] = "2.0.0"
 invoice["data"].update(dict.fromkeys(HEAD))
