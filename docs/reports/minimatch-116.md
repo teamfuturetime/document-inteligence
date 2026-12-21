@@ -208,3 +208,31 @@ final head against this base. The earlier CI run may be cancelled by concurrency
 and must not be cited as final success. This synchronization supersedes the prior
 main snapshot above; final CI receipts are attached to PR #297 to avoid changing
 HEAD merely to transcribe CI results into this report.
+
+## Required-check follow-up requested by Owner
+
+PR head `f373f0cc` includes main `394096c2` (#275). Product CI run `50867062011`
+failed at two different browser steps across attempts: cross-tab recovery logout
+did not display login within 20s; a later attempt exhausted the application test's
+total 60s budget while waiting for its final PPTX export. Five other product jobs
+passed. Prior 7/7 evidence belongs to `001f2fee`, not this newer head.
+
+Owner explicitly requested fixing the failing gate. The scoped follow-up retains
+all assertions and zero retries: focus the logout tab, await backend readiness and
+active session verification, then assert native POST logout returns 204 and both
+tabs show login. The application test now budgets 120s for its full real-OCR and
+multi-format export/readback workflow; individual assertion timeouts are unchanged.
+No product behavior, expected data, workflow, required gate or dependency changes.
+The focus race is an orchestration hypothesis, not a proven production defect.
+
+Windows native reproduction used Node24.16.0/npm11.13.0, uv0.12.22/Python3.14.5,
+Tesseract5.5.0.20241111 and helper-verified vie/eng models. Unmodified application
+passed in 17.3s locally; unmodified auth recovery passed its first run. An attempted
+repeat-each probe reused one backend/user and subsequent runs failed on ambiguous
+document buttons, so those repeats do not reproduce the CI logout failure.
+Full updated native auth suite passed9/9; updated application passed1/1 in17.2s.
+Frontend contracts/typecheck/lint/format,
+343 unit tests and build passed; repository checker passed247 Markdown/configs.
+Runtime receipts: `reproduce-auth`, `reproduce-application`, `fixed-auth`,
+`fixed-application`, `fix-*` under ignored task evidence. Final remote CI evidence
+will be recorded on the PR against the new exact head.

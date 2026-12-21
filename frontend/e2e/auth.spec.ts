@@ -376,8 +376,27 @@ test('owner recovery survives reload and is cleared by logout in another tab', a
     ).json();
     expect(persisted.review.effective_data.seller_name).toBe(doc.review.effective_data.seller_name);
     const second = await context.newPage();
+    await second.bringToFront();
     await workspace(second);
-    await second.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+    // Opening/focusing the tab also revalidates the shared session. Complete that
+    // observation before clicking: a click during verification must not queue a write.
+    await expect(second.getByRole('status', { name: 'Trạng thái backend' })).toContainText(
+      'Sẵn sàng —',
+    );
+    await expect(second.getByRole('region', { name: 'Tài khoản hiện tại' })).toHaveAttribute(
+      'data-session-state',
+      'active',
+    );
+    const [logoutResponse] = await Promise.all([
+      second.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/v1/auth/logout' &&
+          response.request().method() === 'POST',
+      ),
+      second.getByRole('button', { name: 'Đăng xuất', exact: true }).click(),
+    ]);
+    expect(logoutResponse.status()).toBe(204);
+    await expect(second.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
     await expect(first.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
     expect(
       await first.evaluate(

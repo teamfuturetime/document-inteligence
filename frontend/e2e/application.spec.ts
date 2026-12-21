@@ -13,6 +13,9 @@ import { checkPptxDownload } from './pptx-download';
 test('native application: seven fields, leading-zero ID, null reload and persisted export', async ({
   page,
 }, testInfo) => {
+  // This flow includes real OCR plus JSON/XLSX/DOCX/PNG/PPTX exports and native
+  // readback. Keep each assertion's timeout, but budget for the full CI workflow.
+  test.setTimeout(120_000);
   const filename = 'fixture_001.png';
   await page.goto('/');
   await openWorkspace(page);
