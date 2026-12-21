@@ -1,10 +1,12 @@
 package vn.edu.docintel.android.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -17,7 +19,7 @@ import vn.edu.docintel.android.reprocess.*
 @Composable
 fun ReprocessPanel(state: ReprocessUiState, admitted: Boolean, terminal: Boolean, block: LibraryNavigationBlock?,
     onPrepare: () -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit,
-    onRecover: () -> Unit, onAdopt: () -> Unit, onCancel: () -> Unit) {
+    onRecover: () -> Unit, onAdopt: () -> Unit, onCancel: () -> Unit, onGoogleConfirm: (() -> Unit)? = null) {
     if (state.source == null) return
     Column(Modifier.fillMaxWidth().testTag("reprocess-panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.reprocess_title), Modifier.semantics { heading() })
@@ -61,7 +63,10 @@ fun ReprocessPanel(state: ReprocessUiState, admitted: Boolean, terminal: Boolean
                 else -> R.string.reprocess_read_error
             }), color = MaterialTheme.colorScheme.error) }
         }
-        state.result?.let { Text(stringResource(R.string.reprocess_run, it.runId)); Text(stringResource(libraryStatusLabel(it.status))) }
+        state.result?.let {
+            Text(stringResource(R.string.reprocess_run, it.runId)); Text(stringResource(libraryStatusLabel(it.status)))
+            RunRecognitionPanel(vn.edu.docintel.android.recognition.RunRecognition.fromDocument(it))
+        }
         if (state.busy) TextButton(onCancel, Modifier.testTag("reprocess-cancel")) { Text(stringResource(R.string.reprocess_cancel)) }
         if (state.phase in setOf(ReprocessPhase.RECOVERY_REQUIRED, ReprocessPhase.COMPARISON)) {
             TextButton(onRecover, Modifier.testTag("reprocess-recover")) { Text(stringResource(R.string.reprocess_recover)) }
@@ -72,12 +77,22 @@ fun ReprocessPanel(state: ReprocessUiState, admitted: Boolean, terminal: Boolean
         }
     }
     if (state.phase == ReprocessPhase.CONFIRMING) state.ticket?.let { ticket ->
+        var googleConsent by remember(ticket) { mutableStateOf(false) }
         AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.reprocess_confirm_title)) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.reprocess_confirm_message))
                 Text(stringResource(R.string.reprocess_expected, ticket.target.runId))
+                if (ticket.requiresGoogleConsent) {
+                    Text(stringResource(R.string.reprocess_google_disclosure))
+                    androidx.compose.foundation.layout.Row {
+                        Checkbox(googleConsent,{googleConsent=it},Modifier.testTag("reprocess-google-consent"))
+                        Text(stringResource(R.string.reprocess_google_consent))
+                    }
+                }
             } },
-            confirmButton = { TextButton(onConfirm, Modifier.testTag("reprocess-confirm"), enabled = admitted && block == null) { Text(stringResource(R.string.reprocess_confirm)) } },
+            confirmButton = { TextButton({ if(ticket.requiresGoogleConsent) { if(googleConsent) onGoogleConfirm?.invoke() } else onConfirm() },
+                Modifier.testTag("reprocess-confirm"), enabled = admitted && block == null &&
+                    (!ticket.requiresGoogleConsent || googleConsent && onGoogleConfirm != null)) { Text(stringResource(R.string.reprocess_confirm)) } },
             dismissButton = { TextButton(onDismiss, Modifier.testTag("reprocess-dismiss")) { Text(stringResource(R.string.reprocess_dismiss)) } })
     }
 }

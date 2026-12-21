@@ -56,7 +56,7 @@ object ReviewMapping {
         return ReviewSnapshot(ReviewTarget(document.documentId, document.runId, document.sha256, document.documentType),
             revision, status, definitions, machine, decisions, effective, validation, confidence, document.dataOrigin,
             vn.edu.docintel.android.invoice.InvoiceMapping.fromWire(document.documentType, document.status,
-                wireObject(document.payload["run"]), review))
+                wireObject(document.payload["run"]), review), document.payload["is_latest_run"] == false, document)
     }
 }
 

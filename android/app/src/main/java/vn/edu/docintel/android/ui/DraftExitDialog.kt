@@ -43,7 +43,7 @@ internal fun rememberDraftExit(
                     owner == session.ownerRevision && session.state == access &&
                     review.state.snapshot == snapshot && library.state == page && !page.opening &&
                     selection.selectionRevision == image && upload.state.result == result &&
-                    (!review.state.dirty || (review.state.canEdit && access.verified && access.ownerId != null && !access.busy))
+                    (!review.state.dirty || ((review.state.canEdit || review.state.canEditInvoice) && access.verified && access.ownerId != null && !access.busy))
             },
             block = { liveBlock() },
             discard = review::discard,
