@@ -301,6 +301,9 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     fun markExportLaunched(id: String): Boolean {
         val ticket = exportTicket ?: return false
         if (ticket.id != id) return false
+        // A recreated host must not invalidate an already open chooser just
+        // because the app is correctly paused/unverified behind that chooser.
+        if (exportChooser.pending?.let { it.id == id && it.launched } == true) return false
         if (!state.canExport || binding !== ticket.binding) {
             exportChooser.consume(id); exportTicket = null
             return false

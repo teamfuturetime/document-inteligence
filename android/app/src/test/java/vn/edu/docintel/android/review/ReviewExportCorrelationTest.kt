@@ -70,4 +70,23 @@ class ReviewExportCorrelationTest {
         assertNull(model.exportLaunchId); assertFalse(model.hasPendingExport)
         advanceUntilIdle(); assertEquals(0, port.exports)
     }
+    @Test fun recompositionWhilePausedCannotConsumeAnAlreadyLaunchedChooser() = runTest {
+        val port = ReviewFake(reviewFixture(status = "confirmed")); val model = bound(port)
+        model.requestExport(); val id = model.exportRequest!!.id
+        assertTrue(model.markExportLaunched(id))
+        model.pause()
+        assertFalse(model.markExportLaunched(id))
+        assertEquals(id, model.exportRequest?.id)
+        assertTrue(model.hasPendingExport)
+        model.bind("A", port.value.target, port); advanceUntilIdle()
+        assertFalse(model.markExportLaunched(id))
+        assertEquals(id, model.exportRequest?.id)
+        var writes = 0
+        model.acceptExportResult(id, object : ExportDestination {
+            override suspend fun write(bytes: ByteArray, verify: () -> Unit) { verify(); writes++ }
+        }) { }
+        model.bind("A", port.value.target, port); advanceUntilIdle()
+        assertEquals(1, writes); assertEquals(1, port.exports)
+        assertNull(model.exportRequest); assertFalse(model.hasPendingExport)
+    }
 }
