@@ -17,7 +17,7 @@ from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
 from docintel.api.identity import require_identity
-from docintel.domain.documents import ProductRun
+from docintel.domain.documents import DEFINITIONS, ProductPrediction, ProductRun
 from docintel.domain.invoice import (
     COLUMNS,
     HEAD,
@@ -28,7 +28,20 @@ from docintel.domain.invoice import (
     MachineRow,
     cell,
 )
+from docintel.domain.models import Confidence
 from docintel.services.documents import ProductError
+
+APPLICATION_ID = "7" * 32
+APPLICATION_RUN = "6" * 32
+APPLICATION_VALUES = {
+    "full_name": "Nguyễn Thử Nghiệm",
+    "student_id": "001225",
+    "date_of_birth": "2001-01-02",
+    "class_name": "TH-01",
+    "faculty": "Công nghệ thông tin",
+    "request_content": "Đề nghị tổng hợp phục vụ kiểm thử",
+    "request_date": "2026-12-21",
+}
 
 
 @dataclass
@@ -103,8 +116,68 @@ def export_app(runtime: Path):
                     "UPDATE documents SET input_sha256=? WHERE document_id=?",
                     (hashlib.sha256(data).hexdigest(), INVOICE_ID),
                 )
+                application_run = ProductRun(
+                    run_id=APPLICATION_RUN,
+                    status="succeeded",
+                    created_at=run.created_at,
+                    fields=[
+                        ProductPrediction(
+                            field_id=item.field_id,
+                            raw_value=APPLICATION_VALUES[item.field_id],
+                            normalized_value=APPLICATION_VALUES[item.field_id],
+                            observation="found",
+                            evidence_span_ids=[],
+                            confidence=Confidence(),
+                        )
+                        for item in DEFINITIONS["don_de_nghi"]
+                    ],
+                    metadata={"controlled_fixture": True, "ocr_executed": False},
+                )
+                connection.execute(
+                    "INSERT INTO documents(document_id,document_type,filename,data_origin,"
+                    "input_sha256,image_width,image_height,created_at,latest_run_id,owner_id) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (
+                        APPLICATION_ID,
+                        "don_de_nghi",
+                        "synthetic-application.png",
+                        "synthetic",
+                        hashlib.sha256(data).hexdigest(),
+                        120,
+                        80,
+                        run.created_at.isoformat(),
+                        APPLICATION_RUN,
+                        application.state.auth.identities.user("alpha")["user_id"],
+                    ),
+                )
+                connection.execute(
+                    "INSERT INTO runs(run_id,document_id,status,created_at,result_json) "
+                    "VALUES(?,?,?,?,?)",
+                    (
+                        APPLICATION_RUN,
+                        APPLICATION_ID,
+                        "succeeded",
+                        run.created_at.isoformat(),
+                        application_run.model_dump_json(),
+                    ),
+                )
+                connection.execute(
+                    "INSERT INTO revisions VALUES(?,1,'confirmed',?,?)",
+                    (
+                        APPLICATION_RUN,
+                        json.dumps(
+                            {
+                                key: {"is_reviewed": True, "reviewed_value": value}
+                                for key, value in APPLICATION_VALUES.items()
+                            }
+                        ),
+                        run.created_at.isoformat(),
+                    ),
+                )
             service.storage.write(INVOICE_ID, "source", data)
             service.storage.write(INVOICE_ID, "preview", data)
+            service.storage.write(APPLICATION_ID, "source", data)
+            service.storage.write(APPLICATION_ID, "preview", data)
             yield
             for held in holds.values():
                 held.release.set()

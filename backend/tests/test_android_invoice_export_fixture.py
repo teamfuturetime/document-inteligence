@@ -1,4 +1,9 @@
-from android_invoice_export_server import export_app
+from android_invoice_export_server import (
+    APPLICATION_ID,
+    APPLICATION_RUN,
+    APPLICATION_VALUES,
+    export_app,
+)
 from android_invoice_server import INVOICE_ID, INVOICE_RUN
 from fastapi.testclient import TestClient
 from test_android_library_fixture import login
@@ -60,3 +65,19 @@ def test_test_only_readback_keeps_real_session_owner_isolation(tmp_path):
             ).status_code
             == 404
         )
+
+
+def test_application_uses_unchanged_canonical_v1_export_and_no_invoice_table(tmp_path):
+    with TestClient(export_app(tmp_path / "runtime")) as api:
+        login(api, "alpha")
+        path = f"/api/v1/documents/{APPLICATION_ID}"
+        detail = DocumentDetail.model_validate_json(api.get(path).content)
+        assert detail.document_type == "don_de_nghi" and detail.run.invoice is None
+        assert detail.review.review_status == "confirmed" and detail.review.validation_issues == []
+        result = api.get(path + "/export", params={"run_id": APPLICATION_RUN, "revision": 1})
+        assert result.status_code == 200
+        artifact = ProductExportArtifact.model_validate_json(result.content)
+        assert artifact.schema_version == "1.0.0"
+        assert artifact.data.model_dump() == APPLICATION_VALUES
+        assert "items" not in result.json()["data"]
+        assert api.get(f"/api/v1/__export225/last/{APPLICATION_ID}").content == result.content
