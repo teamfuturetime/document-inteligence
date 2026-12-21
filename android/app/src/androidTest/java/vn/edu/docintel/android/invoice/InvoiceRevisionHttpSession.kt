@@ -41,6 +41,7 @@ internal class InvoiceRevisionHttpSession(username: String = "alpha") : Closeabl
     override fun close() {
         if (closed) return
         closed = true
+        try { client.verify(lease, 0) } catch (_: SessionClient.StaleSessionException) { return }
         client.logout(CallCancellation())
     }
 }
