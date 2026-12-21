@@ -39,7 +39,7 @@ data class ReviewSnapshot(
     init { require(revision >= 1 && status in setOf("draft", "confirmed")) }
     val supportsLegacyActions get() = invoice == null && !historical
     val confirmed get() = status == "confirmed"
-    val valid get() = validation.isEmpty()
+    val valid get() = validation.isEmpty() && (invoice == null || invoice.validationKnown && invoice.errors.isEmpty())
     override fun toString() = "ReviewSnapshot[revision=$revision,status=$status,content redacted]"
 }
 
