@@ -61,3 +61,31 @@ def test_receipt_manifest_identity_is_checked(tmp_path):
     receipt = {"dataset": "synthetic-v1", "engine": "paddleocr", "manifest_sha256": "wrong"}
     with pytest.raises(ValueError, match="manifest hash"):
         comparator.check_receipt_dataset(receipt, "paddleocr", tmp_path, "synthetic-v1")
+
+
+def test_field_values_reject_duplicate_fields_and_boolean_amount():
+    values = [
+        {"field_id": field, "normalized_value": 100 if field == "total_amount" else "value"}
+        for field in comparator.FIELDS
+    ]
+    assert comparator.field_values({"fields": values})["total_amount"] == 100
+    with pytest.raises(ValueError, match="exactly five"):
+        comparator.field_values({"fields": values + [values[0]]})
+    next(field for field in values if field["field_id"] == "total_amount")["normalized_value"] = (
+        True
+    )
+    with pytest.raises(ValueError, match="Invalid field value type"):
+        comparator.field_values({"fields": values})
+
+
+def test_labels_reject_wrong_identity_even_when_hash_matches(tmp_path):
+    import hashlib
+    import json
+
+    (tmp_path / "expected").mkdir()
+    content = json.dumps({"sample_id": "HD02", "data_origin": "synthetic"}).encode()
+    path = tmp_path / "expected/HD01.json"
+    path.write_bytes(content)
+    manifest = {"sha256": {"expected/HD01.json": hashlib.sha256(content).hexdigest()}}
+    with pytest.raises(ValueError, match="Label identity"):
+        comparator.read_labels(tmp_path, "HD01", manifest)

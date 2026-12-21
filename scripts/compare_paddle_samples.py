@@ -57,6 +57,36 @@ def check_native_prediction(row, sample, expected_engine, expected_hash):
     return prediction
 
 
+def field_values(prediction):
+    fields = prediction["fields"]
+    values = {field["field_id"]: field["normalized_value"] for field in fields}
+    if len(fields) != len(values) or set(values) != set(FIELDS):
+        raise ValueError("Prediction must contain exactly five unique fields")
+    validate_field_types(values)
+    return values
+
+
+def validate_field_types(values):
+    for field in FIELDS:
+        value = values[field]
+        required_type = int if field == "total_amount" else str
+        if value is not None and type(value) is not required_type:
+            raise ValueError(f"Invalid field value type: {field}")
+
+
+def read_labels(root, sample, manifest):
+    filename = f"expected/{sample}.json"
+    data = (root / filename).read_bytes()
+    if hashlib.sha256(data).hexdigest() != manifest["sha256"].get(filename):
+        raise ValueError(f"Label hash mismatch: {sample}")
+    label = json.loads(data)
+    if label.get("sample_id") != sample or label.get("data_origin") != "synthetic":
+        raise ValueError(f"Label identity mismatch: {sample}")
+    values = {field: label["data"][field] for field in FIELDS}
+    validate_field_types(values)
+    return values
+
+
 def compare(paddle: dict, tesseract: dict, root: Path):
     manifest = read_manifest(root)
     check_receipt_dataset(paddle, "paddleocr", root, manifest["version"])
@@ -83,21 +113,11 @@ def compare(paddle: dict, tesseract: dict, root: Path):
         for key in ("config_sha256", "rules_sha256"):
             if left["metadata"][key] != right["metadata"][key]:
                 raise ValueError(f"Configuration mismatch: {sample}/{key}")
-        filename = f"expected/{sample}.json"
-        data = (root / filename).read_bytes()
-        if hashlib.sha256(data).hexdigest() != manifest["sha256"][filename]:
-            raise ValueError(f"Label hash mismatch: {sample}")
-        label = json.loads(data)["data"]
+        label = read_labels(root, sample, manifest)
+        left_values, right_values = field_values(left), field_values(right)
         fields = {}
         for name in FIELDS:
-            values = [
-                next(
-                    f["normalized_value"]
-                    for f in pred["fields"]
-                    if f["field_id"] == name
-                )
-                for pred in (left, right)
-            ]
+            values = (left_values[name], right_values[name])
             fields[name] = {
                 engine: "correct"
                 if value == label[name]
