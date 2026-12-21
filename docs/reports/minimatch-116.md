@@ -196,3 +196,15 @@ is recorded above. The PR check suite on that exact tip supplies final CI URLs a
 job conclusions; do not substitute the earlier 7f40faa8 run. Review and post-merge
 integrated CI are PENDING until completed by their respective owners. After Owner
 merge, verify main CI at the actual merge SHA before proposing #116 closure.
+
+## Main synchronization
+
+During CI, origin/main advanced to `0381cec4` (PR #296, Android invoice row search).
+Reviewed its nine-file Android-only diff: no dependency/frontend web/AGENTS/workflow
+change. Merged main without rewriting history in `8a306812`; task diff remains the
+same three files and the lock SHA256 remains unchanged. Prior local checks remain
+applicable to identical frontend bytes; remote Product CI must run on the updated
+final head against this base. The earlier CI run may be cancelled by concurrency
+and must not be cited as final success. This synchronization supersedes the prior
+main snapshot above; final CI receipts are attached to PR #297 to avoid changing
+HEAD merely to transcribe CI results into this report.
