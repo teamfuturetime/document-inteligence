@@ -72,7 +72,7 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
             }
         }
     }
-    (invoice.errors + invoice.warnings + invoice.runWarnings).distinct().forEach { Text(it) }
+    InvoiceValidationPanel(snapshot)
 }
 
 private val moneyFields = setOf("subtotal", "discount_amount", "tax_amount", "service_fee", "total_amount",

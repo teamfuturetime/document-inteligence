@@ -1,3 +1,6 @@
 <resources>
     <string name="invoice_revision_payload_large">Bản lưu vượt giới hạn 65.536 byte. Chưa gửi dữ liệu; bản nháp được giữ nguyên. Hãy giảm nội dung trước khi lưu lại.</string>
+    <string name="invoice_revision_errors">Lỗi của bản đã lưu — chưa thể xác nhận</string>
+    <string name="invoice_revision_warnings">Cảnh báo — không tự chặn xác nhận</string>
+    <string name="invoice_revision_validation_unknown">Máy chủ chưa cung cấp kết quả kiểm tra hóa đơn. Chưa thể xác nhận; hãy tải lại hoặc lưu chỉnh sửa rõ ràng.</string>
 </resources>
