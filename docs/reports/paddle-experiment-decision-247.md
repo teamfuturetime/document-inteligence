@@ -1,0 +1,97 @@
+# PaddleOCR Local experiment — #247 interim decision report
+
+## Decision status
+
+Recommend retaining Tesseract as the default Local engine and treating PaddleOCR
+as a manually selected invoice-only experiment. This recommendation is based on
+the available native development evidence and the greater observed CPU/RAM/startup
+cost. It requires team review and does not authorize a production change.
+
+## Evidence inventory
+
+| Issue | Evidence |
+| --- | --- |
+| #238–239 | PR #258/#259, merged: model selection, pinned CPU runtime and offline setup |
+| #240–241 | PR #264/#265: raw recognition, source geometry, five-field evidence |
+| #242 | PR #266: startup configuration, fail-closed routing and historical run provenance |
+| #243 | PR #267: three verified synthetic samples; seven missing |
+| #244 | PR #268: paired native development comparison |
+| #245 | PR #270: initial and three repeated resource observations per engine |
+
+The available set consists of HD04, HD09 and HD10, with manifest hashes in
+`data/gemini-invoices/manifest.json`. HD01–03 and HD05–08 remain unavailable
+after searching remote refs and reachable history. The paired scores use 15
+field instances, three samples × five Local fields. There is no full-page
+verified transcription, so page CER and accent-error rate are not computed.
+
+| Field | Paddle correct / missing / wrong | Tesseract correct / missing / wrong |
+| --- | --- | --- |
+| Invoice number | 3 / 0 / 0 | 0 / 0 / 3 |
+| Date | 0 / 3 / 0 | 0 / 3 / 0 |
+| Seller | 0 / 3 / 0 | 3 / 0 / 0 |
+| Total | 0 / 3 / 0 | 0 / 3 / 0 |
+| Currency | 0 / 3 / 0 | 3 / 0 / 0 |
+| Overall | 3 / 12 / 0 | 6 / 6 / 3 |
+
+Paddle's Latin recognizer misses Vietnamese diacritics in several printed labels,
+which can cause conservative extraction to abstain. The shared extraction rules
+were not tuned on these sample results. Both engine outputs are development
+evidence, not an independent quality claim.
+
+| Resource (three-image repeat mean) | PaddleOCR | Tesseract |
+| --- | ---: | ---: |
+| Wall time (seconds) | 38.625 | 3.661 |
+| Sampled CPU (seconds) | 103.526 | 2.797 |
+| Peak sampled process-tree RSS (MiB) | 709.86 | 95.58 |
+| Models (bytes) | 13,114,061 | 4,644,363 |
+
+Windows 11 Pro / Intel i7-11850H / 16 GB RAM only. The optional Paddle venv
+occupies 770,614,620 bytes and Tesseract distribution 75,658,744 bytes.
+Each native inference launches the respective engine; no persistent warm
+Paddle model was measured. Sampling can miss short-lived processes.
+
+## Operation and boundaries
+
+Follow the CPU setup in PR #259 and the startup selection instructions
+in PR #266. Use the explicit Paddle profile only for synthetic/sample invoices;
+verify readiness, model hashes and run provenance. Switch back to Tesseract at
+startup after stopping the app. The current Android strict readiness parser
+requires an owner-approved compatibility update before using the opt-in profile.
+
+Use pinned model artifacts and their recorded upstream licensing provenance
+from #238. Avoid real identity documents, unapproved external services, secrets
+in Git or transferring metrics across document schemas. Run the same evidence
+checks with independent representative layouts before claiming a quality gain.
+
+Completion requires the remaining seven authorized images, full paired
+comparison, full performance coverage, #246 integration evidence and an
+independent reviewer rerun. Do not close #82–#85 or claim the experiment has
+been accepted while these gates remain open.
+
+## Integration evidence and reviewer reproduction
+
+[PR #271](https://github.com/teamfuturetime/document-inteligence/pull/271)
+contains 10 commits and native PNG/JPEG/single-page PDF results with
+23/23/25 source spans. The persisted explicit-null review, validation,
+confirmation, JSON export, stale CAS and preview dimensions passed.
+A genuine historical Tesseract run was readable after selecting Paddle.
+The existing Tesseract native verification passed 26 checks; 90 targeted
+tests and the three latest fault tests also passed. The media conversions
+derive from HD09 and are not independent accuracy examples.
+
+Reviewer task after the related PRs integrate: prepare the locked CPU
+environment, run
+`uv run --project backend --locked python scripts/verify_paddle_evidence.py --output runtime/paddle-cpu/reviewer-hd09.json`
+and record the Git SHA, observed source frame, evidence count, field
+abstentions and receipt SHA-256 on #247. Separately run the existing product
+verifier on Tesseract. The reviewer result has not yet been supplied.
+
+Receipt sources:
+- [#267 native sample receipt](https://github.com/teamfuturetime/document-inteligence/pull/267):
+  SHA-256 `278651d60785005980e346f4cbe5640647c48ff167c8f09ed5d6f95c7c09aedc`.
+- [#268 comparison](https://github.com/teamfuturetime/document-inteligence/pull/268):
+  SHA-256 `d96983a73025cefdb4c90579e70352f4164b9f847e672b9f12e02afb46a361f3`.
+- [#270 performance](https://github.com/teamfuturetime/document-inteligence/pull/270):
+  SHA-256 `07539c647dc068ba378c9f03c5be3b047124e05e9f33dacfa1abdfaeb2e48819`.
+
+Full ten-sample acceptance and reviewer reproduction remain outstanding.
