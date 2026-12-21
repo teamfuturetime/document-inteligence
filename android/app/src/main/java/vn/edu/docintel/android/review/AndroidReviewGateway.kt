@@ -44,6 +44,21 @@ class AndroidReviewGateway(
         checkWire(confirmed.target == base.target && confirmed.revision == base.revision && confirmed.confirmed && confirmed.effective == base.effective)
         return confirmed
     }
+    override suspend fun saveInvoice(base: ReviewSnapshot, changed: Map<String, ReviewDecision>,
+        edits: vn.edu.docintel.android.invoice.InvoiceEdits?): ReviewSnapshot {
+        validate(base)
+        val saved = detail("PUT", http.uri("$path/review"), InvoiceReviewRequests.save(base, changed, edits))
+        InvoiceReviewAcknowledgement.saved(base, changed, edits, saved)
+        verify()
+        return saved
+    }
+    override suspend fun confirmInvoice(base: ReviewSnapshot): ReviewSnapshot {
+        validate(base)
+        val confirmed = detail("POST", http.uri("$path/confirm"), InvoiceReviewRequests.revision(base))
+        InvoiceReviewAcknowledgement.confirmed(base, confirmed)
+        verify()
+        return confirmed
+    }
     override suspend fun export(base: ReviewSnapshot): ByteArray {
         validate(base); checkWire(base.supportsLegacyActions && base.valid && base.confirmed)
         val current = load()
