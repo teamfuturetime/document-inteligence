@@ -1,5 +1,8 @@
 # Review/export regression runbook — Issue #99
 
+Phần #99 ghi lại kiểm thử lịch sử. Với invoice v2 hiện hành dùng thêm mục
+[#225 không OCR](#json-v2-không-ocr-225); không cộng các lần chạy/subset trùng nhau.
+
 ## Source và phạm vi
 
 Production backend/domain/OpenAPI không đổi. Native tests gọi đúng routes, qua TCP từ Android
@@ -86,3 +89,55 @@ after105/106/107 and99 are reviewed/integrated, R107-01 fixed and independently 
 manual DocumentsUI save/cancel, process death, accessibility/large text and actual target devices.
 Do not count this scoped99 evidence as #100 completion. No save/confirm is automatically repeated;
 unknown ACK requires GET comparison, user decision then a new explicit action.
+
+## JSON v2 không OCR (#225)
+
+`backend/tests/android_invoice_export_server.py` là fixture test-only, bind
+127.0.0.1, real FastAPI/session/CSRF/SQLite. Dữ liệu invoice v2 và application v1
+được seed rõ `controlled_fixture=true`, `ocr_executed=false`; không đọc gold,
+không chạy model hoặc gọi Google. `/api/v1/__export225/last/{id}` giữ response gốc
+trong RAM theo owner để so byte equality; control hold cũng bắt buộc session/CSRF.
+Không đưa các route này vào production. Dùng một backend/runtime riêng mỗi API.
+
+Từ root, ở các terminal riêng, dùng runtime chưa tồn tại:
+
+```powershell
+uv run --project backend --locked python backend/tests/android_invoice_export_server.py --runtime runtime/export225-new --port 18190
+uv run --project backend --locked python backend/tests/android_invoice_server.py --runtime runtime/export225-alternate-new --port 18191
+```
+
+Cài hai APK debug/test trên emulator dành riêng theo README, rồi chạy chọn lớp:
+
+```powershell
+adb -s '<own-emulator-serial>' shell am instrument -w -r -e class 'vn.edu.docintel.android.invoice.InvoiceExportDocumentsTest,vn.edu.docintel.android.invoice.InvoiceExportWireTest,vn.edu.docintel.android.invoice.InvoiceExportResponseRaceTest,vn.edu.docintel.android.invoice.InvoiceExportRowLimitsTest' -e invoiceExportBaseUrl http://10.0.2.2:18190 -e invoice224BaseUrl http://10.0.2.2:18190 -e invoiceProofBaseUrl http://10.0.2.2:18191 -e expected_api 36 vn.edu.docintel.android.test/vn.edu.docintel.android.acceptance.AcceptanceTestRunner
+```
+
+Đổi expected_api thành 24 khi chạy API24; không dùng kết quả API này thay API kia.
+`InvoiceExportChooserRecreationTest`, `InvoiceExportChooserOwnerTest`,
+`InvoiceExportChooserBackendTest`, `InvoiceExportChooserRevisionTest`,
+`InvoiceExportChooserExpiryTest` và `InvoiceExportV1CompatibilityTest` cũng dùng
+actual AppShell/Library/DocumentsUI, đọc lại URI mới và xóa đúng file test sở hữu.
+Không inject ActivityResult. Chọn rõ source runtime/port trước mỗi lần chạy.
+
+`InvoiceExportIoFailureTest` dùng actual HTTP nhưng provider lỗi được kiểm soát;
+không gọi đó là actual DocumentsUI. Probe held response/cancel xác minh caller
+hoàn tất trước release; late descriptor phải có open/close receipt và không ghi
+JSON sau timeout. Các controls dùng dispatcher trong JVM không phải native HTTP.
+
+Với layout, đặt font scale trên AVD riêng, lưu raw font/rotation/IME trước thay
+đổi; dùng `-e editorLandscape true -e editorFontScale 1.3 -e editorTheme dark` cho
+`InvoiceExportDocumentsTest`, `InvoiceExportPanelTest`, `InvoiceRevisionUiTest`,
+`InvoiceComparisonPanelTest`, `InvoiceEditorTest`. Activity phải tự xác nhận
+configuration thực tế. MainActivity giữ theme preference hiện có; tham số dark
+chỉ áp dụng các controlled Compose panels hỗ trợ nó. Receipt phải hiển thị được
+và đúng hash, không chỉ tồn tại trong ViewModel. Khôi phục đúng raw settings,
+kể cả key vốn absent/null, rồi đọc độc lập hai lần. Lưu failed attempts riêng.
+
+Trên Windows dùng canonical serial `emulator-NNNN` cho Gradle
+`:app:connectedDebugAndroidTest` và chọn `ANDROID_SERIAL` như README. TCP serial
+chứa `:` có thể gây UTP `Invalid file path` trước khi chạy test; đó là execution
+0 tests, không phải PASS hoặc product failure. Không đổi Gradle/toolchain pins.
+
+Không diễn giải scoped export/native tests thành Google live, OCR quality,
+full #227/#100, API24/API36 toàn ứng dụng, release, real-device hoặc TalkBack
+acceptance. Các subset font130/landscape overlap test identities cơ bản.

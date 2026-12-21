@@ -39,7 +39,7 @@ class InvoiceRevisionUiTest {
         fun show() = compose.activityRule.scenario.onActivity { activity -> activity.setContent {
             DocumentIntelligenceTheme(darkTheme = InstrumentationRegistry.getArguments().getString("editorTheme") == "dark") {
                 androidx.compose.material3.Surface { Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())) {
-                    ReviewPanel(model) { fail("V2 export must remain unavailable") }
+                    ReviewPanel(model) { fail("Save/confirm must not trigger an export") }
                 } }
             }
         } }
@@ -83,7 +83,9 @@ class InvoiceRevisionUiTest {
             compose.waitUntil(10000) { !model.state.busy && model.state.snapshot?.confirmed == true }
             compose.runOnIdle {
                 assertFalse(model.state.dirty); assertEquals(initial.revision + 1, model.state.snapshot!!.revision)
-                assertFalse(model.state.canExport)
+                assertTrue(model.state.canExport)
+                assertNull(model.state.exported)
+                assertFalse(model.hasPendingExport)
                 val view = compose.activity.window.decorView
                 val image = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
                 try { view.draw(android.graphics.Canvas(image)); compose.activity.cacheDir.resolve("invoice-revision-actions.png").outputStream().use {

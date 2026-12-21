@@ -60,14 +60,18 @@ class AndroidReviewGateway(
         return confirmed
     }
     override suspend fun export(base: ReviewSnapshot): ByteArray {
-        validate(base); checkWire(base.supportsLegacyActions && base.valid && base.confirmed)
-        val current = load()
-        // A refreshed v2 detail must not enter the five-field export protocol either.
-        checkWire(current.supportsLegacyActions)
-        if (current.target != base.target || current.revision != base.revision || current.status != base.status || current.effective != base.effective) throw ReviewHttpException(409)
+        validate(base); checkWire(ExportSnapshot.eligible(base))
+        ExportSnapshot.requireSame(base, load())
         val uri = URI.create(http.uri("$path/export").toASCIIString() + "?run_id=${base.target.runId}&revision=${base.revision}")
         val raw = bytes("GET", uri)
-        try { ReviewJson.export(raw, base); verify(); return raw }
+        try {
+            ReviewJson.export(raw, base)
+            // A web save may complete while the export response is in transit.
+            // Verify again before handing any bytes to the selected destination.
+            ExportSnapshot.requireSame(base, load())
+            verify()
+            return raw
+        }
         catch (failure: Exception) { raw.fill(0); throw failure }
     }
 }

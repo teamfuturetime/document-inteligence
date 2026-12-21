@@ -79,10 +79,9 @@ fun ReviewPanel(
             state.comparison?.let { ReviewComparisonPanel(it, model) }
             Button(onClick = { if (snapshot.confirmed) reopen = snapshot else model.save(expected = snapshot) }, enabled = state.canSave, modifier = Modifier.testTag("review-save")) { Text(stringResource(R.string.review_save)) }
             Button(onClick = { confirm = snapshot }, enabled = state.canConfirm, modifier = Modifier.testTag("review-confirm")) { Text(stringResource(R.string.review_confirm)) }
-            if (snapshot.invoice == null) {
-                Button(onClick = onExport, enabled = state.canExport, modifier = Modifier.testTag("review-export")) { Text(stringResource(R.string.review_export)) }
-                state.exported?.let { Text(stringResource(R.string.review_export_receipt, it.revision.toString(), it.sizeBytes.toString(), it.sha256)) }
-            }
+            if (snapshot.invoice != null) Text(stringResource(R.string.invoice_export_json))
+            Button(onClick = onExport, enabled = state.canExport && !model.hasPendingExport, modifier = Modifier.testTag("review-export")) { Text(stringResource(R.string.review_export)) }
+            state.exported?.let { Text(stringResource(R.string.review_export_receipt, it.revision.toString(), it.sizeBytes.toString(), it.sha256)) }
         }
     }
     confirm?.takeIf { it === snapshot }?.let { ticket ->

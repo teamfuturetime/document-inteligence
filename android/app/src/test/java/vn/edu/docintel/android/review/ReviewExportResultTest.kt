@@ -32,7 +32,7 @@ class ReviewExportResultTest {
 
         // A chooser can return after PAUSE without STOP. Its result precedes ON_RESUME.
         var refreshes = 0
-        model.acceptExportResult(destination) { refreshes++ }
+        model.acceptExportResult(model.exportRequest?.id ?: "consumed", destination) { refreshes++ }
         assertEquals(1, refreshes)
         // Coordinator observes the session's synchronous unverified state after result delivery.
         model.pause()
@@ -60,11 +60,11 @@ class ReviewExportResultTest {
         val destination = object : ExportDestination {
             override suspend fun write(bytes: ByteArray, verify: () -> Unit) { verify(); writes++ }
         }
-        model.acceptExportResult(destination) {}
+        model.acceptExportResult(model.exportRequest?.id ?: "consumed", destination) {}
         advanceUntilIdle(); assertEquals(0, port.exports)
         model.bind("A", port.value.target, port); advanceUntilIdle()
-        assertEquals(1, writes); assertEquals(2, port.reads)
-        model.acceptExportResult(destination) {}
+        assertEquals(1, writes); assertEquals(3, port.reads) // initial, RESUME verification, post-write verification
+        model.acceptExportResult(model.exportRequest?.id ?: "consumed", destination) {}
         model.bind("A", port.value.target, port); advanceUntilIdle()
         assertEquals(1, writes); assertEquals(1, port.exports)
     }
@@ -74,7 +74,7 @@ class ReviewExportResultTest {
         val port = ReviewFake(reviewFixture().copy(status = "confirmed"))
         val model = ReviewViewModel()
         model.bind("A", port.value.target, port); advanceUntilIdle(); model.prepareExport()
-        model.acceptExportResult(null) {}
+        model.acceptExportResult(model.exportRequest?.id ?: "consumed", null) {}
         model.bind("A", port.value.target, port); advanceUntilIdle()
         model.exportTo(object : ExportDestination {
             override suspend fun write(bytes: ByteArray, verify: () -> Unit) { fail("Cancelled ticket cannot write") }
@@ -89,7 +89,7 @@ class ReviewExportResultTest {
             val port = ReviewFake(reviewFixture().copy(status = "confirmed"))
             val model = ReviewViewModel()
             model.bind("A", port.value.target, port); advanceUntilIdle(); model.prepareExport()
-            model.acceptExportResult(object : ExportDestination {
+            model.acceptExportResult(model.exportRequest?.id ?: "consumed", object : ExportDestination {
                 override suspend fun write(bytes: ByteArray, verify: () -> Unit) { fail("Stale ticket cannot write") }
             }) {
                 if (changedOwner) model.clear() else port.value = port.value.copy(revision = 2)
