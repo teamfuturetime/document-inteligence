@@ -52,3 +52,32 @@ confidence heuristic gốc không thay thế source frame thật. Test ambiguity
 số đầu 0, ngày không hợp lệ, tên Unicode, trường nhiều dòng, thiếu evidence và
 explicit-null; đánh giá field-wise trên dataset riêng. Không gọi native CCCD
 hay khẳng định nhánh lịch sử đã được port.
+
+## Đơn đề nghị sinh viên
+
+[solo contracts](https://github.com/teamfuturetime/document-inteligence/blob/c884a0b/solo/backend/src/ai02_solo/contracts.py)
+tại `c884a0b`, source commit `378d8823` của canhtungdz, schema
+`solo-1.0`. Nền hiện hành giữ `don_de_nghi@1.0.0`.
+
+| solo application | DocIntel don_de_nghi | Tương thích |
+| --- | --- | --- |
+| applicant_name | full_name | Ánh xạ tên tiếng Việt |
+| student_id | student_id | Giữ string, kiểm zero đầu; giới hạn/pattern có thể khác |
+| recipient | Không có tương ứng | Cần yêu cầu schema riêng nếu là compulsory |
+| request | request_content | Cần kiểm multiline, ký tự và max length theo nền |
+| submission_date | request_date | Chuẩn hóa ISO và ngày thực |
+| Không có | date_of_birth, class_name, faculty | Không bù từ trường khác hoặc dữ liệu ngoài ảnh |
+
+Tập mẫu solo có manifest riêng
+[golden-v1](https://github.com/teamfuturetime/document-inteligence/blob/c884a0b/solo/data/golden-v1/manifest.json).
+Chỉ tái sử dụng mẫu khi xác minh synthetic/sample, nguồn được phép, nhãn
+khớp schema. Không gộp metadata fixture và native. Đề nghị dataset ứng
+viên có layout, trường hiện diện/vắng mặt, dòng dài, tiếng Việt có dấu và
+ngày invalid. Chấm metric riêng theo schema, với abstain/false positive
+khi trường không có evidence; không lấy số liệu hóa đơn.
+
+Acceptance sau khi nhóm chốt: nếu chỉ thêm alias, giữ schema nền và
+version rules; nếu cần recipient hoặc bỏ các trường bắt buộc, lập
+schema/validation version mới, generated types, migration/compatible export
+và tests persisted review. Xác nhận old invoice/application workflow vẫn
+đạt native. Chưa có port hay thay đổi domain.
