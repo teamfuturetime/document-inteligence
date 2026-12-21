@@ -724,6 +724,7 @@ class DocumentService:
             if row is None:
                 return False
             connection.execute("UPDATE runs SET status='running' WHERE run_id=?", (row["run_id"],))
+        route = {}
         try:
             with self.storage.path(row["document_id"], "source").open("rb") as stream:
                 data = stream.read(self.settings.max_upload_bytes + 1)
@@ -731,14 +732,39 @@ class DocumentService:
                 raise PipelineError("INPUT_CHANGED", "Dữ liệu nguồn không khớp checksum đã lưu.")
             route = machine_run(row).metadata
             if route.get("provider") == "gemini":
+                selection = route.get("model_selection", "default")
+                selected_model = route.get("model")
                 if (
-                    route["model"] != self.settings.gemini_model
-                    or self.settings.gemini_error
-                    or route.get("fallback", "") != self.settings.gemini_fallback_model
+                    self.settings.gemini_error
+                    or not selected_model
+                    or selected_model not in self.settings.gemini_models
+                    or selection not in ("default", "explicit")
                 ):
                     raise PipelineError("GEMINI_CONFIG_CHANGED", "Cấu hình Gemini đã thay đổi.")
+                if selection == "explicit":
+                    if route.get("fallback", "") != "":
+                        raise PipelineError("GEMINI_CONFIG_CHANGED", "Cấu hình Gemini đã thay đổi.")
+                    run_settings = self.settings.model_copy(
+                        update={
+                            "gemini_model": selected_model,
+                            "gemini_fallback_model": "",
+                            "gemini_timeout_seconds": (
+                                self.settings.gemini_fallback_timeout_seconds
+                                if selected_model == "gemma-4-31b-it"
+                                else self.settings.gemini_timeout_seconds
+                            ),
+                        }
+                    )
+                else:
+                    if (
+                        selected_model != self.settings.gemini_model
+                        or route.get("fallback", "") != self.settings.gemini_fallback_model
+                    ):
+                        raise PipelineError("GEMINI_CONFIG_CHANGED", "Cấu hình Gemini đã thay đổi.")
+                    run_settings = self.settings
                 page = prepare_image(data, self.pipeline_config)
-                result = read_invoice(self.settings, page.png)
+                result = read_invoice(run_settings, page.png)
+                result["metadata"]["model_selection"] = selection
             else:
                 requested = route.get("local_engine", "tesseract")
                 if requested != self.settings.provider_mode:
@@ -772,7 +798,14 @@ class DocumentService:
             )
             failure = row["result_json"]
             if isinstance(exc, GeminiAttemptsFailed):
-                failure = json.dumps({"metadata": exc.metadata})
+                failure = json.dumps(
+                    {
+                        "metadata": {
+                            **exc.metadata,
+                            "model_selection": route.get("model_selection", "default"),
+                        }
+                    }
+                )
             with self.repository.transaction(write=True) as connection:
                 connection.execute(
                     "UPDATE runs SET status=?,finished_at=?,error_code=?,result_json=? "
