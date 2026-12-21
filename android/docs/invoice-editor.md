@@ -12,26 +12,46 @@ Limits are 200 rows and 2048 Unicode code points per override; rejected edits ke
 the previous draft and identify the rejected input with an inline error. Input
 limits count Unicode code points, not UTF-16 units. No value is silently truncated.
 
-## Interface for #224
+## Revision interface (#224)
 
 `ReviewUiState.invoiceDraft` is nullable: null means unchanged, otherwise it holds
 the complete header overrides and ordered rows. It is RAM-only in ReviewViewModel,
 included in `dirty`, cleared by discard/context replacement and retained across
-pause/configuration recreation. Legacy save/confirm/export remain closed for v2.
-No request serialization or v2 persistence is provided here.
+pause/configuration recreation. Legacy request builders and v2 export remain
+closed; persistence uses the separate typed invoice gateway operations.
 
 The five shared invoice fields remain in `ReviewUiState.draft` as raw
 `ReviewDecision` values. The additional 16 header fields and seven cells per row
 are in `invoiceDraft`. Both stores contribute to the same dirty guard and discard
-action. #224 must consume both when constructing its typed request; the editor
+action. `InvoiceReviewRequests.save` consumes both in its typed request; the editor
 does not coerce monetary text into legacy integer fields.
 
-Reload is disabled while this local draft exists so a new server snapshot cannot
-silently discard it. The user can discard then reload. #224 must add explicit
-revision/CAS reconciliation before allowing v2 save; it must not reuse v1 request
-builders. Existing busy/conflict/export gates apply to editing. UI callbacks capture
+Normal reload is disabled while this local draft exists so a new server snapshot
+cannot silently discard it. After 409 or uncertain write delivery, GET recovery is
+allowed but requires manual comparison. Existing busy/conflict/export gates apply
+to editing. UI callbacks capture
 the binding and exact snapshot guard and cannot edit a replacement owner/run or
-adopted revision. Dirty v2 reload is disabled for either kind of draft.
+adopted revision. A stale dialog cannot authorize a write on a replacement snapshot.
+
+Save sends run/revision/status CAS, changed flat fields (possibly `{}`), and the
+complete header overrides and ordered rows when `invoiceDraft` changed. An unchanged
+invoice replacement is omitted. Raw null, empty text, zero and removed overrides
+remain distinct; machine predictions are immutable. The encoded UTF-8 body must
+fit 65,536 bytes including JSON escaping. Admission failure sends nothing and
+retains the draft; there is no truncation or partial request.
+
+Only a matching typed acknowledgement clears both draft stores. 422 preserves
+editable input. Unknown ACK, pause during a write and 409 block further writes
+until GET/manual comparison; no PUT/confirmation is replayed. Keeping local edits
+retains the complete local table, not an automatic cell merge. If only flat fields
+changed locally, the latest server table is retained. Adopting the server clears
+both local stores. A new run cannot receive the previous run's draft.
+
+Confirmation uses only a clean persisted revision, rejects field/invoice errors
+and missing invoice validation, and displays warnings separately. Reopening a
+confirmed revision requires its explicit dialog and expected status. #225 receives
+the canonical `ReviewSnapshot` with verified revision/status, raw edits and effective
+values; export remains blocked until its dedicated verification is implemented.
 
 Rows are virtualized within a bounded viewport. An evidence focus request first
 reveals the matching stable row ID, then focuses its input. Focus/IME layout changes
