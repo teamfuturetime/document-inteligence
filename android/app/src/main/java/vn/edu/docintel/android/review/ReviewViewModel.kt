@@ -355,16 +355,25 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         }
         exportTicket = null
         run(ReviewActivity.EXPORT) { capture, request ->
-            val bytes = capture.port.export(ticket.base)
             try {
-                current(capture, request)
-                checkWire(bytes.isNotEmpty() && bytes.size <= 2 * 1024 * 1024)
-                destination.write(bytes) { current(capture, request) }
-                current(capture, request)
-                val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-                state = state.copy(activity = ReviewActivity.IDLE, notice = ReviewNotice.EXPORTED,
-                    exported = ExportMetadata(ticket.base.target, ticket.base.revision, bytes.size, digest))
-            } finally { bytes.fill(0) }
+                val bytes = capture.port.export(ticket.base)
+                try {
+                    current(capture, request)
+                    checkWire(bytes.isNotEmpty() && bytes.size <= ReviewJson.MAX_RESPONSE_BYTES)
+                    destination.write(bytes) { current(capture, request) }
+                    current(capture, request)
+                    // SAF and the backend cannot form one atomic transaction. Do not
+                    // announce current-snapshot success if it changed during writing.
+                    val fresh = capture.port.load()
+                    validate(capture, fresh); current(capture, request)
+                    ExportSnapshot.requireSame(ticket.base, fresh)
+                    val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+                    state = state.copy(activity = ReviewActivity.IDLE, notice = ReviewNotice.EXPORTED,
+                        exported = ExportMetadata(ticket.base.target, ticket.base.revision, bytes.size, digest))
+                } finally { bytes.fill(0) }
+            } catch (failure: ReviewHttpException) {
+                if (failure.status == 409) conflict(capture, request, ticket.base) else throw failure
+            }
         }
     }
 

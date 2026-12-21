@@ -63,7 +63,7 @@ class ReviewExportResultTest {
         model.acceptExportResult(model.exportRequest?.id ?: "consumed", destination) {}
         advanceUntilIdle(); assertEquals(0, port.exports)
         model.bind("A", port.value.target, port); advanceUntilIdle()
-        assertEquals(1, writes); assertEquals(2, port.reads)
+        assertEquals(1, writes); assertEquals(3, port.reads) // initial, RESUME verification, post-write verification
         model.acceptExportResult(model.exportRequest?.id ?: "consumed", destination) {}
         model.bind("A", port.value.target, port); advanceUntilIdle()
         assertEquals(1, writes); assertEquals(1, port.exports)
