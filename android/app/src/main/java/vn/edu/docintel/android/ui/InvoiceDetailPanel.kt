@@ -72,7 +72,7 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
             }
         }
     }
-    (invoice.errors + invoice.warnings + invoice.runWarnings).distinct().forEach { Text(it) }
+    InvoiceValidationPanel(snapshot)
 }
 
 private val moneyFields = setOf("subtotal", "discount_amount", "tax_amount", "service_fee", "total_amount",
@@ -108,6 +108,10 @@ private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: St
             Text(label, style = MaterialTheme.typography.labelLarge)
             Text(stringResource(R.string.invoice_v2_machine, invoiceDisplay(machine, cell.address.field)))
             Text(stringResource(R.string.invoice_v2_effective, invoiceDisplay(effective, cell.address.field, cell.edit != null)))
+            if (editor == null && cell.edit != null) {
+                val raw = cell.edit.reviewedValue?.let { if (it.isEmpty()) "\"\"" else it } ?: "null"
+                Text(stringResource(R.string.invoice_revision_raw_server, raw))
+            }
             if (editor != null && edits != null) {
                 if (cell.address.rowId != null || cell.address.field in InvoiceMapping.HEADER)
                     InvoiceCellEditor(cell, label, edits, editor, editorFocus) { onSelected(selectionKey) }

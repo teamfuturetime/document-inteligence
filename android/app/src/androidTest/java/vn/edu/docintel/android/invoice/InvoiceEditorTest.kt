@@ -91,7 +91,11 @@ class InvoiceEditorTest {
             model.editInvoice(InvoiceAddress("quantity",id),"1.5")
             model.editInvoice(InvoiceAddress("product_code",id),"001")
             assertEquals(snapshot.invoice!!.machine,model.state.snapshot!!.invoice!!.machine)
-            model.save();model.confirm();assertNull(model.prepareExport());assertEquals(0,writes)
+            // #224 adds explicit typed writes; editing alone still must never write.
+            assertTrue(model.state.canSave); assertFalse(model.state.canConfirm)
+            assertThrows(IllegalArgumentException::class.java) { ReviewRequests.save(model.state.snapshot!!, model.state.draft) }
+            assertThrows(IllegalArgumentException::class.java) { ReviewRequests.revision(model.state.snapshot!!) }
+            assertNull(model.prepareExport());assertEquals(0,writes)
             model.discard();assertFalse(model.state.dirty)
         }
     }

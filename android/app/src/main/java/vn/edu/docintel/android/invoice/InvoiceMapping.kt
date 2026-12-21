@@ -35,7 +35,8 @@ data class InvoiceRow(val rowId: String, val lineNo: Int, val values: Map<String
 }
 data class InvoiceSnapshot(val machine: InvoiceMachine, val edits: InvoiceEdits?,
     val header: Map<String, DocumentValue>, val rows: List<InvoiceRow>,
-    val errors: List<String>, val warnings: List<String>, val runWarnings: List<String>) {
+    val errors: List<String>, val warnings: List<String>, val runWarnings: List<String>,
+    val validationKnown: Boolean = true) {
     override fun toString() = "InvoiceSnapshot[content redacted]"
 }
 
@@ -67,7 +68,8 @@ object InvoiceMapping {
             InvoiceRow(row.rowId, i + 1, resolve(COLUMNS, sources[row.rowId]?.cells.orEmpty(), row.cells))
         } ?: machine.rows.mapIndexed { i, row -> InvoiceRow(row.rowId, i + 1, resolve(COLUMNS, row.cells, emptyMap())) }
         return InvoiceSnapshot(machine, edits, header, frozen(rows), messages(review?.get("invoice_errors")),
-            messages(review?.get("invoice_warnings")), messages(run["warnings"]))
+            messages(review?.get("invoice_warnings")), messages(run["warnings"]),
+            validationKnown = review?.get("invoice_errors") is List<*>)
     }
 
     private fun machine(raw: Any?, spanIds: Set<String>): InvoiceMachine {
