@@ -56,7 +56,8 @@
       "enum": [
         "unconfigured",
         "fixture",
-        "tesseract"
+        "tesseract",
+        "paddleocr"
       ],
       "title": "Provider Mode",
       "type": "string"

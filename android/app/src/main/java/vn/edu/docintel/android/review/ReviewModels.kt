@@ -39,7 +39,7 @@ data class ReviewSnapshot(
     init { require(revision >= 1 && status in setOf("draft", "confirmed")) }
     val supportsLegacyActions get() = invoice == null && !historical
     val confirmed get() = status == "confirmed"
-    val valid get() = validation.isEmpty()
+    val valid get() = validation.isEmpty() && (invoice == null || invoice.validationKnown && invoice.errors.isEmpty())
     override fun toString() = "ReviewSnapshot[revision=$revision,status=$status,content redacted]"
 }
 
@@ -55,7 +55,8 @@ fun reviewDisplay(value: DocumentValue): String = when (value) {
     is DocumentValue.Text -> if (value.text.isEmpty()) "\"\"" else value.text
 }
 
-data class ReviewComparison(val original: ReviewSnapshot, val latest: ReviewSnapshot, val local: Map<String, ReviewDecision>) {
+data class ReviewComparison(val original: ReviewSnapshot, val latest: ReviewSnapshot, val local: Map<String, ReviewDecision>,
+    val localInvoice: vn.edu.docintel.android.invoice.InvoiceEdits? = null) {
     val sameRun get() = original.target == latest.target
     override fun toString() = "ReviewComparison[content redacted]"
 }

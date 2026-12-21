@@ -1,6 +1,6 @@
 <resources>
     <string name="invoice_editor_limit">Tối đa 2048 ký tự. Thay đổi vượt giới hạn chưa được nhận; giá trị trước đó được giữ nguyên.</string>
-    <string name="invoice_editor_local">Chỉnh sửa cục bộ; lưu và xác nhận v2 chưa được bật.</string>
+    <string name="invoice_editor_local">Chỉnh sửa cục bộ; dùng Lưu để tạo bản nháp máy chủ rồi Xác nhận theo revision đã lưu. Xuất hóa đơn v2 chưa được bật.</string>
     <string name="invoice_add_row">Thêm dòng</string>
     <string name="invoice_remove_row">Xóa dòng</string>
     <string name="invoice_editor_null">Bản nháp: null (đã xóa)</string>
