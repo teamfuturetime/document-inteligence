@@ -4,14 +4,17 @@ import argparse
 import hashlib
 import json
 from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
+from threading import Event
 
 import uvicorn
 from android_invoice_server import INVOICE_ID, INVOICE_RUN, invoice_app
 from fastapi import Request
 from fastapi.responses import Response
 from PIL import Image
+from starlette.concurrency import run_in_threadpool
 
 from docintel.api.identity import require_identity
 from docintel.domain.documents import ProductRun
@@ -28,11 +31,19 @@ from docintel.domain.invoice import (
 from docintel.services.documents import ProductError
 
 
+@dataclass
+class HeldExport:
+    release: Event = field(default_factory=Event)
+    claimed: bool = False
+    waiting: bool = False
+
+
 def export_app(runtime: Path):
     app = invoice_app(runtime)
     original = app.router.lifespan_context
     # Test-only readback records remain in memory and are scoped to the actual session owner.
     responses: dict[tuple[str, str], bytes] = {}
+    holds: dict[str, HeldExport] = {}
 
     @asynccontextmanager
     async def lifespan(application):
@@ -95,6 +106,8 @@ def export_app(runtime: Path):
             service.storage.write(INVOICE_ID, "source", data)
             service.storage.write(INVOICE_ID, "preview", data)
             yield
+            for held in holds.values():
+                held.release.set()
             responses.clear()
 
     app.router.lifespan_context = lifespan
@@ -117,6 +130,14 @@ def export_app(runtime: Path):
                     raise RuntimeError("Synthetic export capture exceeded Android response budget")
             body = bytes(chunks)
             responses[(request.state.owner_id, parts[4])] = body
+            held = holds.get(request.state.owner_id)
+            if held is not None and not held.claimed:
+                held.claimed = held.waiting = True
+                try:
+                    if not await run_in_threadpool(held.release.wait, 10):
+                        return Response(status_code=504)
+                finally:
+                    held.waiting = False
             return Response(body, status_code=response.status_code, headers=dict(response.headers))
         return response
 
@@ -127,6 +148,25 @@ def export_app(runtime: Path):
         if body is None:
             raise ProductError(404, "NOT_FOUND", "No export for this synthetic owner")
         return Response(body, media_type="application/json", headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/v1/__export225/hold/{action}", include_in_schema=False)
+    def control(request: Request, action: str):
+        owner = require_identity(request)  # Real session, Origin and CSRF checks remain active.
+        if action == "arm":
+            if owner in holds and holds[owner].waiting:
+                raise ProductError(409, "ALREADY_HELD", "A synthetic export is already held")
+            holds[owner] = HeldExport()
+        elif action == "release":
+            if owner in holds:
+                holds[owner].release.set()
+        else:
+            raise ProductError(404, "NOT_FOUND", "Unknown synthetic export control")
+        return {"done": True}
+
+    @app.get("/api/v1/__export225/hold", include_in_schema=False)
+    def held_status(request: Request):
+        held = holds.get(require_identity(request))
+        return {"claimed": bool(held and held.claimed), "waiting": bool(held and held.waiting)}
 
     return app
 
