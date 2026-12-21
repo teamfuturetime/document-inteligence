@@ -37,7 +37,7 @@ fun ReviewPanel(
             state.issue?.let { Text(stringResource(issue(it)), color = MaterialTheme.colorScheme.error) }
             state.notice?.let { Text(stringResource(notice(it))) }
         }
-        TextButton(onClick = model::reload, enabled = !state.busy && !(snapshot?.invoice != null && state.dirty), modifier = Modifier.testTag("review-reload")) { Text(stringResource(R.string.review_reload)) }
+        TextButton(onClick = model::reload, enabled = !state.busy && !(snapshot?.invoice != null && state.dirty && !state.needsComparison), modifier = Modifier.testTag("review-reload")) { Text(stringResource(R.string.review_reload)) }
         if (snapshot != null) {
             Text(stringResource(R.string.review_identity, snapshot.target.documentId, snapshot.target.runId, snapshot.revision.toString(), snapshot.status))
             Text(stringResource(if (state.dirty) R.string.review_unsaved else R.string.review_persisted))
