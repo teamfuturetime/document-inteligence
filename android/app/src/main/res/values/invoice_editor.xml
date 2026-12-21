@@ -1,0 +1,18 @@
+<resources>
+    <string name="invoice_editor_limit">Tối đa 2048 ký tự. Thay đổi vượt giới hạn chưa được nhận; giá trị trước đó được giữ nguyên.</string>
+    <string name="invoice_editor_local">Chỉnh sửa cục bộ; dùng Lưu để tạo bản nháp máy chủ rồi Xác nhận theo revision đã lưu. Xuất hóa đơn v2 chưa được bật.</string>
+    <string name="invoice_add_row">Thêm dòng</string>
+    <string name="invoice_remove_row">Xóa dòng</string>
+    <string name="invoice_editor_null">Bản nháp: null (đã xóa)</string>
+    <string name="invoice_editor_draft">Bản nháp đã chỉnh sửa</string>
+    <string name="invoice_editor_machine">Chưa sửa; dùng giá trị máy</string>
+    <string name="invoice_clear_value">Xóa %1$s (null)</string>
+    <string name="invoice_restore_machine">Khôi phục máy: %1$s</string>
+    <string name="invoice_discard">Bỏ toàn bộ chỉnh sửa hóa đơn</string>
+    <string name="invoice_editor_persisted">Quyết định đã lưu trên máy chủ</string>
+    <string name="invoice_editor_persisted_null">Đã lưu trên máy chủ: null</string>
+    <string name="invoice_editor_persisted_empty">Đã lưu trên máy chủ: chuỗi rỗng</string>
+    <string name="invoice_editor_empty">Bản nháp: chuỗi rỗng</string>
+    <string name="invoice_editor_restore">Bản nháp: khôi phục giá trị máy</string>
+    <string name="invoice_editor_unset">Chưa nhập; không có giá trị máy</string>
+</resources>

@@ -25,9 +25,9 @@ fun ReviewPanel(
     val state = model.state
     if (!state.accessVerified) return
     val snapshot = state.snapshot
-    var confirm by remember(snapshot?.target) { mutableStateOf(false) }
+    var confirm by remember(snapshot?.target) { mutableStateOf<ReviewSnapshot?>(null) }
     var pendingFocus by remember(snapshot?.target) { mutableStateOf<String?>(null) }
-    var reopen by remember(snapshot?.target) { mutableStateOf(false) }
+    var reopen by remember(snapshot?.target) { mutableStateOf<ReviewSnapshot?>(null) }
     var deletion by remember(snapshot?.target) { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.review_title), Modifier.semantics { heading() })
@@ -37,49 +37,60 @@ fun ReviewPanel(
             state.issue?.let { Text(stringResource(issue(it)), color = MaterialTheme.colorScheme.error) }
             state.notice?.let { Text(stringResource(notice(it))) }
         }
-        TextButton(onClick = model::reload, enabled = !state.busy, modifier = Modifier.testTag("review-reload")) { Text(stringResource(R.string.review_reload)) }
+        TextButton(onClick = model::reload, enabled = !state.busy && !(snapshot?.invoice != null && state.dirty && !state.needsComparison), modifier = Modifier.testTag("review-reload")) { Text(stringResource(R.string.review_reload)) }
         if (snapshot != null) {
             Text(stringResource(R.string.review_identity, snapshot.target.documentId, snapshot.target.runId, snapshot.revision.toString(), snapshot.status))
             Text(stringResource(if (state.dirty) R.string.review_unsaved else R.string.review_persisted))
-            val progress = state.progressFor(snapshot)
-            val validationByField = snapshot.validation.groupBy { it.fieldId }
-            ReviewProgressSummary(progress)
-            ReviewCheckFieldAction(progress.nextToCheck(), "review-check-first") { pendingFocus = it }
-            snapshot.definitions.forEachIndexed { index, definition ->
-                val id = definition.id
-                key(snapshot.target, id) {
-                    ReviewFieldCard(
-                        model, snapshot, definition, progress.fields[index], validationByField[id].orEmpty(),
-                        focusRequested = (externalFocus ?: pendingFocus) == id,
-                        onFocusHandled = {
-                            if (pendingFocus == id) pendingFocus = null
-                            if (externalFocus == id) onExternalFocusHandled(id)
-                        },
-                        active = activeField == id,
-                        onSelected = { onFieldSelected(id) },
-                        onDelete = { deletion = id },
-                    ) {
-                        ReviewFieldNavigation(progress, index) { pendingFocus = it }
-                        if (progress.total > 1) {
-                            ReviewCheckFieldAction(progress.nextToCheck(id), "review-check-$id") { pendingFocus = it }
+            if (snapshot.invoice != null) {
+                InvoiceDetailPanel(snapshot, activeField, externalFocus, onExternalFocusHandled, onFieldSelected, model)
+                if(state.dirty) TextButton(onClick=model::discard, enabled=state.canEditInvoice, modifier=Modifier.testTag("invoice-discard")) { Text(stringResource(R.string.invoice_discard)) }
+            } else {
+                val progress = state.progressFor(snapshot)
+                val validationByField = snapshot.validation.groupBy { it.fieldId }
+                ReviewProgressSummary(progress)
+                ReviewCheckFieldAction(progress.nextToCheck(), "review-check-first") { pendingFocus = it }
+                snapshot.definitions.forEachIndexed { index, definition ->
+                    val id = definition.id
+                    key(snapshot.target, id) {
+                        ReviewFieldCard(
+                            model, snapshot, definition, progress.fields[index], validationByField[id].orEmpty(),
+                            focusRequested = (externalFocus ?: pendingFocus) == id,
+                            onFocusHandled = {
+                                if (pendingFocus == id) pendingFocus = null
+                                if (externalFocus == id) onExternalFocusHandled(id)
+                            },
+                            active = activeField == id,
+                            onSelected = { onFieldSelected(id) },
+                            onDelete = { deletion = id },
+                        ) {
+                            ReviewFieldNavigation(progress, index) { pendingFocus = it }
+                            if (progress.total > 1) {
+                                ReviewCheckFieldAction(progress.nextToCheck(id), "review-check-$id") { pendingFocus = it }
+                            }
                         }
                     }
                 }
-            }
-            val knownFields = progress.fields.mapTo(mutableSetOf()) { it.id }
-            snapshot.validation.filterNot { it.fieldId in knownFields }.forEach {
-                Text(stringResource(R.string.review_validation, it.fieldId, it.code), color = MaterialTheme.colorScheme.error)
+                val knownFields = progress.fields.mapTo(mutableSetOf()) { it.id }
+                snapshot.validation.filterNot { it.fieldId in knownFields }.forEach {
+                    Text(stringResource(R.string.review_validation, it.fieldId, it.code), color = MaterialTheme.colorScheme.error)
+                }
+                TextButton(onClick = model::discard, enabled = state.canEdit && state.dirty, modifier = Modifier.testTag("review-discard")) { Text(stringResource(R.string.review_discard)) }
             }
             state.comparison?.let { ReviewComparisonPanel(it, model) }
-            TextButton(onClick = model::discard, enabled = state.canEdit && state.dirty, modifier = Modifier.testTag("review-discard")) { Text(stringResource(R.string.review_discard)) }
-            Button(onClick = { if (snapshot.confirmed) reopen = true else model.save() }, enabled = state.canSave, modifier = Modifier.testTag("review-save")) { Text(stringResource(R.string.review_save)) }
-            Button(onClick = { confirm = true }, enabled = state.canConfirm, modifier = Modifier.testTag("review-confirm")) { Text(stringResource(R.string.review_confirm)) }
-            Button(onClick = onExport, enabled = state.canExport, modifier = Modifier.testTag("review-export")) { Text(stringResource(R.string.review_export)) }
-            state.exported?.let { Text(stringResource(R.string.review_export_receipt, it.revision.toString(), it.sizeBytes.toString(), it.sha256)) }
+            Button(onClick = { if (snapshot.confirmed) reopen = snapshot else model.save(expected = snapshot) }, enabled = state.canSave, modifier = Modifier.testTag("review-save")) { Text(stringResource(R.string.review_save)) }
+            Button(onClick = { confirm = snapshot }, enabled = state.canConfirm, modifier = Modifier.testTag("review-confirm")) { Text(stringResource(R.string.review_confirm)) }
+            if (snapshot.invoice == null) {
+                Button(onClick = onExport, enabled = state.canExport, modifier = Modifier.testTag("review-export")) { Text(stringResource(R.string.review_export)) }
+                state.exported?.let { Text(stringResource(R.string.review_export_receipt, it.revision.toString(), it.sizeBytes.toString(), it.sha256)) }
+            }
         }
     }
-    if (confirm) ReviewDialog(R.string.review_confirm_title, R.string.review_confirm_body, { confirm = false }) { confirm = false; model.confirm() }
-    if (reopen) ReviewDialog(R.string.review_reopen_title, R.string.review_reopen_body, { reopen = false }) { reopen = false; model.save(true) }
+    confirm?.takeIf { it === snapshot }?.let { ticket ->
+        ReviewDialog(R.string.review_confirm_title, R.string.review_confirm_body, { confirm = null }) { confirm = null; model.confirm(ticket) }
+    }
+    reopen?.takeIf { it === snapshot }?.let { ticket ->
+        ReviewDialog(R.string.review_reopen_title, R.string.review_reopen_body, { reopen = null }) { reopen = null; model.save(true, ticket) }
+    }
     deletion?.let { id -> ReviewDialog(R.string.review_delete, R.string.review_delete_body, { deletion = null }) { deletion = null; model.delete(id) } }
 }
 
@@ -97,6 +108,7 @@ private fun issue(value: ReviewIssue) = when (value) {
     ReviewIssue.REJECTED -> R.string.review_rejected
     ReviewIssue.AUTHENTICATION -> R.string.review_auth
     ReviewIssue.INVALID_EDIT -> R.string.review_invalid
+    ReviewIssue.PAYLOAD_TOO_LARGE -> R.string.invoice_revision_payload_large
     ReviewIssue.EXPORT_CHANGED -> R.string.review_export_changed
 }
 private fun notice(value: ReviewNotice) = when (value) {

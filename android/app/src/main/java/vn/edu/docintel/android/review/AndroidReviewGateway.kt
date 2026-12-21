@@ -44,11 +44,26 @@ class AndroidReviewGateway(
         checkWire(confirmed.target == base.target && confirmed.revision == base.revision && confirmed.confirmed && confirmed.effective == base.effective)
         return confirmed
     }
+    override suspend fun saveInvoice(base: ReviewSnapshot, changed: Map<String, ReviewDecision>,
+        edits: vn.edu.docintel.android.invoice.InvoiceEdits?): ReviewSnapshot {
+        validate(base)
+        val saved = detail("PUT", http.uri("$path/review"), InvoiceReviewRequests.save(base, changed, edits))
+        InvoiceReviewAcknowledgement.saved(base, changed, edits, saved)
+        verify()
+        return saved
+    }
+    override suspend fun confirmInvoice(base: ReviewSnapshot): ReviewSnapshot {
+        validate(base)
+        val confirmed = detail("POST", http.uri("$path/confirm"), InvoiceReviewRequests.revision(base))
+        InvoiceReviewAcknowledgement.confirmed(base, confirmed)
+        verify()
+        return confirmed
+    }
     override suspend fun export(base: ReviewSnapshot): ByteArray {
-        validate(base); checkWire(base.invoice == null && base.valid && base.confirmed)
+        validate(base); checkWire(base.supportsLegacyActions && base.valid && base.confirmed)
         val current = load()
         // A refreshed v2 detail must not enter the five-field export protocol either.
-        checkWire(current.invoice == null)
+        checkWire(current.supportsLegacyActions)
         if (current.target != base.target || current.revision != base.revision || current.status != base.status || current.effective != base.effective) throw ReviewHttpException(409)
         val uri = URI.create(http.uri("$path/export").toASCIIString() + "?run_id=${base.target.runId}&revision=${base.revision}")
         val raw = bytes("GET", uri)

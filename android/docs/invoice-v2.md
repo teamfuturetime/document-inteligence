@@ -32,15 +32,20 @@ Giới hạn raw/reviewed value là 2.048 Unicode code points theo backend, kể
 ngoài BMP; các giới hạn text 16.000 cũng dùng cùng cách đếm. Giữ nguyên ngân sách
 UTF-8 2 MiB, depth/node của reader và 65.536 bytes cho request sau JSON escaping.
 
-## Chốt ghi tạm thời
+## Luồng ghi theo phiên bản (#224)
 
-`ReviewUiState.canEdit/canSave/canConfirm/canExport` giữ false với invoice v2.
-`ReviewRequests.save/revision` cũng từ chối v2 để gateway không phát request năm
-trường. `AndroidReviewGateway.export` từ chối cả base v2 trước GET detail và detail
+`ReviewUiState.canEdit` vẫn dành cho v1; v2 dùng `canEditInvoice` và chỉ mở
+`canSave/canConfirm` khi snapshot hiện hành có đủ metadata năm trường chung.
+Run lịch sử vẫn chỉ đọc. `ReviewRequests.save/revision` tiếp tục từ chối v2;
+`InvoiceReviewRequests` và `saveInvoice/confirmInvoice` cung cấp giao thức đủ bảng,
+CAS và kiểm ACK riêng. `canExport` vẫn false cho v2.
+`AndroidReviewGateway.export` từ chối cả base v2 trước GET detail và detail
 v2 vừa revalidate trước GET export, ngay cả khi caller bỏ qua UI. Đây là cổng bàn
-giao trước #220/#223/#224/#225, không phải implementation
-editor/export v2. Tuấn chỉ thay cổng khi luồng đủ bảng, CAS và export verification
-đã sẵn sàng; không bỏ chốt chỉ để bật nút. V1 giữ đường ghi hiện hành.
+giao cho #225; không dùng luồng xuất năm trường thay cho hóa đơn đầy đủ.
+V1 giữ đường ghi hiện hành. Save v2 nhận cả `fields={}` nếu bảng thay đổi,
+giữ toàn bộ ordered rows/header edits, không tự retry. ACK sai hoặc không rõ phải
+GET đối chiếu và chờ quyết định thủ công. `invoice_errors` thiếu/null không được
+coi như đã kiểm tra hợp lệ để xác nhận; warnings không tự chặn xác nhận.
 
 ## Kiểm tra
 
@@ -60,3 +65,24 @@ vẫn tạo đúng một receipt. Fixture không chạy OCR hay gọi Google.
 
 Lệnh build theo [Android README](../README.md). JVM/parser instrumentation là
 controlled evidence; không chứng minh Google live hoặc đầy đủ picker→export.
+
+
+## Read-only Android detail (#220)
+
+ReviewPanel selects the v2 detail from the decoded invoice payload. Shared
+Save/Confirm controls dispatch to the versioned protocol; legacy requests remain
+v1-only. Historical runs use their selected
+snapshot without binding a writable review gateway. UI state and request
+boundaries reject historical and v2 snapshots for legacy mutations/exports.
+
+InvoiceAddress identifies a header field or a cell by row ID and field key.
+InvoiceDisplayCell keeps machine, effective and persisted edit values separate.
+The [local editor (#223)](invoice-editor.md) uses these addresses for RAM-only
+drafts; #224 persists them through the typed revision protocol, while #225 still
+owns export verification and enabling v2 export.
+Historical snapshots remain read-only. The rendering layer never normalizes or
+recalculates money.
+
+The existing source viewer resolves only spans already carried by the selected
+run. Cell addresses scope row evidence and selection, including shared spans.
+The seven item columns scroll horizontally while the review page scrolls vertically.

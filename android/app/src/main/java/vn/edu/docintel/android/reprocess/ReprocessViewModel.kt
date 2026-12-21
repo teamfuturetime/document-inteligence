@@ -84,11 +84,17 @@ class ReprocessViewModel(private val prepareTimeoutMillis: Long = 15_000,
             }
         }
     }
-    fun confirm(mayProceed: () -> Boolean = { true }) {
+    fun confirm(mayProceed: () -> Boolean = { true }) = confirmTicket(false, mayProceed)
+    fun confirmGoogle(sendToGoogle: Boolean, mayProceed: () -> Boolean = { true }) {
+        if (sendToGoogle) confirmTicket(true, mayProceed)
+    }
+    private fun confirmTicket(googleConsent: Boolean, mayProceed: () -> Boolean) {
         if (paused) return
         val capture = binding ?: return
-        val ticket = state.ticket ?: return
+        val pendingTicket = state.ticket ?: return
         if (state.phase != ReprocessPhase.CONFIRMING) return
+        if (pendingTicket.requiresGoogleConsent && !googleConsent || !pendingTicket.requiresGoogleConsent && googleConsent) return
+        val ticket = if (googleConsent) pendingTicket.consentingToGoogle() else pendingTicket
         if (!mayProceed()) { state = state.copy(phase = ReprocessPhase.IDLE, ticket = null, issue = ReprocessIssue.NAVIGATION_BLOCKED); return }
         val generation = ++epoch
         attempted = true

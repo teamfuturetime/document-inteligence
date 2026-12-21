@@ -11,6 +11,12 @@ been sent. The existing Local start/retry path is unchanged.
 
 ## Handoff to #222 / Draft PR254
 
+PR #254 now merges current main, preserving this preparation-only UI alongside
+the [consent-bound transport](google-upload.md). Coexistence in one source tree
+does not connect `pendingGoogle` to an upload operation. The API36 controlled CI
+job exercises UI/intent and transport boundaries separately; it does not prove
+an end-to-end UI-to-POST flow or authorize enabling real Google sends.
+
 `UploadUiState.pendingGoogle` holds `GoogleUploadIntent` only in process RAM.
 It captures the original SessionClient.Lease, SelectedImage identity, and
 revocable UploadConsent (owner/selection revisions, type, data origin, provider,

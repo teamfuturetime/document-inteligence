@@ -23,14 +23,19 @@ class ProductHttp(
 
     fun upload(operation: UploadOperation, bytes: ByteArray, cancellation: CallCancellation): ProductDocument {
         require(bytes.size.toLong() == operation.image.sizeBytes && bytes.size <= ImageRules.MAX_BYTES)
-        val query = mapOf(
+        operation.requireConsent()
+        val parameters = linkedMapOf(
             "document_type" to operation.documentType, "data_origin" to operation.dataOrigin,
             "filename" to if (operation.image.mimeType == "image/png") "document.png" else "document.jpg",
-        ).entries.joinToString("&") { encode(it.key) + "=" + encode(it.value) }
+        )
+        if (operation.provider == vn.edu.docintel.android.session.RecognitionProvider.GOOGLE) {
+            parameters["provider"] = "gemini"; parameters["send_to_google"] = "true"
+        }
+        val query = parameters.entries.joinToString("&") { encode(it.key) + "=" + encode(it.value) }
         val uri = URI.create(endpoint.api("/api/v1/documents").toASCIIString() + "?" + query)
         return exchange(operation.lease, "POST", uri, bytes, mapOf(
             "Content-Type" to operation.image.mimeType, "Idempotency-Key" to operation.key,
-        ), cancellation, 202)
+        ), cancellation, 202, operation::requireConsent).also { operation.verify(it) }
     }
 
     fun document(lease: SessionClient.Lease, id: String, cancellation: CallCancellation): ProductDocument {
@@ -41,7 +46,9 @@ class ProductHttp(
     private fun exchange(
         lease: SessionClient.Lease, method: String, uri: URI, bytes: ByteArray,
         extraHeaders: Map<String, String>, cancellation: CallCancellation, expected: Int,
+        beforeSend: () -> Unit = {},
     ): ProductDocument {
+        beforeSend()
         session.verifyDestination(lease, uri)
         cancellation.check()
         val connection = open(uri)
@@ -58,12 +65,13 @@ class ProductHttp(
             }
             headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
             if (method == "POST") {
+                beforeSend()
                 connection.doOutput = true
                 connection.setFixedLengthStreamingMode(bytes.size)
                 connection.outputStream.use { stream ->
                     var offset = 0
                     while (offset < bytes.size) {
-                        cancellation.check(); session.verify(lease, 0); checkDeadline(deadline)
+                        cancellation.check(); session.verify(lease, 0); beforeSend(); checkDeadline(deadline)
                         val count = minOf(8192, bytes.size - offset)
                         stream.write(bytes, offset, count); offset += count
                     }

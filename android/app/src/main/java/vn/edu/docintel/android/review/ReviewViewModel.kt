@@ -18,12 +18,13 @@ import org.docintel.client.SessionClient
 import vn.edu.docintel.android.upload.DocumentValue
 
 enum class ReviewActivity { IDLE, LOAD, SAVE, COMPARE, CONFIRM, EXPORT }
-enum class ReviewIssue { CONNECTION, CONFLICT, UNKNOWN_WRITE, REJECTED, AUTHENTICATION, INVALID_EDIT, EXPORT_CHANGED }
+enum class ReviewIssue { CONNECTION, CONFLICT, UNKNOWN_WRITE, REJECTED, AUTHENTICATION, INVALID_EDIT, PAYLOAD_TOO_LARGE, EXPORT_CHANGED }
 enum class ReviewNotice { LOADED, SAVED, CONFIRMED, COMPARED, EXPORTED, RUN_UPDATED }
 
 data class ReviewUiState(
     val snapshot: ReviewSnapshot? = null,
     val draft: Map<String, ReviewDecision> = emptyMap(),
+    val invoiceDraft: vn.edu.docintel.android.invoice.InvoiceEdits? = null,
     val comparison: ReviewComparison? = null,
     val activity: ReviewActivity = ReviewActivity.IDLE,
     val accessVerified: Boolean = false,
@@ -31,12 +32,15 @@ data class ReviewUiState(
     val issue: ReviewIssue? = null,
     val notice: ReviewNotice? = null,
     val exported: ExportMetadata? = null,
+    val invoiceInputError: vn.edu.docintel.android.invoice.InvoiceAddress? = null,
 ) {
     val busy get() = activity != ReviewActivity.IDLE
-    val dirty get() = draft.isNotEmpty()
-    val canEdit get() = snapshot != null && snapshot.invoice == null && accessVerified && !busy && !needsComparison
-    val canSave get() = canEdit && dirty
-    val canConfirm get() = canEdit && !dirty && snapshot?.valid == true && !snapshot.confirmed
+    val dirty get() = draft.isNotEmpty() || invoiceDraft != null
+    val canEditInvoice get() = snapshot?.invoice != null && !snapshot.historical && accessVerified && !busy && !needsComparison
+    val canEdit get() = snapshot != null && snapshot.supportsLegacyActions && accessVerified && !busy && !needsComparison
+    private val canWriteInvoice get() = canEditInvoice && snapshot?.let(InvoiceReviewRequests::supports) == true
+    val canSave get() = (canEdit || canWriteInvoice) && dirty
+    val canConfirm get() = (canEdit || canWriteInvoice) && !dirty && snapshot?.valid == true && !snapshot.confirmed
     val canExport get() = canEdit && !dirty && snapshot?.valid == true && snapshot.confirmed
     override fun toString() = "ReviewUiState[activity=$activity,content redacted]"
 }
@@ -128,18 +132,57 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     }
 
     fun reload() {
-        if (state.busy) return
+        if (state.busy || state.snapshot?.invoice != null && state.dirty && !state.needsComparison) return
         run(ReviewActivity.LOAD) { capture, request ->
             val fresh = capture.port.load(); validate(capture, fresh); current(capture, request)
             val original = state.snapshot
-            val changed = original != null && (fresh.target != original.target || fresh.revision != original.revision || fresh.status != original.status || fresh.decisions != original.decisions || fresh.effective != original.effective)
-            state = if (original != null && (changed || state.needsComparison)) state.copy(
-                activity = ReviewActivity.IDLE, comparison = ReviewComparison(original, fresh, state.draft.toMap()),
+            val changed = original != null && (fresh.target != original.target || fresh.revision != original.revision || fresh.status != original.status || fresh.decisions != original.decisions || fresh.effective != original.effective || fresh.invoice != original.invoice)
+            // Preserve R273-01 for clean read-only refreshes. Uncertain writes and
+            // drafts require an explicit comparison decision, even when GET agrees.
+            val acceptReadOnly = original?.invoice != null && !state.dirty && !state.needsComparison
+            state = if (acceptReadOnly) state.copy(
+                snapshot = fresh, activity = ReviewActivity.IDLE, comparison = null,
+                needsComparison = false, issue = null, exported = null,
+                notice = if (fresh.target.runId != original?.target?.runId) ReviewNotice.RUN_UPDATED else ReviewNotice.LOADED,
+            ) else if (original != null && (changed || state.needsComparison)) state.copy(
+                activity = ReviewActivity.IDLE, comparison = ReviewComparison(original, fresh, state.draft.toMap(), state.invoiceDraft),
                 needsComparison = true, issue = ReviewIssue.CONFLICT,
             ) else state.copy(snapshot = fresh, activity = ReviewActivity.IDLE, issue = null,
                 notice = if (fresh.target.runId != capture.target.runId) ReviewNotice.RUN_UPDATED else ReviewNotice.LOADED)
             resumeExport()
         }
+    }
+
+    fun invoiceEditGuard(): () -> Boolean {
+        val owner = binding
+        val snapshot = state.snapshot
+        return { binding === owner && state.snapshot === snapshot && state.canEditInvoice }
+    }
+
+    /** Invoice raw input stays separate from machine and persisted values. */
+    fun editInvoiceFlat(fieldId: String, text: String?) {
+        if (!state.canEditInvoice) return
+        if (text != null && !text.withinCodePointLimit(vn.edu.docintel.android.invoice.InvoiceDraft.MAX_VALUE_CODE_POINTS)) {
+            state=state.copy(issue=ReviewIssue.INVALID_EDIT, invoiceInputError=vn.edu.docintel.android.invoice.InvoiceAddress(fieldId));return
+        }
+        change(fieldId, ReviewDecision(true, text?.let { DocumentValue.Text(it) } ?: DocumentValue.Missing), true)
+    }
+    fun restoreInvoiceFlat(fieldId: String) {
+        if(state.canEditInvoice) change(fieldId, ReviewDecision(false, DocumentValue.Missing), true)
+    }
+    fun editInvoice(address: vn.edu.docintel.android.invoice.InvoiceAddress, value: String?) =
+        mutateInvoice(address) { vn.edu.docintel.android.invoice.InvoiceDraft.change(it, address, vn.edu.docintel.android.invoice.InvoiceEdit(value)) }
+    fun restoreInvoice(address: vn.edu.docintel.android.invoice.InvoiceAddress) =
+        mutateInvoice(address) { vn.edu.docintel.android.invoice.InvoiceDraft.change(it, address, null) }
+    fun addInvoiceRow() = mutateInvoice { vn.edu.docintel.android.invoice.InvoiceDraft.add(it) }
+    fun removeInvoiceRow(id: String) = mutateInvoice { vn.edu.docintel.android.invoice.InvoiceDraft.remove(it, id) }
+    private fun mutateInvoice(address: vn.edu.docintel.android.invoice.InvoiceAddress? = null, change: (vn.edu.docintel.android.invoice.InvoiceEdits) -> vn.edu.docintel.android.invoice.InvoiceEdits) {
+        if (!state.canEditInvoice) return
+        val base = vn.edu.docintel.android.invoice.InvoiceDraft.initial(state.snapshot!!.invoice!!)
+        try {
+            val next = change(state.invoiceDraft ?: base)
+            state = state.copy(invoiceDraft = next.takeUnless { it == base }, invoiceInputError = null, issue = null, exported = null)
+        } catch (_: IllegalArgumentException) { state = state.copy(issue = ReviewIssue.INVALID_EDIT, invoiceInputError = address) }
     }
 
     fun edit(fieldId: String, text: String) {
@@ -150,27 +193,33 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     }
     fun delete(fieldId: String) { change(fieldId, ReviewDecision(true, DocumentValue.Missing)) }
     fun restoreMachine(fieldId: String) { change(fieldId, ReviewDecision(false, DocumentValue.Missing)) }
-    private fun change(fieldId: String, decision: ReviewDecision) {
-        if (!state.canEdit || state.snapshot!!.definitions.none { it.id == fieldId }) return
+    private fun change(fieldId: String, decision: ReviewDecision, invoice: Boolean = false) {
+        if ((!state.canEdit && !(invoice && state.canEditInvoice)) || state.snapshot!!.definitions.none { it.id == fieldId }) return
         val draft = state.draft.toMutableMap()
         if (state.snapshot!!.decisions[fieldId] == decision) draft.remove(fieldId) else draft[fieldId] = decision
-        state = state.copy(draft = draft.toMap(), issue = null, notice = null, exported = null)
+        state = state.copy(draft = draft.toMap(), invoiceInputError = null, issue = null, notice = null, exported = null)
     }
     fun discard() {
         if (state.busy || !verified) return
-        state = state.copy(draft = emptyMap(), exported = null, notice = null)
+        state = state.copy(draft = emptyMap(), invoiceDraft = null, invoiceInputError = null,
+            issue = state.issue.takeUnless { it in setOf(ReviewIssue.INVALID_EDIT, ReviewIssue.PAYLOAD_TOO_LARGE) }, exported = null, notice = null)
     }
 
-    fun keepLocalAfterComparison() {
-        val compare = state.comparison ?: return
-        if (state.busy || !verified || !compare.sameRun) return
-        state = state.copy(snapshot = compare.latest, draft = compare.local.toMap(), comparison = null,
+    fun keepLocalAfterComparison(expected: ReviewComparison? = state.comparison) {
+        val compare = expected ?: return
+        if (state.comparison !== compare || state.busy || !verified || !compare.sameRun) return
+        val local = if (compare.latest.invoice != null) compare.local.filter { compare.latest.decisions[it.key] != it.value }
+            else compare.local.toMap()
+        val invoice = compare.latest.invoice?.let { latest ->
+            compare.localInvoice?.takeUnless { it == vn.edu.docintel.android.invoice.InvoiceDraft.initial(latest) }
+        }
+        state = state.copy(snapshot = compare.latest, draft = local, invoiceDraft = invoice, invoiceInputError = null, comparison = null,
             needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null)
     }
-    fun useServerAfterComparison() {
-        val compare = state.comparison ?: return
-        if (state.busy || !verified) return
-        state = state.copy(snapshot = compare.latest, draft = emptyMap(), comparison = null,
+    fun useServerAfterComparison(expected: ReviewComparison? = state.comparison) {
+        val compare = expected ?: return
+        if (state.comparison !== compare || state.busy || !verified) return
+        state = state.copy(snapshot = compare.latest, draft = emptyMap(), invoiceDraft = null, invoiceInputError = null, comparison = null,
             needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null)
     }
 
@@ -179,7 +228,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         state = state.copy(activity = ReviewActivity.COMPARE, needsComparison = true, issue = ReviewIssue.CONFLICT)
         try {
             val fresh = capture.port.load(); validate(capture, fresh); current(capture, request)
-            state = state.copy(activity = ReviewActivity.IDLE, comparison = ReviewComparison(base, fresh, state.draft.toMap()))
+            state = state.copy(activity = ReviewActivity.IDLE, comparison = ReviewComparison(base, fresh, state.draft.toMap(), state.invoiceDraft))
         } catch (cancelled: CancellationException) { throw cancelled
         } catch (failure: Exception) {
             current(capture, request)
@@ -187,27 +236,46 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         }
     }
 
-    fun save(reopenConfirmed: Boolean = false) {
+    fun save(reopenConfirmed: Boolean = false, expected: ReviewSnapshot? = state.snapshot) {
         val base = state.snapshot ?: return
-        if (!state.canSave || base.confirmed && !reopenConfirmed) return
+        if (base !== expected || !state.canSave || base.confirmed && !reopenConfirmed) return
         val changed = state.draft.toMap()
+        val invoiceEdits = state.invoiceDraft
+        // Admission errors are known not to have reached the server. Keep the draft
+        // editable instead of incorrectly entering unknown-write recovery.
+        try {
+            val body = if (base.invoice != null) InvoiceReviewRequests.save(base, changed, invoiceEdits)
+                else ReviewRequests.save(base, changed)
+            body.fill(0)
+        } catch (_: ReviewPayloadTooLargeException) {
+            state = state.copy(issue = ReviewIssue.PAYLOAD_TOO_LARGE)
+            return
+        } catch (_: IllegalArgumentException) {
+            state = state.copy(issue = ReviewIssue.INVALID_EDIT)
+            return
+        }
         run(ReviewActivity.SAVE) { capture, request ->
             try {
-                val saved = capture.port.save(base, changed); validate(capture, saved); current(capture, request)
-                checkWire(saved.target == base.target && saved.revision == base.revision + 1 && changed.all { saved.decisions[it.key] == it.value })
-                state = state.copy(snapshot = saved, draft = emptyMap(), comparison = null, activity = ReviewActivity.IDLE,
+                val saved = if (base.invoice != null) capture.port.saveInvoice(base, changed, invoiceEdits)
+                    else capture.port.save(base, changed)
+                validate(capture, saved); current(capture, request)
+                if (base.invoice != null) InvoiceReviewAcknowledgement.saved(base, changed, invoiceEdits, saved)
+                else checkWire(saved.target == base.target && saved.revision == base.revision + 1 && changed.all { saved.decisions[it.key] == it.value })
+                state = state.copy(snapshot = saved, draft = emptyMap(), invoiceDraft = null, invoiceInputError = null, comparison = null, activity = ReviewActivity.IDLE,
                     needsComparison = false, issue = null, notice = ReviewNotice.SAVED, exported = null)
             } catch (failure: ReviewHttpException) { if (failure.status == 409) conflict(capture, request, base) else throw failure }
         }
     }
 
-    fun confirm() {
+    fun confirm(expected: ReviewSnapshot? = state.snapshot) {
         val base = state.snapshot ?: return
-        if (!state.canConfirm) return
+        if (base !== expected || !state.canConfirm) return
         run(ReviewActivity.CONFIRM) { capture, request ->
             try {
-                val confirmed = capture.port.confirm(base); validate(capture, confirmed); current(capture, request)
-                checkWire(confirmed.target == base.target && confirmed.revision == base.revision && confirmed.confirmed)
+                val confirmed = if (base.invoice != null) capture.port.confirmInvoice(base) else capture.port.confirm(base)
+                validate(capture, confirmed); current(capture, request)
+                if (base.invoice != null) InvoiceReviewAcknowledgement.confirmed(base, confirmed)
+                else checkWire(confirmed.target == base.target && confirmed.revision == base.revision && confirmed.confirmed)
                 state = state.copy(snapshot = confirmed, activity = ReviewActivity.IDLE, notice = ReviewNotice.CONFIRMED, exported = null)
             } catch (failure: ReviewHttpException) { if (failure.status == 409) conflict(capture, request, base) else throw failure }
         }
