@@ -31,3 +31,24 @@ The local Tesseract distribution at the configured executable's directory
 occupied 75,658,744 bytes (recursive file sizes, excluding separately
 configured tessdata directory). Performance receipt SHA-256:
 `07539c647dc068ba378c9f03c5be3b047124e05e9f33dacfa1abdfaeb2e48819`.
+
+## Second measurement with validated round receipts
+
+Clean source `08a561b2`, same Windows CPU and three synthetic images.
+The runner now guards deadlines, verifies receipt hashes, binds engine and
+model/config/rules identity, checks comparable inputs and statuses, and
+excludes invalid measurements from the paired summary.
+
+| Engine | Initial seconds | Mean 3 repeat seconds | Mean sampled CPU seconds | Peak repeat RSS bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Tesseract | 4.422 | 3.297 | 2.391 | 104747008 |
+| PaddleOCR | 47.047 | 37.490 | 100.781 | 744837120 |
+
+All four pairs were valid (three repeats and the first round), with zero
+rejected pairs and three images per round. The full benchmark flag remains
+false because seven intended inputs are missing. CPU and RAM are sampled,
+not exact accounting; no persistent warm model or Linux runs were measured.
+
+Performance report SHA-256
+`0f578c0004e1ce52fa5e3c2a36241b9b35fbc78bb9fbded9caa56cb8d6430886`.
+Reproduce using the command above with a new output directory.
