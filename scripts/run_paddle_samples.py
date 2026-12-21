@@ -44,7 +44,18 @@ def evidence_valid(result):
     )
 
 
-def run_samples(root: Path, pipeline: DocumentPipeline):
+def native_engine_matches(result, expected_engine: str) -> bool:
+    metadata = result.metadata
+    if metadata.get("prediction_source") != "model":
+        return False
+    if expected_engine == "paddleocr":
+        return metadata.get("engine") == "paddleocr"
+    return metadata.get("engine") in (None, "tesseract") and str(
+        metadata.get("engine_version", "")
+    ).startswith("5.")
+
+
+def run_samples(root: Path, pipeline: DocumentPipeline, expected_engine: str):
     rows = []
     for sample, status, data in inventory(root):
         row = {"sample": sample, "status": status}
@@ -55,10 +66,18 @@ def run_samples(root: Path, pipeline: DocumentPipeline):
             except PipelineError as error:
                 row.update(status="failed", error_code=error.code)
             else:
-                row.update(
-                    status="inferred" if evidence_valid(result) else "invalid_evidence",
-                    prediction=result.model_dump(mode="json"),
-                )
+                if not native_engine_matches(result, expected_engine):
+                    row.update(
+                        status="invalid_engine", error_code="ENGINE_PROVENANCE_MISMATCH"
+                    )
+                elif not evidence_valid(result):
+                    row.update(
+                        status="invalid_evidence", error_code="SOURCE_EVIDENCE_INVALID"
+                    )
+                else:
+                    row.update(
+                        status="inferred", prediction=result.model_dump(mode="json")
+                    )
         rows.append(row)
     return rows
 
@@ -90,7 +109,7 @@ def main():
         else None,
     )
     dataset_root = ROOT / "data/gemini-invoices"
-    rows = run_samples(dataset_root, pipeline)
+    rows = run_samples(dataset_root, pipeline, args.engine)
     report = {
         "source": runtime_metadata(),
         "dataset": read_manifest(dataset_root)["version"],

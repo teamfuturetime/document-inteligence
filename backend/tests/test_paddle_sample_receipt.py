@@ -38,3 +38,36 @@ def test_evidence_rejects_unlinked_prediction_and_out_of_frame():
         field.evidence_token_ids = ("line",)
     token.box = (0, 0, 5, 3)
     assert not runner.evidence_valid(result)
+
+
+def test_runner_rejects_fixture_and_wrong_native_engine(monkeypatch):
+    monkeypatch.setattr(runner, "inventory", lambda _: [("HD01", "verified", b"sample")])
+    pipeline = SimpleNamespace(
+        run=lambda *_: SimpleNamespace(
+            metadata={"prediction_source": "model", "engine_version": "5.5.0"}
+        )
+    )
+    result = runner.run_samples(ROOT, pipeline, "paddleocr")
+    assert result[0]["status"] == "invalid_engine"
+    pipeline.run = lambda *_: SimpleNamespace(
+        metadata={"prediction_source": "fixture", "engine": "paddleocr"}
+    )
+    assert runner.run_samples(ROOT, pipeline, "paddleocr")[0]["status"] == "invalid_engine"
+
+
+def test_runner_keeps_failed_and_missing_samples(monkeypatch):
+    from document_pipeline.errors import PipelineError
+
+    monkeypatch.setattr(
+        runner,
+        "inventory",
+        lambda _: [("HD01", "verified", b"sample"), ("HD02", "missing", None)],
+    )
+
+    def fail(*_):
+        raise PipelineError("PROCESSING_TIMEOUT", "timeout")
+
+    rows = runner.run_samples(ROOT, SimpleNamespace(run=fail), "paddleocr")
+    assert rows[0]["status"] == "failed"
+    assert rows[0]["error_code"] == "PROCESSING_TIMEOUT"
+    assert rows[1] == {"sample": "HD02", "status": "missing"}
