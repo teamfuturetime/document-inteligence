@@ -14,20 +14,29 @@ class InvoiceExportChooserOwnerTest {
     private val compose = createAndroidComposeRule<MainActivity>()
     @get:Rule val bounded: RuleChain = RuleChain.outerRule(Timeout.seconds(180)).around(compose)
 
-    @Test fun oldOwnerPickerCannotExportOrRestoreContextAfterLoginAsAnotherOwner() {
+    @Test fun oldOwnerPickerCannotExportOrRestoreContextAfterLoginAsAnotherOwner() = verifyReplacement("beta", false)
+    @Test fun loginAsTheSameOwnerStillInvalidatesTheOldChoosersSessionGeneration() = verifyReplacement("alpha", true)
+
+    private fun verifyReplacement(username: String, sameOwner: Boolean) {
         InvoiceExportHttpSession().use { http ->
             val expected = runBlocking { http.prepareConfirmed() }
             val app = InvoiceExportApp(compose); app.open()
             val owner = app.main { app.session().state.ownerId }
+            val revision = app.main { app.session().ownerRevision }
             val filename = "document-${expected.target.documentId}-r${expected.revision}.json"
             val before = http.stats(); val counts = http.stats("/__invoice219/stats")
             InvoiceExportDocumentsUi(compose.activity.contentResolver).use { system ->
                 val wait: (Long, () -> Boolean) -> Unit = { timeout, condition -> compose.waitUntil(timeout, condition) }
                 app.export(); system.await(filename, wait)
+                compose.waitUntil(15000) { app.main { compose.activity.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.CREATED } }
                 app.main { app.session().logout() }
                 compose.waitUntil(15000) { app.main { app.session().state.ownerId == null && !app.session().state.busy } }
-                app.main { app.session().login("beta", "synthetic-passphrase-96".toCharArray()) }
-                compose.waitUntil(15000) { app.main { app.session().state.ownerId != null && app.session().state.ownerId != owner && !app.session().state.busy } }
+                app.main { app.session().login(username, "synthetic-passphrase-96".toCharArray()) }
+                compose.waitUntil(15000) { app.main {
+                    val current = app.session().state
+                    current.ownerId != null && (if (sameOwner) current.ownerId == owner else current.ownerId != owner) && !current.busy
+                } }
+                app.main { assertTrue(app.session().ownerRevision > revision) }
                 system.save()
                 compose.waitUntil(15000) { app.main {
                     app.session().state.verified && !app.session().state.busy && app.review().exportRequest == null && !app.review().state.busy
