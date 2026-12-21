@@ -82,12 +82,24 @@ export async function checkPptxDownload(
       name: 'Xuất PowerPoint (PPTX) đã xác nhận',
       exact: true,
     });
-    const responseEvent = page.waitForResponse((r) =>
-      new URL(r.url()).pathname.endsWith('/export/pptx'),
+    const responseEvent = page.waitForResponse(
+      (r) => new URL(r.url()).pathname.endsWith('/export/pptx'),
+      { timeout: 20_000 },
     );
     const downloadEvent = page.waitForEvent('download');
     await button.click();
-    const [response, download] = await Promise.all([responseEvent, downloadEvent]);
+    const [response, download] = await Promise.all([responseEvent, downloadEvent]).catch(
+      async (reason: unknown) => {
+        console.error('PPTX export observation failed', {
+          sample,
+          requests,
+          backend: await page.getByRole('status', { name: 'Trạng thái backend' }).allTextContents(),
+          alerts: await page.getByRole('alert').allTextContents(),
+          controls: await page.getByRole('group', { name: 'Xuất tệp' }).innerText(),
+        });
+        throw reason;
+      },
+    );
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toBe(
       'application/vnd.openxmlformats-officedocument.presentationml.presentation',
