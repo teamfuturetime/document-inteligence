@@ -4,13 +4,18 @@ import argparse
 import hashlib
 import json
 import os
+from collections import Counter
 from pathlib import Path
 
 from docintel.config import ROOT, Settings
 from document_pipeline.config import PipelineConfig
 from document_pipeline.errors import PipelineError
 from document_pipeline.paddle import PaddleRuntime
-from document_pipeline.paddle_sample_inventory import inventory, read_manifest
+from document_pipeline.paddle_sample_inventory import (
+    SAMPLE_IDS,
+    inventory,
+    read_manifest,
+)
 from document_pipeline.provenance import runtime_metadata
 from document_pipeline.service import DocumentPipeline
 
@@ -82,6 +87,17 @@ def run_samples(root: Path, pipeline: DocumentPipeline, expected_engine: str):
     return rows
 
 
+def sample_coverage(rows):
+    counts = Counter(row["status"] for row in rows)
+    return {
+        "requested": len(SAMPLE_IDS),
+        "inferred": counts["inferred"],
+        "status_counts": dict(counts),
+        "complete": [row["sample"] for row in rows] == list(SAMPLE_IDS)
+        and counts["inferred"] == len(SAMPLE_IDS),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
@@ -118,12 +134,12 @@ def main():
         ).hexdigest(),
         "engine": args.engine,
         "results": rows,
-        "complete": all(row["status"] == "inferred" for row in rows),
+        "coverage": sample_coverage(rows),
+        "complete": sample_coverage(rows)["complete"],
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
-        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    with args.output.open("x", encoding="utf-8", newline="\n") as stream:
+        stream.write(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(
         json.dumps(
             {

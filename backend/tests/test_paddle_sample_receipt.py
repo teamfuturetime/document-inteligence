@@ -71,3 +71,16 @@ def test_runner_keeps_failed_and_missing_samples(monkeypatch):
     assert rows[0]["status"] == "failed"
     assert rows[0]["error_code"] == "PROCESSING_TIMEOUT"
     assert rows[1] == {"sample": "HD02", "status": "missing"}
+
+
+def test_coverage_never_treats_a_partial_or_duplicate_receipt_as_complete():
+    rows = [{"sample": f"HD{i:02d}", "status": "inferred"} for i in range(1, 11)]
+    assert runner.sample_coverage(rows)["complete"]
+    assert not runner.sample_coverage(rows[:3])["complete"]
+    rows[-1] = rows[0]
+    assert not runner.sample_coverage(rows)["complete"]
+    rows[-1] = {"sample": "HD10", "status": "missing"}
+    coverage = runner.sample_coverage(rows)
+    assert coverage["inferred"] == 9
+    assert coverage["status_counts"]["missing"] == 1
+    assert not coverage["complete"]
