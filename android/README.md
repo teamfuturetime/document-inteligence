@@ -14,7 +14,6 @@ capabilities và session đã xác minh; interface bàn giao #221/#222.
 [PaddleOCR profile #283](docs/paddle-profile.md): đọc readiness/capabilities và tài liệu
 đã lưu. [Local Paddle admission #285](docs/local-paddle-admission.md): cùng gate
 cho upload/chạy lại, tách input bounds khỏi GET recovery; ghép UI/provenance theo #284.
-đã lưu; admission upload/reprocess Paddle thuộc #285.
 [Local engine provenance #284](docs/local-engine-provenance.md): engine/version của từng run, nhãn yêu cầu và profile hiện tại tách biệt.
 
 Theme preference Light/Dark/System: [Issue187 behavior and focused native tests](../docs/testing/android-theme-preference-187.md).
