@@ -64,6 +64,7 @@ fun SessionPanel(model: SessionViewModel = viewModel()) {
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                 if (state.busy) { CircularProgressIndicator(); Text(stringResource(R.string.session_checking)) }
                 state.backend?.let {
+                    LocalEngineProfile(it.providerMode)
                     Text(stringResource(if (it.ready) R.string.backend_ready else R.string.backend_not_ready))
                     Text(stringResource(if (it.ocrReady) R.string.ocr_ready else R.string.ocr_not_ready))
                     Text(stringResource(if (state.providersFor("hoa_don").google) R.string.google_available else R.string.google_unavailable))
