@@ -29,6 +29,14 @@ fun ReviewComparisonPanel(compare: ReviewComparison, model: ReviewViewModel) {
                 local?.let { if (it.isReviewed) reviewDisplay(it.value) else stringResource(R.string.review_restore) } ?: stringResource(R.string.review_unchanged),
                 reviewDisplay(compare.latest.effective[id] ?: DocumentValue.Missing)))
         }
+        if (compare.latest.invoice != null) {
+            Text(stringResource(R.string.invoice_revision_compare_local))
+            Text(stringResource(R.string.invoice_revision_compare_replace))
+            Column(Modifier.testTag("invoice-comparison-server")) {
+                Text(stringResource(R.string.invoice_revision_compare_server), Modifier.semantics { heading() })
+                InvoiceDetailPanel(compare.latest, null, null, {}, {})
+            }
+        }
         Text(stringResource(R.string.review_compare_no_write))
         Button(onClick = { model.keepLocalAfterComparison(compare) }, enabled = compare.sameRun && !model.state.busy, modifier = Modifier.testTag("review-keep-local")) { Text(stringResource(R.string.review_keep_local)) }
         if (!compare.sameRun) Text(stringResource(R.string.review_new_run))
