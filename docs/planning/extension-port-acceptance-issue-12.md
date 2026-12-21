@@ -81,3 +81,25 @@ version rules; nếu cần recipient hoặc bỏ các trường bắt buộc, l�
 schema/validation version mới, generated types, migration/compatible export
 và tests persisted review. Xác nhận old invoice/application workflow vẫn
 đạt native. Chưa có port hay thay đổi domain.
+
+## Provider OCR.space
+
+[Solo OCR.space adapter](https://github.com/teamfuturetime/document-inteligence/blob/c884a0b/solo/backend/src/ai02_solo/ocrspace.py),
+source commit `c981d444` của canhtungdz, và
+[ghi chú thử nghiệm](https://github.com/teamfuturetime/document-inteligence/blob/c884a0b/solo/docs/ocrspace.md)
+ghi đã gọi API thật trên synthetic trong solo. Lượt khảo sát này chỉ đọc
+source/evidence lịch sử, không gọi lại dịch vụ hay kiểm quota/key.
+
+Nếu owner chọn provider, dùng adapter trong backend hiện tại. Cấu hình API
+key chỉ phía server, opt-in/consent mỗi run, chỉ dữ liệu có nguồn/quyền
+gửi được xác minh. Tài liệu được truyền ra mạng cần tách rõ với Local.
+Schema domain giữ loại được chọn, mapping provider output về source
+frame và span thật; OCR text thiếu geometry không gán bounding box giả.
+Ghi provider, phiên bản/config/revision response phù hợp, thời gian và
+error code, không lưu token hay raw canary vào Git.
+
+Acceptance offline gồm missing key, opt-out, invalid response, timeout,
+quota/rate limit, HTTP failure, data origin, no fallback và hash input
+khớp run. Chỉ chạy native service sau khi có quyền; dataset synthetic
+riêng, manifest/labels tách khỏi inference, report từng mẫu và error/field
+metrics/geometry coverage. Không chuyển trực tiếp điểm solo sang nền.
