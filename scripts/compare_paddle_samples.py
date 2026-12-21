@@ -20,8 +20,47 @@ def index_receipt(receipt: dict):
     return indexed
 
 
+def check_receipt_dataset(receipt, expected_engine, root, version):
+    if receipt.get("dataset") != version:
+        raise ValueError("Receipt dataset version mismatch")
+    if receipt.get("engine", expected_engine) != expected_engine:
+        raise ValueError("Receipt engine mismatch")
+    manifest_hash = receipt.get("manifest_sha256")
+    if (
+        manifest_hash is not None
+        and manifest_hash
+        != hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest()
+    ):
+        raise ValueError("Receipt manifest hash mismatch")
+
+
+def check_native_prediction(row, sample, expected_engine, expected_hash):
+    prediction = row["prediction"]
+    metadata = prediction["metadata"]
+    if (
+        row.get("input_sha256") != expected_hash
+        or metadata.get("input_sha256") != expected_hash
+    ):
+        raise ValueError(f"Input mismatch: {sample}")
+    valid_engine = (
+        metadata.get("engine") == "paddleocr"
+        if expected_engine == "paddleocr"
+        else (
+            metadata.get("engine") in (None, "tesseract")
+            and str(metadata.get("engine_version", "")).startswith("5.")
+        )
+    )
+    if metadata.get("prediction_source") != "model" or not valid_engine:
+        raise ValueError(f"Native engine provenance mismatch: {sample}")
+    if prediction.get("document_type") != "hoa_don":
+        raise ValueError(f"Unexpected document type: {sample}")
+    return prediction
+
+
 def compare(paddle: dict, tesseract: dict, root: Path):
     manifest = read_manifest(root)
+    check_receipt_dataset(paddle, "paddleocr", root, manifest["version"])
+    check_receipt_dataset(tesseract, "tesseract", root, manifest["version"])
     first = index_receipt(paddle)
     other = index_receipt(tesseract)
     results = []
@@ -36,9 +75,11 @@ def compare(paddle: dict, tesseract: dict, root: Path):
                 }
             )
             continue
-        if row["input_sha256"] != paired["input_sha256"]:
-            raise ValueError(f"Input mismatch: {sample}")
-        left, right = row["prediction"], paired["prediction"]
+        expected_hash = manifest["sha256"].get(f"images/{sample}.png")
+        if expected_hash is None:
+            raise ValueError(f"Unregistered image: {sample}")
+        left = check_native_prediction(row, sample, "paddleocr", expected_hash)
+        right = check_native_prediction(paired, sample, "tesseract", expected_hash)
         for key in ("config_sha256", "rules_sha256"):
             if left["metadata"][key] != right["metadata"][key]:
                 raise ValueError(f"Configuration mismatch: {sample}/{key}")

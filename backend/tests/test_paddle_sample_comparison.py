@@ -31,3 +31,33 @@ def test_index_rejects_incomplete_or_duplicate_sample_ids(change):
         entries[-1]["sample"] = "HD11"
     with pytest.raises(ValueError, match="exactly once"):
         comparator.index_receipt({"results": entries})
+
+
+def test_native_prediction_must_match_manifest_and_engine():
+    digest = "a" * 64
+    row = {
+        "input_sha256": digest,
+        "prediction": {
+            "document_type": "hoa_don",
+            "metadata": {
+                "engine": "paddleocr",
+                "prediction_source": "model",
+                "input_sha256": digest,
+            },
+        },
+    }
+    assert comparator.check_native_prediction(row, "HD01", "paddleocr", digest)
+    with pytest.raises(ValueError, match="Input mismatch"):
+        comparator.check_native_prediction(row, "HD01", "paddleocr", "b" * 64)
+    with pytest.raises(ValueError, match="Native engine"):
+        comparator.check_native_prediction(row, "HD01", "tesseract", digest)
+    row["prediction"]["metadata"]["prediction_source"] = "fixture"
+    with pytest.raises(ValueError, match="Native engine"):
+        comparator.check_native_prediction(row, "HD01", "paddleocr", digest)
+
+
+def test_receipt_manifest_identity_is_checked(tmp_path):
+    (tmp_path / "manifest.json").write_text("{}", encoding="utf-8")
+    receipt = {"dataset": "synthetic-v1", "engine": "paddleocr", "manifest_sha256": "wrong"}
+    with pytest.raises(ValueError, match="manifest hash"):
+        comparator.check_receipt_dataset(receipt, "paddleocr", tmp_path, "synthetic-v1")
