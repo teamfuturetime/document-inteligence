@@ -74,10 +74,12 @@ fun ReviewPanel(
                 snapshot.validation.filterNot { it.fieldId in knownFields }.forEach {
                     Text(stringResource(R.string.review_validation, it.fieldId, it.code), color = MaterialTheme.colorScheme.error)
                 }
-                state.comparison?.let { ReviewComparisonPanel(it, model) }
                 TextButton(onClick = model::discard, enabled = state.canEdit && state.dirty, modifier = Modifier.testTag("review-discard")) { Text(stringResource(R.string.review_discard)) }
-                Button(onClick = { if (snapshot.confirmed) reopen = true else model.save() }, enabled = state.canSave, modifier = Modifier.testTag("review-save")) { Text(stringResource(R.string.review_save)) }
-                Button(onClick = { confirm = true }, enabled = state.canConfirm, modifier = Modifier.testTag("review-confirm")) { Text(stringResource(R.string.review_confirm)) }
+            }
+            state.comparison?.let { ReviewComparisonPanel(it, model) }
+            Button(onClick = { if (snapshot.confirmed) reopen = true else model.save() }, enabled = state.canSave, modifier = Modifier.testTag("review-save")) { Text(stringResource(R.string.review_save)) }
+            Button(onClick = { confirm = true }, enabled = state.canConfirm, modifier = Modifier.testTag("review-confirm")) { Text(stringResource(R.string.review_confirm)) }
+            if (snapshot.invoice == null) {
                 Button(onClick = onExport, enabled = state.canExport, modifier = Modifier.testTag("review-export")) { Text(stringResource(R.string.review_export)) }
                 state.exported?.let { Text(stringResource(R.string.review_export_receipt, it.revision.toString(), it.sizeBytes.toString(), it.sha256)) }
             }
