@@ -46,3 +46,18 @@ ignored `runtime/issue-116/` (`before-full`, `before-prod`, `before-ci`,
 cache is task-local and inherited NPM_* variables are removed. This is not a
 container or full filesystem isolation claim. Initial tool download failed in the
 sandbox, then succeeded with approved network access. No credentials were logged.
+
+## Call sites and exposure
+
+Installed dependency source confirms ESLint file enumeration and config-array use
+`Minimatch`; typescript-estree uses minimatch in parser/project file selection.
+Repository flat config supplies static `dist/**`, `src/lib/api.generated.ts` ignores
+and `scripts/*.mjs` selection. No direct minimatch import was found by `git grep`
+in frontend source/scripts. Redocly `lib/utils.js` matches a URL against a pattern
+using its separate CommonJS minimatch 5.1.9; frontend `scripts/contracts.mjs`
+feeds the local generated OpenAPI document to openapi-typescript.
+
+These are build/lint/contract paths. Review/upload/OCR inputs have no demonstrated
+path into the affected matcher options in the inspected application code. That is
+an exposure assessment, not proof of safety. Untrusted repository changes can still
+affect developer/CI tooling. No exploit or advisory payload was executed.
