@@ -236,3 +236,10 @@ Frontend contracts/typecheck/lint/format,
 Runtime receipts: `reproduce-auth`, `reproduce-application`, `fixed-auth`,
 `fixed-application`, `fix-*` under ignored task evidence. Final remote CI evidence
 will be recorded on the PR against the new exact head.
+
+Follow-up run `50870073818` on `d549553b` again stalled at long-field PPTX
+response despite 120s total budget; this disproves the budget-only hypothesis.
+Restored the original 60s application timeout. PPTX helper now fails its response
+observation after20s and logs export requests, backend status and UI alerts before
+the outer test timeout loses useful context. No retry/expected result was changed.
+Diagnostic helper: format/typecheck/lint and native application1/1 PASS locally.
