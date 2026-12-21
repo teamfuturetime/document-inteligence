@@ -6,6 +6,7 @@ import { Panel } from '../../components/Panel';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Capabilities } from '../../lib/api';
 import { HistoryPanel } from './HistoryPanel';
+import { ModelChecklist } from './ModelChecklist';
 import { OcrErrorGuidance } from './OcrErrorGuidance';
 import { ReviewPanel } from './ReviewPanel';
 import { SourcePreview } from './SourcePreview';
@@ -43,7 +44,11 @@ export function Workspace({
   const [document, setDocument] = useState<DocumentDetail | null>(null);
   const [type, setType] = useState('hoa_don');
   const [choice, setChoice] = useState<'local' | 'gemini' | null>(null);
+  const [uploadModel, setUploadModel] = useState<string | null>(null);
   const serverReady = !!capabilities?.gemini_model;
+  const geminiModels = capabilities?.gemini_models ?? [];
+  const selectedUploadModel =
+    uploadModel && geminiModels.includes(uploadModel) ? uploadModel : null;
   // Use the first capabilities response as the default. Recovery must never switch modes.
   if (choice === null && capabilities) setChoice(serverReady ? 'gemini' : 'local');
   const remote = type === 'hoa_don' && choice === 'gemini';
@@ -97,9 +102,13 @@ export function Workspace({
       controller.abort();
     };
   }, [backendReady]);
-  const uploadAttempt = useRef<{ file: File; type: string; origin: string; key: string } | null>(
-    null,
-  );
+  const uploadAttempt = useRef<{
+    file: File;
+    type: string;
+    origin: string;
+    model: string | null;
+    key: string;
+  } | null>(null);
   const onDirtyChange = useCallback(
     (value: boolean) => {
       setDirty(value);
@@ -204,14 +213,22 @@ export function Workspace({
       setUploadError(`Tệp vượt giới hạn ${maxUploadMiB} MiB.`);
       return;
     }
+    const effectiveModel = remote ? selectedUploadModel : null;
     let attempt = uploadAttempt.current;
     if (
       !attempt ||
       attempt.file !== file ||
       attempt.type !== type + remote ||
-      attempt.origin !== origin
+      attempt.origin !== origin ||
+      attempt.model !== effectiveModel
     ) {
-      attempt = { file, type: type + remote, origin, key: crypto.randomUUID() };
+      attempt = {
+        file,
+        type: type + remote,
+        origin,
+        model: effectiveModel,
+        key: crypto.randomUUID(),
+      };
       uploadAttempt.current = attempt;
     }
     setBusy(true);
@@ -227,6 +244,9 @@ export function Workspace({
       if (remote) {
         query.set('provider', 'gemini');
         query.set('send_to_google', 'true');
+        if (selectedUploadModel) {
+          query.set('model', selectedUploadModel);
+        }
       }
       const result = await request<DocumentDetail>(`/documents?${query}`, {
         method: 'POST',
@@ -369,23 +389,38 @@ export function Workspace({
                 <Icon name="upload" /> Thêm tài liệu
               </h2>
               {type === 'hoa_don' && capabilities && (
-                <div className="provider-choice" role="radiogroup" aria-label="Nơi xử lý">
-                  {(['local', 'gemini'] as const).map((mode) => (
-                    <label key={mode}>
-                      <input
-                        type="radio"
-                        name={providerGroup}
-                        value={mode}
-                        disabled={busy || (mode === 'gemini' && !serverReady)}
-                        checked={mode === choice}
-                        onChange={() => {
-                          setChoice(mode);
-                          setUploadError(null);
-                        }}
-                      />
-                      <span>{mode === 'local' ? 'Local' : 'Server'}</span>
-                    </label>
-                  ))}
+                <div className="provider-controls">
+                  <div className="provider-choice" role="radiogroup" aria-label="Nơi xử lý">
+                    {(['local', 'gemini'] as const).map((mode) => (
+                      <label key={mode}>
+                        <input
+                          type="radio"
+                          name={providerGroup}
+                          value={mode}
+                          disabled={busy || (mode === 'gemini' && !serverReady)}
+                          checked={mode === choice}
+                          onChange={() => {
+                            setChoice(mode);
+                            setUploadError(null);
+                          }}
+                        />
+                        <span>{mode === 'local' ? 'Local' : 'Server'}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {remote && serverReady && geminiModels.length > 0 && (
+                    <ModelChecklist
+                      models={geminiModels}
+                      defaultModel={capabilities?.gemini_model ?? null}
+                      fallbackModel={capabilities?.gemini_fallback_model ?? null}
+                      value={selectedUploadModel}
+                      disabled={busy}
+                      onChange={(next) => {
+                        setUploadModel(next);
+                        setUploadError(null);
+                      }}
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -538,7 +573,9 @@ export function Workspace({
               Chỉ dùng tài liệu mẫu không chứa thông tin cá nhân.
               {remote &&
                 serverReady &&
-                ' Tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'}
+                (selectedUploadModel
+                  ? ` Tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${selectedUploadModel} (không dự phòng) và có thể phát sinh phí.`
+                  : ' Tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.')}
             </p>
             {!available && (
               <p role="status" className="upload-unavailable">
