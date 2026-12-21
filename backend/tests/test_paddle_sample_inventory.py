@@ -1,6 +1,7 @@
 import hashlib
 import json
 
+import pytest
 from document_pipeline.paddle_sample_inventory import inventory
 
 
@@ -11,12 +12,13 @@ def test_inventory_checks_missing_duplicate_and_tampered_inputs(tmp_path):
     for name, value in files.items():
         (root / "images" / f"{name}.png").write_bytes(value)
     manifest = {
+        "version": "synthetic-v1",
         "sha256": {
             "images/HD01.png": hashlib.sha256(b"first").hexdigest(),
             "images/HD02.png": hashlib.sha256(b"first").hexdigest(),
             "images/HD03.png": hashlib.sha256(b"expected").hexdigest(),
             "images/HD04.png": hashlib.sha256(b"missing").hexdigest(),
-        }
+        },
     }
     (root / "manifest.json").write_text(json.dumps(manifest))
     result = list(inventory(root))
@@ -29,3 +31,16 @@ def test_inventory_checks_missing_duplicate_and_tampered_inputs(tmp_path):
     ]
     assert all(status == "missing" for _, status, _ in result[4:])
 
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        '{"version":"unknown","sha256":{}}',
+        '{"version":"synthetic-v1","sha256":{"images/HD01.png":"bad"}}',
+        '{"version":"synthetic-v1","sha256":{},"sha256":{}}',
+    ],
+)
+def test_invalid_manifest_is_rejected_before_inference(tmp_path, content):
+    (tmp_path / "manifest.json").write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError):
+        list(inventory(tmp_path))
