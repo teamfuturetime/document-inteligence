@@ -10,12 +10,24 @@ from docintel.config import ROOT, Settings
 from document_pipeline.config import PipelineConfig
 from document_pipeline.errors import PipelineError
 from document_pipeline.paddle import PaddleRuntime
-from document_pipeline.paddle_sample_inventory import inventory
+from document_pipeline.paddle_sample_inventory import inventory, read_manifest
 from document_pipeline.provenance import runtime_metadata
 from document_pipeline.service import DocumentPipeline
 
 
 def evidence_valid(result):
+    expected_fields = {
+        "invoice_number",
+        "invoice_date",
+        "seller_name",
+        "total_amount",
+        "currency",
+    }
+    if (
+        len(result.fields) != len(expected_fields)
+        or {field.field_id for field in result.fields} != expected_fields
+    ):
+        return False
     ids = {token.token_id for token in result.tokens}
     if len(ids) != len(result.tokens):
         return False
@@ -77,10 +89,14 @@ def main():
         if args.engine == "paddleocr"
         else None,
     )
-    rows = run_samples(ROOT / "data/gemini-invoices", pipeline)
+    dataset_root = ROOT / "data/gemini-invoices"
+    rows = run_samples(dataset_root, pipeline)
     report = {
         "source": runtime_metadata(),
-        "dataset": "synthetic-v1",
+        "dataset": read_manifest(dataset_root)["version"],
+        "manifest_sha256": hashlib.sha256(
+            (dataset_root / "manifest.json").read_bytes()
+        ).hexdigest(),
         "engine": args.engine,
         "results": rows,
         "complete": all(row["status"] == "inferred" for row in rows),
