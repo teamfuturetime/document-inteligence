@@ -12,15 +12,16 @@ ready: a 503 remains unavailable. Session verification and owner leases remain
 required for authenticated reads. Existing persisted v1/v2 documents can be read
 without enabling a new inference path.
 
-This change only recognizes the profile. Upload and reprocess still use their
-existing admission rules. Enabling Paddle operations belongs to #285; the app
-does not relabel Paddle as Tesseract, select a provider, download models or start
-OCR because it recognized the name.
+Recognizing the profile alone does not grant inference admission. The shared
+[Local policy in #285](local-paddle-admission.md) requires fresh readiness,
+implemented features, schema and verified session/lease; UI/provenance integration
+also depends on #284. The decoder does not relabel Paddle as Tesseract, select a
+provider, download models or start OCR because it recognized the name.
 
 ## Controlled regression checks
 
 - JVM: exact enum decoding, unknown-name rejection, existing Local/Google-only
-  policies, and no Paddle upload/reprocess admission.
+  policies, and separation of profile decoding from capability admission.
 - `PaddleBackendProbeTest`: actual Android `JsonReader` with controlled transport;
   both response contracts, reported metadata, 503, malformed fields and budgets.
 - `NativePaddleProfileTest`: real HTTP, cookie/CSRF session and owner-scoped SQLite

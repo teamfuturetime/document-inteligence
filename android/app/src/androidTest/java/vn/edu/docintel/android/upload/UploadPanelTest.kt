@@ -86,6 +86,11 @@ class UploadPanelTest {
             access = access.copy(backend = access.backend!!.copy(ocrReady = true, providerMode = "tesseract",
                 supportedSchemas = access.backend!!.supportedSchemas + "hoa_don@1.0.0"))
         }
+        compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().assertIsNotEnabled()
+        compose.runOnIdle {
+            access = access.copy(backend = access.backend!!.copy(
+                features = listOf("ocr", "extraction", "persistence").associateWith { "implemented" }))
+        }
         compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().assertIsEnabled()
         compose.runOnIdle { access = access.copy(verified = false) }
         compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().assertIsNotEnabled()
