@@ -89,3 +89,27 @@ def test_labels_reject_wrong_identity_even_when_hash_matches(tmp_path):
     manifest = {"sha256": {"expected/HD01.json": hashlib.sha256(content).hexdigest()}}
     with pytest.raises(ValueError, match="Label identity"):
         comparator.read_labels(tmp_path, "HD01", manifest)
+
+
+def test_pair_configuration_rejects_different_preprocessing_and_source_frame():
+    import copy
+
+    left = {
+        "image_width": 100,
+        "image_height": 200,
+        "metadata": {
+            "config_sha256": "a" * 64,
+            "rules_sha256": "b" * 64,
+            "config": {"scale": 1},
+            "preprocessing": {"rotation": 0},
+        },
+    }
+    right = copy.deepcopy(left)
+    comparator.check_pair_configuration(left, right, "HD01")
+    right["metadata"]["preprocessing"]["rotation"] = 90
+    with pytest.raises(ValueError, match="preprocessing"):
+        comparator.check_pair_configuration(left, right, "HD01")
+    right = copy.deepcopy(left)
+    right["image_width"] = 200
+    with pytest.raises(ValueError, match="Source frame mismatch"):
+        comparator.check_pair_configuration(left, right, "HD01")

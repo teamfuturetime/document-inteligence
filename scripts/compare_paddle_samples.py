@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -87,6 +88,23 @@ def read_labels(root, sample, manifest):
     return values
 
 
+def check_pair_configuration(left, right, sample):
+    for key in ("config_sha256", "rules_sha256"):
+        first = left["metadata"].get(key)
+        second = right["metadata"].get(key)
+        if (
+            not isinstance(first, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", first)
+            or first != second
+        ):
+            raise ValueError(f"Configuration mismatch: {sample}/{key}")
+    for key in ("config", "preprocessing"):
+        if left["metadata"].get(key) != right["metadata"].get(key):
+            raise ValueError(f"Configuration mismatch: {sample}/{key}")
+    if any(left.get(key) != right.get(key) for key in ("image_width", "image_height")):
+        raise ValueError(f"Source frame mismatch: {sample}")
+
+
 def compare(paddle: dict, tesseract: dict, root: Path):
     manifest = read_manifest(root)
     check_receipt_dataset(paddle, "paddleocr", root, manifest["version"])
@@ -110,9 +128,7 @@ def compare(paddle: dict, tesseract: dict, root: Path):
             raise ValueError(f"Unregistered image: {sample}")
         left = check_native_prediction(row, sample, "paddleocr", expected_hash)
         right = check_native_prediction(paired, sample, "tesseract", expected_hash)
-        for key in ("config_sha256", "rules_sha256"):
-            if left["metadata"][key] != right["metadata"][key]:
-                raise ValueError(f"Configuration mismatch: {sample}/{key}")
+        check_pair_configuration(left, right, sample)
         label = read_labels(root, sample, manifest)
         left_values, right_values = field_values(left), field_values(right)
         fields = {}
