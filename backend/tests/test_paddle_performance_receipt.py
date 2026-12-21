@@ -84,3 +84,25 @@ def test_timeout_is_rejected_even_if_process_returns_zero():
     summary = performance.summarize_pairs([tesseract, paddle])
     assert summary["valid_rounds"] == []
     assert summary["rejected_rounds"] == [{"round": 1, "reason": "failed_or_empty"}]
+
+
+def test_full_measurement_requires_all_ten_inputs_initial_and_three_repeats():
+    inputs = {f"HD{i:02d}": str(i) for i in range(1, 11)}
+    rows = [
+        measurement(engine, index, inputs)
+        for index in range(4)
+        for engine in ("paddleocr", "tesseract")
+    ]
+    for row in rows[:2]:
+        row["phase"] = "first"
+    assert performance.summarize_pairs(rows)["complete"]
+    assert not performance.summarize_pairs(rows[:-2])["complete"]
+
+
+def test_different_failure_statuses_cannot_be_compared():
+    inputs = {"HD01": "a"}
+    tesseract = measurement("tesseract", 1, inputs)
+    paddle = measurement("paddleocr", 1, inputs)
+    tesseract["sample_statuses"] = {"HD01": "inferred", "HD02": "missing"}
+    paddle["sample_statuses"] = {"HD01": "inferred", "HD02": "failed"}
+    assert performance.summarize_pairs([tesseract, paddle])["valid_rounds"] == []

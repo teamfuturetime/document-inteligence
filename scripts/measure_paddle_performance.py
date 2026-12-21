@@ -152,7 +152,9 @@ def summarize_pairs(rows):
         if not all(valid_resource_observation(row) for row in pair.values()):
             rejected.append({"round": index, "reason": "invalid_resource_observation"})
             continue
-        if inputs != paddle.get("inferred_inputs"):
+        if inputs != paddle.get("inferred_inputs") or tesseract.get(
+            "sample_statuses"
+        ) != paddle.get("sample_statuses"):
             rejected.append({"round": index, "reason": "unpaired_inputs"})
             continue
         if baseline is not None and inputs != baseline:
@@ -173,7 +175,18 @@ def summarize_pairs(rows):
             and row["round"] in valid
             and row["phase"] == "repeat"
         ]
+        first = next(
+            (
+                row
+                for row in rows
+                if row["engine"] == engine
+                and row["round"] in valid
+                and row["phase"] == "first"
+            ),
+            None,
+        )
         result[engine] = {
+            "first_wall_seconds": first["wall_seconds"] if first else None,
             "repeat_rounds": len(repeat),
             "wall_seconds_mean": statistics.mean(row["wall_seconds"] for row in repeat)
             if repeat
@@ -187,6 +200,18 @@ def summarize_pairs(rows):
                 (row["sampled_peak_tree_rss_bytes"] for row in repeat), default=None
             ),
         }
+    result["complete"] = (
+        result["sample_count"] == len(SAMPLE_IDS)
+        and not rejected
+        and all(
+            result[engine]["repeat_rounds"] >= 3
+            for engine in ("tesseract", "paddleocr")
+        )
+        and all(
+            result[engine]["first_wall_seconds"] is not None
+            for engine in ("tesseract", "paddleocr")
+        )
+    )
     return result
 
 
