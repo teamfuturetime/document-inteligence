@@ -313,6 +313,14 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         if (prepareExport() != null) exportLaunchId = exportRequest?.id
     }
 
+    fun exportLaunchFailed(id: String) {
+        if (!exportChooser.consume(id)) return
+        exportLaunchId = null
+        if (exportTicket?.id != id) return
+        exportTicket = null
+        state = state.copy(issue = ReviewIssue.REJECTED, notice = null, exported = null)
+    }
+
     /** Result delivery can precede ON_RESUME even if the Activity never reached ON_STOP.
      * Keep the destination pending until the RESUMED coordinator verifies owner and revision.
      */
