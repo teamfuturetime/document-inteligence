@@ -79,4 +79,31 @@ class InvoiceExportResponseRaceTest {
             } finally { app.hold("release"); pending.cancelAndJoin() }
         }
     }
+    @Test fun session401AfterHeldResponseClearsTheLeaseAndNeverReturnsArtifactBytes() = runBlocking<Unit> {
+        InvoiceExportHttpSession().use { app -> InvoiceExportHttpSession().use { control ->
+            val base = app.prepareConfirmed(); val before = app.stats(); val counts = app.stats("/__invoice219/stats")
+            control.hold("arm")
+            val pending = async { runCatching { app.gateway(base).export(base) } }
+            try {
+                awaitHeld(control)
+                control.expireSyntheticAlphaSessions()
+                // An independent fresh test session releases the gate. It cannot
+                // restore the app's expired cookie or the gateway's old lease.
+                InvoiceExportHttpSession().use { fresh -> fresh.hold("release") }
+                val result = pending.await(); result.getOrNull()?.fill(0)
+                assertTrue(result.exceptionOrNull() is SessionClient.StatusException)
+                assertEquals(401, (result.exceptionOrNull() as SessionClient.StatusException).status)
+                val afterCount = app.stats("/__invoice219/stats")
+                assertEquals(counts.getInt("export_gets") + 1, afterCount.getInt("export_gets"))
+                assertEquals(counts.getInt("detail_gets") + 2, afterCount.getInt("detail_gets"))
+                assertThrows(SessionClient.StaleSessionException::class.java) { runBlocking { app.gateway(base).load() } }
+                assertEquals(afterCount.getInt("detail_gets"), app.stats("/__invoice219/stats").getInt("detail_gets"))
+                val after = app.stats()
+                for (key in listOf("documents", "runs", "revisions", "document_writes")) assertEquals(key, before.getInt(key), after.getInt(key))
+            } finally {
+                InvoiceExportHttpSession().use { fresh -> fresh.hold("release") }
+                pending.cancelAndJoin()
+            }
+        } }
+    }
 }
