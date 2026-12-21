@@ -5,10 +5,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import vn.edu.docintel.android.R
 import vn.edu.docintel.android.recognition.*
+import vn.edu.docintel.android.upload.ProductDocument
+
+/** The new Local hooks must not add a second copy of Google's existing presentation. */
+@Composable
+internal fun LocalRunRecognitionPanel(document: ProductDocument) {
+    val value = RunRecognition.fromDocument(document)
+    if (!value.usedGoogle) RunRecognitionPanel(value)
+}
 
 @Composable
 internal fun RunRecognitionPanel(value: RunRecognition) {
     Text(stringResource(R.string.recognition_provider,value.provider ?: stringResource(R.string.recognition_unknown)))
+    if (!value.usedGoogle) {
+        value.requestedEngine?.let {
+            Text(stringResource(R.string.local_engine_requested, localEngineName(it)))
+        }
+        if (value.pending) Text(stringResource(R.string.local_engine_pending))
+        else value.recordedLocalEngine?.let {
+            Text(stringResource(if (value.status == "succeeded") R.string.local_engine_recorded else R.string.local_engine_attempted,
+                localEngineName(it)))
+            Text(stringResource(R.string.local_engine_version, value.engineVersion ?: stringResource(R.string.local_engine_unknown)))
+        }
+    }
     value.model?.let { Text(stringResource(if(value.status=="succeeded") R.string.recognition_model else R.string.recognition_attempted_model,it)) }
     value.primaryModel?.let { Text(stringResource(R.string.recognition_primary_model,it)) }
     value.primaryError?.let { Text(stringResource(R.string.recognition_primary_error,it)) }

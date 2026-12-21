@@ -126,7 +126,6 @@
     <string name="evidence_missing">Tài liệu này không có vùng bằng chứng cho các trường.</string>
     <string name="evidence_choose_hint">Chạm vùng bằng chứng hoặc chọn trường để đối chiếu.</string>
     <string name="evidence_choose">Chọn trường đối chiếu</string>
-    <string name="provider_local">Local (Tesseract)</string>
     <string name="provider_google">Google</string>
     <string name="google_available">Google sẵn sàng</string>
     <string name="google_unavailable">Google chưa khả dụng cho phiên hoặc ảnh hiện tại</string>
