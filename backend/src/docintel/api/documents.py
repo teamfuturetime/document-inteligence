@@ -105,6 +105,7 @@ async def upload_document(
     data_origin: Literal["synthetic", "sample"],
     provider: Literal["local", "gemini"] = "local",
     send_to_google: bool = False,
+    model: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
     filename: Annotated[str, Query(min_length=1, max_length=200)] = "document.png",
     idempotency_key: Annotated[str | None, Header(pattern=r"^[A-Za-z0-9_-]{1,96}$")] = None,
 ):
