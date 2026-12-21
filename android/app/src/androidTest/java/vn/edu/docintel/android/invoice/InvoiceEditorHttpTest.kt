@@ -50,7 +50,9 @@ class InvoiceEditorHttpTest {
                 model.editInvoice(InvoiceAddress("quantity",row),"1.5")
                 assertTrue(model.state.dirty)
                 assertEquals(original.revision,model.state.snapshot!!.revision)
-                model.save();model.confirm();assertNull(model.prepareExport())
+                // Explicit Save is covered by #224; this case proves edits alone are local.
+                assertTrue(model.state.canSave); assertFalse(model.state.canConfirm)
+                assertNull(model.prepareExport())
             }
             val persisted=ReviewJson.snapshot(exchange("GET",path))
             assertEquals(original.revision,persisted.revision);assertEquals(original.invoice,persisted.invoice)
