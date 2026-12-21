@@ -33,7 +33,7 @@ class PaddleBackendProbeTest {
         assertEquals(setOf("hoa_don@1.0.0"), value.supportedSchemas)
         assertEquals("implemented", value.features["persistence"])
         assertEquals("GEMINI_DISABLED", value.geminiError)
-        assertEquals(ProviderReadiness(), value.providersFor("hoa_don"))
+        assertEquals(ProviderReadiness(local = true), value.providersFor("hoa_don"))
         assertEquals(listOf("/api/v1/readiness", "/api/v1/capabilities"), paths)
     }
 
