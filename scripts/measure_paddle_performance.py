@@ -48,7 +48,26 @@ def inspect_receipt(path, engine):
         return {"receipt_status": "invalid"}
 
 
-def measure(engine, backend_python, output):
+def terminate_tree(parent, psutil):
+    try:
+        children = parent.children(recursive=True)
+    except psutil.NoSuchProcess:
+        return
+    processes = [*children, parent]
+    for process in processes:
+        try:
+            process.terminate()
+        except psutil.NoSuchProcess:
+            pass
+    _, alive = psutil.wait_procs(processes, timeout=3)
+    for process in alive:
+        try:
+            process.kill()
+        except psutil.NoSuchProcess:
+            pass
+
+
+def measure(engine, backend_python, output, timeout_seconds=600):
     import psutil
 
     command = [
@@ -64,7 +83,13 @@ def measure(engine, backend_python, output):
     parent = psutil.Process(process.pid)
     peak_rss = 0
     cpu_by_pid = {}
+    timed_out = False
     while process.poll() is None:
+        if time.monotonic() - started > timeout_seconds:
+            timed_out = True
+            terminate_tree(parent, psutil)
+            process.wait(timeout=5)
+            break
         rss = 0
         try:
             children = [parent, *parent.children(recursive=True)]
@@ -82,6 +107,7 @@ def measure(engine, backend_python, output):
     return {
         "engine": engine,
         "exit_code": process.returncode,
+        "timed_out": timed_out,
         "wall_seconds": time.monotonic() - started,
         "sampled_cpu_seconds": sum(cpu_by_pid.values()),
         "sampled_peak_tree_rss_bytes": peak_rss,
@@ -114,7 +140,13 @@ def summarize_pairs(rows):
             continue
         tesseract, paddle = pair["tesseract"], pair["paddleocr"]
         inputs = tesseract.get("inferred_inputs", {})
-        if any(row["exit_code"] != 0 for row in pair.values()) or not inputs:
+        if (
+            any(
+                row["exit_code"] != 0 or row.get("timed_out", False)
+                for row in pair.values()
+            )
+            or not inputs
+        ):
             rejected.append({"round": index, "reason": "failed_or_empty"})
             continue
         if not all(valid_resource_observation(row) for row in pair.values()):
@@ -164,8 +196,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--rounds", type=int, default=3)
+    parser.add_argument("--round-timeout", type=float, default=600)
     args = parser.parse_args()
-    if args.rounds < 3 or args.output.exists():
+    if (
+        args.rounds < 3
+        or args.output.exists()
+        or not math.isfinite(args.round_timeout)
+        or args.round_timeout <= 0
+    ):
         parser.error("Require three repeated rounds and new output")
     args.output.mkdir(parents=True)
     backend_python = (
@@ -177,7 +215,10 @@ def main():
     for index in range(args.rounds + 1):
         for engine in ("tesseract", "paddleocr"):
             row = measure(
-                engine, backend_python, args.output / f"{engine}-{index}.json"
+                engine,
+                backend_python,
+                args.output / f"{engine}-{index}.json",
+                args.round_timeout,
             )
             rows.append(
                 {**row, "round": index, "phase": "first" if index == 0 else "repeat"}

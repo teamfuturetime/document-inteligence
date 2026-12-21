@@ -74,3 +74,13 @@ def test_duplicate_engine_measurements_are_rejected():
     row = measurement("paddleocr", 1, {"HD01": "a"})
     with pytest.raises(ValueError, match="Duplicate engine"):
         performance.summarize_pairs([row, row])
+
+
+def test_timeout_is_rejected_even_if_process_returns_zero():
+    inputs = {"HD01": "a"}
+    tesseract = measurement("tesseract", 1, inputs)
+    paddle = measurement("paddleocr", 1, inputs)
+    paddle["timed_out"] = True
+    summary = performance.summarize_pairs([tesseract, paddle])
+    assert summary["valid_rounds"] == []
+    assert summary["rejected_rounds"] == [{"round": 1, "reason": "failed_or_empty"}]
