@@ -30,3 +30,19 @@ GitHub issue #116 has no comments/assignees at preflight. PR search for
 `116 minimatch` returned only historical #119 (cross-spawn, already merged).
 Read #88/#39/#9 and their comments: previous clean audits are historical snapshots.
 No OCR candidate, holdout, export contract, workflow or settings change is in scope.
+
+## Fresh baseline audit receipt
+
+Executed with Node 24.16.0/npm 11.13.0 on Windows x64, registry
+`https://registry.npmjs.org`, source `14f19eac88520eb09a3ec405fe57bb251534e40f`.
+Full audit UTC `2026-12-21T18:01:01.825310+00:00` exited 1 with three affected
+packages: minimatch (low), semver (moderate), vite (critical). Omit-dev at
+`2026-12-21T18:01:04.495750+00:00` exited 0 with no findings. These are valid
+registry finding exits, not network failures. Neither is exploit validation.
+
+Raw stdout/stderr and command/time/source/lock/version receipts are retained under
+ignored `runtime/issue-116/` (`before-full`, `before-prod`, `before-ci`,
+`before-tree`, `before-explain`). User/global npm configs are separate empty files;
+cache is task-local and inherited NPM_* variables are removed. This is not a
+container or full filesystem isolation claim. Initial tool download failed in the
+sandbox, then succeeded with approved network access. No credentials were logged.
