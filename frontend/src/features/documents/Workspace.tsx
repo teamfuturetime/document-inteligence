@@ -6,7 +6,7 @@ import { Panel } from '../../components/Panel';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Capabilities } from '../../lib/api';
 import { HistoryPanel } from './HistoryPanel';
-import { ModelChecklist } from './ModelChecklist';
+import { ModelChecklist, formatRunSource } from './ModelChecklist';
 import { OcrErrorGuidance } from './OcrErrorGuidance';
 import { ReviewPanel } from './ReviewPanel';
 import { SourcePreview } from './SourcePreview';
@@ -618,7 +618,7 @@ export function Workspace({
                   <p className="eyebrow">Kết quả trích xuất</p>
                   <h2>{document.filename}</h2>
                   <p className="subtle">
-                    {retryRemote ? 'Server' : 'Local'} · {statusLabels[document.run.status]}
+                    {formatRunSource(document.run.metadata)} · {statusLabels[document.run.status]}
                     {(retryError || document.run.error_code) && (
                       <span> · Run {document.run.run_id.slice(0, 12)}</span>
                     )}

@@ -1,6 +1,22 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../components/Icon';
 
+export function formatRunSource(metadata?: Record<string, unknown> | null): string {
+  if (metadata?.provider !== 'gemini') return 'Local';
+  const model = typeof metadata.model === 'string' && metadata.model ? metadata.model : null;
+  const primary =
+    typeof metadata.primary_model === 'string' && metadata.primary_model
+      ? metadata.primary_model
+      : null;
+  if (model && primary && primary !== model) {
+    return `Server · ${model} (dự phòng từ ${primary})`;
+  }
+  if (model) {
+    return `Server · ${model}`;
+  }
+  return 'Server';
+}
+
 export interface ModelChecklistProps {
   models: string[];
   defaultModel: string | null;
