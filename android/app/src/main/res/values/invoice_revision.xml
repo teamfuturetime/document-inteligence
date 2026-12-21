@@ -1,0 +1,3 @@
+<resources>
+    <string name="invoice_revision_payload_large">Bản lưu vượt giới hạn 65.536 byte. Chưa gửi dữ liệu; bản nháp được giữ nguyên. Hãy giảm nội dung trước khi lưu lại.</string>
+</resources>

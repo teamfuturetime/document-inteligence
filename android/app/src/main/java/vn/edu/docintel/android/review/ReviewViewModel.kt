@@ -18,7 +18,7 @@ import org.docintel.client.SessionClient
 import vn.edu.docintel.android.upload.DocumentValue
 
 enum class ReviewActivity { IDLE, LOAD, SAVE, COMPARE, CONFIRM, EXPORT }
-enum class ReviewIssue { CONNECTION, CONFLICT, UNKNOWN_WRITE, REJECTED, AUTHENTICATION, INVALID_EDIT, EXPORT_CHANGED }
+enum class ReviewIssue { CONNECTION, CONFLICT, UNKNOWN_WRITE, REJECTED, AUTHENTICATION, INVALID_EDIT, PAYLOAD_TOO_LARGE, EXPORT_CHANGED }
 enum class ReviewNotice { LOADED, SAVED, CONFIRMED, COMPARED, EXPORTED, RUN_UPDATED }
 
 data class ReviewUiState(
@@ -201,7 +201,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     fun discard() {
         if (state.busy || !verified) return
         state = state.copy(draft = emptyMap(), invoiceDraft = null, invoiceInputError = null,
-            issue = state.issue.takeUnless { it == ReviewIssue.INVALID_EDIT }, exported = null, notice = null)
+            issue = state.issue.takeUnless { it in setOf(ReviewIssue.INVALID_EDIT, ReviewIssue.PAYLOAD_TOO_LARGE) }, exported = null, notice = null)
     }
 
     fun keepLocalAfterComparison() {
@@ -241,6 +241,9 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
             val body = if (base.invoice != null) InvoiceReviewRequests.save(base, changed, invoiceEdits)
                 else ReviewRequests.save(base, changed)
             body.fill(0)
+        } catch (_: ReviewPayloadTooLargeException) {
+            state = state.copy(issue = ReviewIssue.PAYLOAD_TOO_LARGE)
+            return
         } catch (_: IllegalArgumentException) {
             state = state.copy(issue = ReviewIssue.INVALID_EDIT)
             return

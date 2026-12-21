@@ -102,6 +102,7 @@ private fun issue(value: ReviewIssue) = when (value) {
     ReviewIssue.REJECTED -> R.string.review_rejected
     ReviewIssue.AUTHENTICATION -> R.string.review_auth
     ReviewIssue.INVALID_EDIT -> R.string.review_invalid
+    ReviewIssue.PAYLOAD_TOO_LARGE -> R.string.invoice_revision_payload_large
     ReviewIssue.EXPORT_CHANGED -> R.string.review_export_changed
 }
 private fun notice(value: ReviewNotice) = when (value) {
