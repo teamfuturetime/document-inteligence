@@ -79,3 +79,14 @@ would expand this task unnecessarily. The inherited 10-to-11 override remains a
 compatibility risk (see #9 report); this change adds only 11.0.8-to-11.0.10 patch
 movement and requires file selection, contract, frontend and browser verification.
 No audit fix/force, blanket override or engine pin change is used.
+
+## Clean install and final dependency tree
+
+Dependency commit `4a40398b2b403688b68c66386cb69503ad8eea89` changes only the scoped
+override and npm-generated version/resolved/integrity fields for one lock node.
+Final lock SHA256: `9901059b56d62dd9865f082a5a391aa5eb9939d68a3cfc25c0deaabc5b7b1e12`.
+`npm ci --no-audit --no-fund` passed (225 packages; lifecycle scripts enabled),
+then `npm ls minimatch --all` and `npm explain minimatch` both exited 0.
+ESLint/config-array/typescript-estree now resolve 11.0.10; Redocly retains 5.1.9.
+No invalid/extraneous dependency was reported. Raw receipts: `after-ci`,
+`after-tree`, `after-explain` in the ignored evidence directory.
