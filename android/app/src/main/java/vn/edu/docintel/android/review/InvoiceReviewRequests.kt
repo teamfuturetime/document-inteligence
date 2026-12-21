@@ -49,6 +49,14 @@ object InvoiceReviewRequests {
         }
     }
 
+    fun revision(base: ReviewSnapshot): ByteArray {
+        requireBase(base)
+        require(base.valid && !base.confirmed) { "Only a validated persisted draft can be confirmed" }
+        return BoundedReviewWriter.body {
+            append("{\"run_id\":${ReviewWriteJson.quoted(base.target.runId)},\"expected_revision\":${base.revision}}")
+        }
+    }
+
     private fun validate(value: InvoiceEdits) {
         require(value.header.keys.all { it in InvoiceMapping.HEADER })
         require(value.rows.size <= InvoiceDraft.MAX_ROWS)
