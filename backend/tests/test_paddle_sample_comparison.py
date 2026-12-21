@@ -128,3 +128,17 @@ def test_pair_configuration_rejects_different_preprocessing_and_source_frame():
 )
 def test_classify_preserves_zero_leading_zero_and_absent_label(prediction, expected, status):
     assert comparator.classify_field(prediction, expected) == status
+
+
+def test_coverage_preserves_failed_and_missing_runs_outside_paired_denominator():
+    result = [
+        {"sample": "HD01", "fields": {}},
+        {"sample": "HD02", "paddle": "failed", "tesseract": "inferred"},
+        {"sample": "HD03", "paddle": "missing", "tesseract": "missing"},
+    ]
+    coverage = comparator.paired_coverage(result)
+    assert coverage["paired_count"] == 1
+    assert coverage["paired_field_count"] == 5
+    assert coverage["requested_samples"] == 10
+    assert coverage["unpaired"] == result[1:]
+    assert not coverage["complete"]

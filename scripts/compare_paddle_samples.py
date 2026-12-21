@@ -168,6 +168,18 @@ def summarize(rows):
     }
 
 
+def paired_coverage(rows):
+    unpaired = [row for row in rows if "fields" not in row]
+    paired_count = len(rows) - len(unpaired)
+    return {
+        "requested_samples": len(SAMPLE_IDS),
+        "paired_count": paired_count,
+        "paired_field_count": paired_count * len(FIELDS),
+        "unpaired": unpaired,
+        "complete": paired_count == len(SAMPLE_IDS),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--paddle", type=Path, required=True)
@@ -184,6 +196,7 @@ def main():
             "tesseract": hashlib.sha256(t).hexdigest(),
         },
         "paired_count": sum("fields" in row for row in rows),
+        "coverage": paired_coverage(rows),
         "results": rows,
         "metrics": summarize(rows),
     }
