@@ -49,3 +49,21 @@ First native pair hashes:
 Tests include missing/duplicate IDs, wrong model or input identity,
 configuration mismatch, label identity, duplicate predictions, invalid value
 types, missing/absent labels, denominator and disagreement accounting.
+
+## Review R275-01: value-level disagreements
+
+The comparison now records the list of fields whose normalized predictions
+differ, independently of their accuracy classifications. This retains
+both-wrong and both-false-positive cases for manual review even when their
+outcome labels agree. Equal wrong values and equal null values do not create
+a value disagreement; null differs from zero. The existing field metrics
+and paired denominator retain their definitions.
+
+Six controlled-receipt regressions exercise these cases through the
+production comparator. Recomputing the saved native paired receipts gives
+the same 3/15 and 6/15 correct fields, the same three-image coverage and
+nine disagreements before and after the fix. No OCR or model quality
+measurement was run for this review correction.
+
+Corrected comparison receipt SHA-256
+`86af0b11f797459fd8d9a258e2f58a7d5e3554b0f1a09fe8ae1660a2fb8332f3`.
