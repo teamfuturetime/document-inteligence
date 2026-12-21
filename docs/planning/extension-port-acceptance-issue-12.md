@@ -139,7 +139,7 @@ Kết quả 26/26 checks đạt, bao gồm hóa đơn, đơn đề nghị, PDF,
 review/persist/confirm/export, ownership và lịch sử run. Đây là kiểm tra
 hồi quy nền; chưa chứng minh một ứng viên mở rộng port xong.
 
-Receipt SHA-256 $digest.
+Receipt SHA-256 `820ff93d67b16ce3f0329b3c68a70fe9f9d7b93ea7690928c6dbe5f5f74e1c0e`.
 
 Để chuyển một ứng viên sang implementation, cần owner ghi quyết định ở #12
 hoặc issue/ADR riêng gồm đầu ra, schema/validation version, nguồn và quyền
