@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 SAMPLE_IDS = tuple(f"HD{i:02d}" for i in range(1, 11))
+MAX_IMAGE_BYTES = 5_242_880
 
 
 def unique_entries(pairs):
@@ -37,10 +38,24 @@ def inventory(root: Path):
         relative = f"images/{sample}.png"
         image = root / relative
         expected = entries.get(relative)
-        if expected is None or not image.is_file():
+        if not image.is_file():
             yield sample, "missing", None
             continue
-        data = image.read_bytes()
+        if expected is None:
+            yield sample, "unregistered_image", None
+            continue
+        if image.is_symlink() or not image.resolve().is_relative_to(root.resolve()):
+            yield sample, "unsafe_path", None
+            continue
+        try:
+            with image.open("rb") as stream:
+                data = stream.read(MAX_IMAGE_BYTES + 1)
+        except OSError:
+            yield sample, "unreadable_image", None
+            continue
+        if len(data) > MAX_IMAGE_BYTES:
+            yield sample, "image_too_large", None
+            continue
         digest = hashlib.sha256(data).hexdigest()
         if digest != expected:
             yield sample, "hash_mismatch", None

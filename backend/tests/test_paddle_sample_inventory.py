@@ -44,3 +44,21 @@ def test_invalid_manifest_is_rejected_before_inference(tmp_path, content):
     (tmp_path / "manifest.json").write_text(content, encoding="utf-8")
     with pytest.raises(ValueError):
         list(inventory(tmp_path))
+
+
+def test_inventory_denies_unregistered_and_oversized_images(tmp_path, monkeypatch):
+    from document_pipeline import paddle_sample_inventory
+
+    monkeypatch.setattr(paddle_sample_inventory, "MAX_IMAGE_BYTES", 8)
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images/HD01.png").write_bytes(b"unregistered")
+    (tmp_path / "images/HD02.png").write_bytes(b"123456789")
+    manifest = {
+        "version": "synthetic-v1",
+        "sha256": {"images/HD02.png": hashlib.sha256(b"123456789").hexdigest()},
+    }
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    assert list(inventory(tmp_path))[:2] == [
+        ("HD01", "unregistered_image", None),
+        ("HD02", "image_too_large", None),
+    ]
