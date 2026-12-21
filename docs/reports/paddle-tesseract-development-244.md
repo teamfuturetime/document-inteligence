@@ -29,3 +29,23 @@ After locking both receipts, run
 The comparison validates paired input/config/rule hashes and expected file
 checksums. The raw receipts and comparison stay outside Git. Full sample
 coverage, manual disagreements and page-level transcripts are pending.
+
+## Revalidated paired result
+
+The same three images were rerun natively at clean source `08a561b2`
+before opening expected labels. The strengthened comparator verifies unique
+HD01–HD10 receipt IDs, dataset/manifest and engine identities, matching
+image hashes, source frame, preprocessing and rule hashes, labels and field
+types. It records unpaired IDs, denominator and per-image disagreements.
+
+Results remain Paddle 3 correct / 12 missing and Tesseract 6 correct /
+6 missing / 3 wrong across 15 paired field instances. No full page
+transcripts were available. The receipt retains all seven missing IDs.
+First native pair hashes:
+- Paddle `25e38fbe56e191c9c07fa958563589374634ad5a8b7f1aca59e4ada799c207a1`.
+- Tesseract `287811200c815ca46f89bebf96bb09b11546c1d9e820bc865dda177d02cc6d8d`.
+- Comparison `173b1b5df2b9e086635fd9de245e9db2adbdf2c87e28d49b02c191611fe7571a`.
+
+Tests include missing/duplicate IDs, wrong model or input identity,
+configuration mismatch, label identity, duplicate predictions, invalid value
+types, missing/absent labels, denominator and disagreement accounting.
