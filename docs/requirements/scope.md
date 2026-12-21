@@ -10,6 +10,12 @@ PR cần review phạm vi và nghiệm thu trước tích hợp, không tự m�
 
 ## PRODUCT_MVP — mở rộng export theo owner, EX-01
 
+Cập nhật21/12/2026 trên main3ddf4cd6: năm formats và web selectors đã tích hợp;
+invoice v2 gồm headers/items theo mappings hiện hành. Xem [runbook #141](../product/export-runbook.md)
+và [post-merge140](../reports/export-post-merge-140.md). Final acceptance/packet
+delivery PENDING; không thay gates84/85. Các đoạn EX-01 dưới đây là phạm vi lúc
+đặc tả, không phủ nhận implementation v2 sau đó; không mở batch/Android export UI.
+
 Cập nhật 09/12/2026: [#128](https://github.com/teamfuturetime/document-inteligence/issues/128)
 và [#129](https://github.com/teamfuturetime/document-inteligence/issues/129) ghi nhận
 mở rộng xuất từng hóa đơn/đơn đề nghị đã xác nhận sang XLSX/DOCX/PNG/PPTX.

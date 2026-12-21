@@ -1,0 +1,248 @@
+{
+  "report_type": "web_local_preparation_85",
+  "date": "2026-12-21",
+  "final_acceptance": "BLOCKED_candidate_freeze_82_83_84",
+  "candidate_selected_by_this_task": false,
+  "holdout_executed": false,
+  "fresh_local_browser_executed": false,
+  "app_sha": "3ddf4cd605c35af8c502aabceb054d26cd2602cc",
+  "harness_sha": "3ddf4cd605c35af8c502aabceb054d26cd2602cc",
+  "source_dirty_at_native_capture": false,
+  "native_mode": "Tesseract real HTTP/TestClient/SQLite scripted workflow; default PSM6; not benchmark or final candidate acceptance",
+  "provenance": {
+    "engine_version": "5.5.0.20241111",
+    "model_revision": "87416418657359cb625c412a48b6e1d6d41c29bd",
+    "model_sha256": {
+      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    },
+    "config": {
+      "version": "inference-config-1.1.0",
+      "max_upload_bytes": 5242880,
+      "max_image_pixels": 16000000,
+      "timeout_seconds": 30.0,
+      "psm": 6,
+      "rotation": 0,
+      "scale": 1.0,
+      "autocontrast": false,
+      "minimum_field_ocr_score": 0.5
+    },
+    "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+    "rules_version": "label-rules-1.0.0",
+    "rules_sha256": "10e7c040a535cbdbeac240f68a24d0f7149041619d131ec190e6a2d5937eebcd",
+    "confidence_version": "evidence-minimum-ocr-abstain-1.1.0",
+    "runtime": {
+      "python": "3.14.5",
+      "pillow": "12.3.0",
+      "pydantic": "2.13.5"
+    },
+    "hardware": {
+      "architecture": "AMD64",
+      "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+      "platform": "Windows",
+      "acceleration": "CPU"
+    }
+  },
+  "local_frontend_toolchain": {
+    "node": "26.13.0",
+    "npm": "11.20.0",
+    "repository_pins_match": false
+  },
+  "native": {
+    "local": {
+      "status": "passed",
+      "check_count": 20,
+      "checks": [
+        "real_vie_eng_ocr",
+        "persisted_async_run",
+        "upload_idempotency",
+        "source_evidence",
+        "draft_save_reload",
+        "explicit_review_null",
+        "two_client_conflict_409",
+        "invalid_confirm_rejected",
+        "backend_confirmed_export",
+        "no_client_approval_bypass",
+        "reprocess_keeps_review_history",
+        "stale_run_export_rejected",
+        "both_document_schemas_real_pipeline",
+        "pdf_raw_source_and_checksum",
+        "pdf_native_raster_and_evidence",
+        "pdf_review_confirm_export",
+        "pdf_explicit_null_and_revision_cas",
+        "pdf_confirmed_status_cas",
+        "sqlite_persistence_after_restart",
+        "pdf_confirmed_persistence_after_restart"
+      ],
+      "checked_at": "2026-12-21T05:43:25.677047+00:00",
+      "raw_report_sha256": "ab0810c44dba56e3c30093fca7b7c092391a484174ddf5d8dcc4fb178e92524e",
+      "samples": {
+        "native_run_metadata": {
+          "input_sha256": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969",
+          "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+          "pipeline_source_sha256": "f62c944fce9e4f509dd8697da1dc61b492d82e5768cd0b6c1154a731050b5bce",
+          "preprocessing": {
+            "version": "image-preprocessing-1.0.0",
+            "source_frame": "exif_normalized_pixels_top_left",
+            "width": 1200,
+            "height": 1550,
+            "processed_width": 1200,
+            "processed_height": 1550,
+            "rotation": 0,
+            "scale": 1.0
+          }
+        },
+        "application_native_run_metadata": {
+          "input_sha256": "24ba90c5dda99ac26be951a1ec8d949af552e0d1ef5d60dbe2dfc9087b60c800",
+          "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+          "pipeline_source_sha256": "f62c944fce9e4f509dd8697da1dc61b492d82e5768cd0b6c1154a731050b5bce",
+          "preprocessing": {
+            "version": "image-preprocessing-1.0.0",
+            "source_frame": "exif_normalized_pixels_top_left",
+            "width": 1100,
+            "height": 1400,
+            "processed_width": 1100,
+            "processed_height": 1400,
+            "rotation": 0,
+            "scale": 1.0
+          }
+        },
+        "pdf_native_run_metadata": {
+          "input_sha256": "36639ed1d790f7b0af76ab846c147289912b60498ef2a1e7e09a89c3abddf43a",
+          "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+          "pipeline_source_sha256": "f62c944fce9e4f509dd8697da1dc61b492d82e5768cd0b6c1154a731050b5bce",
+          "preprocessing": {
+            "version": "pdfium-raster-1.0.0",
+            "source_frame": "pdf_raster_pixels_top_left",
+            "media_type": "application/pdf",
+            "pdf_dpi": 200,
+            "pdfium_version": "159.0.8149.0@sourcebuild-toolchained",
+            "pypdfium2_version": "5.15.2",
+            "page_index": 0,
+            "width": 1200,
+            "height": 1550,
+            "processed_width": 1200,
+            "processed_height": 1550,
+            "rotation": 0,
+            "scale": 1.0
+          }
+        }
+      }
+    },
+    "session": {
+      "status": "passed",
+      "check_count": 26,
+      "checks": [
+        "real_vie_eng_ocr",
+        "persisted_async_run",
+        "upload_idempotency",
+        "source_evidence",
+        "draft_save_reload",
+        "explicit_review_null",
+        "two_client_conflict_409",
+        "invalid_confirm_rejected",
+        "backend_confirmed_export",
+        "no_client_approval_bypass",
+        "reprocess_keeps_review_history",
+        "stale_run_export_rejected",
+        "both_document_schemas_real_pipeline",
+        "pdf_raw_source_and_checksum",
+        "pdf_notification_failure_after_sqlite_commit_and_retry",
+        "pdf_native_raster_and_evidence",
+        "pdf_review_confirm_export",
+        "pdf_explicit_null_and_revision_cas",
+        "pdf_confirmed_status_cas",
+        "pdf_session_owner_resource_isolation",
+        "session_login_csrf_logout",
+        "two_owner_resource_isolation",
+        "owner_idempotency_namespace",
+        "sqlite_persistence_after_restart",
+        "pdf_confirmed_persistence_after_restart",
+        "pdf_native_reprocess_preserves_read_only_history"
+      ],
+      "checked_at": "2026-12-21T05:43:36.296557+00:00",
+      "raw_report_sha256": "2aa7599044fd5482ff9fbeb60dd5b2c6eb9e550f407bb9c5fe1ee0cadd5c5a46",
+      "samples": {
+        "native_run_metadata": {
+          "input_sha256": "e3aedcd764f7466491623de17437031ecc532a67e0fea2f009a30fadd7898969",
+          "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+          "pipeline_source_sha256": "f62c944fce9e4f509dd8697da1dc61b492d82e5768cd0b6c1154a731050b5bce",
+          "preprocessing": {
+            "version": "image-preprocessing-1.0.0",
+            "source_frame": "exif_normalized_pixels_top_left",
+            "width": 1200,
+            "height": 1550,
+            "processed_width": 1200,
+            "processed_height": 1550,
+            "rotation": 0,
+            "scale": 1.0
+          }
+        },
+        "application_native_run_metadata": {
+          "input_sha256": "24ba90c5dda99ac26be951a1ec8d949af552e0d1ef5d60dbe2dfc9087b60c800",
+          "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+          "pipeline_source_sha256": "f62c944fce9e4f509dd8697da1dc61b492d82e5768cd0b6c1154a731050b5bce",
+          "preprocessing": {
+            "version": "image-preprocessing-1.0.0",
+            "source_frame": "exif_normalized_pixels_top_left",
+            "width": 1100,
+            "height": 1400,
+            "processed_width": 1100,
+            "processed_height": 1400,
+            "rotation": 0,
+            "scale": 1.0
+          }
+        },
+        "pdf_native_run_metadata": {
+          "input_sha256": "36639ed1d790f7b0af76ab846c147289912b60498ef2a1e7e09a89c3abddf43a",
+          "config_sha256": "3615bd047d1f1e3897482040368f991002d12cfc9bc2e8a9591e871308d1b5ff",
+          "pipeline_source_sha256": "f62c944fce9e4f509dd8697da1dc61b492d82e5768cd0b6c1154a731050b5bce",
+          "preprocessing": {
+            "version": "pdfium-raster-1.0.0",
+            "source_frame": "pdf_raster_pixels_top_left",
+            "media_type": "application/pdf",
+            "pdf_dpi": 200,
+            "pdfium_version": "159.0.8149.0@sourcebuild-toolchained",
+            "pypdfium2_version": "5.15.2",
+            "page_index": 0,
+            "width": 1200,
+            "height": 1550,
+            "processed_width": 1200,
+            "processed_height": 1550,
+            "rotation": 0,
+            "scale": 1.0
+          }
+        }
+      }
+    }
+  },
+  "historical_visual_app_sha": "c7539ed02163925fe171324e690d06c606273321",
+  "historical_visual_harness_sha": "0c5e728351ac54fdf6db75aa6374ad9856f6c229",
+  "screenshots_viewed": [
+    {
+      "path_relative_to_historical_native_output": "invoice-native-invoice-pdf-b6c22-t-confirm-and-JSON-download/source-1280.png",
+      "viewport_width": 1280,
+      "zoom": 1,
+      "sha256": "e96c4b96525df4bae3b92859f65857d28cd20ff9278b52a9a019ecd6e356c16c",
+      "capture": "historical_140_appc753_harness0c5e",
+      "inspection": "Codex viewed existing image in task85; no fresh browser capture or human sign-off"
+    },
+    {
+      "path_relative_to_historical_native_output": "invoice-native-invoice-jpe-e1a44-t-confirm-and-JSON-download/source-390.png",
+      "viewport_width": 390,
+      "zoom": 1,
+      "sha256": "cb3b87e37b449c00d8b37350fef3d16c08148092fa2d4a7321ffe72caba8d347",
+      "capture": "historical_140_appc753_harness0c5e",
+      "inspection": "Codex viewed existing image in task85; no fresh browser capture or human sign-off"
+    },
+    {
+      "path_relative_to_historical_native_output": "application-native-applica-0e23b-reload-and-persisted-export/source-390.png",
+      "viewport_width": 390,
+      "zoom": 1,
+      "sha256": "82563456a25a24c273829ca5037b59c9b8e4b037f4ef6dbdba45ed5ff0d082d3",
+      "capture": "historical_140_appc753_harness0c5e",
+      "inspection": "Codex viewed existing image in task85; no fresh browser capture or human sign-off"
+    }
+  ],
+  "raw_local_delivery": "Not delivered; local locator is not reviewer-accessible packet; sanitized provenance committed only"
+}
