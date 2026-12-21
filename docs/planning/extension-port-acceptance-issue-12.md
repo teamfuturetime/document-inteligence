@@ -23,3 +23,32 @@ stateless, chưa có revision/confirm của nền chung.
 | Dữ liệu riêng | Tạo synthetic đúng trần, vượt trần, 0, max-safe, null, kiểu bool/float, draft trước và sau đổi policy; không dùng tỷ lệ OCR để đo validation policy. |
 | Evidence | Giữ source span và prediction cũ; validation issue chỉ ghi rule/policy version, field ID, không tạo confidence hay sửa máy. |
 | Kiểm tra | Loader fail-closed khi file mất, JSON/encoding hoặc khóa trùng; test concurrent replacement, rollback, revision/confirm/export, invoice v1/v2 và đơn đề nghị regression. |
+
+## CCCD và giấy tờ nhận dạng
+
+Đọc [rules của Thao](https://github.com/teamfuturetime/document-inteligence/blob/760ccdc/ai_service/extraction/rules.py)
+tại commit `760ccdc` (thao-181) và
+[schema của Trí](https://github.com/teamfuturetime/document-inteligence/blob/66074f4/ai_service/extraction/schemas.py)
+tại `66074f4`, source commit `43212f07` (Nguyen Cong Tri).
+Thao nhận kind cccd/cmnd với cccd, full_name, birth_date, gender,
+nationality, hometown, address và nhóm trường chung. Trí dùng
+identity_card với id_number, full_name, date_of_birth, address,
+ExtractedField confidence/source_text và model_version rules-v1.
+
+| Trường đề xuất | Thao | Trí | Quyết định |
+| --- | --- | --- | --- |
+| Số nhận dạng | cccd | id_number | String bảo toàn số 0; phân biệt CMND/CCCD nếu schema được duyệt |
+| Họ tên | full_name | full_name | NFC; giữ dấu và review riêng |
+| Ngày sinh | birth_date | date_of_birth | Date ISO; không suy diễn từ số ID |
+| Địa chỉ | address | address | Chuỗi nhiều dòng, evidence spans riêng |
+| Giới tính/quốc tịch/quê quán | Có | Không | Chưa yêu cầu; không tạo giá trị giả |
+
+Nền docintel chưa có DocumentType identity_card. Trước port cần schema ID/version
+và validation version độc lập, permission lấy dữ liệu và xử lý retention do owner
+chốt. Chỉ sử dụng mẫu giấy tờ tưởng tượng với định danh hư cấu, tránh số/ảnh
+cá nhân thật; dataset có manifest hash, provenance, split theo bố cục.
+Mỗi giá trị cần liên kết source span nếu OCR có hình học; source_text hoặc
+confidence heuristic gốc không thay thế source frame thật. Test ambiguity CMND/CCCD,
+số đầu 0, ngày không hợp lệ, tên Unicode, trường nhiều dòng, thiếu evidence và
+explicit-null; đánh giá field-wise trên dataset riêng. Không gọi native CCCD
+hay khẳng định nhánh lịch sử đã được port.
