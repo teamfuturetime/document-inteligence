@@ -38,7 +38,7 @@ data class ReviewUiState(
     val dirty get() = draft.isNotEmpty() || invoiceDraft != null
     val canEditInvoice get() = snapshot?.invoice != null && !snapshot.historical && accessVerified && !busy && !needsComparison
     val canEdit get() = snapshot != null && snapshot.supportsLegacyActions && accessVerified && !busy && !needsComparison
-    val canSave get() = canEdit && dirty
+    val canSave get() = (canEdit || canEditInvoice) && dirty
     val canConfirm get() = canEdit && !dirty && snapshot?.valid == true && !snapshot.confirmed
     val canExport get() = canEdit && !dirty && snapshot?.valid == true && snapshot.confirmed
     override fun toString() = "ReviewUiState[activity=$activity,content redacted]"
@@ -158,7 +158,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         return { binding === owner && state.snapshot === snapshot && state.canEditInvoice }
     }
 
-    /** Local-only seam for #224; legacy request paths stay closed. */
+    /** Invoice raw input stays separate from machine and persisted values. */
     fun editInvoiceFlat(fieldId: String, text: String?) {
         if (!state.canEditInvoice) return
         if (text != null && !text.withinCodePointLimit(vn.edu.docintel.android.invoice.InvoiceDraft.MAX_VALUE_CODE_POINTS)) {
@@ -234,11 +234,25 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         val base = state.snapshot ?: return
         if (!state.canSave || base.confirmed && !reopenConfirmed) return
         val changed = state.draft.toMap()
+        val invoiceEdits = state.invoiceDraft
+        // Admission errors are known not to have reached the server. Keep the draft
+        // editable instead of incorrectly entering unknown-write recovery.
+        try {
+            val body = if (base.invoice != null) InvoiceReviewRequests.save(base, changed, invoiceEdits)
+                else ReviewRequests.save(base, changed)
+            body.fill(0)
+        } catch (_: IllegalArgumentException) {
+            state = state.copy(issue = ReviewIssue.INVALID_EDIT)
+            return
+        }
         run(ReviewActivity.SAVE) { capture, request ->
             try {
-                val saved = capture.port.save(base, changed); validate(capture, saved); current(capture, request)
-                checkWire(saved.target == base.target && saved.revision == base.revision + 1 && changed.all { saved.decisions[it.key] == it.value })
-                state = state.copy(snapshot = saved, draft = emptyMap(), comparison = null, activity = ReviewActivity.IDLE,
+                val saved = if (base.invoice != null) capture.port.saveInvoice(base, changed, invoiceEdits)
+                    else capture.port.save(base, changed)
+                validate(capture, saved); current(capture, request)
+                if (base.invoice != null) InvoiceReviewAcknowledgement.saved(base, changed, invoiceEdits, saved)
+                else checkWire(saved.target == base.target && saved.revision == base.revision + 1 && changed.all { saved.decisions[it.key] == it.value })
+                state = state.copy(snapshot = saved, draft = emptyMap(), invoiceDraft = null, invoiceInputError = null, comparison = null, activity = ReviewActivity.IDLE,
                     needsComparison = false, issue = null, notice = ReviewNotice.SAVED, exported = null)
             } catch (failure: ReviewHttpException) { if (failure.status == 409) conflict(capture, request, base) else throw failure }
         }

@@ -18,8 +18,8 @@ class InvoiceEditorStateTest {
         val port=port();val model=ReviewViewModel();model.bind("owner",port.value.target,port);advanceUntilIdle()
         model.addInvoiceRow();val row=model.state.invoiceDraft!!.rows.single().rowId
         model.editInvoice(InvoiceAddress("quantity",row),"1.5")
-        assertTrue(model.state.dirty);assertFalse(model.state.canSave);assertFalse(model.state.canConfirm)
-        model.save();model.confirm();assertNull(model.prepareExport());advanceUntilIdle()
+        assertTrue(model.state.dirty);assertTrue(model.state.canSave);assertFalse(model.state.canConfirm)
+        assertNull(model.prepareExport());advanceUntilIdle()
         assertEquals(0,port.saves+port.confirms+port.exports)
         assertTrue(port.value.invoice!!.machine.rows.isEmpty())
     }
