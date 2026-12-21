@@ -39,7 +39,7 @@ data class ReviewUiState(
     val canEditInvoice get() = snapshot?.invoice != null && !snapshot.historical && accessVerified && !busy && !needsComparison
     val canEdit get() = snapshot != null && snapshot.supportsLegacyActions && accessVerified && !busy && !needsComparison
     val canSave get() = (canEdit || canEditInvoice) && dirty
-    val canConfirm get() = canEdit && !dirty && snapshot?.valid == true && !snapshot.confirmed
+    val canConfirm get() = (canEdit || canEditInvoice) && !dirty && snapshot?.valid == true && !snapshot.confirmed
     val canExport get() = canEdit && !dirty && snapshot?.valid == true && snapshot.confirmed
     override fun toString() = "ReviewUiState[activity=$activity,content redacted]"
 }
@@ -271,8 +271,10 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         if (!state.canConfirm) return
         run(ReviewActivity.CONFIRM) { capture, request ->
             try {
-                val confirmed = capture.port.confirm(base); validate(capture, confirmed); current(capture, request)
-                checkWire(confirmed.target == base.target && confirmed.revision == base.revision && confirmed.confirmed)
+                val confirmed = if (base.invoice != null) capture.port.confirmInvoice(base) else capture.port.confirm(base)
+                validate(capture, confirmed); current(capture, request)
+                if (base.invoice != null) InvoiceReviewAcknowledgement.confirmed(base, confirmed)
+                else checkWire(confirmed.target == base.target && confirmed.revision == base.revision && confirmed.confirmed)
                 state = state.copy(snapshot = confirmed, activity = ReviewActivity.IDLE, notice = ReviewNotice.CONFIRMED, exported = null)
             } catch (failure: ReviewHttpException) { if (failure.status == 409) conflict(capture, request, base) else throw failure }
         }
