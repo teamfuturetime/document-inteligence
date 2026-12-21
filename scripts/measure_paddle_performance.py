@@ -1,6 +1,7 @@
 """Measure native OCR subprocess trees with the pinned Paddle environment's psutil."""
 
 import argparse
+import hashlib
 import json
 import os
 import platform
@@ -8,16 +9,46 @@ import subprocess
 import time
 from pathlib import Path
 
-import psutil
-
 ROOT = Path(__file__).resolve().parents[1]
+SAMPLE_IDS = tuple(f"HD{i:02d}" for i in range(1, 11))
 
 
 def size_bytes(path):
     return sum(file.stat().st_size for file in path.rglob("*") if file.is_file())
 
 
+def inspect_receipt(path, engine):
+    if not path.is_file():
+        return {"receipt_status": "missing"}
+    try:
+        content = path.read_bytes()
+        receipt = json.loads(content)
+        rows = receipt["results"]
+        if receipt.get("engine") != engine:
+            raise ValueError("Engine mismatch")
+        if sorted(row["sample"] for row in rows) != list(SAMPLE_IDS):
+            raise ValueError("Incomplete sample inventory")
+        inferred = {
+            row["sample"]: row["input_sha256"]
+            for row in rows
+            if row["status"] == "inferred"
+        }
+        statuses = {row["sample"]: row["status"] for row in rows}
+        return {
+            "receipt_status": "complete"
+            if len(inferred) == len(SAMPLE_IDS)
+            else "partial",
+            "receipt_sha256": hashlib.sha256(content).hexdigest(),
+            "inferred_inputs": inferred,
+            "sample_statuses": statuses,
+        }
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"receipt_status": "invalid"}
+
+
 def measure(engine, backend_python, output):
+    import psutil
+
     command = [
         str(backend_python),
         str(ROOT / "scripts/run_paddle_samples.py"),
@@ -53,10 +84,13 @@ def measure(engine, backend_python, output):
         "sampled_cpu_seconds": sum(cpu_by_pid.values()),
         "sampled_peak_tree_rss_bytes": peak_rss,
         "receipt": output.name,
+        **inspect_receipt(output, engine),
     }
 
 
 def main():
+    import psutil
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--rounds", type=int, default=3)
