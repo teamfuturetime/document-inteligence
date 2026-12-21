@@ -65,6 +65,21 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     private var exportTicket by mutableStateOf<ExportTicket?>(null)
     val hasPendingExport: Boolean get() = exportTicket != null
 
+    /** RAM-only UI reset marker, including explicit discard when the snapshot stays unchanged. */
+    var invoiceSearchGeneration by mutableStateOf(0L)
+        private set
+
+    fun invoiceSearchGuard(): () -> Boolean {
+        val owner = binding
+        val snapshot = state.snapshot
+        val draft = state.invoiceDraft
+        val request = epoch
+        val generation = invoiceSearchGeneration
+        return { owner != null && binding === owner && epoch == request && verified &&
+            state.accessVerified && !state.busy && state.snapshot === snapshot &&
+            state.invoiceDraft === draft && invoiceSearchGeneration == generation }
+    }
+
     fun isBoundTo(key: String) = binding?.key == key
 
     fun bind(key: String, target: ReviewTarget, port: ReviewGateway) {
@@ -90,6 +105,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     }
 
     fun clear() {
+        invoiceSearchGeneration++
         epoch++; job?.cancel(); binding = null; verified = false
         exportTicket = null
         exportLaunchId = null
@@ -207,6 +223,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     }
     fun discard() {
         if (state.busy || !verified) return
+        invoiceSearchGeneration++
         state = state.copy(draft = emptyMap(), invoiceDraft = null, invoiceInputError = null,
             issue = state.issue.takeUnless { it in setOf(ReviewIssue.INVALID_EDIT, ReviewIssue.PAYLOAD_TOO_LARGE) }, exported = null, notice = null)
     }
