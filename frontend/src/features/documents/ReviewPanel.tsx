@@ -1,7 +1,7 @@
 import { PredictionValue } from '../../components/PredictionValue';
 import { Icon } from '../../components/Icon';
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { ReviewIdentityContext, reviewDraftPrefix } from '../../lib/reviewDrafts';
 import { getSessionSnapshot } from '../../lib/session';
 import { APIError, downloadExport, jsonRequest, request, statusLabels } from './api';
@@ -9,7 +9,7 @@ import type { DocumentDetail, ProductFieldId, ReviewRequest } from './api';
 import { ExportControls } from './ExportControls';
 import type { ExportFormat } from './exportFormats';
 
-import { InvoiceEditor } from './InvoiceEditor';
+import { InvoiceEditor, InvoiceGroup } from './InvoiceEditor';
 type Changes = Partial<Record<ProductFieldId, ReviewRequest['fields'][string]>> &
   Pick<ReviewRequest, 'invoice_edits'>;
 
@@ -87,6 +87,35 @@ function recover(document: DocumentDetail, identity: string): Changes {
   } catch {
     return {};
   }
+}
+
+function GeneralFields({
+  collapsible,
+  hasData,
+  children,
+}: {
+  collapsible: boolean;
+  hasData: boolean;
+  children: ReactNode;
+}) {
+  if (collapsible) {
+    return (
+      <InvoiceGroup id="general" title="Thông tin chung" hasData={hasData}>
+        <div className="product-fields">{children}</div>
+      </InvoiceGroup>
+    );
+  }
+  return (
+    <div
+      className="product-fields"
+      data-section="general"
+      tabIndex={-1}
+      role="group"
+      aria-label="Thông tin chung"
+    >
+      {children}
+    </div>
+  );
 }
 
 export function ReviewPanel({
@@ -197,6 +226,8 @@ export function ReviewPanel({
       editorFocus.origin.matches('[id^="field-"]:not(:disabled)')
         ? editorFocus.origin
         : panelRef.current?.querySelector<HTMLElement>('[id^="field-"]:not(:disabled)');
+    const group = target?.closest<HTMLDetailsElement>('details.invoice-group');
+    if (group) group.open = true;
     target?.focus();
   }, [editorFocus, sessionRevision]);
   useEffect(() => {
@@ -443,6 +474,8 @@ export function ReviewPanel({
         panelRef.current?.querySelectorAll<HTMLElement>('[id^="field-"]:not(:disabled)') ?? [],
       );
       if (!fields.length) return;
+      const group = fields[0].closest<HTMLDetailsElement>('details.invoice-group');
+      if (group) group.open = true;
       event.preventDefault();
       const currentIndex = fields.findIndex((field) => field === window.document.activeElement);
       const nextIndex =
@@ -473,8 +506,10 @@ export function ReviewPanel({
       key === 'source'
         ? panel?.closest('.review-workspace')?.querySelector<HTMLElement>('.source-panel')
         : panel?.querySelector<HTMLElement>(
-            `:scope > [data-section="${key}"], :scope > .invoice-details [data-section="${key}"]`,
+            `:scope > [data-section="${key}"], :scope > .invoice-group [data-section="${key}"], :scope > .invoice-details [data-section="${key}"]`,
           );
+    const group = target?.closest<HTMLDetailsElement>('details.invoice-group');
+    if (group) group.open = true;
     target?.focus({ preventScroll: true });
     if (key === 'finish') {
       panel?.querySelector('.review-export')?.scrollIntoView({ block: 'center' });
@@ -792,12 +827,9 @@ export function ReviewPanel({
           </div>
         </nav>
       )}
-      <div
-        className="product-fields"
-        data-section="general"
-        tabIndex={-1}
-        role="group"
-        aria-label="Thông tin chung"
+      <GeneralFields
+        collapsible={!!(base.run.invoice && review?.invoice_edits)}
+        hasData={base.definitions.some(({ field_id }) => valueOf(field_id).trim() !== '')}
       >
         {base.definitions.map((definition) => {
           const key = definition.field_id;
@@ -935,7 +967,7 @@ export function ReviewPanel({
             </article>
           );
         })}
-      </div>
+      </GeneralFields>
       {base.run.invoice && review?.invoice_edits && (
         <>
           <InvoiceEditor
