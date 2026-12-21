@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+import { recordExportEvidence } from './export-evidence';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -6,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 import type { components } from '../src/lib/api.generated';
 
 type Artifact = components['schemas']['ProductExportArtifact'];
-const root = fileURLToPath(new URL('../..', import.meta.url));
+const root = resolve(
+  process.env.DOCINTEL_ACCEPTANCE_APP_ROOT || fileURLToPath(new URL('../..', import.meta.url)),
+);
 const readReport = `
 import importlib.metadata, json, platform, sys
 from datetime import datetime
@@ -155,6 +159,7 @@ export async function checkPptxDownload(
       ),
     );
     expect(requests).toHaveLength(1);
+    await recordExportEvidence(page, testInfo, artifact, 'pptx', response, download, sample);
     await expect(button).toBeFocused();
     return report as { slides: number };
   } finally {

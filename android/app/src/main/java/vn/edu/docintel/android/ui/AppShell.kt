@@ -84,9 +84,11 @@ fun AppShell(themeState: ThemePreferenceState? = null, onThemeSelect: (ThemePref
                     allowDraftExit = canPrompt) { row -> exit.request { library.open(row, mayNavigate) } }
                 LibraryDocumentPanel(libraryState.copy(selected = visibleDocument), block, { library.reloadSelected(mayNavigate) }, { exit.request { library.closeSelected(mayNavigate) } })
             }
-            ReprocessPanel(reprocessState, ReprocessAdmission.ready(session.state.backend, visibleDocument?.documentType ?: ""),
+            ReprocessPanel(reprocessState, ReprocessAdmission.ready(session.state.backend, visibleDocument?.documentType ?: "",
+                visibleDocument?.let { ReprocessTarget.fromDocument(it).provider } ?: vn.edu.docintel.android.session.RecognitionProvider.LOCAL),
                 visibleDocument?.terminal == true, baseBlock, { reprocess.prepare(mayReprocess) }, { reprocess.confirm(mayReprocess) },
-                reprocess::dismissConfirmation, reprocess::recover, { reprocess.adoptLatest(mayReprocess) }, reprocess::cancel)
+                reprocess::dismissConfirmation, reprocess::recover, { reprocess.adoptLatest(mayReprocess) }, reprocess::cancel,
+                onGoogleConfirm = { reprocess.confirmGoogle(true, mayReprocess) })
             UploadWorkspace(session, selection, upload, contextEnabled = libraryTarget == null && block == null && !library.state.opening,
                 imageEnabled = libraryTarget == null && !library.state.opening && (block == null || canPrompt),
                 onImageAction = exit::request)
