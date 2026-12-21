@@ -1,40 +1,53 @@
-# AI-02 — OCR hóa đơn tiếng Việt
+# Document Intelligence · OCR tiếng Việt
 
-Một ứng dụng local: tải ảnh hóa đơn → OCR Tesseract tiếng Việt → trích xuất có vùng nguồn → sửa/lưu nháp → kiểm tra và xác nhận → xuất từng tài liệu từ bản đã lưu trên server.
+[![Product CI](https://github.com/teamfuturetime/document-inteligence/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/teamfuturetime/document-inteligence/actions/workflows/ci.yml) [![Android CI](https://github.com/teamfuturetime/document-inteligence/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/teamfuturetime/document-inteligence/actions/workflows/android.yml) [![Latest Release](https://img.shields.io/github/v/release/teamfuturetime/document-inteligence)](https://github.com/teamfuturetime/document-inteligence/releases)
 
-Web trên main đã có JSON/XLSX/DOCX/PNG/PPTX cho từng hóa đơn/đơn đề nghị đã xác nhận.
-JSON mặc định; chọn format chưa tự tải. Xem [export runbook](docs/product/export-runbook.md)
-về workflow, dữ liệu/precision, giới hạn và xử lý lỗi. Đây là báo cáo từ dữ liệu,
-không phục dựng ảnh gốc hoặc dashboard nhiều tài liệu. [Trạng thái sau merge #140](docs/reports/export-post-merge-140.md)
-phân biệt implementation/CI với packet delivery và final acceptance còn PENDING;
-không mở cloud/public deployment, batch hoặc Android export UI.
+![Python](https://img.shields.io/badge/Python-3.14-155e75) ![FastAPI](https://img.shields.io/badge/FastAPI-API-155e75) ![React](https://img.shields.io/badge/React-19-155e75) ![TypeScript](https://img.shields.io/badge/TypeScript-web-155e75) ![Kotlin](https://img.shields.io/badge/Kotlin-Android-155e75)
 
-**Nền sản phẩm chính trên `main`:** React trong `frontend/`, FastAPI `docintel` trong `backend/`, native pipeline trong `pipeline/`, SQLite cho lịch sử/revisions. Nền kế thừa `nhatquang@a03ea30`, được tích hợp qua [PR #3](https://github.com/teamfuturetime/document-inteligence/pull/3); hướng dẫn nhóm qua [PR #14](https://github.com/teamfuturetime/document-inteligence/pull/14). [Quyết định nền](docs/decisions/0008-primary-invoice-platform.md) · [khảo sát nhánh tại thời điểm consolidation](docs/branch-inventory.md).
+Đọc hóa đơn tiếng Việt và đơn đề nghị từ ảnh hoặc PDF một trang. Người dùng xem ảnh gốc bên cạnh dữ liệu trích xuất, sửa từng trường, lưu nháp và xác nhận bản dùng để xuất báo cáo.
 
-## Thử nghiệm Gemini trên web
+[Bắt đầu](#bắt-đầu-từ-checkout-sạch) · [Kịch bản demo](#luồng-hóa-đơn-có-thể-thử-ngay) · [Ảnh giao diện](docs/demo/README.md) · [Khắc phục lỗi](docs/operations/troubleshooting.md) · [Changelog](CHANGELOG.md)
 
-Xem [cấu hình Google AI Studio và Gemma 4 31B](docs/operations/gemini-invoices.md).
-Dùng `.env.gemini` riêng trên máy. Hóa đơn gửi Google có bảng hàng và JSON v2.
-Local vẫn xử lý trên máy. Chỉ gửi mẫu được phép sau khi xác nhận.
-Đây là đề xuất [ADR 0014](docs/decisions/0014-gemini-invoices.md) trên nhánh thử nghiệm.
+[![Sửa số lượng và đối chiếu hóa đơn HD04 trong Chromium](docs/demo/05-items.png)](docs/demo/README.md)
 
-## Android phát triển song song
+*Web trên Chromium với HD04 synthetic và phản hồi Google mô phỏng. [Xem cả chín bước](docs/demo/README.md).*
 
-[Android client](android/README.md) · [Phân công Trí/Tuấn](docs/team/android-delivery.md) · [ADR0012](docs/decisions/0012-parallel-android-client.md). Hiện mới có nền tổ chức; app/build/CI Android được triển khai trong #95, không phải APK đã nghiệm thu.
+## Chọn cách xử lý
 
-## Tiến độ tổng quan
-
-Snapshot **27/11/2026**, đối chiếu [`main@2b52dc9`](https://github.com/teamfuturetime/document-inteligence/commit/2b52dc9783cee717bdd18a59f13e6661239fa0bd). [Issue cha #40](https://github.com/teamfuturetime/document-inteligence/issues/40) giữ phân công năm thành viên, dependencies và acceptance chi tiết; assignee mới chưa có nghĩa thành viên đã nhận/bắt đầu.
-
-| Nhóm việc | Trạng thái tại snapshot |
+| Chế độ | Dữ liệu và kết quả |
 |---|---|
-| Nền local/web | **Đã có trên main:** Tesseract vie/eng, extraction/evidence và confidence heuristic; SQLite/worker, review/confirm/export, PDF một trang, autosave/session opt-in, error guidance/keyboard, backup verifier/publication và process crash tests. [CI main](https://github.com/teamfuturetime/document-inteligence/actions/runs/45136281283) thành công; không phải benchmark chất lượng OCR. |
-| Phần đang chờ tích hợp | Restore [#44 / PR #62](https://github.com/teamfuturetime/document-inteligence/pull/62) và readiness/reconnect UI [#50 / PR #65](https://github.com/teamfuturetime/document-inteligence/pull/65) đã có review/CI đúng head, **chưa merge**. Ignore worktree [#74 / PR #75](https://github.com/teamfuturetime/document-inteligence/pull/75) còn cần review độc lập/tích hợp. |
-| Baseline và cải tiến local | **Chưa bắt đầu đợt mới:** [#76 acceptance](https://github.com/teamfuturetime/document-inteligence/issues/76) → [#78 baseline/data QA](https://github.com/teamfuturetime/document-inteligence/issues/78) → [#79 phân tích lỗi](https://github.com/teamfuturetime/document-inteligence/issues/79) → [#80 preprocessing](https://github.com/teamfuturetime/document-inteligence/issues/80) → [#81 Tesseract](https://github.com/teamfuturetime/document-inteligence/issues/81) → [#82 extraction](https://github.com/teamfuturetime/document-inteligence/issues/82) → [#83 confidence/evidence](https://github.com/teamfuturetime/document-inteligence/issues/83). Các bước sau bị chặn bởi đầu ra trước; chỉ đổi khi có evidence trên development/validation, không tune test. |
-| Nghiệm thu local/web | **Blocked:** [#84 stability local](https://github.com/teamfuturetime/document-inteligence/issues/84) chờ candidate và restore tích hợp; [#85 web local](https://github.com/teamfuturetime/document-inteligence/issues/85) chờ stability và reconnect UI. Không thay các coverage/QA đã có bằng lời hứa nghiệm thu mới. |
-| API và Android | **Phase sau, chưa triển khai** — theo [#12](https://github.com/teamfuturetime/document-inteligence/issues/12) và gates ở #40: web local đạt acceptance → common internal contract + adapter từng provider → OCR API thật → web đầy đủ đạt acceptance → Android chỉ client dùng chung backend, **không OCR on-device**. Chưa chọn vendor. |
+| Local · Tesseract | Mặc định, chạy tại backend với vie/eng. Hóa đơn v1 gồm số, ngày, người bán, tổng tiền và tiền tệ. Đơn đề nghị có bảy trường. |
+| Local · PaddleOCR | Profile CPU thử nghiệm cho hóa đơn v1. Kiểm tra capabilities trước khi tải hoặc chạy lại. [Phạm vi thử nghiệm](docs/reports/paddle-experiment-decision-247.md). |
+| Server · Google AI Studio | [Cấu hình Gemini/Gemma](docs/operations/gemini-invoices.md) riêng trên backend. Chỉ chọn Server và bấm xử lý khi được phép gửi ảnh ra ngoài. Mỗi lần chạy lại cần quyền gửi mới. |
 
-Human QA mẫu đã được [Tuấn xác nhận ở #5](https://github.com/teamfuturetime/document-inteligence/issues/5#issuecomment-7002179423): 18 ảnh synthetic/108 trường, không phải toàn bộ dataset hoặc độ chính xác hóa đơn thật. Snapshot này dựa trên đọc source/GitHub và CI từ xa, không ghi nhận một lượt tests/inference local mới. [Đầu ra README #77](https://github.com/teamfuturetime/document-inteligence/issues/77) được theo dõi riêng khỏi các tính năng trên.
+Hóa đơn **v2** có thông tin chung, các dòng hàng và tổng thanh toán. Mỗi dòng giữ mã, tên, đơn vị, số lượng, đơn giá và các khoản tiền. Hai dòng trùng mã vẫn độc lập. Ô đã xóa giữ `null`, số 0 vẫn là dữ liệu. [Contract và ví dụ](contracts/README.md).
+
+## Web và Android
+
+- [Web](frontend/README.md) quản lý tài liệu, xem lịch sử, chạy lại OCR và [xuất JSON, XLSX, DOCX, PNG hoặc PPTX](docs/product/export-runbook.md) từ revision đã xác nhận. Chọn định dạng rồi bấm xuất. [Nghiệm thu #140](docs/reports/export-post-merge-140.md) còn bước bàn giao.
+- [Android](android/README.md) dùng cùng API để gửi ảnh, xem lịch sử, sửa hóa đơn và lưu JSON qua DocumentsUI. OCR chạy ở backend. Xem [kiểm tra Google và v2](docs/testing/android-google-227.md) và [điều kiện dùng Local Paddle](android/docs/local-paddle-admission.md).
+
+## Kiến trúc
+
+```mermaid
+flowchart LR
+  Web[React + TypeScript] --> API[FastAPI]
+  Mobile[Android Kotlin] --> API
+  API --> D[DocumentService]
+  D --> DB[(SQLite)]
+  D --> FS[Kho tài liệu local]
+  Worker[Worker] --> D
+  Worker --> L[Tesseract hoặc PaddleOCR]
+  Worker -->|Được phép gửi| G[Google AI Studio]
+```
+
+[Kiến trúc chi tiết](docs/product/architecture.md) · [Quyền sở hữu](docs/architecture/ownership-matrix.md) · [Backend](backend/README.md)
+
+## Kế hoạch và đóng góp
+
+Theo dõi [milestones](https://github.com/teamfuturetime/document-inteligence/milestones) và [issues](https://github.com/teamfuturetime/document-inteligence/issues). M1–M3 bao gồm nền local, định dạng, review và quyền truy cập. M4 theo dõi Android, M5 nghiên cứu OCR, M6 nghiệm thu và phát hành. Các mốc #82–85 theo dõi lần lượt extraction, confidence, độ ổn định và nghiệm thu web.
+
+Nền kế thừa `nhatquang@a03ea30` qua [PR #3](https://github.com/teamfuturetime/document-inteligence/pull/3). Xem [người đóng góp](https://github.com/teamfuturetime/document-inteligence/graphs/contributors), [quy trình nhóm](docs/team/github-collaboration.md), [tài liệu](docs/README.md) và [các bản phát hành](https://github.com/teamfuturetime/document-inteligence/releases).
 
 ## Bắt đầu từ checkout sạch
 
@@ -72,7 +85,7 @@ python scripts/dev.py frontend
 
 Mở **http://127.0.0.1:5173**, chọn **Xử lý tài liệu**. API docs: http://127.0.0.1:8000/docs. Health `/api/v1/health` chỉ báo tiến trình; kiểm `/api/v1/capabilities` có `ocr_ready=true`. Một backend/worker cho mỗi runtime DB; không thêm `--workers` để vượt lock.
 
-Nhánh issue #11 thêm **session opt-in** trong cùng app; mặc định vẫn `local` không đăng nhập.
+Ứng dụng hỗ trợ **session opt-in** trong cùng app; mặc định vẫn `local` không đăng nhập.
 Muốn dùng nhiều tài khoản, theo [hướng dẫn tài khoản/migration](docs/operations/auth-ownership.md)
 để backup runtime cũ, tạo user offline và bật profile đúng cookie/origin. Không tự gán tài liệu
 legacy cho người đầu tiên đăng nhập; đây chưa là cấu hình triển khai public.
@@ -107,6 +120,10 @@ python scripts/dev.py e2e
 - `ocr`: chạy OCR thật + HTTP workflow, null/invalid input, conflict, export, history và restart. Thiếu engine/model thì fail, không skip/fallback.
 - `e2e`: Chromium thật, backend native/SQLite tạm và Vite riêng; không tái dùng server/runtime đang mở. Cần models và browser đã cài.
 
+## Dữ liệu và đánh giá
+
+[Quy trình tái lập](docs/demo/README.md#tái-lập) · [Bằng chứng API đã có](docs/evidence/gemini-invoices.md). Fixture chỉ kiểm contract.
+
 Benchmark mới, output phải là thư mục chưa tồn tại:
 
 ```sh
@@ -117,7 +134,7 @@ Mỗi số liệu phải đi cùng dataset/engine/model/config/source SHA. `eval
 
 ## Phạm vi và giới hạn
 
-Hóa đơn header/tổng tiền: invoice_number, invoice_date, seller_name, total_amount integer VND, currency. PNG/JPEG hoặc PDF một trang; mặc định 5MiB/16M pixels, deadline pipeline30s, tối đa5 pending/running jobs và một worker. Nhận body có tổng deadline 30 giây, tối đa hai upload đang nhận/tiền xử lý/lưu; đường chạy chuẩn giới hạn Uvicorn 16 connection/task. [Receive/admission, lỗi và giới hạn ingress](docs/operations/upload-ingress.md). PDF raster local ở 200 DPI, tối đa 8192 px mỗi chiều, dùng chung giới hạn pixel. Xem [hướng dẫn PDF](docs/operations/single-page-pdf.md). Chưa hỗ trợ nhiều trang, chữ viết tay hoặc line items. Evidence/confidence là heuristic chưa calibrated; người dùng vẫn phải đối chiếu ảnh.
+Hóa đơn header/tổng tiền: invoice_number, invoice_date, seller_name, total_amount integer VND, currency. PNG/JPEG hoặc PDF một trang; mặc định 5MiB/16M pixels, deadline pipeline30s, tối đa5 pending/running jobs và một worker. Nhận body có tổng deadline 30 giây, tối đa hai upload đang nhận/tiền xử lý/lưu; đường chạy chuẩn giới hạn Uvicorn 16 connection/task. [Receive/admission, lỗi và giới hạn ingress](docs/operations/upload-ingress.md). PDF raster local ở 200 DPI, tối đa 8192 px mỗi chiều, dùng chung giới hạn pixel. Xem [hướng dẫn PDF](docs/operations/single-page-pdf.md). Local v1 chưa hỗ trợ nhiều trang, chữ viết tay hoặc bảng hàng. Evidence/confidence là heuristic chưa calibrated; người dùng vẫn phải đối chiếu ảnh.
 
 Mặc định local một người dùng; có thể bật session và quyền theo chủ tài liệu theo hướng dẫn trên.
 Chỉ synthetic/sample có quyền, không hồ sơ thật hoặc triển khai công khai. Đơn đề nghị 7 trường

@@ -1,9 +1,10 @@
-# Kiến trúc sản phẩm trên nhatquang
+# Kiến trúc Document Intelligence
 
 ## Ranh giới đang triển khai
 
 ```mermaid
 flowchart LR
+  Android[Kotlin] --> API
   UI[React workspace] --> API[FastAPI routes]
   API --> S[DocumentService]
   S --> DB[SQLite transactions]
@@ -12,6 +13,8 @@ flowchart LR
   S --> A[Pipeline adapter]
   A --> P[DocumentPipeline]
   P --> I[Isolated image decoder]
+  A --> Paddle[PaddleOCR thử nghiệm]
+  A -->|Consent| Google[Google AI Studio]
   P --> O[Tesseract subprocess]
   P --> X[Rules and confidence]
   E[Offline evaluator] --> P
