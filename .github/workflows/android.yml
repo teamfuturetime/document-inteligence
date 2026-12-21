@@ -60,7 +60,7 @@ jobs:
       - name: Run controlled Google and Local regression cases (no live provider)
         run: >-
           ./gradlew --no-daemon :app:connectedDebugAndroidTest
-          -Pandroid.testInstrumentationRunnerArguments.class=vn.edu.docintel.android.upload.GoogleUploadTest,vn.edu.docintel.android.upload.GoogleConsentPanelTest,vn.edu.docintel.android.upload.GoogleIntentBindingTest,vn.edu.docintel.android.upload.UploadProviderPanelTest,vn.edu.docintel.android.upload.ProductHttpTest,vn.edu.docintel.android.upload.UploadViewModelTest,vn.edu.docintel.android.upload.UploadRetryAdmissionTest,vn.edu.docintel.android.upload.UploadPanelTest,vn.edu.docintel.android.invoice.InvoiceJsonTest,vn.edu.docintel.android.upload.ProductJsonTest,vn.edu.docintel.android.session.BackendProbeTest
+          -Pandroid.testInstrumentationRunnerArguments.class=vn.edu.docintel.android.upload.GoogleUploadTest,vn.edu.docintel.android.upload.GoogleConsentPanelTest,vn.edu.docintel.android.upload.GoogleIntentBindingTest,vn.edu.docintel.android.upload.UploadProviderPanelTest,vn.edu.docintel.android.upload.ProductHttpTest,vn.edu.docintel.android.upload.UploadViewModelTest,vn.edu.docintel.android.upload.UploadRetryAdmissionTest,vn.edu.docintel.android.upload.UploadPanelTest,vn.edu.docintel.android.invoice.InvoiceJsonTest,vn.edu.docintel.android.upload.ProductJsonTest,vn.edu.docintel.android.session.BackendProbeTest,vn.edu.docintel.android.session.PaddleBackendProbeTest
       - name: Stop disposable emulator
         if: always()
         run: adb emu kill || true
