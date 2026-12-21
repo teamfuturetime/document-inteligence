@@ -205,9 +205,9 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
             issue = state.issue.takeUnless { it in setOf(ReviewIssue.INVALID_EDIT, ReviewIssue.PAYLOAD_TOO_LARGE) }, exported = null, notice = null)
     }
 
-    fun keepLocalAfterComparison() {
-        val compare = state.comparison ?: return
-        if (state.busy || !verified || !compare.sameRun) return
+    fun keepLocalAfterComparison(expected: ReviewComparison? = state.comparison) {
+        val compare = expected ?: return
+        if (state.comparison !== compare || state.busy || !verified || !compare.sameRun) return
         val local = if (compare.latest.invoice != null) compare.local.filter { compare.latest.decisions[it.key] != it.value }
             else compare.local.toMap()
         val invoice = compare.latest.invoice?.let { latest ->
@@ -216,9 +216,9 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         state = state.copy(snapshot = compare.latest, draft = local, invoiceDraft = invoice, invoiceInputError = null, comparison = null,
             needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null)
     }
-    fun useServerAfterComparison() {
-        val compare = state.comparison ?: return
-        if (state.busy || !verified) return
+    fun useServerAfterComparison(expected: ReviewComparison? = state.comparison) {
+        val compare = expected ?: return
+        if (state.comparison !== compare || state.busy || !verified) return
         state = state.copy(snapshot = compare.latest, draft = emptyMap(), invoiceDraft = null, invoiceInputError = null, comparison = null,
             needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null)
     }

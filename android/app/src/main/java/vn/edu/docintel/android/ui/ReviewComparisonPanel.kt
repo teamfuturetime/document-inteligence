@@ -30,8 +30,8 @@ fun ReviewComparisonPanel(compare: ReviewComparison, model: ReviewViewModel) {
                 reviewDisplay(compare.latest.effective[id] ?: DocumentValue.Missing)))
         }
         Text(stringResource(R.string.review_compare_no_write))
-        Button(onClick = model::keepLocalAfterComparison, enabled = compare.sameRun && !model.state.busy, modifier = Modifier.testTag("review-keep-local")) { Text(stringResource(R.string.review_keep_local)) }
+        Button(onClick = { model.keepLocalAfterComparison(compare) }, enabled = compare.sameRun && !model.state.busy, modifier = Modifier.testTag("review-keep-local")) { Text(stringResource(R.string.review_keep_local)) }
         if (!compare.sameRun) Text(stringResource(R.string.review_new_run))
-        TextButton(onClick = model::useServerAfterComparison, enabled = !model.state.busy, modifier = Modifier.testTag("review-use-server")) { Text(stringResource(R.string.review_use_server)) }
+        TextButton(onClick = { model.useServerAfterComparison(compare) }, enabled = !model.state.busy, modifier = Modifier.testTag("review-use-server")) { Text(stringResource(R.string.review_use_server)) }
     }
 }
