@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon';
 import { Notice } from '../components/Notice';
 import { StatusPill } from '../components/StatusPill';
 import { getJson } from '../lib/api';
-import type { FieldId, FixtureCatalog, FixtureView } from '../lib/api';
+import type { Capabilities, FieldId, FixtureCatalog, FixtureView } from '../lib/api';
 
 const labels: Record<FieldId, string> = {
   full_name: 'Họ và tên',
@@ -16,7 +16,7 @@ const labels: Record<FieldId, string> = {
   request_date: 'Ngày làm đơn',
 };
 
-export function FixtureViewer({ mode }: { mode: 'fixture' | 'unconfigured' | 'tesseract' }) {
+export function FixtureViewer({ mode }: { mode: Capabilities['provider_mode'] }) {
   const [catalog, setCatalog] = useState<string[]>([]);
   const [sample, setSample] = useState('');
   const [view, setView] = useState<FixtureView | null>(null);

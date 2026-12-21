@@ -12,7 +12,7 @@ import vn.edu.docintel.android.review.ReviewUiState
 
 class InvoiceJsonTest {
     private fun fixture() = InstrumentationRegistry.getInstrumentation().context.assets.open("invoice219-detail.json").use { it.readBytes() }
-    @Test fun androidReaderMapsCanonicalDocumentDetailAndKeepsV2ReadOnly() {
+    @Test fun androidReaderMapsCanonicalDetailAndKeepsLegacyInvoiceWritesClosed() {
         val bytes=fixture()
         val document=ProductJson.decode(bytes)
         assertNotNull(document.invoice)
@@ -20,7 +20,10 @@ class InvoiceJsonTest {
         assertEquals(DocumentValue.Text("1.5"),document.invoice.rows[0].values["quantity"])
         assertEquals(DocumentValue.Integer(0),document.invoice.rows[1].values["discount_amount"])
         val review=ReviewJson.snapshot(bytes)
-        assertNotNull(review.invoice);assertFalse(ReviewUiState(snapshot=review,accessVerified=true).canConfirm)
+        assertNotNull(review.invoice)
+        assertTrue(ReviewUiState(snapshot=review,accessVerified=true).canConfirm)
+        assertFalse(ReviewUiState(snapshot=review,accessVerified=true).canExport)
+        assertThrows(IllegalArgumentException::class.java) { vn.edu.docintel.android.review.ReviewRequests.revision(review) }
     }
     @Test fun truncatedDuplicateAndOversizedV2FailClosed() {
         val bytes=fixture()

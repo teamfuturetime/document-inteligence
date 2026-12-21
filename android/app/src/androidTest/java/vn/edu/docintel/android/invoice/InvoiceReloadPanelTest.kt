@@ -51,7 +51,10 @@ class InvoiceReloadPanelTest {
                 assertEquals(revision,model.state.snapshot!!.revision)
                 assertFalse(model.state.needsComparison)
                 assertEquals(fresh.target,model.state.snapshot!!.sourceDocument?.let {ReviewTarget(it.documentId,it.runId,it.sha256,it.documentType)})
-                model.save();model.confirm();assertNull(model.prepareExport());assertEquals(0,writes)
+                // #224 allows an explicit typed confirmation, not a write from reload.
+                assertFalse(model.state.dirty); assertFalse(model.state.canSave)
+                assertThrows(IllegalArgumentException::class.java) { ReviewRequests.revision(model.state.snapshot!!) }
+                assertNull(model.prepareExport());assertEquals(0,writes)
             }
         }
     }

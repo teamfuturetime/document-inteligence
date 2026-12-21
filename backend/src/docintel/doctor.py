@@ -32,6 +32,7 @@ ACTIONS = {
     "provider_unconfigured": "Choose an explicit provider profile in .env before startup.",
     "fixture_only": "Fixture mode is for contract demonstrations; select Tesseract for native OCR.",
     "models_unavailable": "Check model files/checksums; use the explicit models command if needed.",
+    "paddle_unavailable": "Check the pinned Paddle CPU environment and model hashes.",
     "engine_unavailable": "Configure a working Tesseract 5 executable; no OCR was run.",
     "unreadable": "Check read permissions; no files were changed.",
 }
@@ -183,6 +184,17 @@ def diagnose(runtime=None):
             checks.append(check("provider", "provider_unconfigured", "action_required"))
         elif settings.provider_mode == "fixture":
             checks.append(check("provider", "fixture_only", "action_required"))
+        elif settings.provider_mode == "paddleocr":
+            from document_pipeline.errors import PipelineError
+
+            from docintel.services.local_ocr import paddle_runtime, verify_paddle_assets
+
+            try:
+                verify_paddle_assets(paddle_runtime())
+            except PipelineError:
+                checks.append(check("paddleocr", "paddle_unavailable", "action_required"))
+            else:
+                checks.append(check("paddleocr"))
         else:
             from document_pipeline.errors import PipelineError
             from document_pipeline.tesseract import verify_models

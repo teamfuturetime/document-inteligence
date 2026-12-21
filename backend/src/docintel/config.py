@@ -47,7 +47,7 @@ class Settings(BaseSettings):
             return "GEMINI_MISSING_KEY"
         return None
 
-    provider_mode: Literal["unconfigured", "fixture", "tesseract"] = "unconfigured"
+    provider_mode: Literal["unconfigured", "fixture", "tesseract", "paddleocr"] = "unconfigured"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     max_upload_bytes: int = Field(default=5_242_880, gt=0, le=20_971_520)
     upload_receive_timeout_seconds: float = Field(default=30.0, gt=0, le=120)

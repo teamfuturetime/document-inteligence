@@ -24,7 +24,9 @@ from docintel.storage.backup import BackupVerificationError, verify_backup
 @pytest.fixture(params=[1, 2])
 def confirmed_backup(request, tmp_path, monkeypatch, helper):
     runtime = tmp_path / "runtime"
-    settings = Settings(_env_file=None, runtime_dir=runtime, provider_mode="fixture")
+    # Local jobs without an engine marker require Tesseract. Admission and
+    # inference are mocked below so backup tests need no installed OCR models.
+    settings = Settings(_env_file=None, runtime_dir=runtime, provider_mode="tesseract")
     monkeypatch.setattr(DocumentService, "ensure_ready", lambda _: {})
     with TestClient(create_app(settings, start_worker=False)) as api:
         service = api.app.state.documents
