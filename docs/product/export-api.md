@@ -3,9 +3,10 @@
 Đặc tả [#129](https://github.com/teamfuturetime/document-inteligence/issues/129)
 theo [#128](https://github.com/teamfuturetime/document-inteligence/issues/128).
 EX-04 [#132](https://github.com/teamfuturetime/document-inteligence/issues/132) triển khai
-API XLSX; #134 thêm DOCX và #136 thêm PNG. Backend app 0.10.0 công bố
-`xlsx`, `docx`, `png` trên route binary. Web hiện có JSON/XLSX/DOCX;
-selector PNG thuộc #137, PPTX chưa triển khai.
+API XLSX; #134 thêm DOCX, #136 thêm PNG và #138 thêm PPTX. Backend app 0.11.0
+công bố `xlsx`, `docx`, `png`, `pptx` trên route binary. Web đã có đủ năm lựa chọn
+qua #133/#135/#137/#139. Xem [runbook](export-runbook.md) và
+[post-merge status](../reports/export-post-merge-140.md); final acceptance còn PENDING.
 
 Nguồn triển khai:
 [route JSON](../../backend/src/docintel/api/documents.py),
@@ -30,8 +31,8 @@ Endpoint binary:
 GET /api/v1/documents/{document_id}/export/{format}?run_id={run_id}&revision={revision}
 ```
 
-`format` lowercase hiện thuộc `xlsx`, `docx`, `png`; `pptx` là thiết kế cho issue sau,
-chưa thuộc whitelist. `run_id` bắt buộc; `revision` bắt buộc là integer >=1 và phải đúng latest
+`format` lowercase thuộc `xlsx`, `docx`, `png`, `pptx`. `run_id` bắt buộc;
+`revision` bắt buộc là integer >=1 và phải đúng latest
 persisted revision. Không request body, không nhận `data`/`approved`/owner từ client
 để quyết định nội dung/quyền xuất. Không thêm `json` alias ở route mới.
 Không nhận path/font/template tùy ý. Filename dùng server document ID và revision
@@ -50,8 +51,8 @@ bytes đã render/encode hoàn chỉnh và event thành công đã commit. Khôn
 HTTP200 rồi mới phát hiện overflow/validation failure. Không cache file theo URL/owner
 hoặc lưu output lâu dài; buffer/temp cần cleanup cả success/failure/cancel.
 
-OpenAPI app 0.10.0 công bố enum `xlsx`, `docx`, `png`. Dòng PPTX ở bảng trên chỉ là
-contract dự kiến. Format chưa hỗ trợ hoặc thiếu/sai query trả
+OpenAPI app 0.11.0 công bố enum `xlsx`, `docx`, `png`, `pptx`.
+Format chưa hỗ trợ hoặc thiếu/sai query trả
 422 `INVALID_REQUEST`. Server cũ chưa có route trả
 404 `HTTP_ERROR` theo handler hiện hành; không gọi đó là lỗi export thành công.
 
@@ -90,7 +91,7 @@ trên error response.
 Owner check đi trước kiểm run/revision/content để không leak tài liệu người khác.
 GET tuân identity/session gate hiện hành; không tự thêm CSRF write header cho GET
 hoặc bỏ auth vì tải file. Gate Origin chung nếu từ chối vẫn giữ lỗi 403 hiện hành.
-Frontend ở issue sau đọc `response.ok` trước blob, xử lý envelope, session generation,
+Frontend dùng helper chung đọc `response.ok` trước blob, xử lý envelope, session generation,
 abort/object-URL cleanup theo helper chung; không tự tải response sau logout/đổi user.
 
 App 0.8.0 bổ sung response XLSX binary và chuẩn lỗi chung trong OpenAPI, đồng thời
@@ -128,7 +129,7 @@ ngắn sau encode). Route JSON đồng bộ chạy trong threadpool: chụp snap
 `JSONResponse` đã encode đầy đủ → ghi receipt format `json` → trả response. Không còn
 service `export` gộp việc lấy dữ liệu với ghi thành công trước serialize.
 
-JSON/XLSX/DOCX/PNG dùng luồng này. Chỉ truyền snapshot vào renderer,
+JSON/XLSX/DOCX/PNG/PPTX dùng luồng này. Chỉ truyền snapshot vào renderer,
 gọi `record_export(snapshot, format)` sau khi có đủ
 bytes và trước khi trả attachment. Không gọi receipt từ `finally` hoặc background task.
 Không tăng version/API/schema/DB cho refactor giữ nguyên contract JSON này.

@@ -14,7 +14,8 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Session Android #96 | [Contract/core preparation](../android/docs/session-api.md), [kiểm chứng và pending](reports/android-session-preparation-2026-12-04.md) |
 | Kiến trúc sản phẩm | [product/architecture](product/architecture.md), [contracts](../contracts/README.md) |
 | Web local #85 — preparation; final acceptance BLOCKED | [Current matrix](testing/web-local-acceptance-85.md), [candidate/dependency audit và R120-01](reports/web-local-audit-85-2026-12-21.md), [native provenance](evidence/web-local-preparation-85-2026-12-21.json) |
-| Thiết kế export XLSX/DOCX/PNG/PPTX — EX-01, chưa có renderer | [Layout/field mapping](product/export-formats.md), [API/snapshot/event](product/export-api.md), [synthetic acceptance](testing/export-acceptance.md), [ADR0013](decisions/0013-confirmed-document-export-formats.md) |
+| Xuất từng tài liệu trên web — JSON/XLSX/DOCX/PNG/PPTX đã tích hợp; final acceptance PENDING | [Runbook/thao tác/limits](product/export-runbook.md), [post-merge140 và bảng10issues](reports/export-post-merge-140.md), [walkthrough141](reports/export-runbook-141.md) |
+| Đặc tả và evidence export | [Layout/field mapping](product/export-formats.md), [API/snapshot/event](product/export-api.md), [matrix140](testing/export-acceptance-140.md), [report c753](reports/export-acceptance-140-sync-c7539ed0.md), [ADR0013](decisions/0013-confirmed-document-export-formats.md) |
 | OCR/evidence/metrics | [source lineage](ml/source-lineage.md), [protocol](ml/evaluation-protocol.md), [dataset](../data/product/README.md) |
 | Baseline local #78, đo ngày 02/12/2026 | [Native development/validation, provenance và bàn giao #79](reports/ocr-baseline-2026-12-02/README.md) — phép đo, không candidate/quality approval |
 | Pilot nhận dạng #81, đo ngày 12/12/2026 | [PSM 4 và PSM 6 trên development](reports/ocr-recognition-2026-12-12/README.md) — bằng chứng development |
