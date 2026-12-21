@@ -10,11 +10,7 @@ object ReprocessAdmission {
     fun ready(status: BackendStatus?, type: String, provider: RecognitionProvider = RecognitionProvider.LOCAL): Boolean {
         if (provider == RecognitionProvider.GOOGLE) return status != null && status.providersFor(type).google &&
             listOf("extraction", "persistence").all { status.features[it] == "implemented" }
-        return status != null &&
-        type in setOf("hoa_don", "don_de_nghi") && status.ready && status.ocrReady &&
-        status.authMode == "session" && status.providerMode == "tesseract" &&
-        "$type@1.0.0" in status.supportedSchemas &&
-        listOf("ocr", "extraction", "persistence").all { status.features[it] == "implemented" }
+        return status != null && status.providersFor(type).local
     }
     fun requireReady(status: BackendStatus, type: String, provider: RecognitionProvider = RecognitionProvider.LOCAL) { if (!ready(status, type, provider)) throw ReprocessNotReadyException() }
 }

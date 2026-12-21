@@ -12,10 +12,12 @@ data class ProviderReadiness(val local: Boolean = false, val google: Boolean = f
 
 /** Operational capabilities are public; this does not establish authenticated ownership. */
 fun BackendStatus.providersFor(documentType: String): ProviderReadiness {
-    if (!ready || authMode != "session" || providerMode !in setOf("tesseract", "unconfigured") ||
+    if (!ready || authMode != "session" || providerMode !in setOf("tesseract", "paddleocr", "unconfigured") ||
         documentType !in setOf("hoa_don", "don_de_nghi")) return ProviderReadiness()
     return ProviderReadiness(
-        local = providerMode == "tesseract" && ocrReady && "$documentType@1.0.0" in supportedSchemas,
+        local = ocrReady && "$documentType@1.0.0" in supportedSchemas &&
+            (providerMode == "tesseract" || (providerMode == "paddleocr" && documentType == "hoa_don")) &&
+            listOf("ocr", "extraction", "persistence").all { features[it] == "implemented" },
         google = googleMetadataComplete && documentType == "hoa_don" && !geminiModel.isNullOrBlank() && geminiError == null &&
             "hoa_don@2.0.0" in supportedSchemas,
     )

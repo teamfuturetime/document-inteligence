@@ -21,7 +21,7 @@ import vn.edu.docintel.android.upload.UploadConsent
 @Composable
 fun GoogleConsentPanel(context: ConsentContext, available: Boolean, model: String?,
     onProvider: (RecognitionProvider) -> Unit, onPrepared: (UploadConsent) -> Unit,
-    choicesEnabled: Boolean = true, onClear: () -> Unit = {}) {
+    choicesEnabled: Boolean = true, onClear: () -> Unit = {}, localProfile: String? = null) {
     var dialog by remember(context, available) { mutableStateOf(false) }
     var rights by remember(context, available) { mutableStateOf(false) }
     var send by remember(context, available) { mutableStateOf(false) }
@@ -34,7 +34,8 @@ fun GoogleConsentPanel(context: ConsentContext, available: Boolean, model: Strin
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(context.provider == RecognitionProvider.LOCAL, { if (context.provider != RecognitionProvider.LOCAL) onProvider(RecognitionProvider.LOCAL) },
-            label = { Text(stringResource(R.string.provider_local)) }, enabled = choicesEnabled)
+            label = { Text(stringResource(R.string.local_provider_label,
+                localEngineName(vn.edu.docintel.android.recognition.LocalEngine.fromMetadata(localProfile)))) }, enabled = choicesEnabled)
         if (context.kind == "hoa_don") {
             FilterChip(context.provider == RecognitionProvider.GOOGLE, { if (context.provider != RecognitionProvider.GOOGLE) onProvider(RecognitionProvider.GOOGLE) },
                 label = { Text(stringResource(R.string.provider_google)) }, enabled = choicesEnabled)

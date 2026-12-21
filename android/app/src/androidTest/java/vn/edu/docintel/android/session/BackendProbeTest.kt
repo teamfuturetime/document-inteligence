@@ -77,6 +77,7 @@ class BackendProbeTest {
     @Test fun legacyCapabilitiesStillAdmitLocalAndDoNotInventAModel() {
         val cap = capabilities.replace("unconfigured", "tesseract").replace("\"ocr_ready\":false", "\"ocr_ready\":true")
             .replace("[\"invoice\"]", "[\"hoa_don@1.0.0\",\"don_de_nghi@1.0.0\"]")
+            .replace("\"upload\":\"implemented\"", "\"ocr\":\"implemented\",\"extraction\":\"implemented\",\"persistence\":\"implemented\"")
         val status = probe(200, cap, report = readiness.replace("\"not_ready\"", "\"ready\"")).read(CallCancellation())
         assertNull(status.geminiModel)
         assertNull(status.geminiError)
@@ -87,6 +88,7 @@ class BackendProbeTest {
     @Test fun partialOptionalGoogleMetadataKeepsLocalButCannotGrantGoogle() {
         val local = capabilities.replace("unconfigured", "tesseract").replace("\"ocr_ready\":false", "\"ocr_ready\":true")
             .replace("[\"invoice\"]", "[\"hoa_don@1.0.0\",\"hoa_don@2.0.0\"]")
+            .replace("\"upload\":\"implemented\"", "\"ocr\":\"implemented\",\"extraction\":\"implemented\",\"persistence\":\"implemented\"")
         for (prefix in listOf("""{"gemini_model":"gemini-example",""", """{"gemini_error":null,""")) {
             val status = probe(200, local.replaceFirst("{", prefix),
                 report = readiness.replace("\"not_ready\"", "\"ready\"")).read(CallCancellation())

@@ -63,12 +63,12 @@ class GoogleConsentPanelTest {
         var selected:RecognitionProvider?=null
         compose.setContent { DocumentIntelligenceTheme { GoogleConsentPanel(context(),false,null,{selected=it},{fail("Must not prepare")}) } }
         compose.onNodeWithText("Xác nhận ảnh cho Google").assertIsNotEnabled()
-        compose.onNodeWithText("Local (Tesseract)").performClick()
+        compose.onNodeWithText("Local (chưa xác định)").performClick()
         compose.runOnIdle {assertEquals(RecognitionProvider.LOCAL,selected)}
     }
     @Test fun applicationHasNoGoogleChoice() {
         compose.setContent { DocumentIntelligenceTheme { GoogleConsentPanel(context().copy(kind="don_de_nghi",provider=RecognitionProvider.LOCAL),false,null,{}, {fail("Must not prepare")}) } }
         compose.onNodeWithText("Google",substring=false).assertDoesNotExist()
-        compose.onNodeWithText("Local (Tesseract)").assertExists()
+        compose.onNodeWithText("Local (chưa xác định)").assertExists()
     }
 }

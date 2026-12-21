@@ -52,7 +52,8 @@ class UploadPanelTest {
 
     @Test fun changingDocumentTypeRechecksTheAdvertisedLocalSchema() {
         val status = BackendStatus(true, true, "session", providerMode = "tesseract",
-            supportedSchemas = setOf("hoa_don@1.0.0"))
+            supportedSchemas = setOf("hoa_don@1.0.0"),
+            features = listOf("ocr", "extraction", "persistence").associateWith { "implemented" })
         val starts = mutableListOf<String>()
         compose.setContent { DocumentIntelligenceTheme {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -84,6 +85,11 @@ class UploadPanelTest {
             assertTrue(access.providersFor("hoa_don").google)
             access = access.copy(backend = access.backend!!.copy(ocrReady = true, providerMode = "tesseract",
                 supportedSchemas = access.backend!!.supportedSchemas + "hoa_don@1.0.0"))
+        }
+        compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().assertIsNotEnabled()
+        compose.runOnIdle {
+            access = access.copy(backend = access.backend!!.copy(
+                features = listOf("ocr", "extraction", "persistence").associateWith { "implemented" }))
         }
         compose.onNodeWithText("Gửi ảnh để xử lý").performScrollTo().assertIsEnabled()
         compose.runOnIdle { access = access.copy(verified = false) }
