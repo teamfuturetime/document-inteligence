@@ -93,3 +93,69 @@ Event `exported` trong history chứng minh server tạo file, không chứng mi
 Mapping chi tiết: [DOCX](docx-invoice-v2.md), [PNG](png-invoice-v2.md),
 [PPTX](pptx-invoice-v2.md). Các kết quả kiểm thử và compatibility phải đọc đúng
 source/environment trong evidence, không suy từ tên định dạng.
+
+## Troubleshooting và tải lại context an toàn
+
+Không tự retry, replay hoặc fallback sang format khác. Sau khi đã kiểm lại
+session/context/dữ liệu, người dùng quyết định thao tác tiếp. Sau export lỗi,
+nút có thể đổi thành **Thử xuất lại {nhãn format}**; đổi format chỉ bỏ diagnostics
+của lần xuất cũ, không tự tạo request mới.
+
+| Hiện tượng / code | Cách xử lý |
+| --- | --- |
+| Draft / `NOT_CONFIRMED` | Lưu bản đã sửa, sửa validation rồi **Xác nhận bản lưu**. Đợi persisted confirmed trước khi xuất. |
+| Dirty / chưa lưu | Bấm **Lưu nháp** và đợi ACK; nếu lưu bản confirmed, phải xác nhận lại. Không xuất nội dung chưa lưu hoặc coi autosave đang chạy là đã xong. |
+| Invalid / `VALIDATION_FAILED` | Sửa lỗi được chỉ ra, gồm lỗi bảng hàng v2. Null trường bắt buộc không được lấp bằng prediction để vượt validation. Lưu/xác nhận lại. |
+| Busy / đang lưu, xác nhận, tải hoặc backend chưa ready | Đợi thao tác kết thúc, kiểm trạng thái. Không bấm liên tiếp hoặc mở request song song để vượt khóa; reconnect không tự xuất lại. |
+| 401 `AUTH_REQUIRED`, session hết hạn | Đăng nhập lại bằng tài khoản của mình, mở lại tài liệu và kiểm latest run/revision/confirmed. Chủ động bấm xuất khi đã sẵn sàng; request cũ không được replay. |
+| 404 `DOCUMENT_NOT_FOUND` / quyền owner | Kiểm tài khoản và tài liệu đang chọn. 404 dùng chung cho không tồn tại/khác owner; không thử đổi ID để truy cập dữ liệu người khác. 403 do gate Origin cần kiểm đúng địa chỉ app/cấu hình với người vận hành. |
+| 409 `STALE_RUN`, `REVISION_CONFLICT`, `RUN_NOT_READY` hoặc run cũ chỉ đọc | Theo quy trình đối chiếu bên dưới. Không sửa query để ép xuất run cũ hoặc chép đè bản mới. Run chưa xong cần đợi/kiểm lỗi xử lý. |
+| Network/disconnect/abort/logout/đổi tài liệu | Kiểm Downloads xem đã có file hoàn chỉnh chưa. Khi session/backend sẵn sàng, mở lại context và kiểm bản lưu rồi tự bấm xuất. Bytes muộn có thể bị bỏ; không tự replay sau reconnect/login. Event server không chứng minh đã lưu file trên máy. |
+| 500 `INTERNAL_ERROR`, lỗi render/font/server | Giữ code/request ID và format/identity để nhờ hỗ trợ. Người vận hành kiểm log cùng request ID, font package/hash và lỗi ghi receipt. Không chia sẻ cookies, DB, ảnh/source hoặc nội dung nhạy cảm lên issue. Không nhận file lỗi/partial làm báo cáo. Thử lại/chọn JSON chỉ bằng thao tác thủ công sau đối chiếu. |
+
+Với xung đột 409, dùng **Đối chiếu bản mới** để đọc bản server vào vùng
+**Bản trên máy chủ và chỉnh sửa của bạn**. Xem từng trường và bảng hàng;
+giữ/sao chép chỉnh sửa cần thiết trước khi quyết định dùng bản máy chủ hoặc giữ
+chỉnh sửa theo controls hiện có. Giữ chỉnh sửa bảng hàng có thể thay **toàn bộ**
+bảng server khi lưu, nên phải đối chiếu cả thứ tự và dòng trùng mã. Nếu run đổi,
+chọn latest run/context mới; không reload trang một cách mù quáng làm mất nháp.
+Sau khi xử lý xung đột, kiểm lại dữ liệu, lưu nếu cần, xác nhận bản hiện hành
+rồi tự chọn/bấm xuất. Không tự chạy OCR lại chỉ để tải file hoặc giải quyết lỗi tải.
+
+### PNG overflow
+
+PNG có chiều rộng **1600px**, chiều cao theo nội dung, tối đa **10000px** và
+**16000000 pixels**. Chiều cao 10000 vẫn hợp lệ; vượt một trong hai budget trả
+422 `EXPORT_TOO_LARGE`: **Nội dung quá dài để xuất PNG. Hãy chọn Word hoặc Excel.**
+Không tự crop, giảm font/quality, chia nhiều ảnh hoặc tải format khác.
+
+Chọn **Word (DOCX)** hoặc **Excel (XLSX)** trong **Định dạng xuất**, rồi bấm nút
+xuất tương ứng. Word phù hợp nội dung dài nhiều trang. Excel vẫn chịu giới hạn
+ô riêng bên dưới; nếu Excel cũng không chứa đủ, chọn JSON và tự bấm xuất.
+Ký tự ngoài font coverage có thể gây lỗi font dù ảnh chưa chạm pixel budget;
+không biến lỗi font thành PNG thiếu chữ hoặc tự fallback.
+
+### Giới hạn ô Excel
+
+Một ô XLSX tối đa **32767 UTF-16 code units sau encoding**. Đây không phải giới
+hạn 32767 ký tự người dùng nhìn thấy: escape/control và Unicode ngoài BMP có
+thể dùng nhiều units. Vượt giới hạn ở header/item/metadata trả
+422 `EXPORT_TOO_LARGE`, không file cắt ngắn hay successful XLSX receipt.
+
+Chọn **JSON**, rồi **Xuất JSON đã xác nhận** để giữ đủ dữ liệu cùng run/revision.
+Không áp giới hạn ô Excel cho DOCX/PPTX hoặc quy lỗi Excel thành PNG overflow.
+Xem cảnh báo precision/exact metadata ở phần trên trước khi sửa/lưu lại workbook.
+
+### Font và phần mềm mở file
+
+PNG dùng Noto Sans Regular/Bold đóng gói và kiểm hash tại server; thiếu/corrupt
+font hoặc thiếu glyph phải lỗi an toàn. DOCX/PPTX có editable text, chọn typeface
+Noto Sans nhưng **không embedded font**. Máy mở cần font phù hợp; font substitution
+có thể đổi wrap/pagination. Với PPTX, khai báo typeface không chứng minh embedded
+font; PDF render có font subset cũng không chứng minh PPTX nhúng font.
+
+Evidence #140 dùng LibreOffice 24.2.7.2/Noto Sans 2.008/Poppler 24.02.0 và agent
+visual inspection. Không cam kết Microsoft Word/PowerPoint hoặc toàn bộ Microsoft
+Office compatibility khi chưa kiểm. Excel desktop roundtrip lịch sử của #132/#133
+chỉ áp dụng đúng workbook/toolchain/source ghi trong reports, không phải kiểm mới
+hay bảo đảm cho DOCX/PPTX. Independent human visual sign-off vẫn PENDING.
