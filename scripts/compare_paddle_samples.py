@@ -7,17 +7,26 @@ from collections import Counter
 from pathlib import Path
 
 from docintel.config import ROOT
+from document_pipeline.paddle_sample_inventory import SAMPLE_IDS, read_manifest
 
 FIELDS = ("invoice_number", "invoice_date", "seller_name", "total_amount", "currency")
 
 
+def index_receipt(receipt: dict):
+    rows = receipt["results"]
+    indexed = {row["sample"]: row for row in rows}
+    if len(rows) != len(indexed) or set(indexed) != set(SAMPLE_IDS):
+        raise ValueError("Receipt must contain each HD01–HD10 exactly once")
+    return indexed
+
+
 def compare(paddle: dict, tesseract: dict, root: Path):
-    manifest = json.loads((root / "manifest.json").read_bytes())
-    other = {row["sample"]: row for row in tesseract["results"]}
+    manifest = read_manifest(root)
+    first = index_receipt(paddle)
+    other = index_receipt(tesseract)
     results = []
-    for row in paddle["results"]:
-        sample = row["sample"]
-        paired = other[sample]
+    for sample in SAMPLE_IDS:
+        row, paired = first[sample], other[sample]
         if row["status"] != "inferred" or paired["status"] != "inferred":
             results.append(
                 {
