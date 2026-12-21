@@ -236,9 +236,9 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         }
     }
 
-    fun save(reopenConfirmed: Boolean = false) {
+    fun save(reopenConfirmed: Boolean = false, expected: ReviewSnapshot? = state.snapshot) {
         val base = state.snapshot ?: return
-        if (!state.canSave || base.confirmed && !reopenConfirmed) return
+        if (base !== expected || !state.canSave || base.confirmed && !reopenConfirmed) return
         val changed = state.draft.toMap()
         val invoiceEdits = state.invoiceDraft
         // Admission errors are known not to have reached the server. Keep the draft
@@ -267,9 +267,9 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         }
     }
 
-    fun confirm() {
+    fun confirm(expected: ReviewSnapshot? = state.snapshot) {
         val base = state.snapshot ?: return
-        if (!state.canConfirm) return
+        if (base !== expected || !state.canConfirm) return
         run(ReviewActivity.CONFIRM) { capture, request ->
             try {
                 val confirmed = if (base.invoice != null) capture.port.confirmInvoice(base) else capture.port.confirm(base)

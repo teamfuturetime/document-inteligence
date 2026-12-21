@@ -25,9 +25,9 @@ fun ReviewPanel(
     val state = model.state
     if (!state.accessVerified) return
     val snapshot = state.snapshot
-    var confirm by remember(snapshot?.target) { mutableStateOf(false) }
+    var confirm by remember(snapshot?.target) { mutableStateOf<ReviewSnapshot?>(null) }
     var pendingFocus by remember(snapshot?.target) { mutableStateOf<String?>(null) }
-    var reopen by remember(snapshot?.target) { mutableStateOf(false) }
+    var reopen by remember(snapshot?.target) { mutableStateOf<ReviewSnapshot?>(null) }
     var deletion by remember(snapshot?.target) { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.review_title), Modifier.semantics { heading() })
@@ -77,16 +77,20 @@ fun ReviewPanel(
                 TextButton(onClick = model::discard, enabled = state.canEdit && state.dirty, modifier = Modifier.testTag("review-discard")) { Text(stringResource(R.string.review_discard)) }
             }
             state.comparison?.let { ReviewComparisonPanel(it, model) }
-            Button(onClick = { if (snapshot.confirmed) reopen = true else model.save() }, enabled = state.canSave, modifier = Modifier.testTag("review-save")) { Text(stringResource(R.string.review_save)) }
-            Button(onClick = { confirm = true }, enabled = state.canConfirm, modifier = Modifier.testTag("review-confirm")) { Text(stringResource(R.string.review_confirm)) }
+            Button(onClick = { if (snapshot.confirmed) reopen = snapshot else model.save(expected = snapshot) }, enabled = state.canSave, modifier = Modifier.testTag("review-save")) { Text(stringResource(R.string.review_save)) }
+            Button(onClick = { confirm = snapshot }, enabled = state.canConfirm, modifier = Modifier.testTag("review-confirm")) { Text(stringResource(R.string.review_confirm)) }
             if (snapshot.invoice == null) {
                 Button(onClick = onExport, enabled = state.canExport, modifier = Modifier.testTag("review-export")) { Text(stringResource(R.string.review_export)) }
                 state.exported?.let { Text(stringResource(R.string.review_export_receipt, it.revision.toString(), it.sizeBytes.toString(), it.sha256)) }
             }
         }
     }
-    if (confirm) ReviewDialog(R.string.review_confirm_title, R.string.review_confirm_body, { confirm = false }) { confirm = false; model.confirm() }
-    if (reopen) ReviewDialog(R.string.review_reopen_title, R.string.review_reopen_body, { reopen = false }) { reopen = false; model.save(true) }
+    confirm?.takeIf { it === snapshot }?.let { ticket ->
+        ReviewDialog(R.string.review_confirm_title, R.string.review_confirm_body, { confirm = null }) { confirm = null; model.confirm(ticket) }
+    }
+    reopen?.takeIf { it === snapshot }?.let { ticket ->
+        ReviewDialog(R.string.review_reopen_title, R.string.review_reopen_body, { reopen = null }) { reopen = null; model.save(true, ticket) }
+    }
     deletion?.let { id -> ReviewDialog(R.string.review_delete, R.string.review_delete_body, { deletion = null }) { deletion = null; model.delete(id) } }
 }
 
