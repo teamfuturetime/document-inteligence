@@ -38,10 +38,10 @@ UTF-8 2 MiB, depth/node của reader và 65.536 bytes cho request sau JSON escap
 `canSave/canConfirm` khi snapshot hiện hành có đủ metadata năm trường chung.
 Run lịch sử vẫn chỉ đọc. `ReviewRequests.save/revision` tiếp tục từ chối v2;
 `InvoiceReviewRequests` và `saveInvoice/confirmInvoice` cung cấp giao thức đủ bảng,
-CAS và kiểm ACK riêng. `canExport` vẫn false cho v2.
-`AndroidReviewGateway.export` từ chối cả base v2 trước GET detail và detail
-v2 vừa revalidate trước GET export, ngay cả khi caller bỏ qua UI. Đây là cổng bàn
-giao cho #225; không dùng luồng xuất năm trường thay cho hóa đơn đầy đủ.
+CAS và kiểm ACK riêng. #225 mở `canExport` riêng cho snapshot v2 hiện hành,
+confirmed, sạch và hợp lệ; không mở lại các request builder ghi legacy.
+`AndroidReviewGateway.export` revalidate đủ bảng trước GET export. Base v1 không
+được dùng để xuất detail v2 vừa nhận, kể cả khi năm trường chung/revision giống nhau.
 V1 giữ đường ghi hiện hành. Save v2 nhận cả `fields={}` nếu bảng thay đổi,
 giữ toàn bộ ordered rows/header edits, không tự retry. ACK sai hoặc không rõ phải
 GET đối chiếu và chờ quyết định thủ công. `invoice_errors` thiếu/null không được
@@ -60,8 +60,9 @@ Kèm ProductJsonTest/ProductObjectReaderTest cho v1 và reader budgets.
 2.048 và từ chối 2.049 cho cả raw/reviewed; backend canonical models kiểm cùng
 cases trong `test_android_invoice_fixture.py`. `NativeInvoiceExportBoundaryTest`
 gọi gateway trực tiếp qua `android_invoice_server.py` (loopback, alpha synthetic),
-đối chiếu số GET export và event SQLite: cả hai đường v2 phải bằng 0, v1 confirmed
-vẫn tạo đúng một receipt. Fixture không chạy OCR hay gọi Google.
+đối chiếu số GET export và event SQLite: thao tác xuất v2 rõ ràng tạo đúng một
+receipt; base v1/detail v2 không khớp vẫn bị chặn trước GET export. V1 confirmed
+giữ đúng một receipt. Fixture không chạy OCR hay gọi Google.
 
 Lệnh build theo [Android README](../README.md). JVM/parser instrumentation là
 controlled evidence; không chứng minh Google live hoặc đầy đủ picker→export.
@@ -73,16 +74,40 @@ ReviewPanel selects the v2 detail from the decoded invoice payload. Shared
 Save/Confirm controls dispatch to the versioned protocol; legacy requests remain
 v1-only. Historical runs use their selected
 snapshot without binding a writable review gateway. UI state and request
-boundaries reject historical and v2 snapshots for legacy mutations/exports.
+boundaries reject historical snapshots and keep v2 out of legacy mutation builders;
+the separate full-v2 export verifier is enabled by #225.
 
 InvoiceAddress identifies a header field or a cell by row ID and field key.
 InvoiceDisplayCell keeps machine, effective and persisted edit values separate.
 The [local editor (#223)](invoice-editor.md) uses these addresses for RAM-only
-drafts; #224 persists them through the typed revision protocol, while #225 still
-owns export verification and enabling v2 export.
+drafts; #224 persists them through the typed revision protocol, and #225 verifies
+the complete persisted v2 export before saving unchanged server bytes.
 Historical snapshots remain read-only. The rendering layer never normalizes or
 recalculates money.
 
 The existing source viewer resolves only spans already carried by the selected
 run. Cell addresses scope row evidence and selection, including shared spans.
 The seven item columns scroll horizontally while the review page scrolls vertically.
+
+## JSON export v2 (#225)
+
+`ExportSchema` chọn `2.0.0` từ bảng thực tế của snapshot, không dựa provider/model;
+hóa đơn và đơn đề nghị v1 giữ `1.0.0`. `ReviewExports.verify` kiểm đúng envelope,
+document/run/revision, confirmed, provenance và timestamp có timezone hợp lệ.
+Invoice v2 phải có đủ 21 trường header và `items`, không có key lạ hoặc thiếu.
+
+Năm giá trị chung đối chiếu `snapshot.effective`; 16 giá trị bổ sung và ordered
+items đối chiếu `snapshot.invoice.header/rows`, tức dữ liệu server đã resolve
+persisted edits. Không đọc local draft hay dùng machine thay cho reviewed null.
+Mỗi item có `line_no` từ 1 và bảy cells, đúng số lượng/thứ tự; mã sản phẩm trùng
+được giữ. `row_id` chỉ dùng trong DocumentDetail/editor, không thuộc JSON export.
+Quantity/tax rate là chuỗi thập phân nguyên dạng; money là Long không âm trong
+giới hạn domain. Null, empty, zero và property bị thiếu được phân biệt. Không
+chuẩn hóa lại nội dung xuất hoặc tính lại tổng/thuế/giảm giá trên Android.
+
+Gateway dùng session lease hiện hành, GET đối chiếu trước và sau download.
+Sau khi ghi qua ContentResolver, ViewModel GET lại trước khi báo thành công.
+409 chỉ GET đối chiếu và chờ quyết định thủ công; không tự xuất lại hoặc ghi.
+Reader vẫn giữ UTF-8, duplicate-key, depth48, node100000 và 2MiB budgets.
+Xem [quy tắc vòng đời và giới hạn SAF](review-export.md#json-v2-và-documentsui-225)
+và [lệnh kiểm thử không OCR](review-export-testing.md#json-v2-không-ocr-225).
