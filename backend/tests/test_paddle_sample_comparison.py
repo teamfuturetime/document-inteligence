@@ -113,3 +113,18 @@ def test_pair_configuration_rejects_different_preprocessing_and_source_frame():
     right["image_width"] = 200
     with pytest.raises(ValueError, match="Source frame mismatch"):
         comparator.check_pair_configuration(left, right, "HD01")
+
+
+@pytest.mark.parametrize(
+    "prediction,expected,status",
+    [
+        ("001", "001", "correct"),
+        ("1", "001", "wrong"),
+        (0, 0, "correct"),
+        (None, 0, "missing"),
+        (None, None, "absent_agreement"),
+        ("unexpected", None, "false_positive"),
+    ],
+)
+def test_classify_preserves_zero_leading_zero_and_absent_label(prediction, expected, status):
+    assert comparator.classify_field(prediction, expected) == status

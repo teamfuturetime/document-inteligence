@@ -105,6 +105,14 @@ def check_pair_configuration(left, right, sample):
         raise ValueError(f"Source frame mismatch: {sample}")
 
 
+def classify_field(value, expected):
+    if expected is None:
+        return "absent_agreement" if value is None else "false_positive"
+    if value is None:
+        return "missing"
+    return "correct" if value == expected else "wrong"
+
+
 def compare(paddle: dict, tesseract: dict, root: Path):
     manifest = read_manifest(root)
     check_receipt_dataset(paddle, "paddleocr", root, manifest["version"])
@@ -135,11 +143,7 @@ def compare(paddle: dict, tesseract: dict, root: Path):
         for name in FIELDS:
             values = (left_values[name], right_values[name])
             fields[name] = {
-                engine: "correct"
-                if value == label[name]
-                else "missing"
-                if value is None
-                else "wrong"
+                engine: classify_field(value, label[name])
                 for engine, value in zip(("paddle", "tesseract"), values, strict=True)
             }
         results.append({"sample": sample, "fields": fields})
