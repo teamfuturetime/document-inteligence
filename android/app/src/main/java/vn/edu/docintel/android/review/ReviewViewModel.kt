@@ -207,13 +207,18 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     fun keepLocalAfterComparison() {
         val compare = state.comparison ?: return
         if (state.busy || !verified || !compare.sameRun) return
-        state = state.copy(snapshot = compare.latest, draft = compare.local.toMap(), comparison = null,
+        val local = if (compare.latest.invoice != null) compare.local.filter { compare.latest.decisions[it.key] != it.value }
+            else compare.local.toMap()
+        val invoice = compare.latest.invoice?.let { latest ->
+            compare.localInvoice?.takeUnless { it == vn.edu.docintel.android.invoice.InvoiceDraft.initial(latest) }
+        }
+        state = state.copy(snapshot = compare.latest, draft = local, invoiceDraft = invoice, invoiceInputError = null, comparison = null,
             needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null)
     }
     fun useServerAfterComparison() {
         val compare = state.comparison ?: return
         if (state.busy || !verified) return
-        state = state.copy(snapshot = compare.latest, draft = emptyMap(), comparison = null,
+        state = state.copy(snapshot = compare.latest, draft = emptyMap(), invoiceDraft = null, invoiceInputError = null, comparison = null,
             needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null)
     }
 
@@ -222,7 +227,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         state = state.copy(activity = ReviewActivity.COMPARE, needsComparison = true, issue = ReviewIssue.CONFLICT)
         try {
             val fresh = capture.port.load(); validate(capture, fresh); current(capture, request)
-            state = state.copy(activity = ReviewActivity.IDLE, comparison = ReviewComparison(base, fresh, state.draft.toMap()))
+            state = state.copy(activity = ReviewActivity.IDLE, comparison = ReviewComparison(base, fresh, state.draft.toMap(), state.invoiceDraft))
         } catch (cancelled: CancellationException) { throw cancelled
         } catch (failure: Exception) {
             current(capture, request)
