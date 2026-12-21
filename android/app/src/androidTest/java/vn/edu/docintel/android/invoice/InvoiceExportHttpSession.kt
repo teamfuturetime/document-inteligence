@@ -4,6 +4,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.Closeable
 import java.net.URI
 import java.net.URL
+import java.net.HttpURLConnection
 import org.docintel.client.*
 import org.json.JSONObject
 import vn.edu.docintel.android.review.*
@@ -34,6 +35,14 @@ internal class InvoiceExportHttpSession(username: String = "alpha") : Closeable 
         val bytes = read("/api/v1/__export225/hold")
         return try { JSONObject(String(bytes, Charsets.UTF_8)).getBoolean("waiting") } finally { bytes.fill(0) }
     }
+    fun expireSyntheticAlphaSessions() {
+        val connection = URL(base + "/__proof/expire/alpha").openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"; connection.connectTimeout = 5000; connection.readTimeout = 5000
+            check(connection.responseCode == 200)
+            connection.inputStream.close()
+        } finally { connection.disconnect() }
+    }
     fun stats(path: String = "/__library/stats"): JSONObject = URL(base + path).openConnection().run {
         connectTimeout = 5000; readTimeout = 5000
         getInputStream().bufferedReader().use { JSONObject(it.readText()) }
@@ -52,6 +61,7 @@ internal class InvoiceExportHttpSession(username: String = "alpha") : Closeable 
     }
     override fun close() {
         try { client.verify(lease, 0) } catch (_: SessionClient.StaleSessionException) { return }
-        client.logout(CallCancellation())
+        try { client.logout(CallCancellation()) }
+        catch (expired: SessionClient.StatusException) { if (expired.status != 401) throw expired }
     }
 }
