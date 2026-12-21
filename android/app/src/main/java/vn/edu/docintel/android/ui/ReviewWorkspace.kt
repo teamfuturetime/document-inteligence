@@ -80,7 +80,7 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
         val sourceState = rememberSourceState(session, shownDocument, source)
         var requestedField by remember(visualKey) { mutableStateOf<String?>(null) }
         val activeField = selection.current(visualKey)
-        shownDocument?.let { RunRecognitionPanel(vn.edu.docintel.android.recognition.RunRecognition.fromDocument(it)) }
+        shownDocument?.let { LocalRunRecognitionPanel(it) }
         fun contextStillVisible() = session.ownerRevision == ownerRevision && session.settings.baseUrl == backend &&
             session.state.verified && session.state.ownerId != null &&
             lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && (historical || model.isBoundTo(key)) && (historical || model.state.snapshot?.target == snapshot?.target)

@@ -15,6 +15,8 @@ import vn.edu.docintel.android.history.*
 import vn.edu.docintel.android.session.RecognitionProvider
 import vn.edu.docintel.android.ui.*
 import vn.edu.docintel.android.upload.UploadUiState
+import vn.edu.docintel.android.upload.UploadPhase
+import vn.edu.docintel.android.upload.ProductDocument
 
 /** Native Compose behavior with controlled metadata/callbacks, not OCR or HTTP evidence. */
 class LocalEnginePanelTest {
@@ -86,6 +88,18 @@ class LocalEnginePanelTest {
         compose.onNodeWithText("Model chính: primary").assertIsDisplayed()
         compose.onNodeWithText("Lỗi model chính: GEMINI_QUOTA").assertIsDisplayed()
         compose.onNodeWithText("Lượt xử lý bằng model dự phòng đã thành công.").assertIsDisplayed()
+        compose.onNodeWithText("Engine Local", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun newLocalResultHookDoesNotDuplicateExistingGoogleModelPresentation() {
+        val metadata = mapOf("provider" to "gemini", "model" to "existing-google-model")
+        val document = ProductDocument("a".repeat(32), "b".repeat(32), "hoa_don", "synthetic", "c".repeat(64),
+            "succeeded", emptyList(), null, mapOf("run" to mapOf("metadata" to metadata)))
+        compose.setContent { DocumentIntelligenceTheme { Column(Modifier.verticalScroll(rememberScrollState())) {
+            RunRecognitionPanel(RunRecognition.fromDocument(document))
+            UploadPanel(UploadUiState(phase = UploadPhase.SUCCEEDED, result = document), false, { _, _ -> fail("No upload") }, {}, {}, {})
+        } } }
+        compose.onAllNodesWithText("Model thực tế: existing-google-model").assertCountEquals(1)
         compose.onNodeWithText("Engine Local", substring = true).assertDoesNotExist()
     }
 }

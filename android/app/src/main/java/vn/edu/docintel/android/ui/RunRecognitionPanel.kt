@@ -5,6 +5,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import vn.edu.docintel.android.R
 import vn.edu.docintel.android.recognition.*
+import vn.edu.docintel.android.upload.ProductDocument
+
+/** The new Local hooks must not add a second copy of Google's existing presentation. */
+@Composable
+internal fun LocalRunRecognitionPanel(document: ProductDocument) {
+    val value = RunRecognition.fromDocument(document)
+    if (!value.usedGoogle) RunRecognitionPanel(value)
+}
 
 @Composable
 internal fun RunRecognitionPanel(value: RunRecognition) {
