@@ -16,6 +16,8 @@ SAMPLE_IDS = tuple(f"HD{i:02d}" for i in range(1, 11))
 
 
 def size_bytes(path):
+    if not path.is_dir():
+        return None
     return sum(file.stat().st_size for file in path.rglob("*") if file.is_file())
 
 
@@ -36,6 +38,19 @@ def inspect_receipt(path, engine):
             if row["status"] == "inferred"
         }
         statuses = {row["sample"]: row["status"] for row in rows}
+        provenance = {
+            row["sample"]: {
+                key: row.get("prediction", {}).get("metadata", {}).get(key)
+                for key in (
+                    "engine_version",
+                    "model_sha256",
+                    "config_sha256",
+                    "rules_sha256",
+                )
+            }
+            for row in rows
+            if row["status"] == "inferred"
+        }
         return {
             "receipt_status": "complete"
             if len(inferred) == len(SAMPLE_IDS)
@@ -43,6 +58,7 @@ def inspect_receipt(path, engine):
             "receipt_sha256": hashlib.sha256(content).hexdigest(),
             "inferred_inputs": inferred,
             "sample_statuses": statuses,
+            "native_provenance": provenance,
         }
     except (OSError, ValueError, KeyError, TypeError):
         return {"receipt_status": "invalid"}
@@ -134,6 +150,7 @@ def summarize_pairs(rows):
     valid = []
     rejected = []
     baseline = None
+    provenance_baseline = None
     for index, pair in sorted(by_round.items()):
         if set(pair) != {"tesseract", "paddleocr"}:
             rejected.append({"round": index, "reason": "missing_engine"})
@@ -160,6 +177,13 @@ def summarize_pairs(rows):
         if baseline is not None and inputs != baseline:
             rejected.append({"round": index, "reason": "changed_input_set"})
             continue
+        provenance = {
+            engine: row.get("native_provenance") for engine, row in pair.items()
+        }
+        if provenance_baseline is not None and provenance != provenance_baseline:
+            rejected.append({"round": index, "reason": "changed_native_provenance"})
+            continue
+        provenance_baseline = provenance
         baseline = inputs
         valid.append(index)
     result = {

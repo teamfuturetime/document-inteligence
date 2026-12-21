@@ -106,3 +106,24 @@ def test_different_failure_statuses_cannot_be_compared():
     tesseract["sample_statuses"] = {"HD01": "inferred", "HD02": "missing"}
     paddle["sample_statuses"] = {"HD01": "inferred", "HD02": "failed"}
     assert performance.summarize_pairs([tesseract, paddle])["valid_rounds"] == []
+
+
+def test_model_directory_size_distinguishes_missing_from_empty(tmp_path):
+    assert performance.size_bytes(tmp_path / "missing") is None
+    assert performance.size_bytes(tmp_path) == 0
+    (tmp_path / "weight").write_bytes(b"1234")
+    assert performance.size_bytes(tmp_path) == 4
+
+
+def test_changed_native_model_or_configuration_invalidates_repeat_pair():
+    inputs = {"HD01": "a"}
+    rows = [
+        measurement(engine, index, inputs)
+        for index in (1, 2)
+        for engine in ("paddleocr", "tesseract")
+    ]
+    rows[0]["native_provenance"] = {"HD01": {"engine_version": "old"}}
+    rows[2]["native_provenance"] = {"HD01": {"engine_version": "new"}}
+    result = performance.summarize_pairs(rows)
+    assert result["valid_rounds"] == [1]
+    assert result["rejected_rounds"] == [{"round": 2, "reason": "changed_native_provenance"}]
