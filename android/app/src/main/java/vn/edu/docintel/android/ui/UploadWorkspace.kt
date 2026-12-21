@@ -66,6 +66,7 @@ fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, up
         consentOwner = session.ownerRevision,
         consentSelection = selection.selectionRevision,
         googleModel = session.state.backend?.geminiModel,
+        localProfile = session.state.backend?.providerMode,
         googleReady = { kind -> verified && image != null && session.state.providersFor(kind).google &&
             UploadAdmission.ready(session.state.backend, kind, RecognitionProvider.GOOGLE, image.sizeBytes, image.mimeType) },
         onGoogleClear = upload::clearGoogleConsent,
@@ -113,6 +114,7 @@ fun UploadPanel(
     googleReady: (String) -> Boolean = { false },
     onGooglePrepared: (UploadConsent) -> Unit = {},
     onGoogleClear: () -> Unit = {},
+    localProfile: String? = null,
 ) {
     var kind by rememberSaveable { mutableStateOf("hoa_don") }
     var origin by rememberSaveable { mutableStateOf("synthetic") }
@@ -138,7 +140,7 @@ fun UploadPanel(
         }
         GoogleConsentPanel(consentContext, enabled && contextEnabled && !state.busy && state.phase == UploadPhase.EMPTY && googleReady(kind),
             googleModel, onProvider = { provider = it; onChoiceChanged() }, onPrepared = onGooglePrepared,
-            choicesEnabled = contextEnabled && !state.busy, onClear = onGoogleClear)
+            choicesEnabled = contextEnabled && !state.busy, onClear = onGoogleClear, localProfile = localProfile)
         if (provider == RecognitionProvider.LOCAL) Button(onClick = { onStart(kind, origin) }, enabled = contextEnabled && ready && state.phase == UploadPhase.EMPTY) {
             Text(stringResource(R.string.upload_action))
         }

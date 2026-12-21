@@ -1,0 +1,12 @@
+<resources>
+    <string name="local_engine_tesseract">Tesseract</string>
+    <string name="local_engine_paddle">PaddleOCR</string>
+    <string name="local_engine_unknown">chưa xác định</string>
+    <string name="local_provider_label">Local (%1$s)</string>
+    <string name="local_engine_profile">Engine Local cấu hình: %1$s</string>
+    <string name="local_engine_recorded">Engine Local thực tế: %1$s</string>
+    <string name="local_engine_attempted">Engine Local được ghi nhận cho lượt thử: %1$s</string>
+    <string name="local_engine_requested">Engine Local được yêu cầu: %1$s (chưa xác nhận thực thi)</string>
+    <string name="local_engine_pending">Chưa có kết quả thực thi engine Local.</string>
+    <string name="local_engine_version">Phiên bản engine được ghi nhận: %1$s</string>
+</resources>
