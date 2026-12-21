@@ -1,6 +1,8 @@
 import importlib.util
 import json
 
+import pytest
+
 from docintel.config import ROOT
 
 SPEC = importlib.util.spec_from_file_location(
@@ -59,3 +61,16 @@ def test_summary_counts_only_successful_comparable_pairs():
     ]
     assert result["sample_count"] == 1
     assert result["paddleocr"]["wall_seconds_mean"] == 5
+
+
+@pytest.mark.parametrize("value", [0, -1, float("nan"), float("inf"), True, None])
+def test_invalid_resource_observations_are_not_counted(value):
+    row = measurement("paddleocr", 1, {"HD01": "a"})
+    row["sampled_peak_tree_rss_bytes"] = value
+    assert not performance.valid_resource_observation(row)
+
+
+def test_duplicate_engine_measurements_are_rejected():
+    row = measurement("paddleocr", 1, {"HD01": "a"})
+    with pytest.raises(ValueError, match="Duplicate engine"):
+        performance.summarize_pairs([row, row])

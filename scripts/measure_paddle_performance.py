@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import statistics
@@ -89,10 +90,21 @@ def measure(engine, backend_python, output):
     }
 
 
+def valid_resource_observation(row):
+    for key in ("wall_seconds", "sampled_cpu_seconds", "sampled_peak_tree_rss_bytes"):
+        value = row.get(key)
+        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+            return False
+    return True
+
+
 def summarize_pairs(rows):
     by_round = {}
     for row in rows:
-        by_round.setdefault(row["round"], {})[row["engine"]] = row
+        pair = by_round.setdefault(row["round"], {})
+        if row["engine"] in pair:
+            raise ValueError("Duplicate engine observation in resource round")
+        pair[row["engine"]] = row
     valid = []
     rejected = []
     baseline = None
@@ -104,6 +116,9 @@ def summarize_pairs(rows):
         inputs = tesseract.get("inferred_inputs", {})
         if any(row["exit_code"] != 0 for row in pair.values()) or not inputs:
             rejected.append({"round": index, "reason": "failed_or_empty"})
+            continue
+        if not all(valid_resource_observation(row) for row in pair.values()):
+            rejected.append({"round": index, "reason": "invalid_resource_observation"})
             continue
         if inputs != paddle.get("inferred_inputs"):
             rejected.append({"round": index, "reason": "unpaired_inputs"})
