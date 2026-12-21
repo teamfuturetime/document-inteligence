@@ -25,14 +25,34 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
     val mayEdit = editor?.invoiceEditGuard() ?: { false }
     val rowViewport = key(snapshot.target) { androidx.compose.foundation.lazy.rememberLazyListState() }
     val edits = editor?.state?.invoiceDraft ?: InvoiceDraft.initial(original)
+    // Query/navigation stay in composition memory, never SavedState/disk. A discard
+    // invalidates callbacks synchronously even before this key is recomposed.
+    val searchGeneration = editor?.invoiceSearchGeneration
+    val search = key(snapshot, searchGeneration) { remember { InvoiceSearchUi() } }
+    DisposableEffect(search) { onDispose { search.alive = false } }
+    val maySearch = editor?.invoiceSearchGuard() ?: { search.alive }
+    val matches = InvoiceRowSearch.matches(original, edits, search.query)
+    val position = matches.indexOfFirst { it.rowId == search.activeRow } + 1
+    val localRequest = search.pending
+    val focusRequest = requestedField ?: localRequest?.address?.evidenceKey
+    val focusAllowed = if (requestedField != null) ({ true }) else ({
+        search.alive && search.pending === localRequest && localRequest?.allowed?.invoke() == true
+    })
+    val handled: (String) -> Unit = { field ->
+        if (requestedField == field) onHandled(field)
+        else if (search.alive && search.pending === localRequest && localRequest?.address?.evidenceKey == field)
+            search.pending = null
+    }
     val invoice = original.copy(rows = edits.rows.mapIndexed { index, row ->
         InvoiceRow(row.rowId, index + 1, original.rows.firstOrNull { it.rowId == row.rowId }?.values.orEmpty())
     })
-    LaunchedEffect(requestedField, invoice.rows.map { it.rowId }) {
-        val parts = requestedField?.split(":").orEmpty()
+    LaunchedEffect(focusRequest, localRequest, invoice.rows.map { it.rowId }) {
+        val parts = focusRequest?.split(":").orEmpty()
         if (parts.size == 3 && parts[0] == "invoice") {
             val index = invoice.rows.indexOfFirst { it.rowId == parts[1] }
-            if (index >= 0) rowViewport.scrollToItem(index) else requestedField?.let(onHandled)
+            if (focusAllowed()) {
+                if (index >= 0) rowViewport.scrollToItem(index) else focusRequest?.let(handled)
+            }
         }
     }
     Text(stringResource(R.string.invoice_v2_title), Modifier.semantics { heading() })
@@ -50,6 +70,19 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
         }
     }
     Text(stringResource(R.string.invoice_v2_items), Modifier.semantics { heading() })
+    InvoiceRowSearchControls(search.query, matches.size, position, editor?.state?.busy != true,
+        change = { text -> if (search.alive && maySearch()) {
+            search.query = text; search.activeRow = null; search.pending = null
+        } },
+        clear = { if (search.alive && maySearch()) {
+            search.query = ""; search.activeRow = null; search.pending = null
+        } },
+        move = { backwards -> if (search.alive && maySearch()) {
+            InvoiceRowSearch.next(matches, search.activeRow, backwards)?.let { address ->
+                search.activeRow = address.rowId
+                search.pending = InvoiceSearchFocus(address) { search.alive && maySearch() }
+            }
+        } })
     if (editor != null) Button(onClick = { if(mayEdit()) editor.addInvoiceRow() }, enabled = editor.state.canEditInvoice && edits.rows.size < InvoiceDraft.MAX_ROWS, modifier = Modifier.testTag("invoice-add-row")) { Text(stringResource(R.string.invoice_add_row)) }
     if (invoice.rows.isEmpty()) Text(stringResource(R.string.invoice_v2_empty))
     else Column(Modifier.horizontalScroll(rememberScrollState()).testTag("invoice-v2-table")) {
@@ -65,8 +98,9 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
                     Column(Modifier.width(80.dp)) { Text(row.lineNo.toString()); if(editor != null) TextButton(onClick={if(mayEdit()) editor.removeInvoiceRow(row.rowId)}, enabled=editor.state.canEditInvoice, modifier=Modifier.testTag("invoice-remove-${row.rowId}")) { Text(stringResource(R.string.invoice_remove_row)) } }
                     invoice.rowCells(row).forEach { cell ->
                         InvoiceValueCard(cell, stringResource(R.string.invoice_v2_line, row.lineNo) + " · " +
-                            stringResource(invoiceRowLabels.getValue(cell.address.field)), activeField, requestedField,
-                            onHandled, onSelected, modifier = Modifier.width(220.dp), editor = editor, edits = edits)
+                            stringResource(invoiceRowLabels.getValue(cell.address.field)), activeField, focusRequest,
+                            handled, onSelected, modifier = Modifier.width(220.dp), editor = editor, edits = edits,
+                            requestAllowed = focusAllowed)
                     }
                 }
             }
@@ -74,6 +108,14 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
     }
     InvoiceValidationPanel(snapshot)
 }
+
+private class InvoiceSearchUi {
+    var query by mutableStateOf("")
+    var activeRow by mutableStateOf<String?>(null)
+    var pending by mutableStateOf<InvoiceSearchFocus?>(null)
+    var alive = true
+}
+private class InvoiceSearchFocus(val address: InvoiceAddress, val allowed: () -> Boolean)
 
 private val moneyFields = setOf("subtotal", "discount_amount", "tax_amount", "service_fee", "total_amount",
     "cash_received", "change_amount", "unit_price", "line_amount")
@@ -94,11 +136,12 @@ private fun invoiceDisplay(value: DocumentValue?, field: String, deleted: Boolea
 @Composable
 private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: String?, requested: String?,
     onHandled: (String) -> Unit, onSelected: (String) -> Unit, modifier: Modifier = Modifier,
-    flatValue: DocumentValue? = null, selectionKey: String = cell.address.evidenceKey, editor: vn.edu.docintel.android.review.ReviewViewModel? = null, edits: InvoiceEdits? = null) {
+    flatValue: DocumentValue? = null, selectionKey: String = cell.address.evidenceKey, editor: vn.edu.docintel.android.review.ReviewViewModel? = null, edits: InvoiceEdits? = null,
+    requestAllowed: () -> Boolean = { true }) {
     val requester = remember { BringIntoViewRequester() }
     val editorFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(requested, selectionKey) {
-        if (requested == selectionKey) { if(editor != null) editorFocus.requestFocus() else requester.bringIntoView(); onHandled(selectionKey) }
+        if (requested == selectionKey && requestAllowed()) { if(editor != null) editorFocus.requestFocus() else requester.bringIntoView(); onHandled(selectionKey) }
     }
     val machine = cell.machine?.normalizedValue ?: flatValue
     val effective = cell.effective.takeUnless { it == DocumentValue.Missing && machine == null && cell.edit == null }
