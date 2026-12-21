@@ -163,3 +163,85 @@ def test_disagreements_keep_sample_and_field_without_counting_both_missing():
             "tesseract": "wrong",
         }
     ]
+
+
+@pytest.mark.parametrize(
+    "field,expected,paddle,tesseract,outcomes,disagrees",
+    [
+        ("invoice_number", "00004", "WRONG-P", "WRONG-T", ("wrong", "wrong"), True),
+        ("invoice_number", None, "WRONG-P", "WRONG-T", ("false_positive", "false_positive"), True),
+        ("invoice_number", "00004", "WRONG", "WRONG", ("wrong", "wrong"), False),
+        ("invoice_number", None, None, None, ("absent_agreement", "absent_agreement"), False),
+        ("total_amount", 0, None, 0, ("missing", "correct"), True),
+        ("total_amount", 100, 0, 1, ("wrong", "wrong"), True),
+    ],
+)
+def test_native_pair_comparator_lists_value_disagreements_even_with_equal_outcomes(
+    tmp_path, field, expected, paddle, tesseract, outcomes, disagrees
+):
+    import hashlib
+    import json
+
+    sample = "HD04"
+    digest = "a" * 64
+    values = {
+        "invoice_number": "00004",
+        "invoice_date": "2026-01-01",
+        "seller_name": "Synthetic seller",
+        "total_amount": 0,
+        "currency": "VND",
+    }
+    values[field] = expected
+    label = json.dumps({"sample_id": sample, "data_origin": "synthetic", "data": values}).encode()
+    (tmp_path / "expected").mkdir()
+    (tmp_path / "expected/HD04.json").write_bytes(label)
+    manifest = {
+        "version": "synthetic-v1",
+        "sha256": {
+            "images/HD04.png": digest,
+            "expected/HD04.json": hashlib.sha256(label).hexdigest(),
+        },
+    }
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    def receipt(engine, value):
+        predictions = dict(values)
+        predictions[field] = value
+        entries = rows()
+        entries[3] = {
+            "sample": sample,
+            "status": "inferred",
+            "input_sha256": digest,
+            "prediction": {
+                "document_type": "hoa_don",
+                "image_width": 100,
+                "image_height": 200,
+                "metadata": {
+                    "engine": engine,
+                    "engine_version": "5.5.0" if engine == "tesseract" else "3.6.0",
+                    "prediction_source": "model",
+                    "input_sha256": digest,
+                    "config_sha256": "b" * 64,
+                    "rules_sha256": "c" * 64,
+                    "config": {"scale": 1},
+                    "preprocessing": {"rotation": 0},
+                },
+                "fields": [
+                    {"field_id": name, "normalized_value": item}
+                    for name, item in predictions.items()
+                ],
+            },
+        }
+        return {"dataset": "synthetic-v1", "engine": engine, "results": entries}
+
+    result = comparator.compare(
+        receipt("paddleocr", paddle), receipt("tesseract", tesseract), tmp_path
+    )
+    row = result[3]
+    assert row["fields"][field] == dict(zip(("paddle", "tesseract"), outcomes, strict=True))
+    assert (field in row["value_disagreements"]) is disagrees
+    assert bool(comparator.field_disagreements(result)) is disagrees
+    assert comparator.paired_coverage(result)["paired_field_count"] == 5
+    metrics = comparator.summarize(result)
+    for engine, outcome in zip(("paddle", "tesseract"), outcomes, strict=True):
+        assert metrics[engine]["by_field"][field] == {outcome: 1}

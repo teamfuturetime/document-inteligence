@@ -146,7 +146,15 @@ def compare(paddle: dict, tesseract: dict, root: Path):
                 engine: classify_field(value, label[name])
                 for engine, value in zip(("paddle", "tesseract"), values, strict=True)
             }
-        results.append({"sample": sample, "fields": fields})
+        results.append(
+            {
+                "sample": sample,
+                "fields": fields,
+                "value_disagreements": [
+                    name for name in FIELDS if left_values[name] != right_values[name]
+                ],
+            }
+        )
     return results
 
 
@@ -172,7 +180,10 @@ def field_disagreements(rows):
     disagreements = []
     for row in rows:
         for field, outcomes in row.get("fields", {}).items():
-            if outcomes["paddle"] != outcomes["tesseract"]:
+            if (
+                field in row.get("value_disagreements", ())
+                or outcomes["paddle"] != outcomes["tesseract"]
+            ):
                 disagreements.append(
                     {"sample": row["sample"], "field": field, **outcomes}
                 )
