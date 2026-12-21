@@ -11,6 +11,8 @@
 [Persisted JSON v2 export #225](docs/invoice-v2.md#json-export-v2-225): đối chiếu đủ header/items, session/revision và lưu nguyên bytes qua DocumentsUI; [native runbook](docs/review-export-testing.md#json-v2-không-ocr-225).
 [Provider readiness #218](docs/google-readiness.md): Local và Google theo loại tài liệu,
 capabilities và session đã xác minh; interface bàn giao #221/#222.
+[PaddleOCR profile #283](docs/paddle-profile.md): đọc readiness/capabilities và tài liệu
+đã lưu; admission upload/reprocess Paddle thuộc #285.
 
 Theme preference Light/Dark/System: [Issue187 behavior and focused native tests](../docs/testing/android-theme-preference-187.md).
 
