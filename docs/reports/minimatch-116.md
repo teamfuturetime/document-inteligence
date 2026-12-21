@@ -166,3 +166,33 @@ through a reviewed follow-up commit/PR and report the reopened exposure; do not
 allowlist findings or weaken checks. Remove the inherited major override only when
 upstream ranges support an appropriate patched release and repeat compatibility
 checks. Owner merge, final integrated CI and issue closure remain separate gates.
+
+## Traceability and handoff
+
+| Milestone commit | Independent output / validation |
+|---|---|
+| 14f19eac | Baseline lock inventory and eleven-milestone plan; lock metadata inspected |
+| 6e81817d | Fresh full/production audit provenance; JSON and exits reviewed |
+| f97556d3 | Installed call sites and application boundary; source searches |
+| 81aa8f74 | Official advisory/version/engine decision; npm metadata verified |
+| 4a40398b | Atomic scoped manifest and npm lock patch; diff checked |
+| 32ec44a6 | Clean install and full dependency-tree evidence; npm exits 0 |
+| 43219913 | Identical lint JSON for 101 files and contract check |
+| 7f40faa8 | Frontend validation; 343 tests and production build |
+| 8335a7ed | Browser 4/4 evidence and exact-head cross-platform gates |
+| 740d04c0 | Residual advisory inventory and operational/rollback guidance |
+| This handoff commit | Complete traceability, preserved scope and review gates |
+
+Each milestone uses Conventional Commits with `Refs #116`; staged diffs and
+`git diff --cached --check` were reviewed before committing. Raw logs/tool binaries
+remain ignored. Only frontend/package.json, frontend/package-lock.json and this
+report are changed. Existing root working-directory changes remain untouched.
+No export semantics, OCR candidates/holdout, production code, workflows or settings
+were modified. No merge, approval or closure is claimed.
+
+At final local fetch, main remains `4d7f5839619d2199678962bb5a316ce799b664d3`.
+Final source HEAD is the tip of this branch (`git rev-parse HEAD`); final lock hash
+is recorded above. The PR check suite on that exact tip supplies final CI URLs and
+job conclusions; do not substitute the earlier 7f40faa8 run. Review and post-merge
+integrated CI are PENDING until completed by their respective owners. After Owner
+merge, verify main CI at the actual merge SHA before proposing #116 closure.
