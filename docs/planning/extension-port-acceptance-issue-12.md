@@ -126,3 +126,25 @@ validation.
 
 Gemini invoice v2 hiện hành là integration đã có nguồn và gate riêng.
 Không tự alias VLM solo thành Gemini/Gemma hoặc thay default Local.
+
+## Nghiệm thu nền và chốt phạm vi
+
+Thực hiện native Tesseract trên checkout main 3ddf4cd6 cùng các commit
+tài liệu ở nhánh này. Dùng session auth, native model đã pin, Gemini
+disabled và runtime tạm. Lệnh
+
+`uv run --project backend --locked python scripts/verify_product.py --auth-mode session --output runtime/issue12-main-regression.json`
+
+Kết quả 26/26 checks đạt, bao gồm hóa đơn, đơn đề nghị, PDF,
+review/persist/confirm/export, ownership và lịch sử run. Đây là kiểm tra
+hồi quy nền; chưa chứng minh một ứng viên mở rộng port xong.
+
+Receipt SHA-256 $digest.
+
+Để chuyển một ứng viên sang implementation, cần owner ghi quyết định ở #12
+hoặc issue/ADR riêng gồm đầu ra, schema/validation version, nguồn và quyền
+dataset, provider/runtime được phép, bằng chứng cần lưu, dependencies và
+reviewer. Sau nghiệm thu baseline #85, mỗi port được duyệt mới có PR
+triển khai, regression native và evidence riêng. Giữ #12 mở nếu quyết định
+phạm vi còn pending; không coi các mock/historical artifacts là kết quả
+native hiện tại.

@@ -70,3 +70,9 @@ CCCD, student applications and other providers deferred or define a
 separate acceptance for a specific port. Existing provider authorization,
 data permission, schema/validation versioning and independent dataset
 requirements continue to apply.
+
+## Ma trận nghiệm thu chi tiết
+
+Xem [ma trận ứng viên và điều kiện port](extension-port-acceptance-issue-12.md)
+để đối chiếu mapping schema, nguồn, quyền dữ liệu, evidence và regression
+trước khi owner chốt issue triển khai.
