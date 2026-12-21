@@ -41,7 +41,7 @@ data class ReviewUiState(
     private val canWriteInvoice get() = canEditInvoice && snapshot?.let(InvoiceReviewRequests::supports) == true
     val canSave get() = (canEdit || canWriteInvoice) && dirty
     val canConfirm get() = (canEdit || canWriteInvoice) && !dirty && snapshot?.valid == true && !snapshot.confirmed
-    val canExport get() = canEdit && !dirty && snapshot?.valid == true && snapshot.confirmed
+    val canExport get() = accessVerified && !busy && !needsComparison && !dirty && snapshot?.let(ExportSnapshot::eligible) == true
     override fun toString() = "ReviewUiState[activity=$activity,content redacted]"
 }
 
