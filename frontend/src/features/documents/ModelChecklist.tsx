@@ -121,9 +121,6 @@ export function ModelChecklist({
               checked={autoSelected}
               onChange={() => select(null)}
             />
-            <span className="model-checklist-check" aria-hidden="true">
-              {autoSelected && <Icon name="check" size={14} />}
-            </span>
             <span className="model-checklist-copy">
               <span className="model-checklist-name">Tự động (auto)</span>
               <span className="model-checklist-meta">{autoMeta}</span>
@@ -146,9 +143,6 @@ export function ModelChecklist({
                   checked={selected}
                   onChange={() => select(model)}
                 />
-                <span className="model-checklist-check" aria-hidden="true">
-                  {selected && <Icon name="check" size={14} />}
-                </span>
                 <span className="model-checklist-copy">
                   <code className="model-checklist-name">{model}</code>
                 </span>
