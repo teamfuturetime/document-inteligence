@@ -400,7 +400,7 @@ export interface components {
              * Provider Mode
              * @enum {string}
              */
-            provider_mode: "unconfigured" | "fixture" | "tesseract";
+            provider_mode: "unconfigured" | "fixture" | "tesseract" | "paddleocr";
             /** Supported Schemas */
             supported_schemas: string[];
             /** Upload Media Types */
@@ -1114,7 +1114,7 @@ export interface components {
              * Provider Mode
              * @enum {string}
              */
-            provider_mode: "unconfigured" | "fixture" | "tesseract";
+            provider_mode: "unconfigured" | "fixture" | "tesseract" | "paddleocr";
             /**
              * Status
              * @enum {string}

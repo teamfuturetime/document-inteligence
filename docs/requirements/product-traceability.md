@@ -1,5 +1,15 @@
 # Product traceability trên nhatquang — 24/10/2026
 
+## Cập nhật export trên main3ddf4cd6 — 21/12/2026
+
+MVP-06 đã có JSON/XLSX/DOCX/PNG/PPTX từng tài liệu, giữ MVP-04/MVP-05/DATA-01.
+Invoice v2 có đủ headers/items theo mappings riêng. [Runbook #141](../product/export-runbook.md),
+[matrix #140](../testing/export-acceptance-140.md) và [bảng trạng thái10issues](../reports/export-post-merge-140.md)
+liên kết implementation/actual merges/integrated CI với evidence. Technical execution
+#140 không thay final acceptance: packet delivery/human sign-off/dependency decisions
+PENDING. Bảng EX-01 bên dưới là snapshot thiết kế, không capability inventory hiện tại;
+gates #84/#85 giữ nguyên.
+
 ## Mở rộng PRODUCT_MVP export — thiết kế EX-01, 09/12/2026
 
 Theo [scope](scope.md) và [ADR0013](../decisions/0013-confirmed-document-export-formats.md),
