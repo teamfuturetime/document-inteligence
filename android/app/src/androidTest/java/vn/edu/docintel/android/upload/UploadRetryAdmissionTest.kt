@@ -70,7 +70,8 @@ class UploadRetryAdmissionTest {
         val operation = UploadOperation(client.lease(), SelectedImage(Uri.parse("content://controlled/accepted"),
             "image/png", null, 2 * 1024 * 1024, "c".repeat(64)), "hoa_don", "synthetic")
         var status by mutableStateOf(BackendStatus(true, true, "session", providerMode = "tesseract",
-            supportedSchemas = setOf("hoa_don@1.0.0")))
+            supportedSchemas = setOf("hoa_don@1.0.0"),
+            features = listOf("ocr", "extraction", "persistence").associateWith { "implemented" }))
         val queued = ProductDocument("d".repeat(32), "e".repeat(32), "hoa_don", "synthetic", operation.image.sha256,
             "queued", emptyList(), null, emptyMap())
         val model = UploadViewModel(deadlineMillis = 30_000, pollIntervalMillis = 10)

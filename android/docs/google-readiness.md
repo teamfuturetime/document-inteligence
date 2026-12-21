@@ -15,10 +15,11 @@ Không suy tên model từ `provider_mode` và không tự chọn provider thay 
 ## Interface bàn giao cho #221 và #222
 
 - `BackendStatus.providersFor(documentType)` trả `ProviderReadiness(local, google)`
-  từ operational metadata. Cần ready, auth mode session và provider mode tesseract
-  hoặc unconfigured; fixture/unknown không mở provider.
-- Local cần thêm `providerMode=tesseract`, `ocrReady=true` và schema đúng loại
-  `hoa_don@1.0.0` hoặc `don_de_nghi@1.0.0`.
+  từ operational metadata. Cần ready, auth mode session và provider mode tesseract,
+  paddleocr hoặc unconfigured; fixture/unknown không mở provider.
+- Local cần thêm `ocrReady=true`, schema v1 đúng loại và cả ba features
+  `ocr`/`extraction`/`persistence` implemented. Tesseract nhận hóa đơn/đơn đề nghị;
+  Paddle chỉ nhận `hoa_don@1.0.0` theo backend route hiện hành. Xem [#285](local-paddle-admission.md).
 - Google chỉ cho `hoa_don`, cần đủ hai trường metadata, `hoa_don@2.0.0`, model không rỗng/whitespace và
   `geminiError=null`. `ocrReady=false` hoặc feature OCR Local unavailable không
   chặn Google. Lỗi Google không chặn Local đang hợp lệ.
@@ -33,7 +34,8 @@ Không suy tên model từ `provider_mode` và không tự chọn provider thay 
 | Backend hợp lệ, session đã xác minh | Local | Google cho hóa đơn |
 | --- | --- | --- |
 | Tesseract + schema v1, thiếu metadata Google | Có | Không |
-| Google có model + schema v2, không Tesseract | Không | Có |
+| Paddle + schema hóa đơn v1, đủ features | Có (chỉ hóa đơn) | Theo metadata Google |
+| Google có model + schema v2, Local unavailable | Không | Có |
 | Cả hai cấu hình và schema hợp lệ | Có | Có |
 | Readiness 503, fixture hoặc không provider hợp lệ | Không | Không |
 

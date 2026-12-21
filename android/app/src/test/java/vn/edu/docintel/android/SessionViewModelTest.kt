@@ -110,7 +110,8 @@ class SessionViewModelTest {
             }
         }
         val local = BackendStatus(true, true, "session", providerMode = "tesseract",
-            supportedSchemas = setOf("hoa_don@1.0.0"))
+            supportedSchemas = setOf("hoa_don@1.0.0"),
+            features = listOf("ocr", "extraction", "persistence").associateWith { "implemented" })
         val second = object : Fake() { override suspend fun probe() = local }
         second.owner = "b".repeat(32)
         var connects = 0
