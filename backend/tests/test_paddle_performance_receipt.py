@@ -26,3 +26,36 @@ def test_receipt_status_distinguishes_partial_work_from_complete(tmp_path):
         performance.inspect_receipt(tmp_path / "missing.json", "paddleocr")["receipt_status"]
         == "missing"
     )
+
+
+def measurement(engine, index, inputs, seconds=2, exit_code=0):
+    return {
+        "engine": engine,
+        "round": index,
+        "phase": "repeat",
+        "exit_code": exit_code,
+        "inferred_inputs": inputs,
+        "wall_seconds": seconds,
+        "sampled_cpu_seconds": seconds,
+        "sampled_peak_tree_rss_bytes": 100,
+    }
+
+
+def test_summary_counts_only_successful_comparable_pairs():
+    inputs = {"HD01": "a"}
+    rows = [
+        measurement("tesseract", 1, inputs, 2),
+        measurement("paddleocr", 1, inputs, 5),
+        measurement("tesseract", 2, inputs),
+        measurement("paddleocr", 2, {"HD02": "b"}),
+        measurement("tesseract", 3, inputs),
+        measurement("paddleocr", 3, inputs, exit_code=1),
+    ]
+    result = performance.summarize_pairs(rows)
+    assert result["valid_rounds"] == [1]
+    assert [r["reason"] for r in result["rejected_rounds"]] == [
+        "unpaired_inputs",
+        "failed_or_empty",
+    ]
+    assert result["sample_count"] == 1
+    assert result["paddleocr"]["wall_seconds_mean"] == 5

@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import platform
+import statistics
 import subprocess
 import time
 from pathlib import Path
@@ -88,6 +89,60 @@ def measure(engine, backend_python, output):
     }
 
 
+def summarize_pairs(rows):
+    by_round = {}
+    for row in rows:
+        by_round.setdefault(row["round"], {})[row["engine"]] = row
+    valid = []
+    rejected = []
+    baseline = None
+    for index, pair in sorted(by_round.items()):
+        if set(pair) != {"tesseract", "paddleocr"}:
+            rejected.append({"round": index, "reason": "missing_engine"})
+            continue
+        tesseract, paddle = pair["tesseract"], pair["paddleocr"]
+        inputs = tesseract.get("inferred_inputs", {})
+        if any(row["exit_code"] != 0 for row in pair.values()) or not inputs:
+            rejected.append({"round": index, "reason": "failed_or_empty"})
+            continue
+        if inputs != paddle.get("inferred_inputs"):
+            rejected.append({"round": index, "reason": "unpaired_inputs"})
+            continue
+        if baseline is not None and inputs != baseline:
+            rejected.append({"round": index, "reason": "changed_input_set"})
+            continue
+        baseline = inputs
+        valid.append(index)
+    result = {
+        "valid_rounds": valid,
+        "rejected_rounds": rejected,
+        "sample_count": len(baseline or {}),
+    }
+    for engine in ("tesseract", "paddleocr"):
+        repeat = [
+            row
+            for row in rows
+            if row["engine"] == engine
+            and row["round"] in valid
+            and row["phase"] == "repeat"
+        ]
+        result[engine] = {
+            "repeat_rounds": len(repeat),
+            "wall_seconds_mean": statistics.mean(row["wall_seconds"] for row in repeat)
+            if repeat
+            else None,
+            "sampled_cpu_seconds_mean": statistics.mean(
+                row["sampled_cpu_seconds"] for row in repeat
+            )
+            if repeat
+            else None,
+            "peak_sampled_rss_bytes": max(
+                (row["sampled_peak_tree_rss_bytes"] for row in repeat), default=None
+            ),
+        }
+    return result
+
+
 def main():
     import psutil
 
@@ -124,6 +179,7 @@ def main():
             "tesseract_models": size_bytes(ROOT / "runtime/models/tessdata_fast"),
         },
         "rows": rows,
+        "paired_summary": summarize_pairs(rows),
         "limitations": [
             "Each OCR subprocess initializes anew; repeat rounds observe warm OS caches, not persistent model inference.",
             "Sampled peak RSS and CPU are lower-bound observations; short-lived exiting descendants may be missed.",
