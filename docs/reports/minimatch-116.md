@@ -119,3 +119,20 @@ Receipts/stdout/stderr: `contracts`, `typecheck`, `lint`, `format`, `unit`, `bui
 under runtime evidence. No production source, expected tests or generated contract
 was changed to obtain these results. These local checks do not replace Linux,
 native OCR/browser, Windows launcher CI or independent reviewer approval.
+
+## Browser and cross-platform verification gates
+
+Local Chromium `playwright.keyboard.config.ts`: PASS 4/4 at 1280px and 390px,
+both focus variants, covering null/recovery/conflict/confirmed export through HTTP
+doubles. This is not native OCR or a real Google transport check. Raw receipt:
+`browser-keyboard`. Local `uv` is absent; native suites are delegated to the existing
+Product CI, without modifying workflows or installing an alternate backend stack.
+
+[PR #297](https://github.com/teamfuturetime/document-inteligence/pull/297) targets
+main. congtri2103 and canhtungdz review requests were submitted using authenticated
+GitHub CLI after the connector returned 403. No Quang review was requested.
+CI must be checked on the final PR head/base, not on an earlier documentation head.
+Required jobs: Backend checks, Frontend checks, Windows launcher checks,
+Evaluation regression, OCR integration, Browser E2E and the Product checks gate.
+Browser CI includes native, session, autosave and synthetic Google suites.
+Final-head remote CI and post-merge integrated CI are PENDING at this milestone.
