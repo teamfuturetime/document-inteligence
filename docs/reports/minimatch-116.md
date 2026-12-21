@@ -90,3 +90,14 @@ then `npm ls minimatch --all` and `npm explain minimatch` both exited 0.
 ESLint/config-array/typescript-estree now resolve 11.0.10; Redocly retains 5.1.9.
 No invalid/extraneous dependency was reported. Raw receipts: `after-ci`,
 `after-tree`, `after-explain` in the ignored evidence directory.
+
+## Focused tooling verification
+
+Before/after `eslint . --format json` from frontend both exited 0. Parsed JSON
+results are identical across all 101 selected files, including diagnostics and
+ignore selection. `contracts:check` passed against unchanged generated OpenAPI/TS.
+The initial baseline `npm exec` attempt used the repository root and could not find
+ESLint config (exit 2); corrected cwd to frontend and captured the successful
+baseline before updating dependencies. An initial console encoding error printing
+the tree did not affect saved npm stdout or its successful exit receipt.
+No behavioral test gap requiring a new regression test was identified.
