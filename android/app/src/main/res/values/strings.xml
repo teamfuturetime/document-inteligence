@@ -188,4 +188,10 @@
     <string name="invoice_row_discount_amount">Giảm giá từng dòng</string>
     <string name="invoice_row_line_amount">Thành tiền</string>
     <string name="invoice_v2_selected">Đang đối chiếu</string>
+    <string name="invoice_search_label">Tìm dòng theo mã hoặc tên hàng</string>
+    <string name="invoice_search_count">%1$d dòng khớp</string>
+    <string name="invoice_search_position">Kết quả %1$d / %2$d</string>
+    <string name="invoice_search_previous">Kết quả trước</string>
+    <string name="invoice_search_next">Kết quả tiếp</string>
+    <string name="invoice_search_clear">Xóa tìm kiếm</string>
 </resources>
