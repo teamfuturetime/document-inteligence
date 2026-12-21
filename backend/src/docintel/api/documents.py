@@ -132,8 +132,8 @@ async def upload_document(
                 filename,
                 idempotency_key,
                 **(
-                    {"provider": provider, "send_to_google": send_to_google}
-                    if provider != "local" or send_to_google
+                    {"provider": provider, "send_to_google": send_to_google, "model": model}
+                    if provider != "local" or send_to_google or model is not None
                     else {}
                 ),
             )
@@ -176,7 +176,7 @@ def history(request: Request, document_id: str):
 @router.post("/documents/{document_id}/runs", response_model=DocumentDetail, status_code=202)
 def reprocess(request: Request, document_id: str, body: ReprocessRequest):
     return service(request).reprocess(
-        document_id, body.expected_run_id, body.provider, body.send_to_google
+        document_id, body.expected_run_id, body.provider, body.send_to_google, body.model
     )
 
 
