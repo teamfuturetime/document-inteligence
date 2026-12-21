@@ -7,6 +7,7 @@ import { Workspace } from './Workspace';
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([
+  ['GEMINI_INVALID_MODEL', 'Model đã chọn không còn khả dụng'],
   ['PROVIDER_UNAVAILABLE', 'Dịch vụ chưa sẵn sàng'],
   ['MODEL_HASH_MISMATCH', 'cần được cập nhật'],
   ['INPUT_CHANGED', 'Tệp gốc đã thay đổi'],
