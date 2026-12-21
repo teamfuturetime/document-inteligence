@@ -26,6 +26,14 @@ internal class InvoiceExportHttpSession(username: String = "alpha") : Closeable 
     }
     fun gateway(base: ReviewSnapshot) = AndroidReviewGateway(endpoint, client, lease, base.target)
     fun captured(base: ReviewSnapshot) = read("/api/v1/__export225/last/${base.target.documentId}")
+    fun hold(action: String) {
+        require(action in setOf("arm", "release"))
+        http.exchange("POST", http.uri("/api/v1/__export225/hold/$action"), "{}".toByteArray(), CallCancellation()).fill(0)
+    }
+    fun held(): Boolean {
+        val bytes = read("/api/v1/__export225/hold")
+        return try { JSONObject(String(bytes, Charsets.UTF_8)).getBoolean("waiting") } finally { bytes.fill(0) }
+    }
     fun stats(path: String = "/__library/stats"): JSONObject = URL(base + path).openConnection().run {
         connectTimeout = 5000; readTimeout = 5000
         getInputStream().bufferedReader().use { JSONObject(it.readText()) }
