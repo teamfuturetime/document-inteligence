@@ -18,13 +18,22 @@ class PreparedImage:
     processed_height: int
     metadata: dict
 
-    def source_box(self, box: tuple[int, int, int, int]) -> tuple[float, float, float, float]:
+    def source_box(
+        self, box: tuple[float, float, float, float]
+    ) -> tuple[float, float, float, float]:
         """Project a processed rectangle onto the source preview."""
+        left, top, right, bottom = box
+        return self.source_polygon_box(((left, top), (right, top), (right, bottom), (left, bottom)))
+
+    def source_polygon_box(
+        self, polygon: tuple[tuple[float, float], ...]
+    ) -> tuple[float, float, float, float]:
+        """Return the bounding box of transformed processed-frame polygon vertices."""
         rotation = self.metadata["rotation"]
         width, height = self.width, self.height
         rotated_w, rotated_h = (height, width) if rotation in (90, 270) else (width, height)
         points = []
-        for x, y in ((box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])):
+        for x, y in polygon:
             x, y = x * rotated_w / self.processed_width, y * rotated_h / self.processed_height
             if rotation == 90:
                 x, y = y, height - x
