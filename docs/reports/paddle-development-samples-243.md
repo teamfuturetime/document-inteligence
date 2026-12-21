@@ -33,3 +33,19 @@ Receipt source commit `87023cb05f22e491ae37dda08fbb4436536238bf`, pipeline hash
 receipt SHA-256 `278651d60785005980e346f4cbe5640647c48ff167c8f09ed5d6f95c7c09aedc`.
 Missing seven images require an authorized source, rights and hashes. Retain
 the incomplete status until all ten distinct valid samples are executed.
+
+## Revalidated receipts
+
+At source commit `08a561b2e07df9bcd2d145f54e026397a720cf2c` (clean),
+the strengthened runner was executed as part of the second performance
+measurement. All HD04/09/10 inputs were inferred; all seven other requested
+IDs remained explicitly missing. The current receipt binds the manifest,
+actual engine, config and rules, exact five-field contract and evidence
+links. Pipeline source SHA-256
+`e592177e80e1654159d65f49478e2a426999fe2a5e4bd8319e339b76d098a04d`.
+Initial Paddle receipt SHA-256
+`25e38fbe56e191c9c07fa958563589374634ad5a8b7f1aca59e4ada799c207a1`.
+
+Inventory and receipt regression tests cover invalid/duplicate manifest entries,
+unregistered and oversized inputs, exact field identity, geometry/links,
+fixture or wrong-engine results, failures, and partial coverage.
