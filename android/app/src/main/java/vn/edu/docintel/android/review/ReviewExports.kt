@@ -7,6 +7,6 @@ object ReviewExports {
         val data = wireObject(root["data"]).mapValues { wireValue(it.value) }
         checkWire(data == expected.effective && data.values.none { it == vn.edu.docintel.android.upload.DocumentValue.Missing })
         ExportProvenance.verify(root["provenance"], expected)
-        checkWire(wireText(root["exported_at"]).isNotBlank())
+        vn.edu.docintel.android.history.HistoryTime.parse(root["exported_at"])
     }
 }
