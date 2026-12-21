@@ -77,12 +77,13 @@ class NativeExportResultTest {
             fun history() = api.exchange("GET", "/api/v1/documents/${expected.target.documentId}/history")
                 .also { assertEquals(200, it.status) }.json.toString()
             val before = history()
-            models { _, review, _, _ -> assertNotNull(review.prepareExport()) }
+            var chooserId = ""
+            models { _, review, _, _ -> assertNotNull(review.prepareExport()); chooserId = review.exportRequest!!.id }
             // STARTED is PAUSE without STOP: session has not been hidden by its ON_STOP hook.
             compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
             assertTrue(verified())
             models { session, review, _, _ ->
-                review.acceptExportResult(countedDestination, session::refresh)
+                review.acceptExportResult(chooserId, countedDestination, session::refresh)
                 assertFalse(review.state.accessVerified)
             }
             // Let real session verification complete while Activity remains paused.
@@ -111,27 +112,27 @@ class NativeExportResultTest {
             compose.waitUntil(15_000) { verified() && state().accessVerified && !state().busy }
             assertEquals("Later read-only refresh must not replay the export", afterExport, history())
             models { session, review, _, _ ->
-                review.acceptExportResult(countedDestination, session::refresh)
-                review.acceptExportResult(countedDestination, session::refresh)
+                review.acceptExportResult(chooserId, countedDestination, session::refresh)
+                review.acceptExportResult(chooserId, countedDestination, session::refresh)
             }
             compose.waitUntil(15_000) { verified() && state().accessVerified && !state().busy }
             assertEquals("Consumed callback must not rewrite its destination", 1, destinationWrites.get())
             assertEquals(afterExport, history())
             models { session, review, _, _ ->
-                assertNotNull(review.prepareExport())
-                review.acceptExportResult(null, session::refresh)
-                review.acceptExportResult(countedDestination, session::refresh)
+                assertNotNull(review.prepareExport()); chooserId = review.exportRequest!!.id
+                review.acceptExportResult(chooserId, null, session::refresh)
+                review.acceptExportResult(chooserId, countedDestination, session::refresh)
             }
             compose.waitUntil(15_000) { verified() && state().accessVerified && !state().busy }
             assertEquals("Canceled callback must not replay a destination", 1, destinationWrites.get())
             assertEquals(afterExport, history())
-            models { _, review, _, _ -> assertNotNull(review.prepareExport()) }
+            models { _, review, _, _ -> assertNotNull(review.prepareExport()); chooserId = review.exportRequest!!.id }
             val edit = JSONObject().put("run_id", expected.target.runId).put("expected_revision", expected.revision)
                 .put("expected_status", "confirmed").put("fields", JSONObject().put("total_amount",
                     JSONObject().put("is_reviewed", true).put("reviewed_value", 1)))
             assertEquals(200, api.exchange("PUT", "/api/v1/documents/${expected.target.documentId}/review", edit).status)
             val afterRemoteEdit = history()
-            models { session, review, _, _ -> review.acceptExportResult(countedDestination, session::refresh) }
+            models { session, review, _, _ -> review.acceptExportResult(chooserId, countedDestination, session::refresh) }
             compose.waitUntil(15_000) { state().comparison?.latest?.revision == expected.revision + 1 && !state().busy }
             assertEquals(expected.revision, state().snapshot!!.revision)
             assertTrue(state().needsComparison)
@@ -150,13 +151,13 @@ class NativeExportResultTest {
             var alphaOwner: String? = null
             models { session, review, _, _ ->
                 alphaOwner = session.state.ownerId
-                assertNotNull(review.prepareExport())
+                assertNotNull(review.prepareExport()); chooserId = review.exportRequest!!.id
                 session.logout()
             }
             compose.waitUntil(15_000) { state().snapshot == null && !state().busy }
             models { session, _, _, _ -> session.login("beta", "synthetic-passphrase-96".toCharArray()) }
             compose.waitUntil(15_000) { var ready = false; models { session, _, _, _ -> ready = session.state.verified && !session.state.busy && session.state.ownerId != null && session.state.ownerId != alphaOwner }; ready }
-            models { session, review, _, _ -> review.acceptExportResult(countedDestination, session::refresh) }
+            models { session, review, _, _ -> review.acceptExportResult(chooserId, countedDestination, session::refresh) }
             compose.waitUntil(15_000) { verified() && !state().busy }
             assertNull("Old owner callback must not repopulate the new workspace", state().snapshot)
             assertNull(state().exported)

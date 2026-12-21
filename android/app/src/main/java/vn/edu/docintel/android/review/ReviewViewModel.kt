@@ -57,7 +57,11 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     @Volatile private var epoch = 0L
     @Volatile private var verified = false
     private var job: Job? = null
-    private data class ExportTicket(val binding: Binding, val base: ReviewSnapshot, var destination: ExportDestination? = null)
+    private data class ExportTicket(val id: String, val binding: Binding, val base: ReviewSnapshot, var destination: ExportDestination? = null)
+    private val exportChooser = ExportChooser()
+    val exportRequest: ExportRequest? get() = exportChooser.pending
+    var exportLaunchId by mutableStateOf<String?>(null)
+        private set
     private var exportTicket by mutableStateOf<ExportTicket?>(null)
     val hasPendingExport: Boolean get() = exportTicket != null
 
@@ -88,6 +92,8 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     fun clear() {
         epoch++; job?.cancel(); binding = null; verified = false
         exportTicket = null
+        exportLaunchId = null
+        exportChooser.invalidate()
         state = ReviewUiState()
     }
 
@@ -285,23 +291,46 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     fun prepareExport(): String? {
         val capture = binding ?: return null
         val base = state.snapshot ?: return null
-        if (!state.canExport) return null
-        exportTicket = ExportTicket(capture, base)
-        return "document-${base.target.documentId}-r${base.revision}.json"
+        if (!state.canExport || exportTicket != null) return null
+        val filename = "document-${base.target.documentId}-r${base.revision}.json"
+        val request = exportChooser.begin(filename) ?: return null
+        exportTicket = ExportTicket(request.id, capture, base)
+        return filename
+    }
+
+    fun markExportLaunched(id: String): Boolean {
+        val ticket = exportTicket ?: return false
+        if (ticket.id != id) return false
+        if (!state.canExport || binding !== ticket.binding) {
+            exportChooser.consume(id); exportTicket = null
+            return false
+        }
+        return exportChooser.launch(id)
+    }
+
+    /** The host launches DocumentsUI only for this explicit UI action, never on bind/reload. */
+    fun requestExport() {
+        if (prepareExport() != null) exportLaunchId = exportRequest?.id
     }
 
     /** Result delivery can precede ON_RESUME even if the Activity never reached ON_STOP.
      * Keep the destination pending until the RESUMED coordinator verifies owner and revision.
      */
-    fun acceptExportResult(destination: ExportDestination?, revalidateOwner: () -> Unit) {
+    fun acceptExportResult(id: String, destination: ExportDestination?, revalidateOwner: () -> Unit) {
+        if (!exportChooser.consume(id)) return
+        exportLaunchId = null
+        if (exportTicket?.id != id) return
+        if (destination == null) { exportTicket = null; return }
         pause()
         revalidateOwner()
         exportTo(destination)
     }
 
     fun exportTo(destination: ExportDestination?) {
-        if (destination == null) { exportTicket = null; return }
         val ticket = exportTicket ?: return
+        exportChooser.consume(ticket.id)
+        exportLaunchId = null
+        if (destination == null) { exportTicket = null; return }
         ticket.destination = destination
         resumeExport()
     }
