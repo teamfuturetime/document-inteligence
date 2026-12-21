@@ -142,3 +142,24 @@ def test_coverage_preserves_failed_and_missing_runs_outside_paired_denominator()
     assert coverage["requested_samples"] == 10
     assert coverage["unpaired"] == result[1:]
     assert not coverage["complete"]
+
+
+def test_disagreements_keep_sample_and_field_without_counting_both_missing():
+    result = [
+        {
+            "sample": "HD01",
+            "fields": {
+                "invoice_number": {"paddle": "correct", "tesseract": "wrong"},
+                "invoice_date": {"paddle": "missing", "tesseract": "missing"},
+            },
+        },
+        {"sample": "HD02", "paddle": "missing", "tesseract": "missing"},
+    ]
+    assert comparator.field_disagreements(result) == [
+        {
+            "sample": "HD01",
+            "field": "invoice_number",
+            "paddle": "correct",
+            "tesseract": "wrong",
+        }
+    ]

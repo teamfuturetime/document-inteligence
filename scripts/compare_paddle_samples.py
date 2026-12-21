@@ -168,6 +168,17 @@ def summarize(rows):
     }
 
 
+def field_disagreements(rows):
+    disagreements = []
+    for row in rows:
+        for field, outcomes in row.get("fields", {}).items():
+            if outcomes["paddle"] != outcomes["tesseract"]:
+                disagreements.append(
+                    {"sample": row["sample"], "field": field, **outcomes}
+                )
+    return disagreements
+
+
 def paired_coverage(rows):
     unpaired = [row for row in rows if "fields" not in row]
     paired_count = len(rows) - len(unpaired)
@@ -199,6 +210,7 @@ def main():
         "coverage": paired_coverage(rows),
         "results": rows,
         "metrics": summarize(rows),
+        "disagreements": field_disagreements(rows),
     }
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["metrics"]))
