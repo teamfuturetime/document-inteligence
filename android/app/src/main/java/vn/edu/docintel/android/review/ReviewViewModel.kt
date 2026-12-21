@@ -295,6 +295,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         val filename = "document-${base.target.documentId}-r${base.revision}.json"
         val request = exportChooser.begin(filename) ?: return null
         exportTicket = ExportTicket(request.id, capture, base)
+        state = state.copy(issue = null, notice = null, exported = null)
         return filename
     }
 

@@ -46,6 +46,11 @@ class InvoiceExportDocumentsTest {
                     for (key in listOf("documents", "runs", "revisions", "document_writes")) assertEquals(key, before.getInt(key), after.getInt(key))
                     assertEquals(before.getInt("events") + 1, after.getInt("events"))
                     assertEquals(counts.getInt("export_gets") + 1, http.stats("/__invoice219/stats").getInt("export_gets"))
+                    app.export(); system.await(filename, wait); system.cancel(); app.ready()
+                    assertNull("Canceling a new attempt must not retain the previous success receipt", app.state().exported)
+                    assertNotEquals(ReviewNotice.EXPORTED, app.state().notice)
+                    assertEquals(after.getInt("events"), http.stats().getInt("events"))
+                    assertEquals(counts.getInt("export_gets") + 1, http.stats("/__invoice219/stats").getInt("export_gets"))
                     app.logout()
                     assertArrayEquals(bytes, system.read(uri))
                 } finally { bytes.fill(0); server.fill(0) }
