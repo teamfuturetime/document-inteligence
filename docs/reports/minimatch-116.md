@@ -61,3 +61,21 @@ These are build/lint/contract paths. Review/upload/OCR inputs have no demonstrat
 path into the affected matcher options in the inspected application code. That is
 an exposure assessment, not proof of safety. Untrusted repository changes can still
 affect developer/CI tooling. No exploit or advisory payload was executed.
+
+## Advisory and compatibility decision
+
+Checked [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)
+and [official release 11.0.10](https://github.com/isaacs/minimatch/releases/tag/v11.0.10)
+on 2026-12-22 local: affected >=11.0.6 <=11.0.9; patched 11.0.10; advisory updated
+2026-12-04, low severity. Registry metadata confirms 11.0.10 and Node `20 || >=22`,
+compatible with repository Node 24.16.0. Nested 5.1.9 is outside this advisory range;
+the fresh audit reports no finding for that node. Same package name does not imply
+the same affected range.
+
+Choose the exact 11.0.10 patch within the existing scoped override, preserving all
+direct pins and the nested Redocly version. Removing the override would restore
+major-10 ranges used by all three installed consumers; upgrading upstream tooling
+would expand this task unnecessarily. The inherited 10-to-11 override remains a
+compatibility risk (see #9 report); this change adds only 11.0.8-to-11.0.10 patch
+movement and requires file selection, contract, frontend and browser verification.
+No audit fix/force, blanket override or engine pin change is used.
