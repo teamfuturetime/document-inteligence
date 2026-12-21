@@ -19,7 +19,7 @@ class BackendProviderModeTest {
         }
     }
 
-    @Test fun recognizingPaddleDoesNotOpenTheSeparateUploadOrReprocessPolicy() {
+    @Test fun decodedPaddleUsesItsOwnCapabilitiesWithoutRelabelingTheProfile() {
         val mode = BackendProviderMode.decode("paddleocr")
         for (ready in listOf(false, true)) for (ocrReady in listOf(false, true)) {
             val status = BackendStatus(ready, ocrReady, "session", providerMode = mode,
@@ -27,15 +27,18 @@ class BackendProviderModeTest {
                 features = mapOf("ocr" to "implemented", "extraction" to "implemented", "persistence" to "implemented"),
                 geminiModel = "configured-model", googleMetadataComplete = true)
             for (type in listOf("hoa_don", "don_de_nghi")) {
-                assertEquals(ProviderReadiness(), status.providersFor(type))
-                assertFalse(ReprocessAdmission.ready(status, type))
+                val invoice = type == "hoa_don"
+                assertEquals(ProviderReadiness(local = ready && ocrReady && invoice, google = ready && invoice), status.providersFor(type))
+                assertEquals(ready && ocrReady && invoice, ReprocessAdmission.ready(status, type))
             }
+            assertEquals("paddleocr", status.providerMode)
         }
     }
 
     @Test fun existingTesseractAndGoogleOnlyAvailabilityAreUnchanged() {
         val tesseract = BackendStatus(true, true, "session", providerMode = BackendProviderMode.decode("tesseract"),
-            supportedSchemas = setOf("hoa_don@1.0.0", "don_de_nghi@1.0.0"))
+            supportedSchemas = setOf("hoa_don@1.0.0", "don_de_nghi@1.0.0"),
+            features = listOf("ocr", "extraction", "persistence").associateWith { "implemented" })
         assertEquals(ProviderReadiness(local = true), tesseract.providersFor("hoa_don"))
         assertEquals(ProviderReadiness(local = true), tesseract.providersFor("don_de_nghi"))
         val google = tesseract.copy(providerMode = BackendProviderMode.decode("unconfigured"), ocrReady = false,
