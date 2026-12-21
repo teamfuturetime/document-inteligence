@@ -29,6 +29,12 @@ interface ReviewGateway {
     suspend fun load(): ReviewSnapshot
     suspend fun save(base: ReviewSnapshot, changed: Map<String, ReviewDecision>): ReviewSnapshot
     suspend fun confirm(base: ReviewSnapshot): ReviewSnapshot
+    /** Explicit opt-in prevents legacy adapters from silently dropping table edits. */
+    suspend fun saveInvoice(base: ReviewSnapshot, changed: Map<String, ReviewDecision>,
+        edits: vn.edu.docintel.android.invoice.InvoiceEdits?): ReviewSnapshot =
+        throw UnsupportedOperationException("Typed invoice saves are not implemented by this adapter")
+    suspend fun confirmInvoice(base: ReviewSnapshot): ReviewSnapshot =
+        throw UnsupportedOperationException("Typed invoice confirmation is not implemented by this adapter")
     suspend fun export(base: ReviewSnapshot): ByteArray
 }
 
