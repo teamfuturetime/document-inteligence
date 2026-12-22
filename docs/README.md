@@ -1,5 +1,7 @@
 # Tài liệu hiện hành
 
+[Demo và tái lập OCR](demo/README.md) · [Android](../android/README.md) · [Xuất báo cáo](product/export-runbook.md) · [Xử lý lỗi](operations/troubleshooting.md)
+
 Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLite/pipeline đã có trên `main`; tạo nhánh task từ main mới nhất. Foundation reports, snapshot consolidation và các nhánh cá nhân là lịch sử có nguồn gốc.
 
 | Cần làm gì | Nguồn chuẩn |

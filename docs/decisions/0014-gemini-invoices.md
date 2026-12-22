@@ -1,5 +1,7 @@
 # ADR 0014 — Gemini cho hóa đơn PRODUCT_MVP
 
+> Cập nhật tại `394096c2` · [PR #216](https://github.com/teamfuturetime/document-inteligence/pull/216) đã tích hợp provider tùy chọn. Mốc #85 vẫn độc lập. Nội dung gốc bên dưới ghi bối cảnh lúc đề xuất.
+
 Đề xuất, chờ nhóm chốt thứ tự tích hợp với #85 và Discussion #104.
 Kế thừa ADR0008, 0010, 0011, 0012. Giữ FOUNDATION và đơn đề nghị độc lập.
 Đây là nhánh thử nghiệm local. Chưa thay quyết định nghiệm thu Local của nhóm.
