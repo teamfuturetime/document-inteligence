@@ -74,3 +74,23 @@ def test_profile_images_reuses_same_callable_and_records_all_rounds():
     assert [item["round"] for item in observed] == [0, 1, 2, 3]
     assert [item["phase"] for item in observed] == ["first", "repeat", "repeat", "repeat"]
     assert all(item["line_count"] == 2 for item in observed)
+
+
+def test_tesseract_control_uses_shared_prepared_bytes(monkeypatch, tmp_path):
+    from docintel.evaluation import phase_tesseract
+
+    output = tmp_path / "prepared"
+    manifest = prepare_corpus(ROOT / "data/gemini-invoices", output, PipelineConfig())
+    metadata = {"engine_version": "unit-test"}
+    calls = []
+    monkeypatch.setattr(phase_tesseract, "probe", lambda *_: metadata)
+
+    def recognize(page, *_):
+        calls.append(page.png)
+        return (), metadata
+
+    monkeypatch.setattr(phase_tesseract, "recognize", recognize)
+    result = phase_tesseract.profile_tesseract(output, manifest, "mock", tmp_path, 3)
+    assert result["persistent_model"] is False
+    assert len(result["observations"]) == 12
+    assert calls[0] == (output / "HD04.png").read_bytes()
