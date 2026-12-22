@@ -54,3 +54,18 @@ def packet_manifest(receipts):
             for role in ROLES
         },
     }
+
+
+def write_packet(output, receipts):
+    import json
+    from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+    manifest = packet_manifest(receipts)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("xb") as stream, ZipFile(stream, mode="w") as archive:
+        entries = {"manifest.json": json.dumps(manifest, indent=2).encode() + b"\n"}
+        entries.update({f"{role}.json": receipts[role] for role in ROLES})
+        for name, data in entries.items():
+            info = ZipInfo(name)
+            info.compress_type = ZIP_DEFLATED
+            archive.writestr(info, data)

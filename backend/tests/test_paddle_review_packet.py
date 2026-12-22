@@ -42,3 +42,13 @@ def test_manifest_binds_byte_identity_and_role_order():
     assert result["receipts"]["paddle"]["bytes"] == 6
     receipts["paddle"] += b" "
     assert packet.packet_manifest(receipts) != result
+
+
+def test_packet_writer_is_deterministic_and_refuses_overwrite(tmp_path):
+    receipts = {role: role.encode() for role in packet.ROLES}
+    one, two = tmp_path / "one.zip", tmp_path / "two.zip"
+    packet.write_packet(one, receipts)
+    packet.write_packet(two, receipts)
+    assert one.read_bytes() == two.read_bytes()
+    with pytest.raises(FileExistsError):
+        packet.write_packet(one, receipts)
