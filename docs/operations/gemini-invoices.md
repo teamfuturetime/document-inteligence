@@ -24,28 +24,46 @@ Compose mặc định vẫn dành cho Local. Không mở server ra Internet.
 
 ## Đổi model
 
-- `DOCINTEL_GEMINI_MODELS` là mảng JSON các ID được phép.
-- `DOCINTEL_GEMINI_MODEL` chọn một ID. Chỉ thay trong file, không gọi API liệt kê.
+- `DOCINTEL_GEMINI_MODELS` là mảng JSON các ID được phép. Khi Google AI Studio
+  được bật và hợp lệ, `/api/v1/capabilities` trả danh sách này qua
+  `gemini_models` cùng `gemini_fallback_model` (vẫn chỉ dùng allowlist cấu hình,
+  không gọi API liệt kê model của Google).
+- `DOCINTEL_GEMINI_MODEL` chọn model mặc định. Chỉ thay trong file cấu hình rồi
+  khởi động lại backend.
 - `DOCINTEL_GEMINI_FALLBACK_MODEL=gemma-4-31b-it` dùng Gemma 4 31B một lần nếu
   Gemini gặp lỗi tạm thời, quota, model, yêu cầu hoặc JSON. Để trống để tắt.
   Cùng ID với model chính sẽ không gọi lại. Sai khóa, thiếu quyền hoặc chặn
   nội dung dừng ngay. Không tự chuyển sang Local.
+- Chọn model cho từng lần chạy trên web (áp dụng cho cả tải lên và xử lý lại
+  `hoa_don`): khi chọn **Server**, một nút chọn model gọn hiện ngay dưới
+  `Local | Server` để mở checklist.
+  - **`Tự động (auto)`** (mặc định): không gửi tham số `model`, dùng
+    `DOCINTEL_GEMINI_MODEL` và giữ một lần dự phòng sang
+    `DOCINTEL_GEMINI_FALLBACK_MODEL`.
+  - Chọn một model ID cụ thể trong checklist: gửi `model=<id>`, chỉ chạy đúng
+    model đó và **không dự phòng**. Chọn trực tiếp `gemma-4-31b-it` dùng
+    `DOCINTEL_GEMINI_FALLBACK_TIMEOUT_SECONDS`.
 - `DOCINTEL_GEMINI_TIMEOUT_SECONDS=60` và
   `DOCINTEL_GEMINI_FALLBACK_TIMEOUT_SECONDS=120` là timeout kết nối/đọc của
-  từng request. Khi cả hai chậm, thời gian chờ cộng dồn.
+  từng request. Khi cả hai chậm ở chế độ tự động, thời gian chờ cộng dồn.
 - `DOCINTEL_GEMINI_MAX_OUTPUT_TOKENS=8192` và
   `DOCINTEL_GEMINI_TEMPERATURE=0.0` cấu hình sinh kết quả. Kiểm tra khả năng
   của model khi đổi ID. Không khai báo tên ngoài danh sách để thử vận may.
 
-Mỗi run có thể gửi ảnh hai lần và phát sinh phí. Không tự chạy lại khi lỗi.
+Mỗi run tự động có thể gửi ảnh hai lần và phát sinh phí. Không tự chạy lại khi lỗi.
 Kiểm tra hạn mức, điều khoản và giá của dự án trước khi gửi. Chỉ gửi dữ liệu
 synthetic/sample được phép, không có thông tin cá nhân thật. Không có giới hạn
 chi tiêu theo ngày ở ứng dụng. Xem [ADR 0014](../decisions/0014-gemini-invoices.md).
 
 ## Đối chiếu
 
-Lịch sử cho biết model và lỗi dẫn tới dự phòng. Bấm **Xử lý lại**
-để tạo lần xử lý mới ngay, không có hộp thoại xác nhận. Thao tác có thể phát sinh phí.
+Tiêu đề lần chạy và lịch sử hiển thị nơi xử lý, model thực tế và thông tin dự
+phòng (ví dụ `Server · gemma-4-31b-it (dự phòng từ gemini-3.5-flash-lite)` hoặc
+`Local`). Với `hoa_don`, khung tùy chọn phía trên kết quả khi bấm **Xử lý lại**
+cho phép chuyển giữa **Local** và **Server** (kèm checklist chọn model tương tự
+lúc tải lên); mỗi lần xử lý lưu riêng metadata model/dự phòng của mình. Bấm
+**Xử lý lại** để tạo lần xử lý mới ngay, không có hộp thoại xác nhận. Thao tác
+trên Server có thể phát sinh phí.
 Kiểm tra số 0 đầu, số lượng thập phân, giảm giá từng dòng và toàn đơn.
 Giữ trống khi thiếu giá trị. Chọn giá đã gồm thuế hoặc thuế cộng ngoài khi có
 căn cứ. Cảnh báo số học tính trên bản lưu gần nhất, không tự sửa dự đoán.

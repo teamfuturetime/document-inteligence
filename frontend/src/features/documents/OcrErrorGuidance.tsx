@@ -11,6 +11,7 @@ const guidance: Record<string, string> = {
   GEMINI_UNAVAILABLE: 'Server tạm thời không khả dụng.',
   GEMINI_CONFIG_CHANGED: 'Dịch vụ đã thay đổi. Bấm Xử lý lại để tiếp tục.',
   GEMINI_MODEL_UNAVAILABLE: 'Dịch vụ này tạm thời không khả dụng.',
+  GEMINI_INVALID_MODEL: 'Model đã chọn không còn khả dụng. Hãy chọn model khác hoặc tải lại trang.',
   GEMINI_BAD_REQUEST: 'Server không xử lý được tệp. Hãy kiểm tra định dạng ảnh.',
   PROVIDER_UNAVAILABLE: 'Dịch vụ chưa sẵn sàng. Vui lòng thử lại sau.',
   MODEL_HASH_MISMATCH: 'Dịch vụ cần được cập nhật. Hãy liên hệ người quản lý.',

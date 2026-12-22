@@ -208,6 +208,8 @@ export function SourcePreview({
               ) ??
               window.document.getElementById('field-' + active) ??
               panel?.querySelector<HTMLElement>('h2');
+            const group = target?.closest<HTMLDetailsElement>('details.invoice-group');
+            if (group) group.open = true;
             target?.focus({ preventScroll: true });
             target?.scrollIntoView({ block: 'center' });
           }}

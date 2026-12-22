@@ -149,6 +149,7 @@ class RevisionRequest(Contract):
 class ReprocessRequest(Contract):
     provider: Literal["local", "gemini"] = "local"
     send_to_google: bool = False
+    model: Annotated[str | None, Field(default=None, min_length=1, max_length=100)] = None
     expected_run_id: str
 
 

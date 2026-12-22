@@ -378,8 +378,12 @@ export interface components {
             };
             /** Gemini Error */
             gemini_error?: string | null;
+            /** Gemini Fallback Model */
+            gemini_fallback_model?: string | null;
             /** Gemini Model */
             gemini_model?: string | null;
+            /** Gemini Models */
+            gemini_models?: string[];
             /**
              * Max Upload Bytes
              * @default 5242880
@@ -1130,6 +1134,8 @@ export interface components {
         ReprocessRequest: {
             /** Expected Run Id */
             expected_run_id: string;
+            /** Model */
+            model?: string | null;
             /**
              * Provider
              * @default local
@@ -1917,6 +1923,7 @@ export interface operations {
                 data_origin: "synthetic" | "sample";
                 provider?: "local" | "gemini";
                 send_to_google?: boolean;
+                model?: string | null;
                 filename?: string;
             };
             header?: {

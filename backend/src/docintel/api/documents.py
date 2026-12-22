@@ -105,6 +105,7 @@ async def upload_document(
     data_origin: Literal["synthetic", "sample"],
     provider: Literal["local", "gemini"] = "local",
     send_to_google: bool = False,
+    model: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
     filename: Annotated[str, Query(min_length=1, max_length=200)] = "document.png",
     idempotency_key: Annotated[str | None, Header(pattern=r"^[A-Za-z0-9_-]{1,96}$")] = None,
 ):
@@ -131,8 +132,8 @@ async def upload_document(
                 filename,
                 idempotency_key,
                 **(
-                    {"provider": provider, "send_to_google": send_to_google}
-                    if provider != "local" or send_to_google
+                    {"provider": provider, "send_to_google": send_to_google, "model": model}
+                    if provider != "local" or send_to_google or model is not None
                     else {}
                 ),
             )
@@ -175,7 +176,7 @@ def history(request: Request, document_id: str):
 @router.post("/documents/{document_id}/runs", response_model=DocumentDetail, status_code=202)
 def reprocess(request: Request, document_id: str, body: ReprocessRequest):
     return service(request).reprocess(
-        document_id, body.expected_run_id, body.provider, body.send_to_google
+        document_id, body.expected_run_id, body.provider, body.send_to_google, body.model
     )
 
 
