@@ -88,3 +88,23 @@ def test_packet_digest_check_rejects_tampered_receipt_even_with_valid_zip(tmp_pa
             archive.writestr(name, content)
     with pytest.raises(ValueError, match="manifest mismatch"):
         packet.unpack_verified(altered)
+
+
+def test_reproduce_packet_uses_exact_snapshot_and_runs_verifier(tmp_path):
+    import subprocess
+
+    receipts = {role: role.encode() for role in packet.ROLES}
+    verifier = tmp_path / "verifier.py"
+    verifier.write_text(
+        "import json,sys\nfrom pathlib import Path\n"
+        "args=dict(zip(sys.argv[1::2],sys.argv[2::2]))\n"
+        "assert Path(args['--paddle']).read_bytes()==b'paddle'\n"
+        "Path(args['--output']).write_text(json.dumps({'result':'ok'}))\n",
+        encoding="utf-8",
+    )
+    report, digest = packet.reproduce_packet(receipts, verifier)
+    assert report == {"result": "ok"}
+    assert len(digest) == 64
+    receipts["paddle"] = b"wrong"
+    with pytest.raises(subprocess.CalledProcessError):
+        packet.reproduce_packet(receipts, verifier)

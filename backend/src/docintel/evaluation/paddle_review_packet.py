@@ -109,3 +109,26 @@ def unpack_verified(path):
     if manifest != packet_manifest(receipts):
         raise ValueError("Evidence archive manifest mismatch")
     return receipts
+
+
+def reproduce_packet(receipts, verifier, timeout_seconds=120):
+    import subprocess
+    import sys
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    from docintel.evaluation.paddle_decision import read_receipt
+
+    check_roles(receipts)
+    with TemporaryDirectory(prefix="paddle-review-") as directory:
+        root = Path(directory)
+        command = [sys.executable, str(verifier)]
+        for role, filename in role_filenames().items():
+            path = root / filename
+            path.write_bytes(receipts[role])
+            command.extend([f"--{role}", str(path)])
+        output = root / "verified.json"
+        command.extend(["--output", str(output)])
+        subprocess.run(command, check=True, timeout=timeout_seconds, capture_output=True)
+        report, digest = read_receipt(output)
+        return report, digest
