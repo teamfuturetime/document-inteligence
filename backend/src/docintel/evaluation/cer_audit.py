@@ -44,3 +44,12 @@ def verify_region_oracle(region):
             raise ValueError("Region reference denominator mismatch")
         if edits["edit_distance"] != edit_distance_oracle(reference, result["text"]):
             raise ValueError("Independent region edit distance mismatch")
+
+
+def verify_region_binding(report, paddle_hash, tesseract_hash, transcript_hash):
+    if report.get("report_type") != "selected_region_development_diagnostic":
+        raise ValueError("Unexpected region report type")
+    if report.get("receipt_sha256") != {"paddleocr": paddle_hash, "tesseract": tesseract_hash}:
+        raise ValueError("Region native receipt hash mismatch")
+    if report.get("transcript_manifest_sha256") != transcript_hash:
+        raise ValueError("Region transcript manifest hash mismatch")

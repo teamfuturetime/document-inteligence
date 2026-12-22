@@ -58,3 +58,16 @@ def test_region_oracle_rejects_inconsistent_distance_and_ambiguous_scores():
     region["paired_scorable"] = False
     with pytest.raises(ValueError, match="Ambiguous"):
         audit.verify_region_oracle(region)
+
+
+def test_region_binding_rejects_swapped_receipts_and_transcript_hash():
+    report = {
+        "report_type": "selected_region_development_diagnostic",
+        "receipt_sha256": {"paddleocr": "p", "tesseract": "t"},
+        "transcript_manifest_sha256": "m",
+    }
+    audit.verify_region_binding(report, "p", "t", "m")
+    with pytest.raises(ValueError, match="receipt hash"):
+        audit.verify_region_binding(report, "t", "p", "m")
+    with pytest.raises(ValueError, match="manifest hash"):
+        audit.verify_region_binding(report, "p", "t", "other")
