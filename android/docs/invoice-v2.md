@@ -111,3 +111,11 @@ Sau khi ghi qua ContentResolver, ViewModel GET lại trước khi báo thành c�
 Reader vẫn giữ UTF-8, duplicate-key, depth48, node100000 và 2MiB budgets.
 Xem [quy tắc vòng đời và giới hạn SAF](review-export.md#json-v2-và-documentsui-225)
 và [lệnh kiểm thử không OCR](review-export-testing.md#json-v2-không-ocr-225).
+## Hoàn tác xóa dòng (#288)
+
+Editor giữ tối đa một dòng đã xóa trong RAM: row_id, vị trí và raw cells bất biến.
+Xóa tiếp thay record; undo chèn lại dòng, giữ các chỉnh sửa hiện tại của dòng khác.
+Nếu bảng đã đủ 200 dòng, thao tác báo lỗi và giữ draft cùng record hiện tại.
+Save ACK, discard, nhận comparison, reload và đổi binding loại record; process mới không có record.
+UI dùng `invoiceUndoAction()` để capture ticket/snapshot/epoch/draft, không giữ callback qua context mới.
+Search tự tính lại trên ordered draft; undo không tự gửi request hoặc đánh dấu trường đã review.
