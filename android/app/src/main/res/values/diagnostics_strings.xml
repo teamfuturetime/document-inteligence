@@ -1,0 +1,24 @@
+<resources>
+    <string name="diagnostics_title">Thông tin chẩn đoán kết nối</string>
+    <string name="diagnostics_open">Thông tin chẩn đoán</string>
+    <string name="diagnostics_privacy">Chỉ hiển thị thông tin vận hành. Màn này không lưu hoặc chia sẻ thông tin tài khoản và tài liệu.</string>
+    <string name="diagnostics_verified">Thông tin từ lượt kiểm tra kết nối đã xác minh.</string>
+    <string name="diagnostics_unverified">Chưa có thông tin kết nối đã xác minh. Hãy kiểm tra lại kết nối để cập nhật.</string>
+    <string name="diagnostics_checking">Đang xác minh lại kết nối; thông tin cũ đã được ẩn.</string>
+    <string name="diagnostics_app_version">Phiên bản ứng dụng Android</string>
+    <string name="diagnostics_backend_version">Phiên bản backend</string>
+    <string name="diagnostics_profile">Profile xử lý Local</string>
+    <string name="diagnostics_ready">Backend sẵn sàng</string>
+    <string name="diagnostics_ocr_ready">OCR Local sẵn sàng</string>
+    <string name="diagnostics_schemas">Schema được backend hỗ trợ</string>
+    <string name="diagnostics_media">Loại tệp backend công bố</string>
+    <string name="diagnostics_max_bytes">Giới hạn tải lên do backend công bố</string>
+    <string name="diagnostics_bytes">%1$s byte</string>
+    <string name="diagnostics_unknown">Không rõ / chưa có dữ liệu</string>
+    <string name="diagnostics_none">Backend không công bố mục nào</string>
+    <string name="diagnostics_yes">Sẵn sàng</string>
+    <string name="diagnostics_no">Chưa sẵn sàng</string>
+    <string name="diagnostics_unconfigured_profile">Chưa cấu hình</string>
+    <string name="diagnostics_fixture_profile">Fixture (dữ liệu kiểm thử)</string>
+    <string name="diagnostics_refresh">Kiểm tra lại</string>
+</resources>
