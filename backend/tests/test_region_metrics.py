@@ -104,3 +104,13 @@ def test_source_token_validation_rejects_duplicate_and_outside_tokens():
         validate_source_tokens([valid, valid], 20, 20)
     with pytest.raises(ValueError, match="outside"):
         validate_source_tokens([token("b", "x", [0, 0, 21, 20])], 20, 20)
+
+
+def test_source_token_geometry_accepts_native_fractional_coordinates():
+    import pytest
+
+    from docintel.evaluation.region_metrics import validate_source_tokens
+
+    validate_source_tokens([token("a", "x", [0.5, 1.5, 5.25, 6.0])], 10, 10)
+    with pytest.raises(ValueError, match="coordinates"):
+        validate_source_tokens([token("b", "x", [0, 0, float("nan"), 5])], 10, 10)

@@ -1,6 +1,7 @@
 """Geometry-based selected-region alignment for post-inference OCR diagnostics."""
 
 import json
+import math
 import unicodedata
 from pathlib import Path
 
@@ -164,7 +165,10 @@ def validate_source_tokens(tokens: list[dict], width: int, height: int) -> None:
         if not isinstance(identifier, str) or not identifier or identifier in seen:
             raise ValueError("Invalid or duplicate source token ID")
         seen.add(identifier)
-        if len(box) != 4 or any(type(coordinate) is not int for coordinate in box):
+        if len(box) != 4 or any(
+            type(coordinate) not in (int, float) or not math.isfinite(coordinate)
+            for coordinate in box
+        ):
             raise ValueError("Invalid source token coordinates")
         x0, y0, x1, y1 = box
         if not (0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height):
