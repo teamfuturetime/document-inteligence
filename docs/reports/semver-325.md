@@ -151,3 +151,18 @@ một do thiếu `uv`, một vì temp nằm trong Git worktree nên thay đổi 
 Rerun với `uv` trên PATH nhưng default Temp gặp permission errors. Không sửa
 expected/retries/permissions để làm local suite xanh; Product CI Linux/Windows
 trên final HEAD sẽ là gate kiểm full suite độc lập.
+
+## Residual findings, giới hạn và rollback
+
+Full npm audit sau patch không còn finding trong snapshot 22/12/2026; prod audit
+cũng 0. Đây là kết quả registry tại thời điểm chạy, không là lời cam kết mọi
+dependency an toàn. Advisory chỉ mô tả range parsing từ input không tin cậy;
+repo hiện dùng TypeScript version/ranges từ installed tooling, nhưng phải triage
+lại nếu đưa range do người dùng hoặc plugin không tin cậy vào parser.
+
+Không thêm allowlist hay suppress audit. Nếu cần rollback vì compatibility mới,
+thực hiện reviewed revert atomic lock commit `216c99cf`, chạy lại clean install,
+full/prod audit, consumer/frontend/browser gates và công bố semver finding trở lại.
+Không tự hạ package rồi tuyên bố đã vá; không đổi OCR/defaults hoặc đóng #85.
+Product CI đúng final PR head/base và independent review còn pending ở thời điểm
+viết phần này; post-merge integrated CI chỉ có thể xác nhận sau merge thực tế.
