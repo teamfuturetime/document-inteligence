@@ -115,3 +115,34 @@ def test_phase_paddle_subprocess_propagates_timeout(monkeypatch, tmp_path):
     monkeypatch.setattr(phase_paddle.subprocess, "run", timed_out)
     with pytest.raises(RuntimeError, match="timed out"):
         phase_paddle.profile_paddle(runtime, tmp_path, 3)
+
+
+def test_phase_validation_rejects_duplicate_and_invalid_durations():
+    import pytest
+
+    from docintel.evaluation.phase_summary import validate_observations
+
+    manifest = {
+        "records": [
+            {"sample": "HD04", "status": "prepared", "input_sha256": "a", "prepared_sha256": "b"}
+        ]
+    }
+    rows = [
+        {
+            "round": index,
+            "sample": "HD04",
+            "phase": "first" if index == 0 else "repeat",
+            "input_sha256": "a",
+            "prepared_sha256": "b",
+            "request_wall_seconds": 1.0,
+            "word_count": 2,
+        }
+        for index in range(4)
+    ]
+    result = {"engine": "tesseract", "observations": rows}
+    assert len(validate_observations(result, manifest, 3)) == 4
+    with pytest.raises(ValueError, match="Duplicate"):
+        validate_observations({**result, "observations": rows + [rows[0]]}, manifest, 3)
+    rows[2]["request_wall_seconds"] = float("nan")
+    with pytest.raises(ValueError, match="Invalid phase"):
+        validate_observations(result, manifest, 3)
