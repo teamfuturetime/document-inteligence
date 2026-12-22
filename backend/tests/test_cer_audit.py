@@ -89,3 +89,27 @@ def test_region_coverage_cannot_hide_unavailable_samples():
     report = {**expected, "unavailable_samples": []}
     with pytest.raises(ValueError, match="unavailable_samples"):
         audit.verify_region_coverage(report, expected)
+
+
+def test_region_reconstruction_rejects_text_token_and_status_mutations():
+    from copy import deepcopy
+
+    from docintel.evaluation.region_metrics import compare_region
+
+    row = {
+        "sample": "HD04",
+        **compare_region(
+            {"region_id": "number", "box": [0, 0, 20, 20], "text": "001"},
+            {
+                "paddleocr": {"tokens": [{"token_id": "a", "box": [1, 1, 10, 10], "text": "001"}]},
+                "tesseract": {"tokens": []},
+            },
+        ),
+    }
+    expected = {"regions": [row]}
+    audit.verify_reconstructed_regions(deepcopy(expected), expected)
+    for key, value in (("text", "999"), ("token_ids", ["other"]), ("status", "missing")):
+        report = deepcopy(expected)
+        report["regions"][0]["engines"]["paddleocr"][key] = value
+        with pytest.raises(ValueError, match="HD04/number"):
+            audit.verify_reconstructed_regions(report, expected)

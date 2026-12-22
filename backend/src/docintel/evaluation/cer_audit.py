@@ -59,3 +59,16 @@ def verify_region_coverage(report, expected):
     for key in ("annotated_samples", "requested_regions", "unavailable_samples"):
         if report.get(key) != expected[key]:
             raise ValueError(f"Recomputed region coverage mismatch: {key}")
+
+
+def verify_reconstructed_regions(report, expected):
+    rows = report["regions"]
+    reference_rows = expected["regions"]
+    keys = [(row["sample"], row["region_id"]) for row in rows]
+    expected_keys = [(row["sample"], row["region_id"]) for row in reference_rows]
+    if keys != expected_keys or len(set(keys)) != len(keys):
+        raise ValueError("Reconstructed region identity or coverage mismatch")
+    for row, reconstructed in zip(rows, reference_rows, strict=True):
+        if row != reconstructed:
+            raise ValueError(f"Reconstructed region mismatch: {row['sample']}/{row['region_id']}")
+        verify_region_oracle(row)
