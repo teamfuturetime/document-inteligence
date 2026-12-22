@@ -1,0 +1,19 @@
+<resources>
+    <string name="export_chooser_failed">Không mở được nơi lưu tệp. Hãy chọn Xuất JSON để bắt đầu một thao tác mới.</string>
+    <string name="export_download_failed">Không tải được JSON từ backend. Chưa ghi dữ liệu JSON vào tệp đích.</string>
+    <string name="export_download_deadline">Quá thời gian tải hoặc xác minh JSON từ backend. Chưa ghi dữ liệu JSON vào tệp đích.</string>
+    <string name="export_download_rejected">Backend từ chối yêu cầu tải JSON. Chưa ghi dữ liệu JSON vào tệp đích.</string>
+    <string name="export_contract_failed">JSON hoặc phản hồi xác minh không đúng hợp đồng dữ liệu. Chưa ghi dữ liệu JSON vào tệp đích.</string>
+    <string name="export_snapshot_changed">Bản tài liệu đã thay đổi trước khi ghi tệp. Hãy đối chiếu bản mới.</string>
+    <string name="export_session_changed">Phiên hoặc ngữ cảnh tài liệu đã thay đổi trước khi ghi tệp. Hãy xác minh lại kết nối.</string>
+    <string name="export_destination_permission">Nơi lưu từ chối quyền ghi tệp. Chưa xác nhận xuất thành công.</string>
+    <string name="export_destination_io">Không ghi hoàn tất được tệp tại nơi lưu đã chọn. Chưa xác nhận xuất thành công.</string>
+    <string name="export_destination_deadline">Quá thời gian ghi tệp tại nơi lưu đã chọn. Chưa xác nhận xuất thành công.</string>
+    <string name="export_destination_session">Phiên hoặc ngữ cảnh tài liệu thay đổi trong lúc ghi tệp. Chưa xác nhận xuất thành công.</string>
+    <string name="export_after_write_changed">Không xác nhận được kết quả sau khi ghi tệp vì bản tài liệu đã thay đổi. Hãy đối chiếu bản mới.</string>
+    <string name="export_after_write_session">Không xác nhận được kết quả sau khi ghi tệp vì phiên hoặc ngữ cảnh tài liệu không còn hợp lệ.</string>
+    <string name="export_after_write_contract">Không xác nhận được kết quả sau khi ghi tệp vì phản hồi xác minh không đúng hợp đồng dữ liệu.</string>
+    <string name="export_after_write_deadline">Quá thời gian xác minh bản tài liệu sau khi ghi tệp. Chưa xác nhận xuất thành công.</string>
+    <string name="export_after_write_unverified">Không tải được bản tài liệu để xác minh sau khi ghi tệp. Chưa xác nhận xuất thành công.</string>
+    <string name="export_file_may_exist">Tệp đích có thể đã được tạo hoặc ghi một phần. Hãy tự kiểm tra tệp đã chọn trước khi chủ động xuất lại.</string>
+</resources>

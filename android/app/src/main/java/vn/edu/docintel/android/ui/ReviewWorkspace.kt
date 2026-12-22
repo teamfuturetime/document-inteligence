@@ -69,6 +69,11 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
         if (model.state.issue == ReviewIssue.AUTHENTICATION) session.refresh()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (activity?.isChangingConfigurations != true) model.pause() }
+    // Authentication clears the document binding. Only a redacted failure for the
+    // exact same owner/backend/target generation may be shown outside that binding.
+    if (enabled && readsEnabled && resumed && model.state.issue == ReviewIssue.AUTHENTICATION) {
+        model.exportFailureFor(key)?.let { ExportFailureNotice(it) }
+    }
     // Gate synchronously, before effects: a previous owner's state never gets one frame in the new UI.
     if (enabled && readsEnabled && resumed && verified && target != null && (historical || model.isBoundTo(key))) key(key, historical) {
         val source: SourceViewModel = viewModel()
