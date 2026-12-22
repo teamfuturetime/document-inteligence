@@ -130,3 +130,28 @@ def test_per_sample_summary_preserves_unavailable_annotation_denominator():
     assert result["HD04"]["paddleocr"]["edit_distance"] == 3
     assert result["HD09"]["unavailable_regions"] == 1
     assert result["HD09"]["tesseract"]["cer"] is None
+
+
+def test_region_outcomes_distinguish_both_winners_ties_and_ambiguous():
+    from docintel.evaluation.region_metrics import paired_region_outcomes
+
+    def row(name, paddle, tess):
+        return {
+            "sample": "HD04",
+            "region_id": name,
+            "paired_scorable": True,
+            "engines": {
+                "paddleocr": {"edits": {"edit_distance": paddle}},
+                "tesseract": {"edits": {"edit_distance": tess}},
+            },
+        }
+
+    cases = [row("number", 0, 1), row("seller", 2, 0), row("date", 0, 0)]
+    cases.append({"sample": "HD04", "region_id": "total", "paired_scorable": False})
+    outcomes = paired_region_outcomes(cases)
+    assert [items[0]["region_id"] for items in outcomes.values()] == [
+        "number",
+        "seller",
+        "date",
+        "total",
+    ]

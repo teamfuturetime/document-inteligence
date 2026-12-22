@@ -15,6 +15,7 @@ from docintel.config import ROOT
 from docintel.evaluation.region_metrics import (
     compare_region,
     load_native_receipt,
+    paired_region_outcomes,
     summarize_regions,
     summarize_sample_regions,
     validate_source_tokens,
@@ -71,6 +72,7 @@ def evaluate(root: Path, paddle: dict, tesseract: dict) -> dict:
         "requested_regions": sum(len(record["regions"]) for record in records),
         "summary": summarize_regions(regions),
         "by_sample": summarize_sample_regions(records, regions),
+        "paired_outcomes": paired_region_outcomes(regions),
         "regions": regions,
     }
 

@@ -191,3 +191,26 @@ def summarize_sample_regions(records: list[dict], rows: list[dict]) -> dict:
             **summary,
         }
     return result
+
+
+def paired_region_outcomes(rows: list[dict]) -> dict:
+    """Identify lower edit-distance regions so reviewers can inspect disagreements."""
+    outcomes = {key: [] for key in ("paddle_better", "tesseract_better", "equal", "ambiguous")}
+    for row in rows:
+        identity = {"sample": row["sample"], "region_id": row["region_id"]}
+        if not row["paired_scorable"]:
+            outcomes["ambiguous"].append(identity)
+            continue
+        paddle = row["engines"]["paddleocr"]["edits"]["edit_distance"]
+        tesseract = row["engines"]["tesseract"]["edits"]["edit_distance"]
+        category = (
+            "equal"
+            if paddle == tesseract
+            else "paddle_better"
+            if paddle < tesseract
+            else "tesseract_better"
+        )
+        outcomes[category].append(
+            {**identity, "paddle_edits": paddle, "tesseract_edits": tesseract}
+        )
+    return outcomes
