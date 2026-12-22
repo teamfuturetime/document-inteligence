@@ -164,3 +164,30 @@ Native session stderr có `notification_delivery_failed` trong negative check đ
 suite chấp nhận; không thay response/test để che lỗi. NO_COLOR/FORCE_COLOR warnings
 của Playwright không làm commands fail. Receipts browser-*/native-* giữ stdout,
 stderr, source và exit thật. Không chạy Google live hoặc Paddle experiment mới.
+
+## Residual findings và vận hành
+
+Đưa inventory này trước mốc cross-platform CI vì CI còn chạy; không đổi scope
+hoặc giảm số đầu ra thực. Fresh audit sau tại `b5656349`:
+receipt `after-full` bắt đầu **05:58:40.710254Z** ngày22/12/2026,
+exit1, valid audit response; `after-prod`05:58:41.946075Z exit0.
+Full affected packages3→2: critical1→0, high1 và moderate1 còn nguyên.
+Vite không còn trong vulnerabilities map. Không gọi full audit sạch.
+
+| Residual (dev) | Path / installed | Advisory / patched | Trạng thái |
+|---|---|---|---|
+| semver moderate | typescript-eslint8.71.0 → typescript-estree8.71.0 → semver7.8.5 | [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6), 7.8.6 | Không sửa trong #304 |
+| parse5 high | jsdom30.1.2 → parse5 8.0.1 | [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84), 8.1.1 | Finding mới so với #116, không sửa trong #304 |
+
+Đã đọc hai advisories chính thức, chỉ đánh giá version/config, không tạo payload.
+`npm ls semver parse5 --all --json` exit0, receipt `residual-tree`UTC06:00:21Z.
+Các versions này không thay đổi trong lock patch. Search open/closed advisory IDs
+chưa có follow-up riêng tại preflight; chưa tạo hoặc bắt đầu task remediation khác.
+Owner cần quyết định follow-up riêng cho hai findings. Không biến dev dependency
+thành miễn trừ; không suy app upload exposed từ severity package đơn lẻ.
+
+Giữ dev/preview loopback, không thêm public-host overrides hoặc đưa secrets vào
+toolchain chạy source/config không tin cậy. Khi tái kiểm, dùng pins và clean lock,
+lưu UTC/source/hash/exits; registry metadata thay đổi dù lock giữ nguyên.
+Rollback phải qua reviewed revert atomic package+lock `a86c4a94`, rồi chạy lại
+validation và công bố Vite finding trở lại; không allowlist hoặc hạ gates.
