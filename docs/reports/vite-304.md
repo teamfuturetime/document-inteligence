@@ -219,3 +219,43 @@ generate_contracts --check PASS29, check_data PASS6fixtures/150samples,
 check_repository PASS248Markdown/configs. Evaluator regression tại `b93fe69c`
 PASS30frozen predictions và6fixtures; không new inference. Final handoff cần
 ghi kết quả isolated pytest, final diff/checker và final CI riêng.
+
+## Final handoff và commit inventory
+
+| Mốc | Commit | Đầu ra |
+|---|---|---|
+| 1 | 868472f0 | Fresh audit baseline, source/hash/exits, kế hoạch |
+| 2 | 8bd43de8 | Dev/build/runtime exposure inventory |
+| 3 | 7d3f466a | Official advisory và compatible patch decision |
+| 4 | a86c4a94 | Atomic Vite manifest + npm-generated lock |
+| 5 | 47bd25f3 | Clean install và dependency paths/peers |
+| 6 | b93fe69c | Tooling checks và 343 unit tests |
+| 7 | b5656349 | Dev startup/HMR/build/preview |
+| 8 | 28d39687 | Browser/native/export results, attribution |
+| 9 | f89f818e | Residual semver/parse5 và operational/rollback guidance |
+| 10 | 09aee195 | Intermediate cross-platform CI và local failure evidence |
+| 11 | Commit chứa mục này | Final docs/handoff, operations index và validation summary |
+
+Mọi commit Conventional Commits, `Refs #304`, staged diff và
+`git diff --cached --check` được đọc/kiểm. Final SHA không tự nhúng vào chính
+commit: lấy bằng `git rev-parse HEAD` và đối chiếu PR305 head/base/run metadata.
+PR body lưu exact final HEAD/base, inventory và final CI run URL sau push.
+Không lặp native/browser chỉ để gán evidence lên docs-only commits: dependency,
+app source, suites và workflow bytes giữ nguyên từ execution b5656349.
+
+Source scope cuối: frontend package/lock, report này và link cập nhật trong
+[tooling security operations](../operations/frontend-tooling-security.md).
+Không sửa app code/version, tests, pins, workflow/settings, public dev server,
+backend/pipeline/Android/contracts/dataset. Không sửa/đóng PR301/302/303.
+
+Pending trước tích hợp: independent review của congtri2103/canhtungdz và Owner
+quyết định merge; sau merge cần CI đúng actual main merge SHA trước closure.
+Không tự merge/đóng #304/#116, tạo release hoặc bắt đầu task khác. Residual
+semver/parse5 cần Owner ưu tiên follow-up riêng. Docker, Google live và Paddle
+experiment mới NOT RUN; không thuộc bằng chứng đã PASS ở task Vite này.
+
+Final docs working tree: check_repository PASS 248 Markdown/configs,
+relative links PASS, không thêm anchors; `git diff --check` PASS và lock hash
+giữ nguyên. Isolated pytest đang chạy lúc chuẩn bị handoff commit; kết quả cuối
+và final Product CI được cập nhật trên PR305 để tránh commit chỉ sao chép CI
+liên tục. Không coi trạng thái PENDING này là PASS hoặc bỏ lần lỗi Temp trước.
