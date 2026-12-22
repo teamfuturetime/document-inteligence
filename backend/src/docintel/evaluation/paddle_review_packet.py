@@ -37,3 +37,20 @@ def snapshot_receipts(paths):
             raise ValueError(f"Receipt byte budget exceeded: {role}")
         result[role] = data
     return result
+
+
+def packet_manifest(receipts):
+    import hashlib
+
+    check_roles(receipts)
+    return {
+        "version": VERSION,
+        "receipts": {
+            role: {
+                "filename": f"{role}.json",
+                "bytes": len(receipts[role]),
+                "sha256": hashlib.sha256(receipts[role]).hexdigest(),
+            }
+            for role in ROLES
+        },
+    }

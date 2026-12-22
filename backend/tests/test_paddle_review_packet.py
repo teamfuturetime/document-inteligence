@@ -30,3 +30,15 @@ def test_snapshot_rejects_empty_and_oversized_receipts(tmp_path, monkeypatch):
     paths["paddle"].write_bytes(b"")
     with pytest.raises(ValueError, match="byte budget"):
         packet.snapshot_receipts(paths)
+
+
+def test_manifest_binds_byte_identity_and_role_order():
+    import hashlib
+
+    receipts = {role: role.encode() for role in packet.ROLES}
+    result = packet.packet_manifest(receipts)
+    assert list(result["receipts"]) == list(packet.ROLES)
+    assert result["receipts"]["paddle"]["sha256"] == hashlib.sha256(b"paddle").hexdigest()
+    assert result["receipts"]["paddle"]["bytes"] == 6
+    receipts["paddle"] += b" "
+    assert packet.packet_manifest(receipts) != result
