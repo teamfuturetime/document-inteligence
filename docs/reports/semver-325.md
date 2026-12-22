@@ -65,3 +65,17 @@ exposure trực tiếp của sản phẩm hiện tại, không chứng minh mọ
 an toàn. Developer/CI có thể xử lý dependency/config không tin cậy; vẫn vá dev tree.
 `npm audit --omit=dev` sạch ở snapshot này không loại trừ các rủi ro tooling hay
 ứng dụng khác.
+
+## Compatibility và quyết định remediation
+
+Npm registry metadata của `semver@7.8.6` ghi Node `>=10`, không thêm dependency.
+`typescript-estree@8.71.0` yêu cầu `semver ^7.7.3`; Node 24.16.0 pin và
+TypeScript 5.9.3 đang cài đáp ứng engines/ranges hiện hành. Semver 7.8.6 giữ API
+`satisfies`; upstream mô tả thay bộ chuẩn hóa comparator whitespace bằng scanner,
+không đổi exported regular expressions. Không cần parent upgrade hoặc override.
+
+Chọn npm update lock resolution trong parent range, kiểm diff phải chỉ đổi
+`node_modules/semver` version/resolved/integrity. Giữ `package.json`, Vite 8.3.7,
+parse5 8.1.1, entities 9.0.0, TypeScript/ESLint pins và các source files.
+Nếu npm giải thêm dependency khác hoặc API checks lỗi, dừng để đánh giá thay vì
+chạy `audit fix --force` hay mở rộng toolchain.
