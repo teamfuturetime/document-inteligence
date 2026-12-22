@@ -138,3 +138,29 @@ ports15204/15205 riêng, đóng servers/browser sau chạy. Đây là tooling sm
 end-to-end product acceptance: backend8000 không chạy nên dev proxy session/readiness
 báo ECONNREFUSED dự kiến, không tính đó là API PASS. Native/browser suites riêng
 khởi backend tạm sẽ kiểm workflow và script `npm run dev` thật.
+
+## Browser và native validation
+
+Source `b5656349b0648233962a7af3fc2ab9f4cd813e7f`, Windows x64,
+Node24.16.0/npm11.13.0, Python3.14.5/uv0.12.22,
+Tesseract5.5.0.20241111, model revision87416418657359cb625c412a48b6e1d6d41c29bd.
+Helper tải/kiểm SHA256 vie/eng riêng; không dùng runtime/DB của người dùng.
+Các commands dưới là existing suites, mọi exit0, không retry hoặc giảm oracle.
+
+| Command | Kết quả / attribution |
+|---|---|
+| scripts/verify_product.py | PASS20checks, native local, UTC05:58:10Z |
+| scripts/verify_product.py --auth-mode session --output runtime/verification/session-native.json | PASS26checks, native session, UTC05:58:15Z |
+| npm run test:e2e | PASS29/29, UTC05:57:57–06:00:23Z; native invoice PNG/JPEG/PDF và application; presentation/HTTP-double cases được ghi rõ trong test titles |
+| npm exec -- playwright test --config playwright.auth.config.ts | PASS9/9, UTC05:59:00–06:00:23Z; actual session/two-user/native workflows |
+| npm run test:gemini -- --output=../runtime/vite-audit/gemini-results | PASS4/4, UTC06:00:44Z; backend/SQLite thật, Google transport synthetic, không live Google |
+| npm exec -- playwright test --config playwright.autosave.config.ts | PASS11/11, UTC06:01:22Z; dedicated test backend, HTTP CAS/concurrency/recovery; không inference benchmark |
+
+Application native test tải JSON/XLSX/DOCX/PNG/PPTX và dùng các helpers
+checkXlsxDownload/checkDocxDownload/checkPngDownload/checkPptxDownload đối chiếu
+persisted artifact. Files/roundtrip/hash receipts ở ignored frontend/test-results;
+không nhận automated checks này là human Office visual sign-off hay final #140/#85 acceptance.
+Native session stderr có `notification_delivery_failed` trong negative check được
+suite chấp nhận; không thay response/test để che lỗi. NO_COLOR/FORCE_COLOR warnings
+của Playwright không làm commands fail. Receipts browser-*/native-* giữ stdout,
+stderr, source và exit thật. Không chạy Google live hoặc Paddle experiment mới.
