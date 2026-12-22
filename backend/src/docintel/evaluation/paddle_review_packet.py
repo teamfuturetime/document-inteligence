@@ -21,3 +21,19 @@ def role_filenames():
 def check_roles(entries):
     if set(entries) != set(ROLES):
         raise ValueError("Evidence packet requires exactly nine receipt roles")
+
+
+def snapshot_receipts(paths):
+    from docintel.evaluation.paddle_decision import MAX_RECEIPT_BYTES
+
+    check_roles(paths)
+    result = {}
+    for role, path in paths.items():
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f"Receipt must be a regular file: {role}")
+        with path.open("rb") as stream:
+            data = stream.read(MAX_RECEIPT_BYTES + 1)
+        if not data or len(data) > MAX_RECEIPT_BYTES:
+            raise ValueError(f"Receipt byte budget exceeded: {role}")
+        result[role] = data
+    return result

@@ -12,3 +12,21 @@ def test_packet_requires_all_and_only_fixed_roles():
         packet.check_roles({**roles, "other": "other.json"})
     with pytest.raises(ValueError, match="nine receipt roles"):
         packet.check_roles({})
+
+
+def test_snapshot_rejects_empty_and_oversized_receipts(tmp_path, monkeypatch):
+    from docintel.evaluation import paddle_decision
+
+    paths = {}
+    for role, name in packet.role_filenames().items():
+        path = tmp_path / name
+        path.write_bytes(b"{}")
+        paths[role] = path
+    assert packet.snapshot_receipts(paths)["paddle"] == b"{}"
+    monkeypatch.setattr(paddle_decision, "MAX_RECEIPT_BYTES", 2)
+    paths["paddle"].write_bytes(b"123")
+    with pytest.raises(ValueError, match="byte budget"):
+        packet.snapshot_receipts(paths)
+    paths["paddle"].write_bytes(b"")
+    with pytest.raises(ValueError, match="byte budget"):
+        packet.snapshot_receipts(paths)
