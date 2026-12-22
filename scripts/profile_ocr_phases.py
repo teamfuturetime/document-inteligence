@@ -5,15 +5,14 @@ import hashlib
 import json
 from pathlib import Path
 
-from document_pipeline.config import PipelineConfig
-from document_pipeline.provenance import runtime_metadata
-
 from docintel.config import ROOT, Settings
 from docintel.evaluation.phase_inputs import prepare_corpus
 from docintel.evaluation.phase_paddle import profile_paddle
 from docintel.evaluation.phase_summary import summarize_phases
 from docintel.evaluation.phase_tesseract import profile_tesseract
 from docintel.services.local_ocr import paddle_runtime
+from document_pipeline.config import PipelineConfig
+from document_pipeline.provenance import runtime_metadata
 
 
 def main():
