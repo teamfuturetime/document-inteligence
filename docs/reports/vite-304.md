@@ -1,0 +1,45 @@
+# Vite advisory remediation — Refs #304
+
+Owner: thao-181, Codex hỗ trợ implementation/testing. Reviewers theo chỉ đạo
+hiện tại: congtri2103 và canhtungdz; không request Quang.
+[Issue #304](https://github.com/teamfuturetime/document-inteligence/issues/304)
+tiếp tục finding Vite từ [#116](https://github.com/teamfuturetime/document-inteligence/issues/116)
+và [PR #297](https://github.com/teamfuturetime/document-inteligence/pull/297).
+
+## Baseline và kế hoạch
+
+Base `60a5f9aee1540c28bd44e0def00bec95dccd051e`, latest main sau fetch.
+Branch `fix/304-vite-advisory`, worktree `.worktrees/issue-304`.
+Giữ nguyên mọi checkout/thay đổi khác, #298 và PR301/302/303.
+Git identity local và CLI đã xác minh thao-181. Connector ghi issue trả403;
+CLI tạo issue bằng quyền hiện có, không đổi tài khoản/settings.
+
+Đã đọc AGENTS, README, CONTRIBUTING, scope/contracts, dependency triage #9/#39,
+[báo cáo #116](minimatch-116.md), issue #116 và PR297 thực tế đã merge.
+Search open/closed Vite và GHSA-p4f5-76q4-ffq7 không có remediation trùng;
+PR297 giữ Vite8.3.6 và chỉ xử lý minimatch. Search semver/parse5 advisory IDs
+không có task trùng tại thời điểm kiểm. Không mở rộng scope sang hai findings đó.
+
+Mười một đầu ra đã lập trước implementation: baseline; exposure inventory;
+advisory/compatibility decision; atomic manifest+lock; clean install; tooling
+verification/regression nếu có gap thật; dev/HMR/build/preview; browser/native;
+cross-platform CI; residual findings; final handoff. Không tạo test hoặc commit rỗng.
+Mỗi mốc dùng Conventional Commits/Refs #304, đọc staged diff và staged whitespace check.
+
+Fresh receipts trong ignored `runtime/vite-audit/`, không đưa raw environment,
+secrets hay runtime evidence riêng vào Git. Node24.16.0/npm11.13.0 đúng pins,
+dùng binaries đã có ở worktree #116 mà không sửa chúng; user/global npm config
+rỗng riêng, cache riêng, registry `https://registry.npmjs.org`.
+
+| Baseline command | UTC start | Exit / kết quả |
+|---|---|---|
+| audit --json | 2026-12-22T05:50:51.529473Z | 1, valid finding response: Vite critical, semver moderate, parse5 high |
+| audit --omit=dev --json | 2026-12-22T05:50:54.855362Z | 0, không finding; không phải comprehensive security audit |
+| ci --no-audit --no-fund | 2026-12-22T05:51:13.971795Z | 0, 225 packages |
+| ls vite @vitejs/plugin-react vitest rolldown --all --json | 2026-12-22T05:51:22.448190Z | 0 |
+| explain vite --json | 2026-12-22T05:51:23.073006Z | 0 |
+
+Source SHA của tất cả baseline receipts là base trên. Lock SHA256:
+`9901059b56d62dd9865f082a5a391aa5eb9939d68a3cfc25c0deaabc5b7b1e12`.
+Vite8.3.6 installed, direct dev, dedupe qua plugin-react6.1.2,
+Vitest5.0.3 và @vitest/mocker5.0.3; Rolldown1.2.16.
