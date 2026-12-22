@@ -4,7 +4,6 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
 import java.net.URI
 import java.net.URL
 import org.json.JSONObject
@@ -28,7 +27,7 @@ class ConnectionDiagnosticsHttpUiTest {
     }
     private fun capture(name: String) {
         // Let the system Dialog entrance/scroll animation settle before recording an image.
-        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).waitForIdle(3000)
+        InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(500, 3000)
         val bitmap = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
         try { compose.activity.cacheDir.resolve("diagnostics289-$name.png").outputStream().use {
             assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
