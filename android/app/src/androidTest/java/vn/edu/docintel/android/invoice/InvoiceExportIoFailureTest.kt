@@ -27,6 +27,7 @@ class InvoiceExportIoFailureTest {
                 main {
                     assertNull(model.state.exported); assertNull(model.state.notice)
                     assertEquals(ReviewIssue.CONNECTION, model.state.issue); assertFalse(model.hasPendingExport)
+                    assertEquals(ExportFailure(ExportPhase.DESTINATION, ExportFailureReason.PERMISSION, true), model.state.exportFailure)
                     assertTrue(model.state.canExport)
                     model.reload()
                 }; idle(model)
@@ -52,6 +53,7 @@ class InvoiceExportIoFailureTest {
                     assertNull(model.state.exported); assertNull(model.state.notice)
                     assertEquals(ReviewIssue.CONNECTION, model.state.issue); assertFalse(model.hasPendingExport)
                 }
+                main { assertEquals(ExportFailure(ExportPhase.DESTINATION, ExportFailureReason.DEADLINE, true), model.state.exportFailure) }
                 resolver.call(uri, "release", null, null)
                 withTimeout(5000) {
                     while (resolver.call(uri, "status", null, null)!!.let {
