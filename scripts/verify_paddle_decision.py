@@ -7,6 +7,7 @@ from pathlib import Path
 from compare_paddle_samples import check_pair_configuration, index_receipt
 from docintel.config import ROOT
 from docintel.evaluation import paddle_decision as audit
+from docintel.evaluation.region_transcripts import load_region_transcripts
 from document_pipeline.paddle_sample_inventory import read_manifest
 from measure_paddle_performance import summarize_pairs
 
@@ -53,6 +54,12 @@ def main():
 
     _, source_hash = audit.read_receipt(manifest_path / "manifest.json")
     audit.audit_transcript_manifest(receipts["transcript-manifest"], source_hash, left)
+    _, local_transcript_hash = audit.read_receipt(
+        manifest_path / "transcripts/manifest.json"
+    )
+    if local_transcript_hash != hashes["transcript-manifest"]:
+        raise ValueError("Local transcript manifest mismatch")
+    annotations = load_region_transcripts(manifest_path)
     report = {
         "receipt_sha256": hashes,
         "comparison": audit.audit_comparison(
@@ -62,7 +69,11 @@ def main():
             receipts["performance"], native_hashes, left, summarize_pairs
         ),
         "regions": audit.audit_regions(
-            receipts["regions"], native_hashes, hashes["transcript-manifest"], left
+            receipts["regions"],
+            native_hashes,
+            hashes["transcript-manifest"],
+            left,
+            annotations,
         ),
         "phases": audit.audit_phases(
             receipts["phases"],

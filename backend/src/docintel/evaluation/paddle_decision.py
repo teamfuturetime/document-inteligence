@@ -133,7 +133,7 @@ def audit_resource(report, hashes, paired_inputs, summarize):
     return calculated
 
 
-def audit_regions(report, hashes, transcript_hash, paired_inputs):
+def audit_regions(report, hashes, transcript_hash, paired_inputs, annotations):
     if (
         report["receipt_sha256"] != hashes
         or report["transcript_manifest_sha256"] != transcript_hash
@@ -145,6 +145,22 @@ def audit_regions(report, hashes, transcript_hash, paired_inputs):
     keys = [(row["sample"], row["region_id"]) for row in rows]
     if len(set(keys)) != len(keys):
         raise ValueError("Duplicate source region")
+    expected = {
+        (record["sample_id"], region["region_id"]): region
+        for record in annotations
+        for region in record["regions"]
+    }
+    if set(keys) != set(expected) or any(
+        sample not in paired_inputs or sample not in report["annotated_samples"]
+        for sample, _ in keys
+    ):
+        raise ValueError("Region annotation cohort mismatch")
+    for row, key in zip(rows, keys, strict=True):
+        if (
+            row.get("reference") != expected[key]["text"]
+            or row.get("source_box") != expected[key]["box"]
+        ):
+            raise ValueError("Region annotation reference or frame mismatch")
     paired = [row for row in rows if row["paired_scorable"]]
     counts = (
         "reference_characters",

@@ -130,6 +130,8 @@ def test_region_audit_rejects_inconsistent_character_edits():
                 "sample": "HD04",
                 "region_id": "number",
                 "paired_scorable": True,
+                "reference": "abc",
+                "source_box": [0, 0, 1, 1],
                 "engines": {
                     engine: {"edits": dict(counts), "status": "matched"} for engine in hashes
                 },
@@ -137,10 +139,24 @@ def test_region_audit_rejects_inconsistent_character_edits():
         ],
         "summary": summary,
     }
-    assert decision.audit_regions(report, hashes, "c", {"HD04"}) == summary
+    annotations = [
+        {
+            "sample_id": "HD04",
+            "regions": [{"region_id": "number", "text": "abc", "box": [0, 0, 1, 1]}],
+        }
+    ]
+    assert decision.audit_regions(report, hashes, "c", {"HD04"}, annotations) == summary
+    report["regions"][0]["sample"] = "HD09"
+    with pytest.raises(ValueError, match="annotation cohort"):
+        decision.audit_regions(report, hashes, "c", {"HD04"}, annotations)
+    report["regions"][0]["sample"] = "HD04"
+    report["regions"][0]["region_id"] = "unknown"
+    with pytest.raises(ValueError, match="annotation cohort"):
+        decision.audit_regions(report, hashes, "c", {"HD04"}, annotations)
+    report["regions"][0]["region_id"] = "number"
     report["regions"][0]["engines"]["paddleocr"]["edits"]["edit_distance"] = 0
     with pytest.raises(ValueError, match="Inconsistent"):
-        decision.audit_regions(report, hashes, "c", {"HD04"})
+        decision.audit_regions(report, hashes, "c", {"HD04"}, annotations)
 
 
 def test_phase_audit_rejects_wrong_prepared_manifest_and_cohort():
