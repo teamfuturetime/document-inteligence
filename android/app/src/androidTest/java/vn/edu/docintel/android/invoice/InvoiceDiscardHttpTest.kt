@@ -23,7 +23,10 @@ class InvoiceDiscardHttpTest {
   DocumentIntelligenceTheme{Surface{Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())){ReviewPanel(model){error("unexpected export")}}}}
  }}
  private fun start(session:InvoiceExportHttpSession){
-  compose.invoiceEditorProfile();val snapshot=session.detail()
+  compose.invoiceEditorProfile()
+  // Payload cases may persist an empty table on this shared server. Restore the
+  // synthetic rows explicitly before binding and before no-request baselines.
+  val snapshot=kotlinx.coroutines.runBlocking { session.prepareConfirmed() }
   model=ViewModelProvider(compose.activity)[ReviewViewModel::class.java]
   compose.runOnUiThread{model.bind("A",snapshot.target,session.gateway(snapshot))};show()
   compose.waitUntil(10000){model.state.snapshot!=null}
