@@ -95,3 +95,47 @@ Receipt sources:
   SHA-256 `07539c647dc068ba378c9f03c5be3b047124e05e9f33dacfa1abdfaeb2e48819`.
 
 Full ten-sample acceptance and reviewer reproduction remain outstanding.
+
+## Latest audited evidence packet
+
+The post-inference verifier in scripts/verify_paddle_decision.py checked nine
+receipt files using their SHA-256 hashes, exact paired input identity, source
+manifest linkage and recomputed comparison, resource, region and phase summaries.
+The aggregate receipt (local runtime/paddle-decision-247-verified-v2.json)
+has SHA-256
+47522cd2ea08bbb6c9f962cc682957ee2b5173041d797dd93bb7a3500bb3adf9.
+It contains no raw recognition text.
+
+| Latest verified development measurement | PaddleOCR | Tesseract |
+| --- | ---: | ---: |
+| Correct of 15 field instances | 3 | 6 |
+| Missing of 15 field instances | 12 | 6 |
+| Region edit count / reference characters | 34/399 | 19/399 |
+| Region CER (23 paired regions) | 8.52% | 4.76% |
+| Accent-only substitutions | 13 | 16 |
+| Three-image CLI repeat wall mean (s) | 37.490 | 3.297 |
+| Sampled CPU mean (s) | 100.781 | 2.391 |
+| Peak sampled process-tree RSS (bytes) | 744837120 | 104747008 |
+
+All four resource rounds were valid. The separate persistent-model experiment
+(#309) measured Paddle initialization at 11.187 s, first recognition mean at
+7.749 s and repeated recognition mean at 7.156 s. The Tesseract CLI control
+probe was 0.567 s and repeated request mean 0.531 s. Each engine contributed
+12 recognition observations. The persistent model is experimental; the product
+still launches an OCR subprocess per request.
+
+The native Tesseract session regression receipt from source commit
+6b916dd089ebe07c710b7f3934b1a86e3072f016 passed 26 checks.
+The decision audit has 12 targeted tests. Reproduce the aggregate verifier
+with the native Paddle/Tesseract receipts, corrected comparison, repeated
+performance receipt, region report and transcript manifest (#306/#307),
+phase report and prepared manifest (#309), and native workflow receipt.
+Run the verifier with --help to see the required input paths and use a new
+--output path. Raw runtime receipts remain local; the hashes establish which
+receipts were audited and can be compared during an independent rerun.
+
+Coverage remains three of ten source images. HD01, HD02, HD03, HD05, HD06,
+HD07 and HD08 are unavailable. Region CER applies only to the annotated
+regions of the development cohort. The recommendation remains Tesseract
+default with Paddle opt-in, pending the remaining authorized samples,
+independent reviewer reproduction and owner decision.
