@@ -12,6 +12,7 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Trao đổi và chốt quyết định trên Discussions | [Hướng dẫn thành viên/agent và prompt dùng ngay](team/github-discussions.md) |
 | Source Android #185 | [Integration/runbook](../android/docs/source-evidence.md), [local validation và giới hạn](reports/android-source-185-2026-12-18.md) |
 | Thư viện Android #182 | [Flow/runbook](../android/docs/document-library.md), [validation và giới hạn](reports/android-library-182-2026-12-18.md) |
+| Core E2E Android #100 — chờ aggregate review/Leader | [Refresh 22/12](reports/android-core-refresh-100-2026-12-22.md), [receipt](evidence/android-core-refresh-100-2026-12-22.json) |
 | Android song song | [Client](../android/README.md), [phân công/review chéo](team/android-delivery.md), [ADR0012](decisions/0012-parallel-android-client.md) |
 | Paddle-profile Android #291 — preparation, execution blocked | [Source gate, per-API case matrix và preflight](testing/android-paddle-client-291.md) |
 | Session Android #96 | [Contract/core preparation](../android/docs/session-api.md), [kiểm chứng và pending](reports/android-session-preparation-2026-12-04.md) |
@@ -23,7 +24,7 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Baseline local #78, đo ngày 02/12/2026 | [Native development/validation, provenance và bàn giao #79](reports/ocr-baseline-2026-12-02/README.md) — phép đo, không candidate/quality approval |
 | Pilot nhận dạng #81, đo ngày 12/12/2026 | [PSM 4 và PSM 6 trên development](reports/ocr-recognition-2026-12-12/README.md) — bằng chứng development |
 | Validation nhận dạng #81, đo ngày 18/12/2026 | [PSM 4 và PSM 6 trên validation](reports/ocr-recognition-2026-12-18/README.md) — chờ quyết định candidate |
-| Triage dependency frontend | [Tooling advisory và audit snapshot](operations/frontend-tooling-security.md) |
+| Triage dependency frontend | [Tooling advisory và audit snapshot](operations/frontend-tooling-security.md), [parse5 remediation #308](reports/parse5-308.md) |
 | Demo/backup | [runbook](product/runbook.md) |
 | Session, tài khoản, ownership và migration | [Auth operations](operations/auth-ownership.md), [ADR0011](decisions/0011-authentication-ownership.md) |
 | Thông báo xác nhận local | [Notification operations](operations/confirmation-notifications.md), [ADR0009](decisions/0009-confirmation-notifications.md) |
