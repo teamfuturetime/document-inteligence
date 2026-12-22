@@ -12,18 +12,31 @@ class GoogleUploadConsent private constructor(
     private val image: SelectedImage,
     private val documentType: String,
     private val dataOrigin: String,
+    private val approvalCurrent: () -> Boolean,
 ) {
-    private val key = UUID.randomUUID().toString()
+    private var key = UUID.randomUUID().toString()
+    internal var model: String? = null
+        private set
+
+    internal fun bindModel(selected: String, previous: UploadOperation?) {
+        require(selected.isNotBlank() && model == null)
+        if (previous != null) {
+            require(previous.provider == RecognitionProvider.GOOGLE && previous.image === image &&
+                previous.documentType == documentType && previous.dataOrigin == dataOrigin)
+            key = previous.key
+        }
+        model = selected
+    }
     @Volatile private var active = true
 
     /** Repeated construction for this consent reuses the same operation key. Never sends. */
     fun operation(): UploadOperation {
-        if (!active) throw GoogleConsentException()
+        if (!active || !approvalCurrent()) throw GoogleConsentException()
         return UploadOperation(lease, image, documentType, dataOrigin, key, RecognitionProvider.GOOGLE, this)
     }
     fun revoke() { active = false }
     internal fun verify(operation: UploadOperation) {
-        if (!active || operation.lease !== lease || operation.image !== image || operation.documentType != documentType ||
+        if (!active || !approvalCurrent() || operation.lease !== lease || operation.image !== image || operation.documentType != documentType ||
             operation.dataOrigin != dataOrigin || operation.provider != RecognitionProvider.GOOGLE || operation.key != key) {
             throw GoogleConsentException()
         }
@@ -32,9 +45,9 @@ class GoogleUploadConsent private constructor(
     companion object {
         /** UI must separately explain fallback/fees; both affirmative decisions are required. */
         fun confirm(lease: SessionClient.Lease, image: SelectedImage, documentType: String, dataOrigin: String,
-            sampleRightsConfirmed: Boolean, sendToGoogle: Boolean): GoogleUploadConsent {
+            sampleRightsConfirmed: Boolean, sendToGoogle: Boolean, approvalCurrent: () -> Boolean = { true }): GoogleUploadConsent {
             require(sampleRightsConfirmed && sendToGoogle && documentType == "hoa_don" && dataOrigin in setOf("synthetic", "sample"))
-            return GoogleUploadConsent(lease, image, documentType, dataOrigin)
+            return GoogleUploadConsent(lease, image, documentType, dataOrigin, approvalCurrent)
         }
     }
 }
