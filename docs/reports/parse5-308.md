@@ -124,3 +124,22 @@ cần sửa: atomic remediation chỉ chứa npm-generated lock delta, không ed
 bằng tay hay tạo manifest change giả. Kiểm npm chỉ đổi parse5/entities cần thiết;
 giữ Vite8.3.7 từ305, jsdom30.1.2/Vitest5.0.3, semver7.8.5 và pins hiện hành.
 Không audit fix --force, blanket override hoặc nâng parent hàng loạt.
+
+## Atomic remediation và clean install
+
+Commit `0c7e638e` chỉ chứa14dòng npm-generated lock delta: parse5 8.0.1→8.1.1,
+entities8.1.0→9.0.0, resolved/integrity và declared entities range tương ứng.
+Không có node lock cũ nào khác đổi, không package.json/override/test/config change.
+Command `lock-update` exit0 tại `ba1b789f`, receipt lưu trước/sau hash thật.
+
+Clean `npm ci --no-audit --no-fund` với lifecycle scripts bật, UTC06:49:26Z,
+exit0/225packages tại `0c7e638e49d817c50ce86db6d23421bf4e553e9b`, working tree sạch.
+`ls parse5 jsdom vitest vite entities --all --json` và `explain parse5 --json`
+đều exit0; một parse5 8.1.1 dưới jsdom30.1.2 trong range^8.0.1, entities9.0.0;
+Vitest5.0.3/jsdom/Vite8.3.7 dedupe bình thường, không invalid/extraneous.
+Đây là installed tree verification, không chỉ đọc lockfile.
+
+Final dependency lock SHA256:
+`9a7dfb7826456b61f048f551a0736322796913074722e13777173cf84436a779`.
+Receipts `after-ci/tree/explain` có cùng source_start/source_end và hash trên.
+Package.json giữ nguyên hoàn toàn so với stacked base305; Vite patch không bị hạ.
