@@ -135,3 +135,17 @@ def test_phase_audit_rejects_wrong_prepared_manifest_and_cohort():
     manifest = {"records": [{"sample": "HD04", "status": "prepared", "input_sha256": "x"}]}
     with pytest.raises(ValueError, match="cohort mismatch"):
         decision.audit_phases(report, manifest, "a", {"HD04": "y"})
+
+
+def test_native_workflow_audit_rejects_fixture_and_missing_gate():
+    report = {
+        "report_type": "native_workflow_check",
+        "status": "passed",
+        "auth_mode": "session",
+        "checks": ["real_vie_eng_ocr"] * 26,
+    }
+    with pytest.raises(ValueError, match="incomplete"):
+        decision.audit_native_workflow(report)
+    report["auth_mode"] = "local"
+    with pytest.raises(ValueError, match="not verified"):
+        decision.audit_native_workflow(report)

@@ -199,3 +199,39 @@ def audit_phases(report, prepared_manifest, prepared_hash, paired_inputs):
     if calculated != report["summary"]:
         raise ValueError("Phase profile summary mismatch")
     return calculated
+
+
+def audit_native_workflow(report):
+    if (
+        report.get("report_type") != "native_workflow_check"
+        or report.get("status") != "passed"
+        or report.get("auth_mode") != "session"
+    ):
+        raise ValueError("Native session workflow not verified")
+    checks = report["checks"]
+    required = {
+        "real_vie_eng_ocr",
+        "both_document_schemas_real_pipeline",
+        "pdf_native_raster_and_evidence",
+        "explicit_review_null",
+        "backend_confirmed_export",
+        "two_owner_resource_isolation",
+        "sqlite_persistence_after_restart",
+    }
+    if len(checks) != len(set(checks)) or len(checks) != 26 or not required <= set(checks):
+        raise ValueError("Native workflow checks incomplete")
+    commits = set()
+    for key in (
+        "native_run_metadata",
+        "application_native_run_metadata",
+        "pdf_native_run_metadata",
+    ):
+        metadata = report[key]
+        if metadata.get("prediction_source") != "model" or not metadata.get(
+            "engine_version", ""
+        ).startswith("5."):
+            raise ValueError("Native Tesseract metadata not verified")
+        commits.add(metadata["git_commit"])
+    if len(commits) != 1:
+        raise ValueError("Native workflow source mismatch")
+    return {"checks": len(checks), "source_commit": commits.pop(), "auth_mode": "session"}
