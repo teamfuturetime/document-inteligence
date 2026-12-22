@@ -1280,3 +1280,42 @@ it('saves row identity and explicit null edits alongside the current revision', 
   });
   vi.unstubAllGlobals();
 });
+
+it('collapses empty invoice groups, keeps zero visible and opens the requested fields', () => {
+  const doc = document();
+  doc.run.invoice = {
+    header: {
+      buyer_name: { observation: 'found', raw_value: 'Mẫu', normalized_value: 'Mẫu' },
+      service_fee: { observation: 'found', raw_value: '0', normalized_value: 0 },
+    },
+    rows: [],
+  };
+  doc.review!.invoice_edits = {
+    header: { buyer_name: { is_reviewed: true, reviewed_value: null } },
+    rows: [],
+  };
+  render(
+    <ReviewPanel
+      document={doc}
+      onUpdated={vi.fn()}
+      onDirtyChange={vi.fn()}
+      onFieldChange={vi.fn()}
+    />,
+  );
+  const buyer = screen.getByLabelText('Tên bên mua');
+  expect(buyer).not.toBeVisible();
+  expect(screen.getByLabelText('Phí dịch vụ')).toBeVisible();
+  expect(screen.getByLabelText('Phí dịch vụ')).toHaveValue('0');
+  expect(screen.getByText('+ Thêm dòng')).not.toBeVisible();
+  fireEvent.click(screen.getByText('Bên bán và bên mua').closest('summary')!);
+  expect(buyer).toBeVisible();
+  expect(buyer).toHaveValue('');
+  fireEvent.change(buyer, { target: { value: 'Khách' } });
+  fireEvent.change(buyer, { target: { value: '' } });
+  expect(buyer).toBeVisible();
+  const items = screen.getByRole('heading', { name: 'Hàng hóa' });
+  items.scrollIntoView = vi.fn();
+  fireEvent.change(screen.getByLabelText('Đi đến mục'), { target: { value: 'invoice-items' } });
+  expect(items).toHaveFocus();
+  expect(screen.getByText('+ Thêm dòng')).toBeVisible();
+});
