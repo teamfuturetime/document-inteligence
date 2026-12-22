@@ -8,7 +8,7 @@
     <string name="invoice_editor_machine">Chưa sửa; dùng giá trị máy</string>
     <string name="invoice_clear_value">Xóa %1$s (null)</string>
     <string name="invoice_restore_machine">Khôi phục máy: %1$s</string>
-    <string name="invoice_discard">Bỏ toàn bộ chỉnh sửa hóa đơn</string>
+    <string name="invoice_discard">Bỏ chỉnh sửa chưa lưu</string>
     <string name="invoice_editor_persisted">Quyết định đã lưu trên máy chủ</string>
     <string name="invoice_editor_persisted_null">Đã lưu trên máy chủ: null</string>
     <string name="invoice_editor_persisted_empty">Đã lưu trên máy chủ: chuỗi rỗng</string>
