@@ -35,7 +35,7 @@ class GoogleSendIntegrationTest {
             """{"mode":"session","user":{"id":"${"a".repeat(32)}","username":"alpha"},"csrf_token":"${"b".repeat(43)}"}""".toByteArray()) }, SessionJson())
         client.login("alpha", "synthetic-passphrase".toCharArray(), CallCancellation())
         val image = SelectedImage(Uri.parse("content://controlled/ui-send"), "image/png", null, 3, "c".repeat(64))
-        val payload = """{"document_id":"${"d".repeat(32)}","latest_run_id":"${"e".repeat(32)}","document_type":"hoa_don","data_origin":"synthetic","input_sha256":"${"c".repeat(64)}","status":"succeeded","is_latest_run":true,"definitions":[],"run":{"run_id":"${"e".repeat(32)}","status":"succeeded","fields":[],"spans":[],"warnings":[],"invoice":{"header":{},"rows":[]},"metadata":{"provider":"gemini"}},"review":null}""".toByteArray()
+        val payload = """{"document_id":"${"d".repeat(32)}","latest_run_id":"${"e".repeat(32)}","document_type":"hoa_don","data_origin":"synthetic","input_sha256":"${"c".repeat(64)}","status":"succeeded","is_latest_run":true,"definitions":[],"run":{"run_id":"${"e".repeat(32)}","status":"succeeded","fields":[],"spans":[],"warnings":[],"invoice":{"header":{},"rows":[]},"metadata":{"provider":"gemini","model":"controlled-result"}},"review":null}""".toByteArray()
         val sent = ByteArrayOutputStream(); var posts = 0; var captured: UploadOperation? = null
         val http = ProductHttp(endpoint, client, { uri ->
             posts++
@@ -92,6 +92,9 @@ class GoogleSendIntegrationTest {
                 model.clearGoogleConsent()
                 assertThrows(GoogleConsentException::class.java) { captured!!.requireConsent() }
             }
+            val label = InstrumentationRegistry.getInstrumentation().targetContext
+                .getString(R.string.recognition_model, "controlled-result")
+            compose.onAllNodesWithText(label).assertCountEquals(1)
             compose.onNodeWithText(text(R.string.google_submit)).assertIsNotEnabled()
         } finally { compose.runOnIdle { model.clear(); client.forget() } }
     }

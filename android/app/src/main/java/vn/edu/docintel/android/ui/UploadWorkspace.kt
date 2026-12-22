@@ -192,7 +192,10 @@ fun UploadPanel(
         if (state.canRetry && !state.busy && !googleRetry) Button(onClick = onRetry, enabled = contextEnabled && retryReady) {
             Text(stringResource(if (state.result == null) R.string.upload_retry else R.string.upload_resume_poll))
         }
-        state.result?.let { RunRecognitionPanel(vn.edu.docintel.android.recognition.RunRecognition.fromDocument(it)) }
+        state.result?.let {
+            if (state.googleAttempt) RunRecognitionPanel(vn.edu.docintel.android.recognition.RunRecognition.fromDocument(it))
+            else LocalRunRecognitionPanel(it)
+        }
         if (state.phase == UploadPhase.SUCCEEDED) {
             Text(stringResource(R.string.machine_result_title), Modifier.semantics { heading() })
             Text(stringResource(R.string.machine_result_notice))

@@ -122,15 +122,15 @@ class UploadViewModel(
                     current.verify(result, previous)
                     while (!result.terminal) {
                         if (request != epoch) return@withTimeout
-                        state = UploadUiState(UploadPhase.POLLING, result)
+                        state = state.copy(phase = UploadPhase.POLLING, result = result)
                         delay(pollIntervalMillis)
                         result = port.poll(current, result).also { current.verify(it, result) }
                     }
-                    if (request == epoch) state = UploadUiState(when (result.status) {
+                    if (request == epoch) state = state.copy(phase = when (result.status) {
                         "succeeded" -> UploadPhase.SUCCEEDED
                         "failed" -> UploadPhase.FAILED
                         else -> UploadPhase.UNAVAILABLE
-                    }, result)
+                    }, result = result)
                 }
             } catch (_: TimeoutCancellationException) {
                 if (request == epoch) state = state.copy(phase = UploadPhase.ERROR, issue = UploadIssue.TIMEOUT, canRetry = true)
