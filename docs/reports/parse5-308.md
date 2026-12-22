@@ -99,3 +99,28 @@ không suy tất cả thành exploit trong repository. Không thực thi PoC ho�
 Không nhận định production input bị khai thác chỉ từ package severity; cũng không
 coi dev-only hoặc omit-dev=0 là lý do bỏ remediation hay comprehensive security audit.
 Giữ dữ liệu synthetic, credentials và runtime ngoài Git; không mở public dev server.
+
+## Compatibility và remediation decision
+
+Registry metadata receipts `parse5-meta/jsdom-meta/entities-meta` đều exit0;
+đối chiếu installed manifests và jsdom adapters trước khi sửa:
+
+| Thành phần | Evidence | Quyết định |
+|---|---|---|
+| jsdom30.1.2 | parse5^8.0.1, Node ^22.22.2 hoặc ^24.15.0 hoặc >=26.0.0 | Giữ direct pin và environment; Node24.16.0 đáp ứng |
+| parse5 8.1.1 | patched version cùng major8, nằm trong parent range; root export ./dist/index.js như8.0.1 | Dùng upstream release trong range, không override hoặc thêm direct dependency |
+| jsdom adapter API | parse, parseFragment(context, markup, options), serialize, serializeOuter với treeAdapter | Kiểm normal DOM smoke trước/sau và existing component suites; parent range không thay runtime evidence |
+| entities | parse5 8.0.1 yêu cầu ^8.0.0, candidate8.1.1 yêu cầu ^9.0.0; entities9.0.0 Node>=20.19.0 | Cho npm giải leaf dependency bắt buộc, kiểm exact diff/Unicode/entities behavior |
+
+Entities major9 là transitive dependency do parse5 upstream khai báo, không đổi
+jsdom/Vitest/test environment hoặc Node/npm của project. Repo không gọi entities
+trực tiếp trong tree đã kiểm. Không có major migration của application/toolchain
+cần thực hiện ở đây; nếu normal API/component checks phát hiện incompatibility,
+dừng trước đổi parent/test environment và trình Owner trade-off.
+
+Chọn `npm update parse5 --package-lock-only --ignore-scripts --no-audit --no-fund`
+với pinned npm11.13.0. Vì parent đã cho phép patched release, package.json không
+cần sửa: atomic remediation chỉ chứa npm-generated lock delta, không edit lock
+bằng tay hay tạo manifest change giả. Kiểm npm chỉ đổi parse5/entities cần thiết;
+giữ Vite8.3.7 từ305, jsdom30.1.2/Vitest5.0.3, semver7.8.5 và pins hiện hành.
+Không audit fix --force, blanket override hoặc nâng parent hàng loạt.
