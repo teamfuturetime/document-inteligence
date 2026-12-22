@@ -214,13 +214,13 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         try {
             val next = change(state.invoiceDraft ?: base)
             state = state.copy(invoiceDraft = next.takeUnless { it == base }, invoiceInputError = null, issue = null, exported = null, exportFailure = null)
-        } catch (_: IllegalArgumentException) { state = state.copy(issue = ReviewIssue.INVALID_EDIT, invoiceInputError = address) }
+        } catch (_: IllegalArgumentException) { state = state.copy(issue = ReviewIssue.INVALID_EDIT, invoiceInputError = address, exportFailure = null) }
     }
 
     fun edit(fieldId: String, text: String) {
         if (!state.canEdit) return
         val definition = state.snapshot!!.definitions.firstOrNull { it.id == fieldId } ?: return
-        if (!text.withinCodePointLimit(16_000)) { state = state.copy(issue = ReviewIssue.INVALID_EDIT); return }
+        if (!text.withinCodePointLimit(16_000)) { state = state.copy(issue = ReviewIssue.INVALID_EDIT, exportFailure = null); return }
         change(fieldId, reviewText(definition, text))
     }
     fun delete(fieldId: String) { change(fieldId, ReviewDecision(true, DocumentValue.Missing)) }
@@ -281,10 +281,10 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
                 else ReviewRequests.save(base, changed)
             body.fill(0)
         } catch (_: ReviewPayloadTooLargeException) {
-            state = state.copy(issue = ReviewIssue.PAYLOAD_TOO_LARGE)
+            state = state.copy(issue = ReviewIssue.PAYLOAD_TOO_LARGE, exportFailure = null)
             return
         } catch (_: IllegalArgumentException) {
-            state = state.copy(issue = ReviewIssue.INVALID_EDIT)
+            state = state.copy(issue = ReviewIssue.INVALID_EDIT, exportFailure = null)
             return
         }
         run(ReviewActivity.SAVE) { capture, request ->

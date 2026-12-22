@@ -131,4 +131,17 @@ class ExportFailureStagesTest {
         assertEquals(1, port.exports)
     }
 
+    @Test fun invalidEditAfterExportFailureShowsTheNewInputIssue() = runTest {
+        val port = object : ReviewFake(invoiceExportFixture()) {
+            override suspend fun export(base: ReviewSnapshot): ByteArray { exports++; throw IOException("backend unavailable") }
+        }
+        val model = bound(port)
+        model.exportTo(object : ExportDestination { override suspend fun write(bytes: ByteArray, verify: () -> Unit) { fail("No write") } })
+        advanceUntilIdle(); assertFailure(model, ExportPhase.DOWNLOAD, ExportFailureReason.TRANSPORT)
+        model.editInvoice(vn.edu.docintel.android.invoice.InvoiceAddress("buyer_name"), "x".repeat(2049))
+        assertEquals(ReviewIssue.INVALID_EDIT, model.state.issue)
+        assertNull(model.state.exportFailure); assertNull(model.exportFailureFor("A"))
+        assertEquals(1, port.exports); assertFalse(model.state.dirty)
+    }
+
 }
