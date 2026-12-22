@@ -172,12 +172,18 @@ class NativeDocumentsUiTest {
     }
 
     private fun awaitChooser(filename: String): AccessibilityNodeInfo {
-        val deadline = SystemClock.uptimeMillis() + 15_000
-        while (SystemClock.uptimeMillis() < deadline) {
-            DocumentsUiWindow.destination(automation, filename)?.let { return it }
-            SystemClock.sleep(100)
+        // CreateDocument now launches from LaunchedEffect. Drive Compose frames
+        // while observing the real system window; a raw sleep loop freezes launch.
+        var destination: AccessibilityNodeInfo? = null
+        try {
+            compose.waitUntil(15_000) {
+                destination = DocumentsUiWindow.destination(automation, filename)
+                destination != null
+            }
+        } catch (failure: ComposeTimeoutException) {
+            throw IllegalStateException("DocumentsUI filename/writable-root gate not satisfied: expected=$filename, active=${automation.rootInActiveWindow?.packageName}", failure)
         }
-        error("DocumentsUI filename/writable-root gate not satisfied: expected=$filename, active=${automation.rootInActiveWindow?.packageName}")
+        return checkNotNull(destination)
     }
     private fun descendants(node: AccessibilityNodeInfo): Sequence<AccessibilityNodeInfo> = sequence {
         yield(node)
