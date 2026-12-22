@@ -2,11 +2,29 @@
 
 Trí (`congtri2103`), có Codex hỗ trợ. **Core refresh sẵn sàng review; #100 chưa được nghiệm thu tổng thể.** Reviewer dự kiến Tuấn (`tuanqtb123-creator`); Leader `canhtungdz` quyết định acceptance của #100. Đây là kiểm chứng lại phạm vi core đã đóng băng, không phải chứng nhận toàn bộ tính năng hiện nay.
 
+## Checkpoint integration cuối — source f080d5c7
+
+Đã ghép main `b90ecb1ce702c9021cec83dfa2859e2c5121d1f4` (PR312/export #287) vào cùng nhánh, không rebase/reset. Execution source sạch **`f080d5c7b60a2238cee77f170841e26852d98563`**; production Android tree `d9e6553977d2eba1498810f8747d98f7427441ec` bằng main b90ecb1c. Các checkpoint bên dưới giữ nguyên attribution lượt đầu, không phải số cộng dồn.
+
+- Clean debug/test APK build và lintDebug PASS, **457/457 JVM PASS**, 0fail/error/skip.
+- Chạy lại cùng 16 classes: **25/25 unique native methods PASS**, 98.339s, 0fail/error/skip, actual API36 ARM64/system picker/DocumentsUI/Tesseract như phạm vi bên dưới. Dùng **hai runtime mới** cho session/native; không dùng DB của lượt đầu. Lượt integration có delta PR312, không tuyên bố full regression mọi tính năng export #287.
+- P01 host force-stop/new-PID riêng PASS: **2593→2666**, RAM cleared/export unavailable; counts `documents=16,runs=16,revisions=31,events=59` trước/sau giữ nguyên trong2s; fingerprint `77129ee35b8868e966ea2e5fe104ba151965f60ee8d115e97e6f9d66f7cafaae`. Không cộng P01 hay 25 ca lượt đầu vào25ca này.
+- Contracts29 và repository251 Markdown files PASS; settings restore/read-back hai lần, firewall disabled/package allow, MediaStore/Downloads rỗng; đã dừng đúng emulator và hai backend integration.
+
+| Integration APK | Bytes | SHA-256 |
+|---|---|---|
+| app-debug.apk | 11886688 | `3acad2ac89e2a6cf091cdbed1da2e9400503dc6bb1d5ecf42f3bbb5441390f43` |
+| app-debug-androidTest.apk | 2010875 | `9d38cf92fa96423cfb4d35d674b2bb37fe50bd328049ca6690fe3475f1fe0374` |
+
+Private integration ZIP `android100-core-integration-api36-20261222.zip`:164entries,13806630bytes, SHA256 `afeca5a480b2df49f5deb54adcd71ad721b79685fc66ffe40b54d93a207df708`; manifest SHA256 `d3132134b2a3261d4b27975596e2d72ce1516a1742f9ef3bd70d6bd0ff9e25fe`. Đã kiểm CRC, exact entries và mọi size/hash; chưa được reviewer kiểm độc lập. Có thêm packet lượt đầu174entries bên dưới để giữ causal failed attempts. Source/APK/commands/methods/P01/cleanup từng lượt tách trong receipt; không public-upload raw packet.
+
+Hai runtime integration: `/private/tmp/issue100-integration-session-20261222` (18096) và `/private/tmp/issue100-integration-native-20261222` (18098). Lệnh giống lượt đầu nhưng process-death dùng native runtime integration và output riêng. Final docs-only commit giữ runtime/test source bằng f080d5c7; exact-final-head CI và merge status ghi trên [PR317](https://github.com/teamfuturetime/document-inteligence/pull/317). Tuấn aggregate review/raw review và Leader #100 vẫn pending.
+
 ## Nguồn và quyết định kế thừa
 
 Execution source sạch `d4d60670272b7710de687033c0abb2c6cd4f2813`, base main `898edb259028a99ca084a3a1cf646190aa923b82`. Commit execution chỉ sửa helper chờ system DocumentsUI trong test. Tree `android/app/src/main` bằng base: `9d7f214abc3dc81677ab6746df5f95670965769e`. Các commit báo cáo tiếp theo không phải execution SHA; xem receipt cho attribution chính xác.
 
-Trong lúc đóng gói, main tiến lên `b90ecb1ce702c9021cec83dfa2859e2c5121d1f4` qua PR312 (#287 export failure stages). Thay đổi này có production Android và fixture/workflow delta. 25 native/P01 ở đây không bao gồm delta đó; cần review và kiểm chứng integration/native phù hợp trên candidate mới trước acceptance tổng thể. Không khẳng định subtree runtime bằng main mới.
+Trong lúc đóng gói, main tiến lên `b90ecb1ce702c9021cec83dfa2859e2c5121d1f4` qua PR312 (#287 export failure stages). Thay đổi này có production Android và fixture/workflow delta; lượt đầu d4d60670 không bao gồm delta đó. Checkpoint f080d5c7 phía trên đã ghép và chạy lại, thay cho blocker integration của lượt đầu.
 
 Aggregate lịch sử main `59ef789559f48ed98099d7962ea881ce3cac50d0` không thể đại diện main hiện tại: trong tám subtree android/backend/pipeline/scripts/contracts/configs/data/.github, chỉ configs còn giống. OID từng tree nằm trong [receipt](../evidence/android-core-refresh-100-2026-12-22.json). Giữ lịch sử và công tác của tác giả gốc, không cộng lại số test packet cũ vào refresh này.
 
@@ -20,14 +38,14 @@ Lượt đầu trên main: nhóm E2E 7 ca có 6 PASS/1 FAIL ở lần chờ Docu
 
 Helper cũ dùng vòng ngủ OS, không tiến Compose test clock cho correlated launcher hiện tại. Bản sửa dùng `compose.waitUntil(15_000)` trong chính helper; giữ nguyên deadline 15 giây, exact filename/system window/writable-root oracle, mọi assertion và các thao tác UI thật. Không đổi production, bỏ assertion hay gọi tắt export. Focused DocumentsUI 1/1 PASS trước clean rebuild; không cộng probe/focused/recovery lặp vào 25 ca canonical.
 
-## Fresh execution và phạm vi
+## Execution lượt đầu d4d60670 và phạm vi
 
 | Kiểm tra trên execution SHA | Kết quả và ý nghĩa |
 |---|---|
 | Clean debug build, test APK, lintDebug, JVM | 447/447 JVM PASS; 0 failure/error/skip |
 | Canonical native, 16 classes | 25/25 unique methods PASS; 0 failure/error/skip; API36 ARM64 |
 | Host process-death riêng | PASS; không tính vào JUnit; PID 3694 → 3771 |
-| Contracts/repository | 29 contracts và 249 repository checks trước thêm report PASS; docs checks sau thêm report: 250 Markdown files/29 contracts PASS |
+| Contracts/repository | 29 contracts và repository check trên249 Markdown files trước thêm report PASS; docs checks sau thêm report: 250 Markdown files/29 contracts PASS |
 
 Native suite gồm actual system Photo Picker PNG/JPEG → backend HTTP/auth/SQLite → Tesseract thật; review machine/null/zero/save/reload, manual CAS409/confirm, actual system DocumentsUI cancel/save/bytes/identity/revision/logout retention; expired/revoked sessions/foreign-owner isolation; actual package network denial trước POST và lúc GET/reconnect không replay. Timeout, lost/late ACK, delivery và STARTED/result/RESUME có controlled admission/scheduler/gateway/provider theo từng test. Không gọi các controlled provider là system DocumentsUI, hay mock là native. Danh sách đủ 25 method và lệnh `am instrument -w -r -e class ...` nằm trong receipt.
 
