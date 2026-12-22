@@ -146,3 +146,47 @@ def test_phase_validation_rejects_duplicate_and_invalid_durations():
     rows[2]["request_wall_seconds"] = float("nan")
     with pytest.raises(ValueError, match="Invalid phase"):
         validate_observations(result, manifest, 3)
+
+
+def test_phase_summary_separates_initialization_first_and_repeats():
+    from docintel.evaluation.phase_summary import summarize_phases
+
+    manifest = {
+        "records": [
+            {"sample": "HD04", "status": "prepared", "input_sha256": "a", "prepared_sha256": "b"}
+        ]
+    }
+    shared = [
+        {
+            "round": index,
+            "sample": "HD04",
+            "phase": "first" if index == 0 else "repeat",
+            "input_sha256": "a",
+            "prepared_sha256": "b",
+        }
+        for index in range(4)
+    ]
+    paddle = {
+        "engine": "paddleocr",
+        "initialization": {"wall_seconds": 5, "cpu_seconds": 4},
+        "observations": [
+            {
+                **row,
+                "decode": {"wall_seconds": 0.1, "cpu_seconds": 0.1},
+                "recognition": {"wall_seconds": 2 if row["round"] == 0 else 1, "cpu_seconds": 3},
+                "line_count": 4,
+            }
+            for row in shared
+        ],
+    }
+    tesseract = {
+        "engine": "tesseract",
+        "probe_wall_seconds": 0.2,
+        "observations": [{**row, "request_wall_seconds": 1, "word_count": 8} for row in shared],
+    }
+    summary = summarize_phases(paddle, tesseract, manifest, 3)
+    assert summary["initialization"]["wall_seconds"] == 5
+    assert summary["phases"]["first"]["paddle_recognition_wall_mean_seconds"] == 2
+    assert summary["phases"]["repeat"]["paddle_recognition_wall_mean_seconds"] == 1
+    assert summary["phases"]["repeat"]["paired_observations"] == 3
+    assert not summary["complete"]

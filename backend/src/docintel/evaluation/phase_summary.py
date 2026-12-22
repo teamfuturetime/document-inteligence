@@ -41,3 +41,45 @@ def validate_observations(result, manifest, rounds):
     if set(indexed) != set(expected):
         raise ValueError("Incomplete phase observations")
     return indexed
+
+
+def summarize_phases(paddle, tesseract, manifest, rounds):
+    from statistics import mean
+
+    left = validate_observations(paddle, manifest, rounds)
+    right = validate_observations(tesseract, manifest, rounds)
+    if not left or set(left) != set(right):
+        raise ValueError("No comparable prepared observations")
+    if not all(
+        finite_duration(paddle["initialization"][key]) for key in ("wall_seconds", "cpu_seconds")
+    ):
+        raise ValueError("Invalid initialization phase measurement")
+    if not finite_duration(tesseract["probe_wall_seconds"]):
+        raise ValueError("Invalid Tesseract probe measurement")
+    result = {
+        "sample_count": len({key[1] for key in left}),
+        "repeat_rounds": rounds,
+        "initialization": paddle["initialization"],
+        "tesseract_probe_wall_seconds": tesseract["probe_wall_seconds"],
+        "phases": {},
+    }
+    result["complete"] = result["sample_count"] == 10
+    for phase in ("first", "repeat"):
+        left_rows = [row for row in left.values() if row["phase"] == phase]
+        right_rows = [row for row in right.values() if row["phase"] == phase]
+        result["phases"][phase] = {
+            "paired_observations": len(left_rows),
+            "paddle_decode_wall_mean_seconds": mean(
+                row["decode"]["wall_seconds"] for row in left_rows
+            ),
+            "paddle_recognition_wall_mean_seconds": mean(
+                row["recognition"]["wall_seconds"] for row in left_rows
+            ),
+            "paddle_recognition_cpu_mean_seconds": mean(
+                row["recognition"]["cpu_seconds"] for row in left_rows
+            ),
+            "tesseract_request_wall_mean_seconds": mean(
+                row["request_wall_seconds"] for row in right_rows
+            ),
+        }
+    return result
