@@ -82,3 +82,27 @@ def test_transcript_resource_budget(tmp_path, monkeypatch):
     monkeypatch.setattr(region_transcripts, "MAX_SOURCE_PIXELS", 100)
     with pytest.raises(ValueError, match="dimensions"):
         load_region_transcripts(root)
+
+
+@pytest.mark.parametrize(
+    "field,value,message",
+    [
+        ("annotation_origin", "", "provenance"),
+        ("region_id", "bad ID", "region ID"),
+        ("text", "line\nnext", "nonempty NFC"),
+    ],
+)
+def test_transcript_requires_traceable_single_line_annotation(tmp_path, field, value, message):
+    root = tmp_path / "dataset"
+    shutil.copytree(ROOT / "data/gemini-invoices", root)
+    path = root / "transcripts/HD04.json"
+    record = json.loads(path.read_bytes())
+    target = record if field == "annotation_origin" else record["regions"][0]
+    target[field] = value
+    path.write_text(json.dumps(record), encoding="utf-8")
+    manifest_path = root / "transcripts/manifest.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    manifest["sha256"]["HD04.json"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        load_region_transcripts(root)

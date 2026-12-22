@@ -64,10 +64,19 @@ def load_region_transcripts(root: Path) -> list[dict]:
             width, height = ImageOps.exif_transpose(decoded).size
         if record["source_size"] != [width, height]:
             raise ValueError("Transcript source frame mismatch")
+        if (
+            not isinstance(record.get("annotation_origin"), str)
+            or not record["annotation_origin"].strip()
+        ):
+            raise ValueError("Missing annotation provenance")
         seen = set()
         for region in record["regions"]:
             region_id = region["region_id"]
-            if not region_id or region_id in seen:
+            if (
+                not isinstance(region_id, str)
+                or not re.fullmatch(r"[a-z][a-z0-9_]*", region_id)
+                or region_id in seen
+            ):
                 raise ValueError("Duplicate or empty region ID")
             seen.add(region_id)
             box = region["box"]
@@ -80,6 +89,7 @@ def load_region_transcripts(root: Path) -> list[dict]:
             if (
                 not isinstance(value, str)
                 or not value.strip()
+                or any(unicodedata.category(char).startswith("C") for char in value)
                 or value != unicodedata.normalize("NFC", value)
             ):
                 raise ValueError("Transcript text must be nonempty NFC")
