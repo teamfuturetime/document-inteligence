@@ -32,6 +32,7 @@ data class ReviewUiState(
     val issue: ReviewIssue? = null,
     val notice: ReviewNotice? = null,
     val exported: ExportMetadata? = null,
+    val exportFailure: ExportFailure? = null,
     val invoiceInputError: vn.edu.docintel.android.invoice.InvoiceAddress? = null,
 ) {
     val busy get() = activity != ReviewActivity.IDLE
@@ -57,6 +58,8 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     @Volatile private var epoch = 0L
     @Volatile private var verified = false
     private var job: Job? = null
+    private var exportFailureContext: String? = null
+    fun exportFailureFor(key: String): ExportFailure? = state.exportFailure.takeIf { exportFailureContext == key }
     private data class ExportTicket(val id: String, val binding: Binding, val base: ReviewSnapshot, var destination: ExportDestination? = null)
     private val exportChooser = ExportChooser()
     val exportRequest: ExportRequest? get() = exportChooser.pending
@@ -64,6 +67,28 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         private set
     private var exportTicket by mutableStateOf<ExportTicket?>(null)
     val hasPendingExport: Boolean get() = exportTicket != null
+    private class RowUndo(val binding: Any?, val snapshot: ReviewSnapshot,
+        val deleted: vn.edu.docintel.android.invoice.InvoiceDraft.DeletedRow)
+    private var rowUndo by mutableStateOf<RowUndo?>(null)
+    var invoiceUndoFull by mutableStateOf(false)
+        private set
+    val canUndoInvoiceRow get() = rowUndo?.let { it.binding === binding && it.snapshot === state.snapshot &&
+        state.canEditInvoice && !hasPendingExport } == true
+    fun invoiceUndoAction(): () -> Unit {
+        val ticket = rowUndo
+        val allowed = invoiceSearchGuard()
+        return action@{
+            if (ticket == null || rowUndo !== ticket || !allowed() || !canUndoInvoiceRow) return@action
+            val original = state.snapshot!!.invoice!!
+            val current = state.invoiceDraft ?: vn.edu.docintel.android.invoice.InvoiceDraft.initial(original)
+            if (current.rows.size >= vn.edu.docintel.android.invoice.InvoiceDraft.MAX_ROWS) {
+                invoiceUndoFull = true; return@action
+            }
+            mutateInvoice { vn.edu.docintel.android.invoice.InvoiceDraft.restore(it, ticket.deleted) }
+            rowUndo = null; invoiceUndoFull = false
+        }
+    }
+    private fun clearRowUndo() { rowUndo = null; invoiceUndoFull = false }
 
     /** RAM-only UI reset marker, including explicit discard when the snapshot stays unchanged. */
     var invoiceSearchGeneration by mutableStateOf(0L)
@@ -105,6 +130,8 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     }
 
     fun clear() {
+        clearRowUndo()
+        exportFailureContext = null
         invoiceSearchGeneration++
         epoch++; job?.cancel(); binding = null; verified = false
         exportTicket = null
@@ -122,28 +149,34 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         checkWire(snapshot.target.documentId == capture.target.documentId && snapshot.target.inputSha256 == capture.target.inputSha256 && snapshot.target.documentType == capture.target.documentType)
     }
 
-    private fun run(activity: ReviewActivity, action: suspend (Binding, Long) -> Unit) {
+    private fun run(activity: ReviewActivity, exportPhase: (() -> ExportPhase)? = null, action: suspend (Binding, Long) -> Unit) {
         val capture = binding ?: return
         if (!verified) return
         job?.cancel(); val request = ++epoch
-        state = state.copy(activity = activity, issue = null, notice = null)
+        exportFailureContext = null
+        state = state.copy(activity = activity, issue = null, notice = null, exportFailure = null)
         job = viewModelScope.launch {
             try {
                 withTimeout(timeoutMillis) { current(capture, request); action(capture, request) }
-            } catch (cancelled: TimeoutCancellationException) { fail(capture, request, activity, cancelled)
+            } catch (cancelled: TimeoutCancellationException) { fail(capture, request, activity, cancelled, exportPhase?.invoke())
             } catch (cancelled: CancellationException) { throw cancelled
-            } catch (failure: Exception) { fail(capture, request, activity, failure) }
+            } catch (failure: Exception) { fail(capture, request, activity, failure, exportPhase?.invoke()) }
         }
     }
 
-    private fun fail(capture: Binding, request: Long, activity: ReviewActivity, failure: Exception) {
+    private fun fail(capture: Binding, request: Long, activity: ReviewActivity, failure: Exception, exportPhase: ExportPhase? = null) {
         if (epoch != request || binding !== capture || !verified) return
+        val exportFailure = exportPhase?.let { ExportFailure.at(it, failure) }
+        exportFailureContext = capture.key.takeIf { exportFailure != null }
         if (failure is SessionClient.StaleSessionException || failure is SessionClient.StatusException || failure is ReviewContextException) {
-            clear(); state = ReviewUiState(issue = ReviewIssue.AUTHENTICATION); return
+            clear()
+            exportFailureContext = capture.key.takeIf { exportFailure != null }
+            state = ReviewUiState(issue = ReviewIssue.AUTHENTICATION, exportFailure = exportFailure); return
         }
         val write = activity in setOf(ReviewActivity.SAVE, ReviewActivity.CONFIRM)
         val rejected = failure is ReviewHttpException && failure.status in setOf(400, 403, 404, 413, 422)
-        state = state.copy(activity = ReviewActivity.IDLE,
+        state = state.copy(activity = ReviewActivity.IDLE, exportFailure = exportFailure,
+            exported = if (exportPhase != null) null else state.exported, notice = null,
             needsComparison = state.needsComparison || write && !rejected || activity == ReviewActivity.LOAD && state.snapshot != null,
             issue = when {
                 failure is IllegalArgumentException -> ReviewIssue.INVALID_EDIT
@@ -155,6 +188,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
 
     fun reload() {
         if (state.busy || state.snapshot?.invoice != null && state.dirty && !state.needsComparison) return
+        clearRowUndo()
         run(ReviewActivity.LOAD) { capture, request ->
             val fresh = capture.port.load(); validate(capture, fresh); current(capture, request)
             val original = state.snapshot
@@ -164,7 +198,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
             val acceptReadOnly = original?.invoice != null && !state.dirty && !state.needsComparison
             state = if (acceptReadOnly) state.copy(
                 snapshot = fresh, activity = ReviewActivity.IDLE, comparison = null,
-                needsComparison = false, issue = null, exported = null,
+                needsComparison = false, issue = null, exported = null, exportFailure = null,
                 notice = if (fresh.target.runId != original?.target?.runId) ReviewNotice.RUN_UPDATED else ReviewNotice.LOADED,
             ) else if (original != null && (changed || state.needsComparison)) state.copy(
                 activity = ReviewActivity.IDLE, comparison = ReviewComparison(original, fresh, state.draft.toMap(), state.invoiceDraft),
@@ -197,20 +231,28 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
     fun restoreInvoice(address: vn.edu.docintel.android.invoice.InvoiceAddress) =
         mutateInvoice(address) { vn.edu.docintel.android.invoice.InvoiceDraft.change(it, address, null) }
     fun addInvoiceRow() = mutateInvoice { vn.edu.docintel.android.invoice.InvoiceDraft.add(it) }
-    fun removeInvoiceRow(id: String) = mutateInvoice { vn.edu.docintel.android.invoice.InvoiceDraft.remove(it, id) }
+    fun removeInvoiceRow(id: String) {
+        if (!state.canEditInvoice || hasPendingExport) return
+        val snapshot = state.snapshot!!
+        val current = state.invoiceDraft ?: vn.edu.docintel.android.invoice.InvoiceDraft.initial(snapshot.invoice!!)
+        if (current.rows.none { it.rowId == id }) return
+        val deleted = vn.edu.docintel.android.invoice.InvoiceDraft.deleted(current, id)
+        mutateInvoice { vn.edu.docintel.android.invoice.InvoiceDraft.remove(it, id) }
+        rowUndo = RowUndo(binding, snapshot, deleted); invoiceUndoFull = false
+    }
     private fun mutateInvoice(address: vn.edu.docintel.android.invoice.InvoiceAddress? = null, change: (vn.edu.docintel.android.invoice.InvoiceEdits) -> vn.edu.docintel.android.invoice.InvoiceEdits) {
         if (!state.canEditInvoice) return
         val base = vn.edu.docintel.android.invoice.InvoiceDraft.initial(state.snapshot!!.invoice!!)
         try {
             val next = change(state.invoiceDraft ?: base)
-            state = state.copy(invoiceDraft = next.takeUnless { it == base }, invoiceInputError = null, issue = null, exported = null)
-        } catch (_: IllegalArgumentException) { state = state.copy(issue = ReviewIssue.INVALID_EDIT, invoiceInputError = address) }
+            state = state.copy(invoiceDraft = next.takeUnless { it == base }, invoiceInputError = null, issue = null, exported = null, exportFailure = null)
+        } catch (_: IllegalArgumentException) { state = state.copy(issue = ReviewIssue.INVALID_EDIT, invoiceInputError = address, exportFailure = null) }
     }
 
     fun edit(fieldId: String, text: String) {
         if (!state.canEdit) return
         val definition = state.snapshot!!.definitions.firstOrNull { it.id == fieldId } ?: return
-        if (!text.withinCodePointLimit(16_000)) { state = state.copy(issue = ReviewIssue.INVALID_EDIT); return }
+        if (!text.withinCodePointLimit(16_000)) { state = state.copy(issue = ReviewIssue.INVALID_EDIT, exportFailure = null); return }
         change(fieldId, reviewText(definition, text))
     }
     fun delete(fieldId: String) { change(fieldId, ReviewDecision(true, DocumentValue.Missing)) }
@@ -219,31 +261,34 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         if ((!state.canEdit && !(invoice && state.canEditInvoice)) || state.snapshot!!.definitions.none { it.id == fieldId }) return
         val draft = state.draft.toMutableMap()
         if (state.snapshot!!.decisions[fieldId] == decision) draft.remove(fieldId) else draft[fieldId] = decision
-        state = state.copy(draft = draft.toMap(), invoiceInputError = null, issue = null, notice = null, exported = null)
+        state = state.copy(draft = draft.toMap(), invoiceInputError = null, issue = null, notice = null, exported = null, exportFailure = null)
     }
     fun discard() {
         if (state.busy || !verified) return
+        clearRowUndo()
         invoiceSearchGeneration++
         state = state.copy(draft = emptyMap(), invoiceDraft = null, invoiceInputError = null,
-            issue = state.issue.takeUnless { it in setOf(ReviewIssue.INVALID_EDIT, ReviewIssue.PAYLOAD_TOO_LARGE) }, exported = null, notice = null)
+            issue = state.issue.takeUnless { it in setOf(ReviewIssue.INVALID_EDIT, ReviewIssue.PAYLOAD_TOO_LARGE) }, exported = null, exportFailure = null, notice = null)
     }
 
     fun keepLocalAfterComparison(expected: ReviewComparison? = state.comparison) {
         val compare = expected ?: return
         if (state.comparison !== compare || state.busy || !verified || !compare.sameRun) return
+        clearRowUndo()
         val local = if (compare.latest.invoice != null) compare.local.filter { compare.latest.decisions[it.key] != it.value }
             else compare.local.toMap()
         val invoice = compare.latest.invoice?.let { latest ->
             compare.localInvoice?.takeUnless { it == vn.edu.docintel.android.invoice.InvoiceDraft.initial(latest) }
         }
         state = state.copy(snapshot = compare.latest, draft = local, invoiceDraft = invoice, invoiceInputError = null, comparison = null,
-            needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null)
+            needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null, exportFailure = null)
     }
     fun useServerAfterComparison(expected: ReviewComparison? = state.comparison) {
         val compare = expected ?: return
         if (state.comparison !== compare || state.busy || !verified) return
+        clearRowUndo()
         state = state.copy(snapshot = compare.latest, draft = emptyMap(), invoiceDraft = null, invoiceInputError = null, comparison = null,
-            needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null)
+            needsComparison = false, issue = null, notice = ReviewNotice.COMPARED, exported = null, exportFailure = null)
     }
 
     private suspend fun conflict(capture: Binding, request: Long, base: ReviewSnapshot) {
@@ -271,10 +316,10 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
                 else ReviewRequests.save(base, changed)
             body.fill(0)
         } catch (_: ReviewPayloadTooLargeException) {
-            state = state.copy(issue = ReviewIssue.PAYLOAD_TOO_LARGE)
+            state = state.copy(issue = ReviewIssue.PAYLOAD_TOO_LARGE, exportFailure = null)
             return
         } catch (_: IllegalArgumentException) {
-            state = state.copy(issue = ReviewIssue.INVALID_EDIT)
+            state = state.copy(issue = ReviewIssue.INVALID_EDIT, exportFailure = null)
             return
         }
         run(ReviewActivity.SAVE) { capture, request ->
@@ -284,8 +329,9 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
                 validate(capture, saved); current(capture, request)
                 if (base.invoice != null) InvoiceReviewAcknowledgement.saved(base, changed, invoiceEdits, saved)
                 else checkWire(saved.target == base.target && saved.revision == base.revision + 1 && changed.all { saved.decisions[it.key] == it.value })
+                clearRowUndo()
                 state = state.copy(snapshot = saved, draft = emptyMap(), invoiceDraft = null, invoiceInputError = null, comparison = null, activity = ReviewActivity.IDLE,
-                    needsComparison = false, issue = null, notice = ReviewNotice.SAVED, exported = null)
+                    needsComparison = false, issue = null, notice = ReviewNotice.SAVED, exported = null, exportFailure = null)
             } catch (failure: ReviewHttpException) { if (failure.status == 409) conflict(capture, request, base) else throw failure }
         }
     }
@@ -299,7 +345,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
                 validate(capture, confirmed); current(capture, request)
                 if (base.invoice != null) InvoiceReviewAcknowledgement.confirmed(base, confirmed)
                 else checkWire(confirmed.target == base.target && confirmed.revision == base.revision && confirmed.confirmed)
-                state = state.copy(snapshot = confirmed, activity = ReviewActivity.IDLE, notice = ReviewNotice.CONFIRMED, exported = null)
+                state = state.copy(snapshot = confirmed, activity = ReviewActivity.IDLE, notice = ReviewNotice.CONFIRMED, exported = null, exportFailure = null)
             } catch (failure: ReviewHttpException) { if (failure.status == 409) conflict(capture, request, base) else throw failure }
         }
     }
@@ -312,7 +358,7 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         val filename = "document-${base.target.documentId}-r${base.revision}.json"
         val request = exportChooser.begin(filename) ?: return null
         exportTicket = ExportTicket(request.id, capture, base)
-        state = state.copy(issue = null, notice = null, exported = null)
+        state = state.copy(issue = null, notice = null, exported = null, exportFailure = null)
         return filename
     }
 
@@ -339,7 +385,9 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         exportLaunchId = null
         if (exportTicket?.id != id) return
         exportTicket = null
-        state = state.copy(issue = ReviewIssue.REJECTED, notice = null, exported = null)
+        exportFailureContext = binding?.key
+        state = state.copy(issue = ReviewIssue.REJECTED, notice = null, exported = null,
+            exportFailure = ExportFailure(ExportPhase.CHOOSER, ExportFailureReason.LAUNCH, false))
     }
 
     /** Result delivery can precede ON_RESUME even if the Activity never reached ON_STOP.
@@ -371,17 +419,22 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         val base = state.snapshot
         if (binding !== ticket.binding || !state.canExport || base != ticket.base) {
             exportTicket = null
-            state = state.copy(issue = ReviewIssue.EXPORT_CHANGED)
+            exportFailureContext = ticket.binding.key
+            state = state.copy(issue = ReviewIssue.EXPORT_CHANGED, notice = null, exported = null,
+                exportFailure = ExportFailure(ExportPhase.DOWNLOAD, ExportFailureReason.SNAPSHOT, true))
             return
         }
         exportTicket = null
-        run(ReviewActivity.EXPORT) { capture, request ->
+        var phase = ExportPhase.DOWNLOAD
+        run(ReviewActivity.EXPORT, exportPhase = { phase }) { capture, request ->
             try {
                 val bytes = capture.port.export(ticket.base)
                 try {
                     current(capture, request)
-                    checkWire(bytes.isNotEmpty() && bytes.size <= ReviewJson.MAX_RESPONSE_BYTES)
+                    if (bytes.isEmpty() || bytes.size > ReviewJson.MAX_RESPONSE_BYTES) throw ReviewContractException()
+                    phase = ExportPhase.DESTINATION
                     destination.write(bytes) { current(capture, request) }
+                    phase = ExportPhase.POST_WRITE_VERIFY
                     current(capture, request)
                     // SAF and the backend cannot form one atomic transaction. Do not
                     // announce current-snapshot success if it changed during writing.
@@ -393,7 +446,12 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
                         exported = ExportMetadata(ticket.base.target, ticket.base.revision, bytes.size, digest))
                 } finally { bytes.fill(0) }
             } catch (failure: ReviewHttpException) {
-                if (failure.status == 409) conflict(capture, request, ticket.base) else throw failure
+                if (failure.status == 409) {
+                    conflict(capture, request, ticket.base)
+                    current(capture, request)
+                    exportFailureContext = capture.key
+                    state = state.copy(exportFailure = ExportFailure.at(phase, failure), exported = null, notice = null)
+                } else throw failure
             }
         }
     }

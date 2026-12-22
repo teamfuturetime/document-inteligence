@@ -16,7 +16,7 @@ class AndroidReviewGateway(
     private val path = "/api/v1/documents/${original.documentId}"
     override fun verify() = http.verify()
     private fun validate(snapshot: ReviewSnapshot): ReviewSnapshot {
-        checkWire(snapshot.target.documentId == original.documentId && snapshot.target.inputSha256 == original.inputSha256 && snapshot.target.documentType == original.documentType)
+        if (snapshot.target.documentId != original.documentId || snapshot.target.inputSha256 != original.inputSha256 || snapshot.target.documentType != original.documentType) throw ReviewContractException()
         verify(); return snapshot
     }
     private suspend fun bytes(method: String, uri: URI, body: ByteArray = byteArrayOf()): ByteArray {
@@ -27,7 +27,10 @@ class AndroidReviewGateway(
     }
     private suspend fun detail(method: String, uri: URI, body: ByteArray = byteArrayOf()): ReviewSnapshot {
         val raw = bytes(method, uri, body)
-        return try { validate(ReviewJson.snapshot(raw)) } finally { raw.fill(0) }
+        return try {
+            val snapshot = try { ReviewJson.snapshot(raw) } catch (failure: IOException) { throw ReviewContractException(failure) }
+            validate(snapshot)
+        } finally { raw.fill(0) }
     }
     override suspend fun load() = detail("GET", http.uri(path))
     override suspend fun save(base: ReviewSnapshot, changed: Map<String, ReviewDecision>): ReviewSnapshot {
@@ -65,7 +68,7 @@ class AndroidReviewGateway(
         val uri = URI.create(http.uri("$path/export").toASCIIString() + "?run_id=${base.target.runId}&revision=${base.revision}")
         val raw = bytes("GET", uri)
         try {
-            ReviewJson.export(raw, base)
+            try { ReviewJson.export(raw, base) } catch (failure: IOException) { throw ReviewContractException(failure) }
             // A web save may complete while the export response is in transit.
             // Verify again before handing any bytes to the selected destination.
             ExportSnapshot.requireSame(base, load())
