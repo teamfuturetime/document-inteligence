@@ -27,12 +27,19 @@ def evaluate(root: Path, paddle: dict, tesseract: dict) -> dict:
     }
     regions = []
     unavailable = []
-    for record in load_region_transcripts(root):
+    records = load_region_transcripts(root)
+    for record in records:
         sample = record["sample_id"]
         rows = {engine: values[sample] for engine, values in indexed.items()}
         statuses = {engine: row["status"] for engine, row in rows.items()}
         if any(status != "inferred" for status in statuses.values()):
-            unavailable.append({"sample": sample, "statuses": statuses})
+            unavailable.append(
+                {
+                    "sample": sample,
+                    "statuses": statuses,
+                    "region_count": len(record["regions"]),
+                }
+            )
             continue
         predictions = {
             engine: check_native_prediction(row, sample, engine, record["input_sha256"])
@@ -53,7 +60,8 @@ def evaluate(root: Path, paddle: dict, tesseract: dict) -> dict:
     return {
         "report_type": "selected_region_development_diagnostic",
         "unavailable_samples": unavailable,
-        "annotated_samples": ["HD04", "HD09", "HD10"],
+        "annotated_samples": [record["sample_id"] for record in records],
+        "requested_regions": sum(len(record["regions"]) for record in records),
         "summary": summarize_regions(regions),
         "regions": regions,
     }
