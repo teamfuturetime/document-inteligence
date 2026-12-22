@@ -1,6 +1,6 @@
 # Tài khoản và document ownership — issue #11
 
-Phạm vi đề xuất: session opt-in trong cùng FastAPI/SQLite/React; chỉ dữ liệu synthetic/sample,
+Phạm vi hỗ trợ: session opt-in trong cùng FastAPI/SQLite/React; chỉ dữ liệu synthetic/sample,
 không triển khai public. Mặc định `DOCINTEL_AUTH_MODE=local` giữ ứng dụng không đăng nhập và
 namespace reserved `local`. Trong mode `session`, mỗi tài khoản chỉ đọc/sửa tài liệu của mình.
 Không lấy owner từ header/query/body. [ADR0011](../decisions/0011-authentication-ownership.md)

@@ -1,5 +1,7 @@
 # ADR0012 — Android client phát triển song song
 
+> Cập nhật tại `394096c2` · [Android](../../android/README.md) đã có build, CI và luồng JSON dùng chung backend. Nội dung gốc bên dưới ghi bối cảnh lúc đề xuất.
+
 Ngày04/12/2026; owner trực tiếp yêu cầu thêm android/ và giao Trí/Tuấn. Quyết định phạm vi
 đã được owner giao; PR tài liệu còn cần review/tích hợp, không suy đồng thuận các thành viên.
 
