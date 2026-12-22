@@ -55,3 +55,51 @@ def native_inputs(receipt, engine, manifest):
             raise ValueError("Native prediction source mismatch")
         inputs[sample] = digest
     return inputs
+
+
+FIELDS = ("invoice_number", "invoice_date", "seller_name", "total_amount", "currency")
+OUTCOMES = {"correct", "wrong", "missing", "absent_agreement", "false_positive"}
+
+
+def audit_comparison(report, hashes, paired_inputs):
+    from collections import Counter
+
+    from document_pipeline.paddle_sample_inventory import SAMPLE_IDS
+
+    if report["receipt_sha256"] != {
+        "paddle": hashes["paddleocr"],
+        "tesseract": hashes["tesseract"],
+    }:
+        raise ValueError("Comparison native receipt hash mismatch")
+    rows = report["results"]
+    if sorted(row["sample"] for row in rows) != list(SAMPLE_IDS):
+        raise ValueError("Comparison coverage mismatch")
+    paired = [row for row in rows if "fields" in row]
+    if {row["sample"] for row in paired} != set(paired_inputs):
+        raise ValueError("Comparison paired sample mismatch")
+    if report["paired_count"] != len(paired) or report["coverage"]["paired_field_count"] != len(
+        paired
+    ) * len(FIELDS):
+        raise ValueError("Comparison denominator mismatch")
+    for row in paired:
+        if set(row["fields"]) != set(FIELDS):
+            raise ValueError("Unexpected comparison fields")
+        for outcomes in row["fields"].values():
+            if set(outcomes) != {"paddle", "tesseract"} or not set(outcomes.values()) <= OUTCOMES:
+                raise ValueError("Invalid comparison outcome")
+    calculated = {}
+    for engine in ("paddle", "tesseract"):
+        by_field = {
+            field: dict(Counter(row["fields"][field][engine] for row in paired)) for field in FIELDS
+        }
+        overall = Counter()
+        for counts in by_field.values():
+            overall.update(counts)
+        calculated[engine] = {"overall": dict(overall), "by_field": by_field}
+    if report["metrics"] != calculated:
+        raise ValueError("Comparison metrics mismatch")
+    return {
+        "paired_images": len(paired),
+        "field_instances": len(paired) * len(FIELDS),
+        "metrics": calculated,
+    }

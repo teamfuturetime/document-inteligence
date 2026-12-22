@@ -35,3 +35,33 @@ def test_native_receipt_does_not_count_missing_samples_or_fixture():
     rows[3]["prediction"]["metadata"]["prediction_source"] = "fixture"
     with pytest.raises(ValueError, match="prediction source"):
         decision.native_inputs(receipt, "paddleocr", manifest)
+
+
+def test_comparison_audit_rejects_changed_denominator_or_counts():
+    rows = [
+        {"sample": f"HD{i:02d}", "paddle": "missing", "tesseract": "missing"} for i in range(1, 11)
+    ]
+    rows[3] = {
+        "sample": "HD04",
+        "fields": {
+            field: {"paddle": "correct", "tesseract": "missing"} for field in decision.FIELDS
+        },
+    }
+    report = {
+        "receipt_sha256": {"paddle": "a", "tesseract": "b"},
+        "results": rows,
+        "paired_count": 1,
+        "coverage": {"paired_field_count": 5},
+        "metrics": {
+            engine: {
+                "overall": {status: 5},
+                "by_field": {field: {status: 1} for field in decision.FIELDS},
+            }
+            for engine, status in (("paddle", "correct"), ("tesseract", "missing"))
+        },
+    }
+    hashes = {"paddleocr": "a", "tesseract": "b"}
+    assert decision.audit_comparison(report, hashes, {"HD04"})["field_instances"] == 5
+    report["metrics"]["paddle"]["overall"]["correct"] = 6
+    with pytest.raises(ValueError, match="metrics mismatch"):
+        decision.audit_comparison(report, hashes, {"HD04"})
