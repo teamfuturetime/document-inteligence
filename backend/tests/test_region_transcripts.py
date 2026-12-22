@@ -59,3 +59,12 @@ def test_transcript_manifest_rejects_untrusted_path(tmp_path):
     path.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(ValueError, match="Invalid transcript path"):
         load_region_transcripts(root)
+
+
+def test_transcript_rejects_missing_or_modified_source_image(tmp_path):
+    root = tmp_path / "dataset"
+    shutil.copytree(ROOT / "data/gemini-invoices", root)
+    source = root / "images/HD04.png"
+    source.write_bytes(source.read_bytes() + b"changed")
+    with pytest.raises(ValueError, match="Transcript input hash mismatch"):
+        load_region_transcripts(root)

@@ -1,12 +1,13 @@
 """Validate selected source-region transcripts used only for post-inference evaluation."""
 
 import hashlib
+import io
 import json
 import re
 import unicodedata
 from pathlib import Path
 
-from document_pipeline.paddle_sample_inventory import read_manifest, unique_entries
+from document_pipeline.paddle_sample_inventory import inventory, read_manifest, unique_entries
 from PIL import Image, ImageOps
 
 VERSION = "development-regions-v1"
@@ -32,6 +33,7 @@ def load_region_transcripts(root: Path) -> list[dict]:
         for value in entries.values()
     ):
         raise ValueError("Invalid transcript manifest hashes")
+    verified = {sample: data for sample, status, data in inventory(root) if status == "verified"}
     records = []
     for filename, expected in sorted(manifest["sha256"].items()):
         if not re.fullmatch(r"HD[0-9]{2}\.json", filename):
@@ -45,11 +47,14 @@ def load_region_transcripts(root: Path) -> list[dict]:
         sample = record["sample_id"]
         if filename != f"{sample}.json" or record["version"] != VERSION:
             raise ValueError("Transcript identity mismatch")
-        image = root / "images" / f"{sample}.png"
         image_digest = source_manifest["sha256"].get(f"images/{sample}.png")
-        if image_digest != record["input_sha256"] or digest(image) != image_digest:
+        if (
+            sample not in verified
+            or image_digest != record["input_sha256"]
+            or hashlib.sha256(verified[sample]).hexdigest() != image_digest
+        ):
             raise ValueError("Transcript input hash mismatch")
-        with Image.open(image) as decoded:
+        with Image.open(io.BytesIO(verified[sample])) as decoded:
             width, height = ImageOps.exif_transpose(decoded).size
         if record["source_size"] != [width, height]:
             raise ValueError("Transcript source frame mismatch")
