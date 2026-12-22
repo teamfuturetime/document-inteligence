@@ -1,7 +1,6 @@
 package vn.edu.docintel.android.review
 
 import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.io.InterruptedIOException
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -45,17 +44,17 @@ class ReviewHttp(
             }
             current()
             val status = connection.responseCode; current(status)
-            if (status in 300..399) throw IOException("Review redirect rejected")
+            if (status in 300..399) throw ReviewContractException()
             val declared = connection.getHeaderField("Content-Length")
             if (declared != null) {
-                val size = declared.toLongOrNull() ?: throw IOException("Invalid review response size")
-                if (size !in 0..ReviewJson.MAX_RESPONSE_BYTES.toLong()) throw IOException("Review response exceeds limit")
+                val size = declared.toLongOrNull() ?: throw ReviewContractException()
+                if (size !in 0..ReviewJson.MAX_RESPONSE_BYTES.toLong()) throw ReviewContractException()
             }
             val result = (if (status >= 400) connection.errorStream else connection.inputStream)?.use { read(it) { current(status) } } ?: byteArrayOf()
             current(status)
             if (status != expectedStatus) { result.fill(0); throw ReviewHttpException(status) }
             if (connection.getHeaderField("Content-Type")?.substringBefore(';')?.trim()?.lowercase() != "application/json") {
-                result.fill(0); throw IOException("Expected review JSON response")
+                result.fill(0); throw ReviewContractException()
             }
             return result
         } finally { cancellation.detach(connection); connection.disconnect() }
@@ -67,7 +66,7 @@ class ReviewHttp(
             val count = input.read(buffer, 0, minOf(buffer.size, ReviewJson.MAX_RESPONSE_BYTES + 1 - result.size()))
             if (count < 0) break
             if (count == 0) { val single = input.read(); if (single < 0) break; result.write(single) } else result.write(buffer, 0, count)
-            if (result.size() > ReviewJson.MAX_RESPONSE_BYTES) throw IOException("Review response exceeds limit")
+            if (result.size() > ReviewJson.MAX_RESPONSE_BYTES) throw ReviewContractException()
         }
         return result.toByteArray()
     }
