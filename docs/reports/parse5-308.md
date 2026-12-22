@@ -143,3 +143,29 @@ Final dependency lock SHA256:
 `9a7dfb7826456b61f048f551a0736322796913074722e13777173cf84436a779`.
 Receipts `after-ci/tree/explain` có cùng source_start/source_end và hash trên.
 Package.json giữ nguyên hoàn toàn so với stacked base305; Vite patch không bị hạ.
+
+## Focused jsdom và component compatibility
+
+Cùng normal DOM probe chạy bằng pinned Node trước (`6371aca4`, parse5 8.0.1) và
+sau (`0c7e638e`, parse5 8.1.1), đều exit0/PASS5nhóm checks:
+
+- JSDOM document parsing giữ Vietnamese text, named/numeric entities.
+- DOMParser giữ table structure, leading-zero ID và decimal text.
+- Template fragment/custom adapter và serialize roundtrip giữ text/entities/attributes.
+- Parsed review form giữ input value và bubbling input event tới form listener.
+- Document serialize rồi parse lại giữ text có dấu `<`, `&`, quotes thành text,
+  không tự tạo element từ textContent.
+
+Đây là benign compatibility smoke, không advisory payload hoặc security-proof test.
+Probe ở ignored runtime, SHA256
+`afd316245f1a22c842bfba360bb0cdf9a594fb6209c9c2afe604dc7cc57be5ae`;
+receipts `dom-before/dom-after`, sau patch UTC06:49:33Z. Các functions jsdom adapter
+thực dùng đã được đi qua, không chỉ assert version của package.
+
+Existing focused Vitest suites ReviewPanel.test.tsx, SessionBoundary.test.tsx,
+SourcePreview.test.tsx PASS78/78 trong3files, UTC06:50:00Z tại `0c7e638e`, chỉ report
+đang staged; frontend/test/config/dependency bytes ổn định. Các suites render React,
+input/events/session và source behavior thật trong jsdom; không đổi expectations,
+selection defaults, retries/timeouts hoặc environment. Chưa thấy behavioral gap
+của application cần thêm persistent regression; không viết test chỉ lặp lock/version
+hoặc tạo exploit để tăng evidence. Full343suite/build vẫn phải chạy tiếp.
