@@ -1,0 +1,311 @@
+{
+  "issue": 100,
+  "date": "2026-12-22",
+  "status": "CORE_REFRESH_READY_AGGREGATE_REVIEW_PENDING",
+  "author": "congtri2103",
+  "reviewer_requested": "tuanqtb123-creator",
+  "leader_decision_pending": "canhtungdz",
+  "execution_source": "d4d60670272b7710de687033c0abb2c6cd4f2813",
+  "base_main": "898edb259028a99ca084a3a1cf646190aa923b82",
+  "production_android_tree": "9d7f214abc3dc81677ab6746df5f95670965769e",
+  "source_preflight": {
+    "execution_main": "898edb259028a99ca084a3a1cf646190aa923b82",
+    "historical_aggregate_main": "59ef789559f48ed98099d7962ea881ce3cac50d0",
+    "trees": {
+      "android": {
+        "historical": "25aa4c1b829d9a2ee41deab51aecf509bf2488b2",
+        "current": "382a2bf5f336b276d368491ac9bfef313deea3dd",
+        "identical": false
+      },
+      "backend": {
+        "historical": "93ecc0a27d9cc940a196cf4a209db4552a8e77b1",
+        "current": "e85e355954e4e1d99bd5e4f93f418bfaba77373f",
+        "identical": false
+      },
+      "pipeline": {
+        "historical": "3d1e4971dae16d701ddd9ed80878b1f530a8f4e0",
+        "current": "6722eb2c2e355a7212bc88d7dc882c353d5f4963",
+        "identical": false
+      },
+      "scripts": {
+        "historical": "239ba7d170ed38e8a68e72154ce077a8f72d1d20",
+        "current": "afda0e26d4934774c8af235962a0f97f412b8445",
+        "identical": false
+      },
+      "contracts": {
+        "historical": "069f201da9245564687de6534b7feb563dbe16c2",
+        "current": "fb9baa371d34da07fa5bc8713d16df3f7891a17e",
+        "identical": false
+      },
+      "configs": {
+        "historical": "1384c056d117d563a9718a68c5c482dfd1979d3a",
+        "current": "1384c056d117d563a9718a68c5c482dfd1979d3a",
+        "identical": true
+      },
+      "data": {
+        "historical": "36d78cd5c5c40c15caa7af6c64be95c5801a0430",
+        "current": "37bf801d42f8c4cf5845239c1ca87176286468fd",
+        "identical": false
+      },
+      ".github": {
+        "historical": "99c85bc8684435ca8898b3d0b03b6d00862c6169",
+        "current": "6c71b2d6fcf74510eac5b9e2344a7ddcb562db00",
+        "identical": false
+      }
+    },
+    "host": {
+      "architecture": "arm64",
+      "os": "13.5"
+    },
+    "tesseract_version": "5.5.2",
+    "models": {
+      "vie": {
+        "expected": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+        "actual": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1"
+      },
+      "eng": {
+        "expected": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+        "actual": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+      }
+    },
+    "jvm": 447,
+    "native_e2e_first": {
+      "tests": 7,
+      "failures": 1
+    },
+    "native_recovery_first": {
+      "tests": 18,
+      "failures": 0
+    }
+  },
+  "canonical_native": {
+    "execution_source": "d4d60670272b7710de687033c0abb2c6cd4f2813",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "tests": 25,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      {
+        "class": "vn.edu.docintel.android.acceptance.NativeSystemPickerTest",
+        "method": "systemPhotoPickerGrantFlowsToRealNativeOcr",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.acceptance.NativeSystemPickerTest",
+        "method": "systemJpegPickerGrantFlowsToRealNativeOcr",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.acceptance.NativeReviewExportTest",
+        "method": "nativeOcrNullReloadConflictConfirmExportAndForeignOwnerIsolation",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.acceptance.NativeDocumentsUiTest",
+        "method": "cancelThenSaveThroughSystemDocumentsUiPreservesConfirmedRevisionAndBytes",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.review.NativeReviewUiTest",
+        "method": "nativeEditRotationManualConflictConfirmExportAndLogout",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.review.NativeReviewProofTest",
+        "method": "ownerSwitchInvalidatesOldReviewLeaseAndForeignReadsWritesExport",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.review.NativeReviewProofTest",
+        "method": "persistedNullZeroCasConfirmAndExactExportUseRealBackend",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.session.NativeSessionProofTest",
+        "method": "revokedSessionIsAnonymousAndCannotReadDocuments",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.session.NativeSessionProofTest",
+        "method": "switchingOwnerRevokesOldCookieAndRejectsForeignReadsAndWrites",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.session.NativeSessionProofTest",
+        "method": "csrfAndOriginFailuresDoNotSilentlyLogOutTheUser",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.session.NativeSessionProofTest",
+        "method": "operationalReadinessRetainsCapabilitiesAndAuthenticatedCookieRoundtrip",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.session.NativeSessionProofTest",
+        "method": "expiredSessionIsAnonymousAndCannotReadDocuments",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.session.NativeSessionUiTest",
+        "method": "loginSurvivesActivityRecreationAndLogoutReachesBackend",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.upload.NativeUploadProofTest",
+        "method": "unconfiguredBackendIsRejectedBeforeAWrite",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.upload.NativeUploadProofTest",
+        "method": "rawSyntheticJpegUsesEncodedBytesAndSameOperationRetry",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.upload.NativeUploadProofTest",
+        "method": "rawSyntheticUriReachesRealOcrAndSameOperationRetryCreatesOneDocument",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.upload.NativeUploadProofTest",
+        "method": "ownerChangeAndChangedInputCannotDispatchAnotherUpload",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.upload.NativeUploadUiTest",
+        "method": "loginUriUploadRecreationResultAndLogoutKeepOneOwnedDocument",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.upload.NativeUploadDeadlineTest",
+        "method": "timeoutPublishesWhileProviderOpenIsStillHeldAndNeverPostsAfterRelease",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.upload.NativeLostAcknowledgementTest",
+        "method": "acceptedResponseLostBeforeDeliveryRequiresExplicitSameOperationRetry",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.upload.NativeKnownDocumentRecoveryTest",
+        "method": "explicitRecoveryOfKnownDocumentUsesPollingWithoutAnotherUpload",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.upload.NativeLateOwnerAcknowledgementTest",
+        "method": "lateAcceptedResponseCannotRepopulateNewOwnerState",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.upload.NativePreUploadOfflineTest",
+        "method": "networkCutBeforeUploadCreatesNoDocumentAndReconnectDoesNotRetry",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.acceptance.NativeOfflineRecoveryTest",
+        "method": "offlineRefreshHidesOwnerAndReadOnlyRecoveryDoesNotReplayWrites",
+        "status": "PASS"
+      },
+      {
+        "class": "vn.edu.docintel.android.acceptance.NativeExportResultTest",
+        "method": "resultBeforeResumeStaysPendingUntilResumedOwnerAndRevisionAreVerified",
+        "status": "PASS"
+      }
+    ]
+  },
+  "native_command": [
+    "/private/tmp/pr278-sdk/platform-tools/adb",
+    "-s",
+    "emulator-5606",
+    "shell",
+    "am",
+    "instrument",
+    "-w",
+    "-r",
+    "-e",
+    "class",
+    "vn.edu.docintel.android.acceptance.NativeSystemPickerTest,vn.edu.docintel.android.acceptance.NativeReviewExportTest,vn.edu.docintel.android.acceptance.NativeDocumentsUiTest,vn.edu.docintel.android.review.NativeReviewUiTest,vn.edu.docintel.android.review.NativeReviewProofTest,vn.edu.docintel.android.session.NativeSessionProofTest,vn.edu.docintel.android.session.NativeSessionUiTest,vn.edu.docintel.android.upload.NativeUploadProofTest,vn.edu.docintel.android.upload.NativeUploadUiTest,vn.edu.docintel.android.upload.NativeUploadDeadlineTest,vn.edu.docintel.android.upload.NativeLostAcknowledgementTest,vn.edu.docintel.android.upload.NativeKnownDocumentRecoveryTest,vn.edu.docintel.android.upload.NativeLateOwnerAcknowledgementTest,vn.edu.docintel.android.upload.NativePreUploadOfflineTest,vn.edu.docintel.android.acceptance.NativeOfflineRecoveryTest,vn.edu.docintel.android.acceptance.NativeExportResultTest",
+    "vn.edu.docintel.android.test/vn.edu.docintel.android.acceptance.AcceptanceTestRunner"
+  ],
+  "process_death": {
+    "evidence_type": "automated_host_force_stop_and_native_process_probe",
+    "source_commit": "d4d60670272b7710de687033c0abb2c6cd4f2813",
+    "tracked_dirty": false,
+    "avd": "pr100refresh36",
+    "api": 36,
+    "expected_api": 36,
+    "prepared": {
+      "stage": "READY",
+      "pid": 3694,
+      "document_id": "9087d1793732426f997edec82219fb6a",
+      "run_id": "ef6fb6fddeb64f9d976ddfb6a97d7277",
+      "revision": 1,
+      "status": "draft",
+      "unsaved_draft": true,
+      "selected_uri_in_ram": true,
+      "authenticated": true
+    },
+    "verified": {
+      "stage": "VERIFIED",
+      "previous_pid": 3694,
+      "pid": 3771,
+      "session_cleared": true,
+      "selection_cleared": true,
+      "upload_cleared": true,
+      "review_draft_cleared": true,
+      "export_unavailable": true
+    },
+    "before": {
+      "counts": {
+        "documents": 34,
+        "runs": 34,
+        "revisions": 70,
+        "events": 131
+      },
+      "document_state_sha256": "69df58ff2ce97354f092d751c5ae1ef0130bb87c98d7e125168d7520afd005dc"
+    },
+    "after": {
+      "counts": {
+        "documents": 34,
+        "runs": 34,
+        "revisions": 70,
+        "events": 131
+      },
+      "document_state_sha256": "69df58ff2ce97354f092d751c5ae1ef0130bb87c98d7e125168d7520afd005dc"
+    },
+    "no_write_replay": true,
+    "prepare_runner_intentionally_killed": true,
+    "prepare_runner_reported_death": true,
+    "server_session_revocation_claim": false,
+    "human_manual_qa": false
+  },
+  "packet": {
+    "filename": "android100-core-api36-20261222.zip",
+    "bytes": 13773052,
+    "sha256": "ede7d557b8564e17131f165b340025239c065cf8a6b82201be1d92f40452ffa4",
+    "manifest_sha256": "dedb194aa0a2d8436a39807a42c3a9d0a3879089d04a0dc71c497f1f529d1c7f",
+    "entries": 174,
+    "zip_crc_and_all_entry_hashes_verified": true,
+    "public_upload": false
+  },
+  "raw_packet_independent_review": "PENDING",
+  "historical_packets": {
+    "121": {
+      "state": "CLOSED",
+      "leader_acceptance": "https://github.com/teamfuturetime/document-inteligence/issues/121#issuecomment-7920586310"
+    },
+    "122": {
+      "state": "CLOSED",
+      "leader_acceptance": "https://github.com/teamfuturetime/document-inteligence/issues/122#issuecomment-7696280165",
+      "historical_zip_independently_reverified_today": false
+    }
+  },
+  "public_raw_upload": false,
+  "main_observed_during_packaging": {
+    "sha": "b90ecb1ce702c9021cec83dfa2859e2c5121d1f4",
+    "delta_pr": 312,
+    "included_in_local_native_execution": false,
+    "integration_native_verification": "PENDING_BEFORE_AGGREGATE_ACCEPTANCE"
+  }
+}

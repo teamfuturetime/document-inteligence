@@ -1,5 +1,7 @@
 # Native acceptance #100
 
+Checkpoint 22/12/2026: [core E2E refresh và bàn giao](../../docs/reports/android-core-refresh-100-2026-12-22.md), [receipt](../../docs/evidence/android-core-refresh-100-2026-12-22.json): 447 JVM,25 native API36 ARM64 và process-death probe riêng PASS. Aggregate review/Leader #100 còn pending. Các checkpoint bên dưới là lịch sử theo source ghi rõ, không đại diện main hiện nay.
+
 Owner congtri2103, Codex hỗ trợ. Reviewer: **Tuấn — tuanqtb123-creator**.
 Branch `test/100-android-native-acceptance`, [PR108](https://github.com/teamfuturetime/document-inteligence/pull/108).
 
