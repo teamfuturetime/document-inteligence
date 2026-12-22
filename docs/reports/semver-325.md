@@ -48,3 +48,20 @@ version và range hỗ trợ cố định `>=4.8.4 <6.1.0`. Search `frontend/src
 `frontend/scripts`, `frontend/e2e`, Vite và ESLint config không thấy app gọi
 semver/range API. Consumer thực tế là ESLint/TypeScript parser trong development,
 không phải browser bundle hoặc backend runtime.
+
+## Advisory và exposure
+
+[GHSA-rfgr-cjwv-66j6](https://github.com/npm/node-semver/security/advisories/GHSA-rfgr-cjwv-66j6)
+ghi moderate, affected 7.x từ 7.0.0 đến trước 7.8.6, patched 7.8.6.
+[Release v7.8.6](https://github.com/npm/node-semver/releases/tag/v7.8.6)
+ghi cải thiện hiệu năng range parsing. Vấn đề là CPU denial of service khi parse
+range không tin cậy dài chứa nhiều `v`/`=`; API chỉ parse/compare version đơn lẻ
+không thuộc mô tả này. Không dựng exploit hoặc PoC.
+
+Installed `typescript-estree` có gọi range API, nhưng input trong hai call-sites
+đã kiểm là TypeScript version từ dependency cài sẵn và range cố định trong package.
+Không tìm thấy đường nhận range từ upload, review hay browser user. Điều này giảm
+exposure trực tiếp của sản phẩm hiện tại, không chứng minh mọi plugin/config tương lai
+an toàn. Developer/CI có thể xử lý dependency/config không tin cậy; vẫn vá dev tree.
+`npm audit --omit=dev` sạch ở snapshot này không loại trừ các rủi ro tooling hay
+ứng dụng khác.
