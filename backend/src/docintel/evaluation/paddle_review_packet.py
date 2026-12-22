@@ -94,3 +94,18 @@ def read_packet(path):
             ):
                 raise ValueError("Unsafe or oversized evidence archive member")
         return {name: archive.read(name) for name in names}
+
+
+def unpack_verified(path):
+    import json
+
+    from docintel.evaluation.paddle_decision import invalid_constant, unique_keys
+
+    entries = read_packet(path)
+    manifest = json.loads(
+        entries["manifest.json"], object_pairs_hook=unique_keys, parse_constant=invalid_constant
+    )
+    receipts = {role: entries[name] for role, name in role_filenames().items()}
+    if manifest != packet_manifest(receipts):
+        raise ValueError("Evidence archive manifest mismatch")
+    return receipts

@@ -71,3 +71,20 @@ def test_archive_reader_rejects_extra_or_duplicate_members(tmp_path):
         archive.writestr("paddle.json", b"{}")
     with pytest.raises(ValueError, match="Unexpected or duplicate"):
         packet.read_packet(duplicate)
+
+
+def test_packet_digest_check_rejects_tampered_receipt_even_with_valid_zip(tmp_path):
+    from zipfile import ZipFile
+
+    path = tmp_path / "packet.zip"
+    receipts = {role: role.encode() for role in packet.ROLES}
+    packet.write_packet(path, receipts)
+    assert packet.unpack_verified(path) == receipts
+    entries = packet.read_packet(path)
+    entries["paddle.json"] += b"!"
+    altered = tmp_path / "altered.zip"
+    with ZipFile(altered, "w") as archive:
+        for name, content in entries.items():
+            archive.writestr(name, content)
+    with pytest.raises(ValueError, match="manifest mismatch"):
+        packet.unpack_verified(altered)
