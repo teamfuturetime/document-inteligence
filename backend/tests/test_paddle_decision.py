@@ -85,3 +85,44 @@ def test_resource_audit_rejects_mismatched_receipt_pair_and_cohort():
     rows[-1]["inferred_inputs"] = {"HD09": "y"}
     with pytest.raises(ValueError, match="cohort mismatch"):
         decision.audit_resource(report, hashes, {"HD04": "x"}, lambda _: summary)
+
+
+def test_region_audit_rejects_inconsistent_character_edits():
+    counts = {
+        "reference_characters": 3,
+        "substitutions": 1,
+        "deletions": 0,
+        "insertions": 0,
+        "edit_distance": 1,
+        "accent_only_substitutions": 1,
+    }
+    summary = {
+        "annotated_regions": 1,
+        "paired_regions": 1,
+        "ambiguous_regions": 0,
+        **{
+            engine: {**counts, "cer": 1 / 3, "missing_regions": 0}
+            for engine in ("paddleocr", "tesseract")
+        },
+    }
+    hashes = {"paddleocr": "a", "tesseract": "b"}
+    report = {
+        "receipt_sha256": hashes,
+        "transcript_manifest_sha256": "c",
+        "annotated_samples": ["HD04"],
+        "regions": [
+            {
+                "sample": "HD04",
+                "region_id": "number",
+                "paired_scorable": True,
+                "engines": {
+                    engine: {"edits": dict(counts), "status": "matched"} for engine in hashes
+                },
+            }
+        ],
+        "summary": summary,
+    }
+    assert decision.audit_regions(report, hashes, "c", {"HD04"}) == summary
+    report["regions"][0]["engines"]["paddleocr"]["edits"]["edit_distance"] = 0
+    with pytest.raises(ValueError, match="Inconsistent"):
+        decision.audit_regions(report, hashes, "c", {"HD04"})

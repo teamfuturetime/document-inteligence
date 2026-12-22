@@ -122,3 +122,57 @@ def audit_resource(report, hashes, paired_inputs, summarize):
     if calculated["sample_count"] != len(paired_inputs):
         raise ValueError("Resource sample denominator mismatch")
     return calculated
+
+
+def audit_regions(report, hashes, transcript_hash, paired_inputs):
+    if (
+        report["receipt_sha256"] != hashes
+        or report["transcript_manifest_sha256"] != transcript_hash
+    ):
+        raise ValueError("Region evidence hash mismatch")
+    if not set(report["annotated_samples"]) <= set(paired_inputs):
+        raise ValueError("Region cohort mismatch")
+    rows = report["regions"]
+    keys = [(row["sample"], row["region_id"]) for row in rows]
+    if len(set(keys)) != len(keys):
+        raise ValueError("Duplicate source region")
+    paired = [row for row in rows if row["paired_scorable"]]
+    counts = (
+        "reference_characters",
+        "substitutions",
+        "deletions",
+        "insertions",
+        "edit_distance",
+        "accent_only_substitutions",
+    )
+    summary = {
+        "annotated_regions": len(rows),
+        "paired_regions": len(paired),
+        "ambiguous_regions": len(rows) - len(paired),
+    }
+    for engine in ("paddleocr", "tesseract"):
+        totals = dict.fromkeys(counts, 0)
+        missing = 0
+        for row in paired:
+            item = row["engines"][engine]
+            edits = item["edits"]
+            if any(type(edits[key]) is not int or edits[key] < 0 for key in counts):
+                raise ValueError("Invalid character edit count")
+            if (
+                edits["edit_distance"]
+                != sum(edits[key] for key in ("substitutions", "deletions", "insertions"))
+                or edits["accent_only_substitutions"] > edits["substitutions"]
+            ):
+                raise ValueError("Inconsistent character edits")
+            for key in counts:
+                totals[key] += edits[key]
+            missing += item["status"] == "missing"
+        denominator = totals["reference_characters"]
+        summary[engine] = {
+            **totals,
+            "cer": totals["edit_distance"] / denominator if denominator else None,
+            "missing_regions": missing,
+        }
+    if summary != report["summary"]:
+        raise ValueError("Region metrics mismatch")
+    return summary
