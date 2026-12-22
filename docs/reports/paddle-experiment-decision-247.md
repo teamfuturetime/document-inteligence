@@ -139,3 +139,32 @@ HD07 and HD08 are unavailable. Region CER applies only to the annotated
 regions of the development cohort. The recommendation remains Tesseract
 default with Paddle opt-in, pending the remaining authorized samples,
 independent reviewer reproduction and owner decision.
+
+## Portable reviewer handoff
+
+The exact nine receipts can be transferred as one local ZIP, with a deterministic
+manifest of role, filename, length and SHA-256. The package creation command
+runs the existing decision verifier on a byte snapshot before publishing the
+archive. The review command reads fixed members, rejects duplicates or
+unexpected paths, verifies all hashes and runs the same decision verifier again.
+No output archive is committed to Git.
+
+Run `python scripts/paddle_review_packet.py create --help` through the locked
+backend environment to see the nine role arguments. A reviewer with the ZIP
+and checkout containing the versioned synthetic annotations can run:
+
+```powershell
+uv run --project backend --locked python scripts/paddle_review_packet.py verify --packet runtime/paddle-review-247.zip
+```
+
+A local package created from the original nine Windows receipts was verified
+by both create and verify. ZIP length 20,939 bytes, SHA-256
+65bad76bc1f93dbc6ecd60d8fb58a99df95eaa4dacf3b5a9969ba31a9bbcddc.
+Both commands returned the original aggregate SHA-256
+47522cd2ea08bbb6c9f962cc682957ee2b5173041d797dd93bb7a3500bb3adf9.
+The eight packet tests cover exact roles, byte limits, deterministic packaging,
+unexpected and duplicate archive entries, tampering, and failed verifier gating.
+The archive is available locally for authorized reviewer handoff; the above
+check replays existing receipts, whereas independent HD09 native inference
+is a separate acceptance step. The authorized dataset still has only
+HD04/09/10; the seven other IDs remain unresolved.
