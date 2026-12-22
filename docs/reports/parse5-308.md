@@ -52,3 +52,29 @@ Omit-dev=0 không phải comprehensive security audit hoặc bằng chứng mọ
 Mỗi mốc có nội dung đã kiểm, Conventional Commits/Refs #308; đọc staged diff và
 `git diff --cached --check`. Không thêm test kiểm version, payload advisory,
 thay expected/retries/timeouts, sửa workflow/settings hoặc làm semver/OCR/#85.
+
+## Dependency paths và installed call-sites
+
+Stacked installed tree được kiểm lại bằng `npm ls parse5 jsdom vitest vite entities
+--all --json`, exit0, receipt `stack-tree` tại `6371aca4`, UTC06:47:29Z:
+
+| Consumer | Parent request / resolved | Vai trò |
+|---|---|---|
+| frontend devDependencies | jsdom30.1.2 → parse5^8.0.1 / 8.0.1 → entities8.1.0 | DOM environment của component tests |
+| Vitest5.0.3 optional peer | jsdom* / deduped30.1.2, không parse5 thứ hai | test runner dùng cùng DOM implementation |
+| Vite/plugin-react | Vite8.3.7, giữ từ dependency305 | Không là nguồn parse5 trong installed tree này |
+
+Đọc `node_modules/jsdom/lib/jsdom/browser/parser/html.js`:
+`parseIntoDocument` gọi `parse5.parse(markup, config)`;
+`parseFragment` gọi `parse5.parseFragment(contextElement, markup, config)`.
+Config truyền JSDOMParse5Adapter cho node construction, text insertion, attributes,
+template contents và parse options. `living/domparsing/InnerHTML-impl.js` dùng
+fragment parser. `living/domparsing/serialization.js` gọi `serialize`/`serializeOuter`
+với custom serialization adapter; XML path dùng serializer khác.
+
+Repository `vite.config.ts` đặt environment=jsdom, `test-setup.ts` có jest-dom matchers
+và React Testing Library cleanup. ReviewPanel tests thực render/fireEvent/session
+và null/conflict behavior. Search src/scripts/config không thấy app import parse5,
+jsdom, DOMParser hoặc dangerouslySetInnerHTML. Đây là boundary tại source đã kiểm,
+không bảo đảm mọi plugin/input tương lai. Normal DOM probe trước patch exit0 tại
+`6371aca4` kiểm document/fragment/entities/form event/serialization, không payload.
