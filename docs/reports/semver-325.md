@@ -123,3 +123,31 @@ lock hash `1645ce0e…` giữ nguyên trong từng receipt:
 Receipts UTC 22/12/2026 17:04–17:05 giữ local. Không sửa test expectations,
 timeouts, retries hoặc config để đạt kết quả này. Các gates native/browser và
 Windows/Linux CI vẫn được kiểm riêng trước merge.
+
+## Windows native/browser và cross-platform gate
+
+Model helper xác minh cached `vie`/`eng` theo revision khóa
+`87416418657359cb625c412a48b6e1d6d41c29bd`; Tesseract thật tại Windows
+Program Files. `scripts/verify_product.py` PASS 20 native checks, exit 0.
+Browser suites trên pinned Node/npm, uv và Tesseract thực:
+
+| Suite | Result |
+| --- | --- |
+| Playwright main | PASS 29/29, exit 0 |
+| Auth/session | PASS 9/9, exit 0 |
+| Autosave | PASS 11/11, exit 0 |
+| Google synthetic transport | PASS 4/4, exit 0; không gọi Google live |
+
+Lượt browser đầu dừng trước test vì helper local đặt sai `npm.cmd` trên PATH;
+source/test không đổi, sau sửa PATH bốn suites trên đều PASS. Ruff check/format
+PASS 267 files; contracts PASS 29, data PASS 6 fixtures/150 samples,
+evaluator fixtures PASS 6, repository checker PASS 257 Markdown files.
+
+Full local Python pytest lần đầu exit 1: 1316 passed, 7 skipped, 16 failed,
+36 setup errors. Traceback chỉ ra nhiều đọc UTF-8 bằng Windows `cp1252`,
+symlink WinError 1314 và wheel test thiếu `uv` trên PATH. Targeted run với
+`PYTHONUTF8=1` và temp riêng: 127 passed, 5 failed; ba lỗi do symlink privilege,
+một do thiếu `uv`, một vì temp nằm trong Git worktree nên thay đổi tiền đề test.
+Rerun với `uv` trên PATH nhưng default Temp gặp permission errors. Không sửa
+expected/retries/permissions để làm local suite xanh; Product CI Linux/Windows
+trên final HEAD sẽ là gate kiểm full suite độc lập.
