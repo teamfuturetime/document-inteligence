@@ -176,3 +176,26 @@ def audit_regions(report, hashes, transcript_hash, paired_inputs):
     if summary != report["summary"]:
         raise ValueError("Region metrics mismatch")
     return summary
+
+
+def audit_phases(report, prepared_manifest, prepared_hash, paired_inputs):
+    from docintel.evaluation.phase_summary import summarize_phases
+
+    if report["prepared_manifest_sha256"] != prepared_hash:
+        raise ValueError("Phase prepared manifest hash mismatch")
+    cohort = {
+        row["sample"]: row["input_sha256"]
+        for row in prepared_manifest["records"]
+        if row["status"] == "prepared"
+    }
+    if cohort != paired_inputs:
+        raise ValueError("Phase profile cohort mismatch")
+    calculated = summarize_phases(
+        report["paddle"],
+        report["tesseract"],
+        prepared_manifest,
+        report["summary"]["repeat_rounds"],
+    )
+    if calculated != report["summary"]:
+        raise ValueError("Phase profile summary mismatch")
+    return calculated

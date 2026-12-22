@@ -126,3 +126,12 @@ def test_region_audit_rejects_inconsistent_character_edits():
     report["regions"][0]["engines"]["paddleocr"]["edits"]["edit_distance"] = 0
     with pytest.raises(ValueError, match="Inconsistent"):
         decision.audit_regions(report, hashes, "c", {"HD04"})
+
+
+def test_phase_audit_rejects_wrong_prepared_manifest_and_cohort():
+    report = {"prepared_manifest_sha256": "a"}
+    with pytest.raises(ValueError, match="manifest hash"):
+        decision.audit_phases(report, {}, "b", {})
+    manifest = {"records": [{"sample": "HD04", "status": "prepared", "input_sha256": "x"}]}
+    with pytest.raises(ValueError, match="cohort mismatch"):
+        decision.audit_phases(report, manifest, "a", {"HD04": "y"})
