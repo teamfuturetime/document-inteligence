@@ -68,3 +68,17 @@ def test_transcript_rejects_missing_or_modified_source_image(tmp_path):
     source.write_bytes(source.read_bytes() + b"changed")
     with pytest.raises(ValueError, match="Transcript input hash mismatch"):
         load_region_transcripts(root)
+
+
+def test_transcript_resource_budget(tmp_path, monkeypatch):
+    from docintel.evaluation import region_transcripts
+
+    root = tmp_path / "dataset"
+    shutil.copytree(ROOT / "data/gemini-invoices", root)
+    monkeypatch.setattr(region_transcripts, "MAX_TRANSCRIPT_BYTES", 1)
+    with pytest.raises(ValueError, match="byte budget"):
+        load_region_transcripts(root)
+    monkeypatch.setattr(region_transcripts, "MAX_TRANSCRIPT_BYTES", 512 * 1024)
+    monkeypatch.setattr(region_transcripts, "MAX_SOURCE_PIXELS", 100)
+    with pytest.raises(ValueError, match="dimensions"):
+        load_region_transcripts(root)

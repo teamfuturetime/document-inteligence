@@ -11,6 +11,8 @@ from document_pipeline.paddle_sample_inventory import inventory, read_manifest, 
 from PIL import Image, ImageOps
 
 VERSION = "development-regions-v1"
+MAX_SOURCE_PIXELS = 16_000_000
+MAX_TRANSCRIPT_BYTES = 512 * 1024
 
 
 def digest(path: Path) -> str:
@@ -41,6 +43,8 @@ def load_region_transcripts(root: Path) -> list[dict]:
         path = transcript_root / filename
         if path.is_symlink() or not path.resolve().is_relative_to(transcript_root.resolve()):
             raise ValueError("Unsafe transcript path")
+        if path.stat().st_size > MAX_TRANSCRIPT_BYTES:
+            raise ValueError("Transcript exceeds byte budget")
         if digest(path) != expected:
             raise ValueError("Transcript hash mismatch")
         record = json.loads(path.read_bytes(), object_pairs_hook=unique_entries)
@@ -55,6 +59,8 @@ def load_region_transcripts(root: Path) -> list[dict]:
         ):
             raise ValueError("Transcript input hash mismatch")
         with Image.open(io.BytesIO(verified[sample])) as decoded:
+            if decoded.format != "PNG" or decoded.width * decoded.height > MAX_SOURCE_PIXELS:
+                raise ValueError("Unsupported transcript image format or dimensions")
             width, height = ImageOps.exif_transpose(decoded).size
         if record["source_size"] != [width, height]:
             raise ValueError("Transcript source frame mismatch")
