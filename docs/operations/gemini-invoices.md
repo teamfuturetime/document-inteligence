@@ -11,7 +11,7 @@ vào Git, hội thoại, ảnh chụp, Vite hoặc báo cáo lỗi.
 
 Chạy `python3 scripts/dev.py backend` và `python3 scripts/dev.py frontend`
 ở hai terminal. Mở [web local](http://127.0.0.1:5173), chọn **Xử lý tài liệu**
-→ **Hóa đơn** → **Google**. Chọn PNG, JPEG hoặc PDF một trang có quyền
+→ **Hóa đơn** → **Server**. Chọn PNG, JPEG hoặc PDF một trang có quyền
 chia sẻ rồi bấm **Xử lý**. Chọn hoặc đổi tệp chưa gửi ảnh.
 Không cần tích ô xác nhận riêng. Có thể thử ảnh trong
 [data/gemini-invoices/images](../../data/gemini-invoices/images).
@@ -63,11 +63,6 @@ Không có hộp tọa độ hoặc confidence từ hai model trong phiên bản
   chênh lệch ròng, có thể bỏ sót trường hợp vừa thiếu vừa thừa.
 - [Kết quả thử ba ảnh](../evidence/gemini-invoices.md) chỉ dùng để kiểm tra chức năng.
 
-## Giới hạn Android
+## Android
 
-Giữ luồng Google trên web. Android hiện chỉ xác minh JSON 1.0.0 trong
-[ReviewExports.kt](../../android/app/src/main/java/vn/edu/docintel/android/review/ReviewExports.kt).
-Chỉ dùng Android với hóa đơn Local và đơn đề nghị v1. Không xác nhận hóa đơn
-Gemini từ Android vì màn hình đó chưa đối chiếu được các ô chi tiết.
-Nghiệm thu Android v2 cần hiển thị bảng trước khi xác nhận và kiểm tra snapshot
-đầy đủ, gồm số dòng và từng ô, trước khi cho phép lưu export.
+Xem [consent](../../android/docs/google-consent.md), [review và JSON v2](../../android/docs/invoice-v2.md) và [kiểm thử có kiểm soát](../testing/android-google-227.md). Giữ API key trên backend. Mỗi lần gửi lại cần xác nhận mới.

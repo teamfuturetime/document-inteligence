@@ -1,22 +1,31 @@
-# Kiến trúc sản phẩm trên nhatquang
+# Kiến trúc Document Intelligence
 
 ## Ranh giới đang triển khai
 
 ```mermaid
 flowchart LR
+  Android[Kotlin] --> API
   UI[React workspace] --> API[FastAPI routes]
   API --> S[DocumentService]
   S --> DB[SQLite transactions]
   S --> FS[LocalDocumentStorage]
   W[LocalInferenceWorker] --> S
-  S --> A[Pipeline adapter]
-  A --> P[DocumentPipeline]
+  S -->|Local| P[DocumentPipeline]
+  S -->|Sau khi nhận InferenceResult| A[Pipeline adapter · to_domain]
   P --> I[Isolated image decoder]
+  P --> Paddle[PaddleOCR thử nghiệm]
+  S -->|Đã đồng ý gửi| Google[Google adapter · read_invoice]
+  Google --> GAI[Google AI Studio]
   P --> O[Tesseract subprocess]
   P --> X[Rules and confidence]
   E[Offline evaluator] --> P
   E --> G[Gold labels]
 ```
+
+[DocumentService](../../backend/src/docintel/services/documents.py) chọn luồng xử lý cho từng lượt chạy.
+
+- **Local** — [DocumentPipeline.run](../../pipeline/src/document_pipeline/service.py) dùng Tesseract hoặc PaddleOCR rồi trích xuất các trường. Khi pipeline trả về `InferenceResult`, dịch vụ gọi [to_domain](../../backend/src/docintel/adapters/pipeline.py) để chuyển kết quả sang contract của backend.
+- **Google** — Dịch vụ kiểm tra quyền gửi khi tải lên hoặc chạy lại hóa đơn. Khi xử lý lượt đã lưu, dịch vụ kiểm tra cấu hình, chuẩn bị ảnh PNG rồi gọi trực tiếp [read_invoice](../../backend/src/docintel/adapters/gemini.py).
 
 Gold chỉ có trong evaluator, không đi vào pipeline. Browser không đọc file model/DB/đường dẫn đĩa. SQLite là lựa chọn có chủ ý cho local/single-user; không thêm Redis, MinIO, microservices hoặc ORM chỉ để tạo thêm lớp.
 
