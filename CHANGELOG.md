@@ -1,5 +1,61 @@
 # Thay đổi
 
+Các mốc dưới đây theo phiên bản backend tại PR tích hợp. [Quy tắc phát hành](docs/release-policy.md).
+
+## v0.12.0 — PaddleOCR
+
+[PR #266](https://github.com/teamfuturetime/document-inteligence/pull/266) · [Product CI](https://github.com/teamfuturetime/document-inteligence/actions/runs/50780619110)
+
+- **Added** — Engine local tùy chọn cho hóa đơn.
+- **Changed** — Capabilities mô tả profile khả dụng. Tesseract vẫn là mặc định. [So sánh phát triển](docs/reports/paddle-tesseract-development-244.md) được bổ sung qua [#275](https://github.com/teamfuturetime/document-inteligence/pull/275).
+- **Fixed** — Chặn thêm thao tác mạng trong runtime Paddle (6cb2a416).
+- **Known limitations** — Thử nghiệm CPU trên ba mẫu có hash, còn thiếu bảy mẫu HD.
+
+## v0.11.0 — PowerPoint
+
+[PR #252](https://github.com/teamfuturetime/document-inteligence/pull/252) · [Product CI](https://github.com/teamfuturetime/document-inteligence/actions/runs/50619781598)
+
+- **Added** — Báo cáo PPTX 16:9 cho v1 và v2.
+- **Changed** — Metadata và bảng hàng phân trang theo slide. [#262](https://github.com/teamfuturetime/document-inteligence/pull/262) bổ sung kiểm tra tích hợp.
+- **Fixed** — Giữ nhóm hàng ngắn trong một slide (214570b4).
+- **Known limitations** — [Bàn giao và nghiệm thu cuối](docs/reports/export-post-merge-140.md) còn mở.
+
+## v0.10.0 — PNG
+
+[PR #249](https://github.com/teamfuturetime/document-inteligence/pull/249) · [Product CI](https://github.com/teamfuturetime/document-inteligence/actions/runs/50588265143)
+
+- **Added** — Phiếu RGB rộng 1600 px.
+- **Changed** — Kiểm giới hạn 16 triệu pixel trước khi xuất.
+- **Fixed** — Giải phóng raster khi render thất bại (6c88c15c).
+- **Known limitations** — Báo cáo quá lớn bị từ chối.
+
+## v0.9.0 — Word
+
+[PR #234](https://github.com/teamfuturetime/document-inteligence/pull/234) · [Product CI](https://github.com/teamfuturetime/document-inteligence/actions/runs/50521004308)
+
+- **Added** — DOCX A4 từ bản đã xác nhận.
+- **Changed** — Bảng nhãn và giá trị có thể trải qua nhiều trang.
+- **Fixed** — Giữ nhãn giá trị trống v2 cùng nhau khi ngắt trang (5990f3a5).
+- **Known limitations** — Phân trang hiển thị phụ thuộc trình đọc và font.
+
+## v0.8.0 — Excel
+
+[PR #193](https://github.com/teamfuturetime/document-inteligence/pull/193) · [Product CI](https://github.com/teamfuturetime/document-inteligence/actions/runs/50498033535)
+
+- **Added** — XLSX với hai sheet dữ liệu và thông tin.
+- **Changed** — Kiểm tra quyền, run và revision khi tải.
+- **Fixed** — Giữ null v2 và giá trị tiền chính xác (88e12f73).
+- **Known limitations** — Từng tài liệu, không tổng hợp nhiều hóa đơn.
+
+## v0.7.0 — Gemini và hóa đơn v2
+
+[PR #216](https://github.com/teamfuturetime/document-inteligence/pull/216) · [Product CI](https://github.com/teamfuturetime/document-inteligence/actions/runs/50477792250)
+
+- **Added** — Gemini/Gemma tùy chọn, bảng hàng động và sửa từng ô.
+- **Changed** — Gửi theo từng lần đồng ý. Giữ những dòng trùng mã.
+- **Fixed** — Tách số 0 khỏi tổng tiền vắng mặt (5512b1dd).
+- **Known limitations** — [Ba mẫu synthetic](docs/evidence/gemini-invoices.md) cùng bố cục.
+
 ## PDF một trang 0.6.0 — 20/11/2026
 
 Tích hợp trên nền main 0.5.0, giữ session/owner, autosave CAS, readiness, storage/backup và Windows gates; SQLite schema2/export1.0.0 không đổi.
