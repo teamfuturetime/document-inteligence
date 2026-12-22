@@ -132,3 +132,22 @@ diagnostic report SHA-256
 `3e29eb7b44815f24602925f8c0f08a26e20a8f923fc5c69ca3dcad0496d948a7`.
 The saved native receipts are the original pair from the prior validated
 development run. Seven intended images remain unavailable.
+
+## Expanded reviewer diagnostic
+
+The evaluator revalidated both frozen native receipts using bounded JSON
+decoding, unique token identities and finite source-frame coordinates.
+The expanded report includes per-image CER and explicit unavailable-region
+counts, plus region identifiers and edit distances for paired disagreements.
+The unchanged source annotations and native receipts reproduce the previous
+aggregate: 23 paired regions, 399 reference characters, 34 Paddle edits
+and 19 Tesseract edits. The region comparison identifies two lower-edit
+Paddle regions, nine lower-edit Tesseract regions and twelve ties with zero
+ambiguous pairs. The output is a development diagnostic restricted to
+the three available images and selected regions.
+
+The new local report is runtime/paddle-regions-244-expanded-review.json,
+SHA-256 8c88dcec72ac62d66eef99489b8fc6dc8d0cc39b0710ed085e8d6220feb2e8cb.
+Use the reproduction command above with a new output path to inspect
+the by_sample and paired_outcomes sections. All 11 targeted region-metric
+tests and 10 transcript tests passed.
