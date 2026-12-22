@@ -5,7 +5,7 @@ import json
 import unicodedata
 from pathlib import Path
 
-from document_pipeline.paddle_sample_inventory import read_manifest
+from document_pipeline.paddle_sample_inventory import read_manifest, unique_entries
 from PIL import Image, ImageOps
 
 VERSION = "development-regions-v1"
@@ -18,7 +18,9 @@ def digest(path: Path) -> str:
 def load_region_transcripts(root: Path) -> list[dict]:
     source_manifest = read_manifest(root)
     transcript_root = root / "transcripts"
-    manifest = json.loads((transcript_root / "manifest.json").read_bytes())
+    manifest = json.loads(
+        (transcript_root / "manifest.json").read_bytes(), object_pairs_hook=unique_entries
+    )
     if manifest["version"] != VERSION:
         raise ValueError("Unsupported region transcript version")
     if manifest["source_manifest_sha256"] != digest(root / "manifest.json"):
@@ -30,7 +32,7 @@ def load_region_transcripts(root: Path) -> list[dict]:
         path = transcript_root / filename
         if digest(path) != expected:
             raise ValueError("Transcript hash mismatch")
-        record = json.loads(path.read_bytes())
+        record = json.loads(path.read_bytes(), object_pairs_hook=unique_entries)
         sample = record["sample_id"]
         if filename != f"{sample}.json" or record["version"] != VERSION:
             raise ValueError("Transcript identity mismatch")

@@ -37,3 +37,14 @@ def test_out_of_bounds_region_is_rejected_even_with_new_transcript_hash(tmp_path
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(ValueError, match="Region outside"):
         load_region_transcripts(root)
+
+
+def test_duplicate_transcript_manifest_key_is_rejected(tmp_path):
+    root = tmp_path / "dataset"
+    shutil.copytree(ROOT / "data/gemini-invoices", root)
+    manifest = root / "transcripts/manifest.json"
+    manifest.write_bytes(
+        manifest.read_bytes().replace(b'"version":', b'"version":"duplicate","version":', 1)
+    )
+    with pytest.raises(ValueError, match="Duplicate manifest key"):
+        load_region_transcripts(root)
