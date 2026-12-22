@@ -191,3 +191,31 @@ toolchain chạy source/config không tin cậy. Khi tái kiểm, dùng pins và
 lưu UTC/source/hash/exits; registry metadata thay đổi dù lock giữ nguyên.
 Rollback phải qua reviewed revert atomic package+lock `a86c4a94`, rồi chạy lại
 validation và công bố Vite finding trở lại; không allowlist hoặc hạ gates.
+
+## Cross-platform CI và local gate attribution
+
+[PR #305](https://github.com/teamfuturetime/document-inteligence/pull/305),
+[Product CI50985966734](https://github.com/teamfuturetime/document-inteligence/actions/runs/50985966734):
+completed/success7/7 tại **intermediate HEAD b5656349**, base60a5f9ae.
+Checkout logs và GitHub commit metadata xác nhận merge-test
+`f548f1d61d860e25e026ad05cb594f227b2c4e8a` có ordered parents
+base60a5f9aee1540c28bd44e0def00bec95dccd051e + headb5656349b0648233962a7af3fc2ab9f4cd813e7f.
+
+Backend checks (Linux1293/1293), Frontend checks, Windows launcher checks,
+Evaluation regression, OCR integration, Browser E2E và Product checks đều SUCCESS.
+Windows job thực chạy setup/frontend và launcher/backup/process/readiness/PDF checks;
+Linux browser job chạy main/session/autosave/Google synthetic suites. CI evidence
+không thay local logs hoặc independent review/acceptance. Không gọi intermediate
+run này là final HEAD CI; sau handoff commit phải kiểm run mới trên final HEAD/base.
+
+Local Ruff check/format PASS238files. `scripts/dev.py backend-check` ban đầu
+FAIL tại pytest setup:446passed/847errors, WinError5 truy cập shared
+`C:\Users\Admin\AppData\Local\Temp\pytest-of-Admin`. Không thay tests hoặc
+chạy lại Ruff. Đang chạy riêng pytest với fresh basetemp do tempfile tạo ngoài Git;
+kết quả lần đầu được giữ trong receipt `backend-check`, không ghi đè.
+
+Các gates chưa đến được do pytest fail đã chạy riêng tại `f89f818e`:
+generate_contracts --check PASS29, check_data PASS6fixtures/150samples,
+check_repository PASS248Markdown/configs. Evaluator regression tại `b93fe69c`
+PASS30frozen predictions và6fixtures; không new inference. Final handoff cần
+ghi kết quả isolated pytest, final diff/checker và final CI riêng.
