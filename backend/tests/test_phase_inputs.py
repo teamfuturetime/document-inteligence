@@ -94,3 +94,24 @@ def test_tesseract_control_uses_shared_prepared_bytes(monkeypatch, tmp_path):
     assert result["persistent_model"] is False
     assert len(result["observations"]) == 12
     assert calls[0] == (output / "HD04.png").read_bytes()
+
+
+def test_phase_paddle_subprocess_propagates_timeout(monkeypatch, tmp_path):
+    import subprocess
+    from types import SimpleNamespace
+
+    import pytest
+
+    from docintel.evaluation import phase_paddle
+
+    runtime = SimpleNamespace(python=tmp_path / "python", worker=tmp_path / "recognize.py")
+    monkeypatch.setattr(
+        phase_paddle, "verify_paddle_assets", lambda _: {"det": tmp_path, "rec": tmp_path}
+    )
+
+    def timed_out(*args, **kwargs):
+        raise subprocess.TimeoutExpired("test", 1)
+
+    monkeypatch.setattr(phase_paddle.subprocess, "run", timed_out)
+    with pytest.raises(RuntimeError, match="timed out"):
+        phase_paddle.profile_paddle(runtime, tmp_path, 3)
