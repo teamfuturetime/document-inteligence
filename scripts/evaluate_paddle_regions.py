@@ -12,7 +12,11 @@ from compare_paddle_samples import (
     index_receipt,
 )
 from docintel.config import ROOT
-from docintel.evaluation.region_metrics import compare_region, summarize_regions
+from docintel.evaluation.region_metrics import (
+    compare_region,
+    load_native_receipt,
+    summarize_regions,
+)
 from docintel.evaluation.region_transcripts import load_region_transcripts
 from document_pipeline.paddle_sample_inventory import read_manifest
 
@@ -73,9 +77,10 @@ def main():
     parser.add_argument("--tesseract", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    paddle, tesseract = args.paddle.read_bytes(), args.tesseract.read_bytes()
+    paddle, paddle_receipt = load_native_receipt(args.paddle)
+    tesseract, tesseract_receipt = load_native_receipt(args.tesseract)
     root = ROOT / "data/gemini-invoices"
-    report = evaluate(root, json.loads(paddle), json.loads(tesseract))
+    report = evaluate(root, paddle_receipt, tesseract_receipt)
     report["receipt_sha256"] = {
         "paddleocr": hashlib.sha256(paddle).hexdigest(),
         "tesseract": hashlib.sha256(tesseract).hexdigest(),

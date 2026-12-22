@@ -1,6 +1,10 @@
 """Geometry-based selected-region alignment for post-inference OCR diagnostics."""
 
+import json
 import unicodedata
+from pathlib import Path
+
+from document_pipeline.paddle_sample_inventory import unique_entries
 
 
 def normalize_text(value: str) -> str:
@@ -132,3 +136,21 @@ def summarize_regions(rows: list[dict]) -> dict:
         )
         summary[engine] = metrics
     return summary
+
+
+MAX_RECEIPT_BYTES = 8 * 1024 * 1024
+
+
+def load_native_receipt(path: Path) -> tuple[bytes, dict]:
+    with path.open("rb") as stream:
+        data = stream.read(MAX_RECEIPT_BYTES + 1)
+    if len(data) > MAX_RECEIPT_BYTES:
+        raise ValueError("Native receipt exceeds byte budget")
+
+    def reject_constant(value):
+        raise ValueError(f"Invalid JSON constant: {value}")
+
+    receipt = json.loads(data, object_pairs_hook=unique_entries, parse_constant=reject_constant)
+    if not isinstance(receipt, dict):
+        raise ValueError("Native receipt must be a JSON object")
+    return data, receipt

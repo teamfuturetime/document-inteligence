@@ -74,3 +74,20 @@ def test_paired_region_metrics_count_missing_as_deletion_and_exclude_ambiguous()
     assert summary["paddleocr"]["cer"] == 1
     assert summary["paddleocr"]["missing_regions"] == 1
     assert summary["tesseract"]["cer"] == 0
+
+
+def test_native_receipt_reader_rejects_ambiguous_or_oversized_json(tmp_path, monkeypatch):
+    import pytest
+
+    from docintel.evaluation import region_metrics
+
+    path = tmp_path / "receipt.json"
+    path.write_bytes(b'{"engine":"paddleocr"}')
+    assert region_metrics.load_native_receipt(path)[1] == {"engine": "paddleocr"}
+    for invalid in (b'{"engine":1,"engine":2}', b'{"time":NaN}', b"[]"):
+        path.write_bytes(invalid)
+        with pytest.raises(ValueError):
+            region_metrics.load_native_receipt(path)
+    monkeypatch.setattr(region_metrics, "MAX_RECEIPT_BYTES", 1)
+    with pytest.raises(ValueError, match="byte budget"):
+        region_metrics.load_native_receipt(path)
