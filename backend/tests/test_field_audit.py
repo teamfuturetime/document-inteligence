@@ -48,3 +48,25 @@ def test_native_counts_and_completion_must_match_receipt_rows():
     receipt["coverage"]["status_counts"]["inferred"] = 2
     with pytest.raises(ValueError, match="status counts"):
         audit.verify_native_coverage(receipt)
+
+
+def test_self_consistent_changed_field_outcome_and_unpaired_status_are_rejected():
+    expected = [
+        {"sample": "HD01", "paddle": "missing", "tesseract": "missing"},
+        {
+            "sample": "HD04",
+            "fields": {"invoice_number": {"paddle": "correct", "tesseract": "wrong"}},
+            "value_disagreements": ["invoice_number"],
+        },
+    ]
+    from copy import deepcopy
+
+    report = {"results": deepcopy(expected)}
+    audit.verify_field_rows(report, expected)
+    report["results"][1]["fields"]["invoice_number"]["paddle"] = "wrong"
+    with pytest.raises(ValueError, match="HD04"):
+        audit.verify_field_rows(report, expected)
+    report["results"] = deepcopy(expected)
+    report["results"][0]["paddle"] = "failed"
+    with pytest.raises(ValueError, match="HD01"):
+        audit.verify_field_rows(report, expected)

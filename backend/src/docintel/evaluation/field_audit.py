@@ -36,3 +36,12 @@ def verify_native_coverage(receipt):
         raise ValueError("Native status counts mismatch")
     if receipt["complete"] != (len(rows) == 10 and counts == {"inferred": 10}):
         raise ValueError("Native completion mismatch")
+
+
+def verify_field_rows(report, expected_rows):
+    actual_rows = report["results"]
+    if [row["sample"] for row in actual_rows] != [row["sample"] for row in expected_rows]:
+        raise ValueError("Comparison sample order or coverage mismatch")
+    for actual, expected in zip(actual_rows, expected_rows, strict=True):
+        if actual != expected:
+            raise ValueError(f"Recomputed comparison row mismatch: {expected['sample']}")
