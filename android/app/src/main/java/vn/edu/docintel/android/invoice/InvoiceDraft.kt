@@ -6,6 +6,21 @@ import vn.edu.docintel.android.text.withinCodePointLimit
 
 /** RAM-only immutable edit value. No transport/normalization and no mutation of machine data. */
 object InvoiceDraft {
+    class DeletedRow internal constructor(val index: Int, internal val row: InvoiceEditedRow) {
+        val rowId get() = row.rowId
+        override fun toString() = "DeletedRow[content redacted]"
+    }
+    fun deleted(value: InvoiceEdits, id: String): DeletedRow {
+        val index = value.rows.indexOfFirst { it.rowId == id }
+        require(index >= 0)
+        return DeletedRow(index, freeze(value).rows[index])
+    }
+    fun restore(value: InvoiceEdits, deleted: DeletedRow): InvoiceEdits {
+        require(value.rows.size < MAX_ROWS && value.rows.none { it.rowId == deleted.rowId })
+        val rows = value.rows.toMutableList()
+        rows.add(deleted.index.coerceAtMost(rows.size), deleted.row)
+        return freeze(value.copy(rows = rows))
+    }
     const val MAX_ROWS = 200
     const val MAX_VALUE_CODE_POINTS = 2048
     fun initial(base: InvoiceSnapshot): InvoiceEdits = freeze(base.edits ?: InvoiceEdits(emptyMap(),

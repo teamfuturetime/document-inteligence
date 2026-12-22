@@ -194,4 +194,7 @@
     <string name="invoice_search_previous">Kết quả trước</string>
     <string name="invoice_search_next">Kết quả tiếp</string>
     <string name="invoice_search_clear">Xóa tìm kiếm</string>
+    <string name="invoice_undo_delete">Hoàn tác lần xóa dòng gần nhất</string>
+    <string name="invoice_undo_policy">Chỉ giữ lần xóa gần nhất trong bộ nhớ. Lưu thành công, bỏ nháp, nhận bản đối chiếu, tải lại hoặc đổi tài liệu/tài khoản sẽ xóa khả năng hoàn tác.</string>
+    <string name="invoice_undo_full">Không thể hoàn tác khi bảng đã đủ 200 dòng. Bản nháp được giữ nguyên.</string>
 </resources>
