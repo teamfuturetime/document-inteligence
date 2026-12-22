@@ -35,6 +35,7 @@ public final class ExportTestProvider extends ContentProvider {
     }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         if ("denied".equals(uri.getLastPathSegment())) throw new SecurityException("synthetic denied destination");
+        if ("unavailable".equals(uri.getLastPathSegment())) throw new FileNotFoundException("synthetic unavailable destination");
         if ("held".equals(uri.getLastPathSegment())) {
             started = true;
             try { if (!gate.await(10, TimeUnit.SECONDS)) throw new FileNotFoundException("bounded test gate"); }
