@@ -79,3 +79,19 @@ Chọn npm update lock resolution trong parent range, kiểm diff phải chỉ �
 parse5 8.1.1, entities 9.0.0, TypeScript/ESLint pins và các source files.
 Nếu npm giải thêm dependency khác hoặc API checks lỗi, dừng để đánh giá thay vì
 chạy `audit fix --force` hay mở rộng toolchain.
+
+## Atomic lock change và clean install
+
+`npm --prefix frontend update semver --package-lock-only --ignore-scripts
+--no-audit --no-fund` exit 0 lúc 22/12/2026 17:02:13 UTC, dùng pinned npm.
+Commit `216c99cf` chỉ đổi 3 dòng version/resolved/integrity của
+`node_modules/semver`: 7.8.5 → 7.8.6. `package.json`, parent, Vite/parse5 và
+mọi package lock entry khác giữ nguyên. Lock SHA-256 sau sửa:
+`1645ce0ead27af8eea2d5fb60095c07d05fbe7b48c70cfc814f347c8a5cf83ba`.
+
+Clean `npm ci --no-fund --no-audit` sau patch exit 0 trên pinned Node/npm.
+`npm ls semver --all --json` và `npm explain semver --json` exit 0, một instance
+7.8.6 dưới `typescript-estree` theo `^7.7.3`. Full `npm ls --all --json` exit 0,
+không có `problems` (invalid/extraneous/peer). `npm audit --json` sau sửa exit 0,
+0 findings; `npm audit --omit=dev --json` exit 0/0. Đây là registry snapshot,
+không cam kết mọi advisory tương lai hoặc security của toàn ứng dụng.
