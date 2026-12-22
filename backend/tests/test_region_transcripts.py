@@ -48,3 +48,14 @@ def test_duplicate_transcript_manifest_key_is_rejected(tmp_path):
     )
     with pytest.raises(ValueError, match="Duplicate manifest key"):
         load_region_transcripts(root)
+
+
+def test_transcript_manifest_rejects_untrusted_path(tmp_path):
+    root = tmp_path / "dataset"
+    shutil.copytree(ROOT / "data/gemini-invoices", root)
+    path = root / "transcripts/manifest.json"
+    manifest = json.loads(path.read_bytes())
+    manifest["sha256"]["../HD04.json"] = manifest["sha256"]["HD04.json"]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="Invalid transcript path"):
+        load_region_transcripts(root)

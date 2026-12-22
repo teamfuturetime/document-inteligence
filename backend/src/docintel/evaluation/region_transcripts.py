@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import unicodedata
 from pathlib import Path
 
@@ -25,11 +26,19 @@ def load_region_transcripts(root: Path) -> list[dict]:
         raise ValueError("Unsupported region transcript version")
     if manifest["source_manifest_sha256"] != digest(root / "manifest.json"):
         raise ValueError("Source manifest changed")
+    entries = manifest["sha256"]
+    if not isinstance(entries, dict) or any(
+        not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)
+        for value in entries.values()
+    ):
+        raise ValueError("Invalid transcript manifest hashes")
     records = []
     for filename, expected in sorted(manifest["sha256"].items()):
-        if Path(filename).name != filename or not filename.endswith(".json"):
+        if not re.fullmatch(r"HD[0-9]{2}\.json", filename):
             raise ValueError("Invalid transcript path")
         path = transcript_root / filename
+        if path.is_symlink() or not path.resolve().is_relative_to(transcript_root.resolve()):
+            raise ValueError("Unsafe transcript path")
         if digest(path) != expected:
             raise ValueError("Transcript hash mismatch")
         record = json.loads(path.read_bytes(), object_pairs_hook=unique_entries)
