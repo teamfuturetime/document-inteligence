@@ -37,7 +37,12 @@ def test_inventory_cannot_promote_missing_sample_to_inference():
 def test_native_counts_and_completion_must_match_receipt_rows():
     receipt = {
         "results": [{"status": "inferred"}, {"status": "missing"}],
-        "coverage": {"status_counts": {"inferred": 1, "missing": 1}},
+        "coverage": {
+            "status_counts": {"inferred": 1, "missing": 1},
+            "requested": 2,
+            "inferred": 1,
+            "complete": False,
+        },
         "complete": False,
     }
     audit.verify_native_coverage(receipt)
@@ -97,3 +102,20 @@ def test_summary_requires_metrics_and_disagreements():
         audit.verify_comparison_summary(report, metrics, [])
     with pytest.raises(ValueError, match="metrics"):
         audit.verify_comparison_summary(report, {}, disagreements)
+
+
+def test_native_coverage_checks_repeated_denominator_fields():
+    receipt = {
+        "results": [{"status": "missing"}],
+        "coverage": {
+            "status_counts": {"missing": 1},
+            "requested": 1,
+            "inferred": 0,
+            "complete": False,
+        },
+        "complete": False,
+    }
+    audit.verify_native_coverage(receipt)
+    receipt["coverage"]["inferred"] = 1
+    with pytest.raises(ValueError, match="denominator"):
+        audit.verify_native_coverage(receipt)

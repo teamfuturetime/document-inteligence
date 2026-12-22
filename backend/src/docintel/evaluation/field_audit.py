@@ -34,7 +34,12 @@ def verify_native_coverage(receipt):
     coverage = receipt["coverage"]
     if coverage["status_counts"] != counts:
         raise ValueError("Native status counts mismatch")
-    if receipt["complete"] != (len(rows) == 10 and counts == {"inferred": 10}):
+    complete = len(rows) == 10 and counts == {"inferred": 10}
+    if coverage.get("requested") != len(rows) or coverage.get("inferred") != counts.get(
+        "inferred", 0
+    ):
+        raise ValueError("Native requested or inferred denominator mismatch")
+    if receipt["complete"] != complete or coverage.get("complete") != complete:
         raise ValueError("Native completion mismatch")
 
 
