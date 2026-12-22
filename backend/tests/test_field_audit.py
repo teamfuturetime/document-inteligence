@@ -32,3 +32,19 @@ def test_inventory_cannot_promote_missing_sample_to_inference():
     rows[0]["status"] = "inferred"
     with pytest.raises(ValueError, match="inventory"):
         audit.verify_inventory({"results": rows}, statuses)
+
+
+def test_native_counts_and_completion_must_match_receipt_rows():
+    receipt = {
+        "results": [{"status": "inferred"}, {"status": "missing"}],
+        "coverage": {"status_counts": {"inferred": 1, "missing": 1}},
+        "complete": False,
+    }
+    audit.verify_native_coverage(receipt)
+    receipt["complete"] = True
+    with pytest.raises(ValueError, match="completion"):
+        audit.verify_native_coverage(receipt)
+    receipt["complete"] = False
+    receipt["coverage"]["status_counts"]["inferred"] = 2
+    with pytest.raises(ValueError, match="status counts"):
+        audit.verify_native_coverage(receipt)

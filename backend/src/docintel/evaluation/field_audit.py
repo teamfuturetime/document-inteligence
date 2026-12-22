@@ -24,3 +24,15 @@ def verify_inventory(receipt, inventory_statuses):
         status = inventory_statuses[row["sample"]]
         if row["status"] not in (attempted if status == "verified" else {status}):
             raise ValueError(f"Native status does not match inventory: {row['sample']}")
+
+
+def verify_native_coverage(receipt):
+    from collections import Counter
+
+    rows = receipt["results"]
+    counts = dict(Counter(row["status"] for row in rows))
+    coverage = receipt["coverage"]
+    if coverage["status_counts"] != counts:
+        raise ValueError("Native status counts mismatch")
+    if receipt["complete"] != (len(rows) == 10 and counts == {"inferred": 10}):
+        raise ValueError("Native completion mismatch")
