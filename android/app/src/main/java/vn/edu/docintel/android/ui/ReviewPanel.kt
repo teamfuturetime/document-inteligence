@@ -34,7 +34,11 @@ fun ReviewPanel(
         Text(stringResource(R.string.review_privacy))
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             if (state.busy) { CircularProgressIndicator(); Text(stringResource(R.string.review_working)) }
-            state.issue?.let { Text(stringResource(issue(it)), color = MaterialTheme.colorScheme.error) }
+            state.issue?.let {
+                val failure = state.exportFailure
+                if (failure != null) ExportFailureNotice(failure)
+                else Text(stringResource(issue(it)), color = MaterialTheme.colorScheme.error)
+            }
             state.notice?.let { Text(stringResource(notice(it))) }
         }
         TextButton(onClick = model::reload, enabled = !state.busy && !(snapshot?.invoice != null && state.dirty && !state.needsComparison), modifier = Modifier.testTag("review-reload")) { Text(stringResource(R.string.review_reload)) }
