@@ -123,3 +123,20 @@ def test_summary_verification_requires_per_sample_metrics_for_expanded_report():
     audit.verify_region_summaries({"summary": expected["summary"]}, expected, legacy=True)
     with pytest.raises(ValueError, match="global CER"):
         audit.verify_region_summaries({"summary": {}}, expected, legacy=True)
+
+
+def test_outcome_verification_rejects_forged_winner_or_missing_ambiguity():
+    expected = {
+        "paired_outcomes": {
+            "paddle_better": [{"sample": "HD04", "region_id": "number"}],
+            "tesseract_better": [],
+            "equal": [],
+            "ambiguous": [],
+        }
+    }
+    audit.verify_region_outcomes(dict(expected), expected)
+    with pytest.raises(ValueError, match="outcomes mismatch"):
+        audit.verify_region_outcomes({"paired_outcomes": {}}, expected)
+    with pytest.raises(ValueError, match="outcomes mismatch"):
+        audit.verify_region_outcomes({}, expected)
+    audit.verify_region_outcomes({}, expected, legacy=True)

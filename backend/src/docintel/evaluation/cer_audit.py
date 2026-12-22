@@ -82,3 +82,11 @@ def verify_region_summaries(report, expected, legacy=False):
             raise ValueError("Legacy report unexpectedly contains per-image summary")
     elif report.get("by_sample") != expected["by_sample"]:
         raise ValueError("Recomputed per-image CER mismatch")
+
+
+def verify_region_outcomes(report, expected, legacy=False):
+    if legacy:
+        if "paired_outcomes" in report:
+            raise ValueError("Legacy report unexpectedly contains paired outcomes")
+    elif report.get("paired_outcomes") != expected["paired_outcomes"]:
+        raise ValueError("Recomputed paired region outcomes mismatch")
