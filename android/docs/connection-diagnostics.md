@@ -48,7 +48,11 @@ checking/unverified, UI không hiển thị giá trị cũ; app version vẫn c�
   `android_paddle_profile_server.py` (ready và --not-ready, runtime/port riêng). Đối chiếu
   đúng GET readiness/capabilities/auth/session và document/run/revision/event/write counters.
 - `ConnectionDiagnosticsHttpUiTest` mở màn từ MainActivity thật, refresh/logout và
-  kiểm counters. Screenshot chỉ tạo trong test cache có dữ liệu synthetic, không code app.
+  kiểm counters. Regression stop/resume đưa ActivityScenario về CREATED rồi RESUMED,
+  xác minh ON_STOP xóa snapshot và ON_RESUME lấy snapshot mới; đổi backend khi màn
+  đang mở phải bỏ snapshot cũ và hiện readiness/ocr_ready của backend mới. Cả hai
+  backend giữ document/run/revision/event/write counters, không chạy OCR.
+  Screenshot chỉ tạo trong test cache có dữ liệu synthetic, không code app.
 
 Ví dụ fixture (chỉ loopback, không Paddle/OCR hoặc model download):
 

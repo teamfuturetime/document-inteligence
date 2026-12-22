@@ -3,6 +3,7 @@ package vn.edu.docintel.android.session
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
 import java.net.URI
 import java.net.URL
@@ -57,5 +58,51 @@ class ConnectionDiagnosticsHttpUiTest {
             for (key in listOf("documents", "runs", "revisions", "events", "document_writes")) assertEquals(key, before.getInt(key), after.getInt(key))
             assertFalse(after.getBoolean("ocr_executed"))
         } finally { main { model().disconnect() } }
+    }
+
+    @Test fun stoppedActivityDropsSnapshotAndResumedScreenUsesReplacementBackendOnly() {
+        val args = InstrumentationRegistry.getArguments()
+        val first = requireNotNull(args.getString("diagnosticsBaseUrl"))
+        val second = requireNotNull(args.getString("diagnosticsUnavailableBaseUrl"))
+        require(first != second && listOf(first, second).all { URI(it).host == "10.0.2.2" })
+        val session = main { model() }
+        val before = mapOf(first to stats(first), second to stats(second))
+        try {
+            main { session.configure(ConnectionSettings(first, "http://localhost:5173")) }; ready()
+            val original = main { requireNotNull(session.state.verifiedDiagnostics()) }
+            compose.onNodeWithTag("diagnostics-open").performScrollTo().performClick()
+            compose.onNodeWithTag("diagnostics-ready").performScrollTo().assertTextEquals("Sẵn sàng")
+
+            // Exercise SessionPanel's real ON_STOP observer, not model.background().
+            compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                assertFalse(session.state.verified)
+                assertNull(session.state.diagnostics)
+                assertNull(session.state.verifiedDiagnostics())
+            }
+            compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+            ready()
+            main { assertNotSame(original, requireNotNull(session.state.verifiedDiagnostics())) }
+            compose.onNodeWithTag("diagnostics-ready").performScrollTo().assertTextEquals("Sẵn sàng")
+
+            main {
+                session.configure(ConnectionSettings(second, "http://localhost:5173"))
+                assertNull(session.state.diagnostics)
+                assertNull(session.state.verifiedDiagnostics())
+            }; ready()
+            main { assertFalse(requireNotNull(session.state.verifiedDiagnostics()).ready) }
+            compose.onNodeWithTag("diagnostics-ready").performScrollTo().assertTextEquals("Chưa sẵn sàng")
+            compose.onNodeWithTag("diagnostics-ocr-ready").performScrollTo().assertTextEquals("Chưa sẵn sàng")
+            compose.onNodeWithTag("diagnostics-close").performClick()
+            for ((base, counts) in before) {
+                val after = stats(base)
+                for (key in listOf("documents", "runs", "revisions", "events", "document_writes"))
+                    assertEquals(key, counts.getInt(key), after.getInt(key))
+                assertFalse(after.getBoolean("ocr_executed"))
+            }
+        } finally {
+            compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+            main { session.disconnect() }
+        }
     }
 }
