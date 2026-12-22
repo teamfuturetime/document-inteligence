@@ -95,3 +95,13 @@ Clean `npm ci --no-fund --no-audit` sau patch exit 0 trên pinned Node/npm.
 không có `problems` (invalid/extraneous/peer). `npm audit --json` sau sửa exit 0,
 0 findings; `npm audit --omit=dev --json` exit 0/0. Đây là registry snapshot,
 không cam kết mọi advisory tương lai hoặc security của toàn ứng dụng.
+
+## Focused consumer/tooling compatibility
+
+Với pinned Node 24.16.0 và installed semver 7.8.6, chạy benign check đi qua
+`@typescript-eslint/typescript-estree` thật: import `version-check.js` và
+`warnAboutTSVersion.js` (đều gọi `semver.satisfies()`), parse TypeScript
+`const amount: number = 1;`, kiểm AST `VariableDeclaration`, version gate 5.9
+true và 6.0 false. Exit 0; TypeScript thực 5.9.3. Script và stdout giữ trong
+ignored runtime, không thêm test chỉ assert package version hoặc dựng payload.
+Full ESLint/TypeScript/front-end suites ở gate tiếp theo để kiểm behavior rộng hơn.
