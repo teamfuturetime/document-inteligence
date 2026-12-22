@@ -87,3 +87,48 @@ def character_edits(reference: str, prediction: str) -> dict:
         "edit_distance": substitutions + deletions + insertions,
         "accent_only_substitutions": accent_substitutions,
     }
+
+
+def compare_region(region: dict, predictions: dict) -> dict:
+    results = {
+        engine: region_text(prediction["tokens"], region["box"])
+        for engine, prediction in predictions.items()
+    }
+    scorable = all(result["status"] != "ambiguous" for result in results.values())
+    if scorable:
+        for result in results.values():
+            result["edits"] = character_edits(region["text"], result["text"])
+    return {
+        "region_id": region["region_id"],
+        "reference": region["text"],
+        "source_box": region["box"],
+        "paired_scorable": scorable,
+        "engines": results,
+    }
+
+
+def summarize_regions(rows: list[dict]) -> dict:
+    paired = [row for row in rows if row["paired_scorable"]]
+    summary = {
+        "annotated_regions": len(rows),
+        "paired_regions": len(paired),
+        "ambiguous_regions": len(rows) - len(paired),
+    }
+    for engine in ("paddleocr", "tesseract"):
+        edits = [row["engines"][engine]["edits"] for row in paired]
+        keys = (
+            "reference_characters",
+            "substitutions",
+            "deletions",
+            "insertions",
+            "edit_distance",
+            "accent_only_substitutions",
+        )
+        metrics = {key: sum(item[key] for item in edits) for key in keys}
+        denominator = metrics["reference_characters"]
+        metrics["cer"] = metrics["edit_distance"] / denominator if denominator else None
+        metrics["missing_regions"] = sum(
+            row["engines"][engine]["status"] == "missing" for row in paired
+        )
+        summary[engine] = metrics
+    return summary

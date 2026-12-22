@@ -48,3 +48,29 @@ def test_character_edits_count_missing_zero_and_insertions():
     assert character_edits("0", "")["deletions"] == 1
     assert character_edits("A", "AB")["insertions"] == 1
     assert character_edits("A B", "A   B")["edit_distance"] == 0
+
+
+def test_paired_region_metrics_count_missing_as_deletion_and_exclude_ambiguous():
+    from docintel.evaluation.region_metrics import compare_region, summarize_regions
+
+    region = {"region_id": "number", "box": [0, 0, 80, 30], "text": "001"}
+    first = compare_region(
+        region,
+        {
+            "paddleocr": {"tokens": []},
+            "tesseract": {"tokens": [token("a", "001", [1, 1, 20, 20])]},
+        },
+    )
+    ambiguous = compare_region(
+        region,
+        {
+            "paddleocr": {"tokens": [token("a", "001 next", [1, 1, 100, 20])]},
+            "tesseract": {"tokens": []},
+        },
+    )
+    summary = summarize_regions([first, ambiguous])
+    assert summary["paired_regions"] == 1
+    assert summary["ambiguous_regions"] == 1
+    assert summary["paddleocr"]["cer"] == 1
+    assert summary["paddleocr"]["missing_regions"] == 1
+    assert summary["tesseract"]["cer"] == 0
