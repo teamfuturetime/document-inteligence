@@ -227,3 +227,18 @@ base. Không sửa workflow hoặc giảm gates. Run URL, actual checkout/head/e
 cuối được cập nhật trên [PR310](https://github.com/teamfuturetime/document-inteligence/pull/310).
 Branch dispatch không kiểm synthetic merge-test với main; sau305 merge cần sync,
 retarget main và Product CI mới. Post-merge integrated CI vẫn PENDING đến actual merge.
+
+## Đồng bộ sau khi PR305 merge
+
+PR305 đã merge vào `main` tại `8db864c9b3fed3e6d5442a100d7b1a21c1abf3f0`.
+Nhánh #308 được merge local với `origin/main` tại
+`4d32ddda0b551de6b7f4eaee5481c58af6d0506e`, không có conflict.
+Diff so với `main` còn đúng báo cáo này và `frontend/package-lock.json`;
+lock giữ Vite 8.3.7, giải parse5 8.1.1 và entities 9.0.0.
+
+Trên checkout tích hợp, `contracts:check`, `typecheck`, `lint`, `format:check`,
+Vitest 343/343 trong 23 files và build 62 modules đều PASS. Repository checker
+PASS 254 Markdown files. Lượt kiểm này dùng Node 26.13.0/npm 11.20.0 có sẵn
+trong phiên, khác pins Node 24.16.0/npm 11.13.0 của dự án; do đó không thay thế
+Product CI trên head PR mới. Retarget `main`, CI đúng head và reviewer độc lập
+vẫn là gates trước merge PR310.
