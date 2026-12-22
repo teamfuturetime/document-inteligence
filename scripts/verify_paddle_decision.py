@@ -41,6 +41,8 @@ def main():
     if not left or left != right:
         raise ValueError("Native receipt cohorts must be identical and nonempty")
 
+    _, source_hash = audit.read_receipt(manifest_path / "manifest.json")
+    audit.audit_transcript_manifest(receipts["transcript-manifest"], source_hash, left)
     report = {
         "receipt_sha256": hashes,
         "comparison": audit.audit_comparison(

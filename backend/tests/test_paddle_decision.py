@@ -159,3 +159,16 @@ def test_decision_status_does_not_infer_adoption_or_review_from_data():
     assert full["full_corpus"]
     assert not full["acceptance_complete"]
     assert full["independent_reviewer_reproduction"] == "pending"
+
+
+def test_transcript_manifest_requires_source_and_exact_paired_coverage():
+    transcript = {
+        "version": "development-regions-v1",
+        "source_manifest_sha256": "source",
+        "sha256": {"HD04.json": "a"},
+    }
+    decision.audit_transcript_manifest(transcript, "source", {"HD04": "x"})
+    with pytest.raises(ValueError, match="source manifest mismatch"):
+        decision.audit_transcript_manifest(transcript, "other", {"HD04": "x"})
+    with pytest.raises(ValueError, match="coverage mismatch"):
+        decision.audit_transcript_manifest(transcript, "source", {"HD09": "y"})

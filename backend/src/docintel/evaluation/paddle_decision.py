@@ -251,3 +251,13 @@ def decision_status(paired_inputs):
         "recommendation": "retain_tesseract_default_and_paddle_opt_in",
         "acceptance_complete": False,
     }
+
+
+def audit_transcript_manifest(transcript, source_hash, paired_inputs):
+    if transcript.get("version") != "development-regions-v1":
+        raise ValueError("Unsupported transcript version")
+    if transcript.get("source_manifest_sha256") != source_hash:
+        raise ValueError("Transcript source manifest mismatch")
+    expected = {f"{sample}.json" for sample in paired_inputs}
+    if set(transcript["sha256"]) != expected:
+        raise ValueError("Transcript sample coverage mismatch")
