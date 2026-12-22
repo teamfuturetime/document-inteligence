@@ -23,7 +23,7 @@ class BackendProbeTest {
 
     @Test fun notReadyIsAnHonestResultAndOnlyTwoOperationalReadsAreSent() {
         val paths = mutableListOf<String>()
-        assertEquals(BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"), features = mapOf("upload" to "implemented")), probe(paths = paths).read(CallCancellation()))
+        assertEquals(BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"), features = mapOf("upload" to "implemented"), appVersion = "0.6.0"), probe(paths = paths).read(CallCancellation()))
         assertEquals(listOf("/api/v1/readiness", "/api/v1/capabilities"), paths)
     }
 
@@ -39,7 +39,7 @@ class BackendProbeTest {
         val configured = capabilities.replaceFirst("{", """{"gemini_model":"gemini-example","gemini_error":null,""")
         // Reprocess retains admission metadata; optional cloud keys must not erase it.
         val expected = BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"),
-            features = mapOf("upload" to "implemented"))
+            features = mapOf("upload" to "implemented"), appVersion = "0.6.0")
         assertEquals(expected.copy(geminiError = "GEMINI_DISABLED", googleMetadataComplete = true), probe(cap = disabled).read(CallCancellation()))
         assertEquals(expected.copy(geminiModel = "gemini-example", googleMetadataComplete = true), probe(cap = configured).read(CallCancellation()))
     }
@@ -96,4 +96,14 @@ class BackendProbeTest {
             assertEquals(ProviderReadiness(local = true), status.providersFor("hoa_don"))
         }
     }
+    @Test fun diagnosticVersionIsRetainedOnlyForBoundedKnownFormat() {
+        assertEquals("0.6.0", probe().read(CallCancellation()).appVersion)
+        for (raw in listOf("private-cookie", "content://private-file", "0.6.0-owner-id", "a".repeat(1000))) {
+            val report = org.json.JSONObject(readiness).put("app_version", raw).toString()
+            val value = probe(report = report).read(CallCancellation())
+            assertNull(value.appVersion)
+            assertEquals("unconfigured", value.providerMode)
+        }
+    }
+
 }
