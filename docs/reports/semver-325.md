@@ -32,3 +32,19 @@ Baseline → dependency paths/call-sites → advisory/exposure → compatibility
 → browser/native/cross-platform → residual/rollback → final report/index/handoff.
 Chỉ tạo commit khi mỗi mốc có nội dung kiểm được; code/package/lock/tests phụ thuộc
 nhau phải đi cùng. Nếu không đủ 11 mốc hợp lý, báo Owner trước bàn giao.
+
+## Dependency paths và call-sites đã cài
+
+`frontend/package.json` pin direct dev dependency `typescript-eslint@8.71.0`.
+`npm ls`/`npm explain` cho đúng một `semver@7.8.5`, nhận bởi
+`@typescript-eslint/typescript-estree@8.71.0` với parent spec `^7.7.3`.
+`@typescript-eslint/parser`, `type-utils`, `utils` và aggregate `typescript-eslint`
+đều đi qua cùng `typescript-estree`; không có bản `semver` thứ hai.
+
+Đọc installed `dist/version-check.js`: parser gọi `semver.satisfies()` với
+`ts.version` và chuỗi range sinh từ danh sách version cố định `4.7`–`6.0`.
+`dist/parseSettings/warnAboutTSVersion.js` gọi `satisfies()` với TypeScript
+version và range hỗ trợ cố định `>=4.8.4 <6.1.0`. Search `frontend/src`,
+`frontend/scripts`, `frontend/e2e`, Vite và ESLint config không thấy app gọi
+semver/range API. Consumer thực tế là ESLint/TypeScript parser trong development,
+không phải browser bundle hoặc backend runtime.
