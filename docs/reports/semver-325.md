@@ -166,3 +166,11 @@ full/prod audit, consumer/frontend/browser gates và công bố semver finding t
 Không tự hạ package rồi tuyên bố đã vá; không đổi OCR/defaults hoặc đóng #85.
 Product CI đúng final PR head/base và independent review còn pending ở thời điểm
 viết phần này; post-merge integrated CI chỉ có thể xác nhận sau merge thực tế.
+
+## Handoff
+
+Branch `fix/325-semver-advisory` từ `main@c55295be`; issue [#325](https://github.com/teamfuturetime/document-inteligence/issues/325)
+theo dõi acceptance. PR riêng target `main`, chỉ lock resolution và tài liệu
+evidence/index. Reviewer Trí/Tùng kiểm exact lock delta, consumer range inputs,
+full/prod audit receipts, Product CI đúng final head và Windows local limitations.
+Không yêu cầu Quang review, tự merge/close issue hoặc tạo release.
