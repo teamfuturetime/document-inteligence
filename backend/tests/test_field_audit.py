@@ -119,3 +119,100 @@ def test_native_coverage_checks_repeated_denominator_fields():
     receipt["coverage"]["inferred"] = 1
     with pytest.raises(ValueError, match="denominator"):
         audit.verify_native_coverage(receipt)
+
+
+def test_end_to_end_rejects_consistent_forged_outcomes(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    from copy import deepcopy
+
+    from docintel.config import ROOT
+    from document_pipeline.paddle_sample_inventory import SAMPLE_IDS, read_manifest
+
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from compare_paddle_samples import (
+        FIELDS,
+        compare,
+        field_disagreements,
+        paired_coverage,
+        summarize,
+    )
+    from verify_field_comparison import verify
+
+    root = ROOT / "data/gemini-invoices"
+    manifest = read_manifest(root)
+    manifest_hash = hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest()
+
+    def receipt(engine):
+        rows = []
+        for sample in SAMPLE_IDS:
+            key = f"images/{sample}.png"
+            if key not in manifest["sha256"]:
+                rows.append({"sample": sample, "status": "missing"})
+                continue
+            gold = json.loads((root / "expected" / f"{sample}.json").read_bytes())["data"]
+            digest = manifest["sha256"][key]
+            rows.append(
+                {
+                    "sample": sample,
+                    "status": "inferred",
+                    "input_sha256": digest,
+                    "prediction": {
+                        "document_type": "hoa_don",
+                        "image_width": 1300,
+                        "image_height": 900,
+                        "metadata": {
+                            "input_sha256": digest,
+                            "prediction_source": "model",
+                            "engine": engine,
+                            "engine_version": "5.5.2",
+                            "config_sha256": "a" * 64,
+                            "rules_sha256": "b" * 64,
+                        },
+                        "fields": [
+                            {"field_id": field, "normalized_value": gold[field]} for field in FIELDS
+                        ],
+                    },
+                }
+            )
+        return {
+            "dataset": manifest["version"],
+            "manifest_sha256": manifest_hash,
+            "engine": engine,
+            "results": rows,
+            "coverage": {
+                "requested": 10,
+                "inferred": 3,
+                "status_counts": {"inferred": 3, "missing": 7},
+                "complete": False,
+            },
+            "complete": False,
+        }
+
+    def write(name, data):
+        path = tmp_path / name
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    paddle, tesseract = receipt("paddleocr"), receipt("tesseract")
+    p, t = write("p.json", paddle), write("t.json", tesseract)
+    rows = compare(paddle, tesseract, root)
+    comparison = {
+        "receipt_sha256": {
+            "paddle": hashlib.sha256(p.read_bytes()).hexdigest(),
+            "tesseract": hashlib.sha256(t.read_bytes()).hexdigest(),
+        },
+        "paired_count": 3,
+        "coverage": paired_coverage(rows),
+        "results": rows,
+        "metrics": summarize(rows),
+        "disagreements": field_disagreements(rows),
+    }
+    report = write("comparison.json", comparison)
+    assert verify(root, p, t, report)["coverage"]["paired_field_count"] == 15
+    forged = deepcopy(comparison)
+    forged["results"][3]["fields"]["invoice_number"]["paddle"] = "wrong"
+    forged["metrics"] = summarize(forged["results"])
+    forged["disagreements"] = field_disagreements(forged["results"])
+    with pytest.raises(ValueError, match="HD04"):
+        verify(root, p, t, write("forged.json", forged))
