@@ -21,7 +21,8 @@ class InvoiceUndoHttpTest {
  @Test fun undoSurvivesRecreationAndSaveSendsOriginalOrderedEditsWithoutAutomaticWrites() {
   compose.invoiceEditorProfile()
   InvoiceExportHttpSession().use {session->
-   val original=session.detail();val model=ViewModelProvider(compose.activity)[ReviewViewModel::class.java]
+   // Other independent cases may persist zero rows. Seed explicitly before counters.
+   val original=kotlinx.coroutines.runBlocking { session.prepareConfirmed() };val model=ViewModelProvider(compose.activity)[ReviewViewModel::class.java]
    fun show()=compose.activityRule.scenario.onActivity{activity->activity.setContent{
     DocumentIntelligenceTheme{Surface{Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())){ReviewPanel(model){error("export")}}}}
    }}
