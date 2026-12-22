@@ -119,3 +119,12 @@ Nếu bảng đã đủ 200 dòng, thao tác báo lỗi và giữ draft cùng re
 Save ACK, discard, nhận comparison, reload và đổi binding loại record; process mới không có record.
 UI dùng `invoiceUndoAction()` để capture ticket/snapshot/epoch/draft, không giữ callback qua context mới.
 Search tự tính lại trên ordered draft; undo không tự gửi request hoặc đánh dấu trường đã review.
+## Bỏ chỉnh sửa cục bộ (#290)
+
+Nút v2 mở dialog khi dirty, verified và không busy/conflict/export-pending.
+Cancel/dismiss giữ nguyên bản nháp; confirm quay về persisted snapshot đang hiển thị,
+xóa cả flat/invoice draft, input errors và undo/search transient state, không gọi API.
+`invoiceDiscardAction()` là capability một lần gắn binding/epoch và identity của state;
+sửa tiếp, ACK, comparison hoặc context mới làm dialog cũ mất hiệu lực.
+Dialog chỉ ở composition RAM và đóng khi recreation; draft tiếp tục theo ViewModel.
+Direct discard v2 cũng giữ gate uncertain-write/conflict. V1/navigation guard giữ luồng hiện có.

@@ -52,6 +52,17 @@
             ],
             "title": "Gemini Error"
           },
+          "gemini_fallback_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gemini Fallback Model"
+          },
           "gemini_model": {
             "anyOf": [
               {
@@ -62,6 +73,13 @@
               }
             ],
             "title": "Gemini Model"
+          },
+          "gemini_models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gemini Models",
+            "type": "array"
           },
           "max_upload_bytes": {
             "default": 5242880,
@@ -2322,6 +2340,19 @@
             "title": "Expected Run Id",
             "type": "string"
           },
+          "model": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
           "provider": {
             "default": "local",
             "enum": [
@@ -2580,7 +2611,7 @@
   },
   "info": {
     "title": "AI-02 Document Intelligence",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -3452,6 +3483,24 @@
               "default": false,
               "title": "Send To Google",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "model",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model"
             }
           },
           {

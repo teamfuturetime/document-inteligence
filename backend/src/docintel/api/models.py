@@ -1,5 +1,7 @@
 from typing import Literal
 
+from pydantic import Field
+
 from docintel.domain.models import Contract, FieldId
 
 
@@ -10,6 +12,8 @@ class Health(Contract):
 
 class Capabilities(Contract):
     gemini_model: str | None = None
+    gemini_models: list[str] = Field(default_factory=list)
+    gemini_fallback_model: str | None = None
     gemini_error: str | None = None
     provider_mode: Literal["unconfigured", "fixture", "tesseract", "paddleocr"]
     ocr_ready: bool = False

@@ -30,6 +30,8 @@ class InvoiceExportTableDraftTest {
                 assertEquals(base.revision, app.review().state.snapshot?.revision)
             }
             compose.onNodeWithTag("invoice-discard").performScrollTo().performClick()
+            compose.onNodeWithTag("review-export").assertIsNotEnabled()
+            compose.onNodeWithTag("invoice-discard-confirm").performClick()
             compose.onNodeWithTag("edit-invoice:$row:quantity").performScrollTo().assertTextContains("2.00")
             compose.onNodeWithTag("review-export").performScrollTo().assertIsEnabled()
             assertFalse(app.state().dirty); assertNull(app.state().exported)
