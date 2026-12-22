@@ -169,3 +169,32 @@ input/events/session và source behavior thật trong jsdom; không đổi expec
 selection defaults, retries/timeouts hoặc environment. Chưa thấy behavioral gap
 của application cần thêm persistent regression; không viết test chỉ lặp lock/version
 hoặc tạo exploit để tăng evidence. Full343suite/build vẫn phải chạy tiếp.
+
+## Full frontend/build và repository checks
+
+Source `d3d79eadb0d64e61af3455b71f94f4904b44001b`, clean tracked tree lúc bắt đầu,
+Windows x64, Node24.16.0/npm11.13.0, final dependency hash trên:
+
+| Command | Result |
+|---|---|
+| npm run contracts:check | PASS, exit0 |
+| npm run typecheck | PASS, exit0 |
+| npm run lint | PASS, exit0 |
+| npm run format:check | PASS, exit0 |
+| npm test | PASS343/343, 23files, exit0 |
+| npm run build | PASS, tsc + Vite8.3.7, 62modules, exit0 |
+
+Frontend receipts UTC06:51:03–06:51:23Z. Component suite dùng jsdom30.1.2 với
+parse5 8.1.1 thực, không đổi oracles. Build thành công không phải chứng minh
+security hoặc production compatibility toàn diện; app bundle là browser runtime.
+
+Locked Python3.14.5/uv0.12.22: Ruff check và format PASS238files, generated contracts
+PASS29, data integrity PASS6fixtures/150samples, check_repository PASS249Markdown.
+Evaluator regression PASS30frozen predictions và6fixtures, `new_inference=false`.
+Các receipts backend gates đều `source_start=source_end=d3d79ead`, exit0.
+Models vie/eng được helper tải/kiểm hash riêng phục vụ required native/browser gates;
+không thay OCR candidate, dataset, confidence/config hoặc acceptance #85.
+
+Local full backend/pipeline pytest NOT RUN ở bước này: task chỉ đổi frontend dev
+parser resolution; full backend suite/native gates vẫn phải chạy trên final Product CI.
+Không mang kết quả local pytest lỗi Windows privilege của #304 thành kết quả mới #308.
