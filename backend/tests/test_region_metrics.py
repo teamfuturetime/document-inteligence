@@ -29,3 +29,22 @@ def test_boundary_spanning_line_is_ambiguous_not_cropped():
 
 def test_no_region_tokens_is_explicitly_missing():
     assert region_text([], [0, 0, 80, 30])["status"] == "missing"
+
+
+def test_character_edits_keep_vietnamese_accents_and_case():
+    from docintel.evaluation.region_metrics import character_edits
+
+    edits = character_edits("Đơn", "Don")
+    assert edits["edit_distance"] == 2
+    assert edits["accent_only_substitutions"] == 2
+    assert character_edits("Mẫu", "Ma\u0302\u0303u")["edit_distance"] == 0
+    assert character_edits("VND", "vnd")["accent_only_substitutions"] == 0
+
+
+def test_character_edits_count_missing_zero_and_insertions():
+    from docintel.evaluation.region_metrics import character_edits
+
+    assert character_edits("001", "01")["deletions"] == 1
+    assert character_edits("0", "")["deletions"] == 1
+    assert character_edits("A", "AB")["insertions"] == 1
+    assert character_edits("A B", "A   B")["edit_distance"] == 0
