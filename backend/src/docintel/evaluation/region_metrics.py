@@ -175,3 +175,19 @@ def validate_source_tokens(tokens: list[dict], width: int, height: int) -> None:
             raise ValueError("Source token outside image frame")
         if not isinstance(token["text"], str) or not token["text"].strip():
             raise ValueError("Invalid source token text")
+
+
+def summarize_sample_regions(records: list[dict], rows: list[dict]) -> dict:
+    """Preserve the requested annotation denominator even when a pair fails."""
+    result = {}
+    for record in records:
+        sample = record["sample_id"]
+        observed = [row for row in rows if row["sample"] == sample]
+        summary = summarize_regions(observed)
+        requested = len(record["regions"])
+        result[sample] = {
+            "requested_regions": requested,
+            "unavailable_regions": requested - len(observed),
+            **summary,
+        }
+    return result

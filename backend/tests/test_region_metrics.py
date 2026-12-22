@@ -114,3 +114,19 @@ def test_source_token_geometry_accepts_native_fractional_coordinates():
     validate_source_tokens([token("a", "x", [0.5, 1.5, 5.25, 6.0])], 10, 10)
     with pytest.raises(ValueError, match="coordinates"):
         validate_source_tokens([token("b", "x", [0, 0, float("nan"), 5])], 10, 10)
+
+
+def test_per_sample_summary_preserves_unavailable_annotation_denominator():
+    from docintel.evaluation.region_metrics import compare_region, summarize_sample_regions
+
+    region = {"region_id": "number", "box": [0, 0, 30, 30], "text": "001"}
+    row = compare_region(region, {"paddleocr": {"tokens": []}, "tesseract": {"tokens": []}})
+    records = [
+        {"sample_id": "HD04", "regions": [region]},
+        {"sample_id": "HD09", "regions": [region]},
+    ]
+    result = summarize_sample_regions(records, [{"sample": "HD04", **row}])
+    assert result["HD04"]["paired_regions"] == 1
+    assert result["HD04"]["paddleocr"]["edit_distance"] == 3
+    assert result["HD09"]["unavailable_regions"] == 1
+    assert result["HD09"]["tesseract"]["cer"] is None

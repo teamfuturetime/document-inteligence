@@ -16,6 +16,7 @@ from docintel.evaluation.region_metrics import (
     compare_region,
     load_native_receipt,
     summarize_regions,
+    summarize_sample_regions,
     validate_source_tokens,
 )
 from docintel.evaluation.region_transcripts import load_region_transcripts
@@ -69,6 +70,7 @@ def evaluate(root: Path, paddle: dict, tesseract: dict) -> dict:
         "annotated_samples": [record["sample_id"] for record in records],
         "requested_regions": sum(len(record["regions"]) for record in records),
         "summary": summarize_regions(regions),
+        "by_sample": summarize_sample_regions(records, regions),
         "regions": regions,
     }
 
