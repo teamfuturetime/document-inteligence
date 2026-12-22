@@ -68,3 +68,12 @@ See `data/gemini-invoices/transcripts/manifest.json` and
 to verify hashes, source bounds and altered transcript rejection.
 The corpus remains three of ten original images. No missing ID was filled
 by a variant or copy.
+
+The coverage command
+`uv run --project backend --locked python scripts/check_region_transcripts.py`
+checks the authorized image inventory and transcript manifests without running
+OCR. It reports HD01–HD10 explicitly, with 23 annotated regions across the
+three verified images and zero regions for each missing image. Transcript
+validation now rejects duplicate keys, unsafe paths, altered or unverified
+images, over-budget input, missing provenance and noncanonical region IDs/text.
+Ten targeted transcript tests passed.
