@@ -1,5 +1,11 @@
 # Triage frontend tooling — issue #39
 
+Snapshot Vite sau #116/#297: xem [remediation #304](../reports/vite-304.md)
+về Vite 8.3.6 → 8.3.7, Rolldown đi kèm, loopback exposure, clean install,
+native/browser và CI evidence. Audit #304 hết Vite finding, còn semver moderate
+và parse5 high; omit-dev không có finding không phải comprehensive security audit.
+Các phần #39 bên dưới giữ snapshot lịch sử, không thay audit hiện hành.
+
 Snapshot mới cho cross-spawn và finding minimatch riêng ở
 [remediation #88 ngày08/12](../reports/frontend-dependencies-88-2026-12-08.md).
 Kết quả dưới đây giữ nguyên bối cảnh lịch sử22/11, không đại diện audit hiện hành.
