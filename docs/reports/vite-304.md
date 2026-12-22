@@ -89,3 +89,23 @@ workflow/config/public-host hoặc production source change. Full/omit-dev audit
 phải xác nhận finding Vite hết; semver và parse5 ghi riêng, không nâng âm thầm.
 Nếu phát hiện regression chức năng, revert atomic package+lock bằng reviewed PR,
 ghi exposure được mở lại; không giảm assertions/timeouts hoặc thêm retries.
+
+## Atomic remediation và clean install
+
+Commit `a86c4a94` chỉ đổi frontend/package.json và npm-generated package-lock.
+Lệnh pinned npm: `install --save-dev --save-exact vite@8.3.7 --package-lock-only
+--ignore-scripts --no-audit --no-fund`, exit0; không sửa lock bằng tay.
+Npm giải Rolldown1.2.19 trong range bắt buộc ~1.2.18; platform bindings đồng bộ1.2.19.
+Lock bổ sung optional WASI binding và dependencies @emnapi/core/runtime2.0.0-beta.2,
+@emnapi/wasi-threads2.2.0, @napi-rs/wasm-runtime1.2.6, @tybys/wasm-util0.10.5,
+tslib2.9.1 theo package upstream. Đây là transitive optional graph, không direct
+prerelease pin hoặc architecture/toolchain migration. Windows x64 dùng native binding.
+Không có node lock cũ nào khác đổi version; semver/parse5, React, plugin-react,
+Vitest và runtime pins giữ nguyên. Linux/Windows native bindings cần CI kiểm riêng.
+
+Sau commit, clean `npm ci --no-audit --no-fund` (lifecycle scripts bật) exit0,
+225 packages, UTC05:54:29Z. `ls vite @vitejs/plugin-react vitest rolldown --all
+--json` và `explain vite --json` đều exit0; một Vite8.3.7 dedupe cho tất cả consumers,
+Rolldown1.2.19, không invalid/extraneous. Receipts `after-ci/tree/explain` tại
+source `a86c4a9410a84bf7b3247ffa7d68d9f4378416c0`.
+Lock sau SHA256 `9b3b0a124c3948cc9874976b68e8292dd4c4f51fd71714a604477e98fb518b74`.
