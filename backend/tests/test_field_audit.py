@@ -19,3 +19,16 @@ def test_native_header_rejects_identity_mutation(key, value):
     receipt[key] = value
     with pytest.raises(ValueError, match="mismatch"):
         audit.verify_native_header(receipt, "paddleocr", "synthetic-v1", "source")
+
+
+def test_inventory_cannot_promote_missing_sample_to_inference():
+    statuses = {f"HD{i:02d}": "missing" for i in range(1, 11)}
+    statuses["HD04"] = "verified"
+    rows = [
+        {"sample": sample, "status": "inferred" if status == "verified" else status}
+        for sample, status in statuses.items()
+    ]
+    audit.verify_inventory({"results": rows}, statuses)
+    rows[0]["status"] = "inferred"
+    with pytest.raises(ValueError, match="inventory"):
+        audit.verify_inventory({"results": rows}, statuses)

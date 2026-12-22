@@ -11,3 +11,16 @@ def verify_native_header(receipt, engine, version, source_hash):
         raise ValueError("Native engine or dataset mismatch")
     if receipt.get("manifest_sha256") != source_hash:
         raise ValueError("Native manifest hash mismatch")
+
+
+def verify_inventory(receipt, inventory_statuses):
+    from document_pipeline.paddle_sample_inventory import SAMPLE_IDS
+
+    rows = receipt["results"]
+    if sorted(row["sample"] for row in rows) != list(SAMPLE_IDS):
+        raise ValueError("Native sample coverage mismatch")
+    attempted = {"inferred", "failed", "invalid_engine", "invalid_evidence"}
+    for row in rows:
+        status = inventory_statuses[row["sample"]]
+        if row["status"] not in (attempted if status == "verified" else {status}):
+            raise ValueError(f"Native status does not match inventory: {row['sample']}")
