@@ -67,3 +67,68 @@ measurement was run for this review correction.
 
 Corrected comparison receipt SHA-256
 `86af0b11f797459fd8d9a258e2f58a7d5e3554b0f1a09fe8ae1660a2fb8332f3`.
+
+## Selected-region character comparison and manual diagnosis
+
+The transcript supplement from #243 contains 23 visually transcribed
+single-line regions from HD04/09/10, with source image and transcript hashes.
+It was created after the original development inference and is pending
+independent reviewer verification. This is a selected-region diagnostic,
+not full-page CER or a new independent sample set.
+
+For each engine, take only intact source tokens fully contained in the
+annotated rectangle, sort left-to-right, and normalize NFC and whitespace.
+A span crossing a region boundary makes the pair ambiguous; no span is
+split. An empty matched region counts as deletions. Aggregate CER is
+(S + D + I) / reference characters; accent-only substitutions are diagonal
+edit operations with the same case-sensitive base letter after stripping
+combining marks and mapping đ/Đ to d/D. This does not count every omitted
+accent-bearing character as an accent substitution.
+
+| Image | Paired regions | Reference characters | Paddle edits | Tesseract edits |
+| --- | ---: | ---: | ---: | ---: |
+| HD04 | 7 | 128 | 11 | 7 |
+| HD09 | 7 | 130 | 10 | 5 |
+| HD10 | 9 | 141 | 13 | 7 |
+| Total | 23 | 399 | 34 | 19 |
+
+All 23 regions matched in both engines; no ambiguity or missing OCR spans.
+
+| Engine | Substitutions | Deletions | Insertions | Accent-only substitutions | CER |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PaddleOCR | 13 | 21 | 0 | 13 | 8.52% |
+| Tesseract | 19 | 0 | 0 | 16 | 4.76% |
+
+Manual comparison against the source and frozen predictions:
+
+- Both engines recognized the three invoice numbers within their source
+  region. Tesseract's shared extraction included the adjacent date in
+  invoice_number on every image (for example, 00004 followed by Ngày).
+  Paddle line separation retained the number and produced 3/3 correct
+  invoice-number fields.
+- Tesseract returned the seller text with all required accents; Paddle
+  dropped letters in "Đơn vị" and "Cửa", and changed the accent in "Mẫu".
+  Shared extraction abstained on Paddle seller_name.
+- Both engines recognized the date text in its isolated source region,
+  yet both extracted invoice_date as null. The displayed label is the
+  generic "Ngày"; the field rule did not yield a supported candidate.
+- Both returned the total digits and currency in the selected source line,
+  but the total label lost diacritics ("TNG" or "TONG"). Both total_amount
+  predictions remained null. Tesseract obtained currency on 3/3, Paddle
+  abstained. HD10's two item codes and row regions were preserved for
+  diagnosis; no line-item extraction accuracy is claimed.
+- For product names, Paddle recognized "Táo đ" and "Sa tươi"/"Sa tưoi",
+  while Tesseract recognized the displayed "Táo đỏ"/"Sữa tươi".
+
+These observations explain the distinction between region recognition and
+the existing five-field extraction metrics. No extraction rules or defaults
+were tuned using these examples.
+
+Reproduce with
+`uv run --project backend --locked python scripts/evaluate_paddle_regions.py --paddle runtime/paddle-cpu/issue245-performance-revalidated/paddleocr-0.json --tesseract runtime/paddle-cpu/issue245-performance-revalidated/tesseract-0.json --output runtime/paddle-regions-244-report-final.json`.
+The raw diagnostic stays outside Git. Transcript manifest SHA-256
+`f6c35f1fe3d75e42ee6d33e5829abe4448c3a6bafd5e3860a015387f04d4afc4`;
+diagnostic report SHA-256
+`3e29eb7b44815f24602925f8c0f08a26e20a8f923fc5c69ca3dcad0496d948a7`.
+The saved native receipts are the original pair from the prior validated
+development run. Seven intended images remain unavailable.
