@@ -25,3 +25,36 @@ def test_edit_oracle_rejects_large_character_grid():
         audit.verify_oracle_budget("a" * 1001, "b" * 1000)
     with pytest.raises(ValueError, match="budget"):
         audit.verify_oracle_budget("", "b" * 4097)
+
+
+def test_oracle_agrees_with_alignment_on_small_word_pairs():
+    from itertools import product
+
+    from docintel.evaluation.region_metrics import character_edits
+
+    words = ["".join(chars) for size in range(4) for chars in product("aáĐ", repeat=size)]
+    for reference in words:
+        for prediction in words:
+            assert (
+                audit.edit_distance_oracle(reference, prediction)
+                == character_edits(reference, prediction)["edit_distance"]
+            )
+    assert audit.edit_distance_oracle("Mẫu", "Ma\u0302\u0303u") == 0
+    assert audit.edit_distance_oracle("Đơn", "Don") == 2
+
+
+def test_region_oracle_rejects_inconsistent_distance_and_ambiguous_scores():
+    region = {
+        "reference": "Đơn",
+        "paired_scorable": True,
+        "engines": {
+            "paddleocr": {"text": "Don", "edits": {"reference_characters": 3, "edit_distance": 2}}
+        },
+    }
+    audit.verify_region_oracle(region)
+    region["engines"]["paddleocr"]["edits"]["edit_distance"] = 1
+    with pytest.raises(ValueError, match="distance"):
+        audit.verify_region_oracle(region)
+    region["paired_scorable"] = False
+    with pytest.raises(ValueError, match="Ambiguous"):
+        audit.verify_region_oracle(region)

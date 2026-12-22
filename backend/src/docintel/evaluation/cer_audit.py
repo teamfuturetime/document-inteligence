@@ -5,6 +5,7 @@ from docintel.evaluation.region_metrics import normalize_text
 
 def edit_distance_oracle(reference: str, prediction: str) -> int:
     reference, prediction = normalize_text(reference), normalize_text(prediction)
+    verify_oracle_budget(reference, prediction)
     previous = list(range(len(prediction) + 1))
     for i, reference_char in enumerate(reference, 1):
         current = [i]
@@ -28,3 +29,18 @@ def verify_oracle_budget(reference: str, prediction: str) -> None:
         or len(reference) * len(prediction) > 1_000_000
     ):
         raise ValueError("Region edit oracle exceeds character budget")
+
+
+def verify_region_oracle(region):
+    if not region["paired_scorable"]:
+        if any("edits" in result for result in region["engines"].values()):
+            raise ValueError("Ambiguous region must not include edit counts")
+        return
+
+    reference = normalize_text(region["reference"])
+    for result in region["engines"].values():
+        edits = result["edits"]
+        if edits["reference_characters"] != len(reference):
+            raise ValueError("Region reference denominator mismatch")
+        if edits["edit_distance"] != edit_distance_oracle(reference, result["text"]):
+            raise ValueError("Independent region edit distance mismatch")
