@@ -1,5 +1,7 @@
 # ADR0013 — Export đa định dạng từ confirmed snapshot
 
+> Cập nhật tại `394096c2` · [Năm định dạng web](../product/export-runbook.md) đã tích hợp. Nghiệm thu #140 còn mở. Nội dung gốc bên dưới ghi bối cảnh lúc đề xuất.
+
 Status: đặc tả EX-01 / [#129](https://github.com/teamfuturetime/document-inteligence/issues/129),
 chờ PR review/tích hợp. Phạm vi được owner duyệt và ghi tại
 [#128](https://github.com/teamfuturetime/document-inteligence/issues/128), nhận việc/assignee

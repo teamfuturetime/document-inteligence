@@ -67,7 +67,8 @@ class ProductHttpTest {
     @Test fun admissionRequiresRealReadyProviderAndAdvertisedLimits() {
         val operation = operation(session())
         val ready = BackendStatus(true, true, "session", providerMode = "tesseract",
-            supportedSchemas = setOf("hoa_don@1.0.0"))
+            supportedSchemas = setOf("hoa_don@1.0.0"),
+            features = listOf("ocr", "extraction", "persistence").associateWith { "implemented" })
         assertThrows(UploadNotReadyException::class.java) { checkAdmission(BackendStatus(false, false, "session"), operation) }
         assertThrows(UploadNotReadyException::class.java) { checkAdmission(ready.copy(providerMode = "fixture"), operation) }
         assertThrows(UploadNotReadyException::class.java) { checkAdmission(ready.copy(maxUploadBytes = 2), operation) }

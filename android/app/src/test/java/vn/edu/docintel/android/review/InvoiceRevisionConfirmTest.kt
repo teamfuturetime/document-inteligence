@@ -25,7 +25,9 @@ class InvoiceRevisionConfirmTest {
         assertEquals(1, port.invoiceConfirms); assertEquals(0, port.confirms)
         assertEquals(2L, model.state.snapshot!!.revision); assertTrue(model.state.snapshot!!.confirmed)
         assertEquals(ReviewNotice.CONFIRMED, model.state.notice)
-        assertFalse(model.state.canConfirm); assertFalse(model.state.canExport)
+        assertFalse(model.state.canConfirm); assertTrue(model.state.canExport)
+        assertFalse(model.state.snapshot!!.supportsLegacyActions)
+        assertEquals(0, port.exports)
     }
     @Test fun invoiceAndFlatErrorsBlockButWarningsDoNotBlockConfirmation() = runTest {
         val base = invoiceRevisionFixture()

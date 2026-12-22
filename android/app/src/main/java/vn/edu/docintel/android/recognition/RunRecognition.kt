@@ -7,7 +7,8 @@ enum class RecognitionFailure { KEY, QUOTA, TIMEOUT, RESPONSE, BLOCKED, CONFIG_C
 
 /** Server-reported execution metadata. A named fallback is not evidence of success. */
 data class RunRecognition(val provider: String?, val model: String?, val primaryModel: String?, val primaryError: String?,
-    val errorCode: String?, val status: String) {
+    val errorCode: String?, val status: String,
+    val engine: String? = null, val engineVersion: String? = null, val requestedLocalEngine: String? = null) {
     val usedGoogle get() = provider == "gemini"
     val fallbackSucceeded get() = status == "succeeded" && errorCode == null && usedGoogle && model != null && primaryModel != null && model != primaryModel && primaryError != null
     val failure get() = classify(errorCode)
@@ -22,7 +23,8 @@ data class RunRecognition(val provider: String?, val model: String?, val primary
             val metadata = raw as? Map<*, *> ?: if(raw == null) emptyMap<Any,Any>() else invalid()
             fun text(value: Any?): String? = value?.let { (it as? String)?.takeIf { s -> s.isNotBlank() && s.length <= 1024 } ?: invalid() }
             return RunRecognition(text(metadata["provider"]),text(metadata["model"]),text(metadata["primary_model"]),
-                text(metadata["primary_error"]),text(run["error_code"]),status)
+                text(metadata["primary_error"]),text(run["error_code"]),status,
+                text(metadata["engine"]), text(metadata["engine_version"]), text(metadata["local_engine"]))
         }
         fun classify(code: String?): RecognitionFailure? = when(code) {
             null -> null

@@ -7,9 +7,10 @@ và bảng hàng theo [XLSX invoice v2 mapping](xlsx-invoice-v2.md). Phần hai 
 
 Trạng thái: đặc tả cho [#129](https://github.com/teamfuturetime/document-inteligence/issues/129),
 theo thiết kế owner đã giao tại [#128](https://github.com/teamfuturetime/document-inteligence/issues/128).
-XLSX/DOCX đã tích hợp; #136 triển khai PNG ở app 0.10.0. #138 thêm PPTX ở app0.11.0
-theo [mapping/pagination v1/v2](pptx-invoice-v2.md); frontend selector thuộc #139.
-JSON hiện hành vẫn hoạt động. Nguồn chuẩn hiện hành:
+XLSX/DOCX/PNG/PPTX và web selectors đã tích hợp trên main3ddf4cd6; app0.11.0.
+Xem [runbook](export-runbook.md), [mapping/pagination PPTX](pptx-invoice-v2.md) và
+[implementation/acceptance status](../reports/export-post-merge-140.md).
+JSON hiện hành vẫn hoạt động; final acceptance chưa hoàn tất. Nguồn chuẩn hiện hành:
 [DEFINITIONS và ProductExportArtifact](../../backend/src/docintel/domain/documents.py),
 [FinalApplicationData](../../backend/src/docintel/domain/models.py),
 [normalization](../../pipeline/src/document_pipeline/normalization.py).
@@ -19,8 +20,8 @@ JSON hiện hành vẫn hoạt động. Nguồn chuẩn hiện hành:
 Mỗi file là một báo cáo cố định cho **một** `hoa_don` hoặc `don_de_nghi`.
 Renderer chỉ đọc `ProductExportArtifact` của revision persisted, confirmed và hợp lệ;
 không đọc form chưa lưu, raw OCR, ảnh nguồn hoặc gold. Không batch, custom template,
-phục dựng bố cục gốc hoặc Android export UI. Line items chỉ áp dụng cho XLSX invoice v2
-theo mở rộng #132 ở đầu tài liệu; mapping dưới đây là v1.
+phục dựng bố cục gốc hoặc Android export UI. Invoice v2 có đủ header/items trong
+cả bốn format theo các mapping v2 riêng; bảng 5/7 fields dưới đây là v1/application.
 Giữ MVP-04/MVP-05/MVP-06 và DATA-01 trong [SRS](../requirements/srs.md).
 
 Thứ tự dưới đây là thứ tự DEFINITIONS; nhãn phải giữ nguyên dấu tiếng Việt.
@@ -251,8 +252,9 @@ vẫn chờ nhóm trưởng xác nhận; evidence không thay PR approval hoặc
 
 ## PPTX — slide 16:9 và chia nội dung
 
-Triển khai dự kiến tại [#138](https://github.com/teamfuturetime/document-inteligence/issues/138)
-bằng python-pptx, pin version/lock khi triển khai. Kích thước slide **12192000 × 6858000
+Đã triển khai tại [#138](https://github.com/teamfuturetime/document-inteligence/issues/138)
+bằng python-pptx; pin/lock hiện hành trong backend. Xem [mapping v1/v2](pptx-invoice-v2.md)
+cho headers/items và pagination chi tiết. Kích thước slide **12192000 × 6858000
 EMU** (13⅓ × 7½ inch, 16:9); không dùng kích thước template mặc định.
 Nền trắng, Noto Sans; title 28 pt bold, field label 20 pt bold, value 20 pt regular,
 metadata/footer 14 pt. Margin 0.5 inch, giữ vùng footer riêng; mọi shape nằm trong slide.

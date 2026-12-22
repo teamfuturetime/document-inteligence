@@ -1,22 +1,31 @@
-# Kiến trúc sản phẩm trên nhatquang
+# Kiến trúc Document Intelligence
 
 ## Ranh giới đang triển khai
 
 ```mermaid
 flowchart LR
+  Android[Kotlin] --> API
   UI[React workspace] --> API[FastAPI routes]
   API --> S[DocumentService]
   S --> DB[SQLite transactions]
   S --> FS[LocalDocumentStorage]
   W[LocalInferenceWorker] --> S
-  S --> A[Pipeline adapter]
-  A --> P[DocumentPipeline]
+  S -->|Local| P[DocumentPipeline]
+  S -->|Sau khi nhận InferenceResult| A[Pipeline adapter · to_domain]
   P --> I[Isolated image decoder]
+  P --> Paddle[PaddleOCR thử nghiệm]
+  S -->|Đã đồng ý gửi| Google[Google adapter · read_invoice]
+  Google --> GAI[Google AI Studio]
   P --> O[Tesseract subprocess]
   P --> X[Rules and confidence]
   E[Offline evaluator] --> P
   E --> G[Gold labels]
 ```
+
+[DocumentService](../../backend/src/docintel/services/documents.py) chọn luồng xử lý cho từng lượt chạy.
+
+- **Local** — [DocumentPipeline.run](../../pipeline/src/document_pipeline/service.py) dùng Tesseract hoặc PaddleOCR rồi trích xuất các trường. Khi pipeline trả về `InferenceResult`, dịch vụ gọi [to_domain](../../backend/src/docintel/adapters/pipeline.py) để chuyển kết quả sang contract của backend.
+- **Google** — Dịch vụ kiểm tra quyền gửi khi tải lên hoặc chạy lại hóa đơn. Khi xử lý lượt đã lưu, dịch vụ kiểm tra cấu hình, chuẩn bị ảnh PNG rồi gọi trực tiếp [read_invoice](../../backend/src/docintel/adapters/gemini.py).
 
 Gold chỉ có trong evaluator, không đi vào pipeline. Browser không đọc file model/DB/đường dẫn đĩa. SQLite là lựa chọn có chủ ý cho local/single-user; không thêm Redis, MinIO, microservices hoặc ORM chỉ để tạo thêm lớp.
 
@@ -53,15 +62,18 @@ Chỉ PNG/JPG một trang; mặc định 5 MiB, 16M pixels, timeout 30 giây và
 
 ## Hợp đồng và phiên bản
 
-### Thiết kế mở rộng export — chưa triển khai
+### Export từ persisted confirmed snapshot
 
 [ADR0013](../decisions/0013-confirmed-document-export-formats.md) và
-[API/snapshot spec](export-api.md) dự kiến tách bước kiểm persisted confirmed snapshot
+[API/snapshot spec](export-api.md) mô tả bước kiểm persisted confirmed snapshot
 khỏi render/encode, rồi ghi event exported có format sau tạo file thành công.
 Render ngoài DB write transaction/event loop, dùng đúng snapshot/owner đã kiểm;
 không đọc lại latest data giữa chừng hoặc đổi JSON endpoint. Bốn renderer theo
-[format spec](export-formats.md) thuộc các issue sau #129. Không có service/API mới,
-đổi schema/migration hoặc output cache trong PR đặc tả. Phiên bản bên dưới là lịch sử;
+[format spec](export-formats.md) đã tích hợp qua #132/#134/#136/#138, web qua
+#133/#135/#137/#139. JSON giữ endpoint riêng, bốn binary formats dùng route chung.
+[Runbook](export-runbook.md) và [post-merge140](../reports/export-post-merge-140.md)
+ghi capability/evidence; final acceptance/packet delivery PENDING. Không batch,
+phục dựng ảnh nguồn hoặc Android export UI. Phiên bản bên dưới là lịch sử;
 app version hiện hành xem [contracts](../../contracts/README.md).
 
 App 0.2.0; product schema 1.0.0; foundation fixture/export schema 1.0.0 được giữ riêng. Backend domain sinh schemas và OpenAPI; frontend dùng generated types. Thay schema phải cập nhật generator, examples, tests, versions và docs trong cùng đợt. DTO trong pipeline là implementation interface, không nguồn API độc lập.

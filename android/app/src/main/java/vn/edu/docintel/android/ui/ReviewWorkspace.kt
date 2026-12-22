@@ -5,8 +5,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import vn.edu.docintel.android.R
 import vn.edu.docintel.android.invoice.*
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -15,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -31,7 +28,6 @@ import vn.edu.docintel.android.upload.ProductDocument
 
 @Composable
 fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model: ReviewViewModel, enabled: Boolean = true, readsEnabled: Boolean = true) {
-    val resolver = LocalContext.current.contentResolver
     val activity = LocalActivity.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val resumed = lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
@@ -55,9 +51,7 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
         viewport.bind(context)
         selection.bind(context)
     }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        model.acceptExportResult(uri?.let { AndroidExportDestination(resolver, it) }, session::refresh)
-    }
+    ReviewExportChooser(model, session::refresh)
     // Session verification can finish while STARTED, before the result's following RESUME.
     // Also observe the paused model: stopped composition can coalesce session false -> true.
     LaunchedEffect(key, verified, model.state.accessVerified, resumed, readsEnabled, historical) {
@@ -86,6 +80,7 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
         val sourceState = rememberSourceState(session, shownDocument, source)
         var requestedField by remember(visualKey) { mutableStateOf<String?>(null) }
         val activeField = selection.current(visualKey)
+        shownDocument?.let { LocalRunRecognitionPanel(it) }
         fun contextStillVisible() = session.ownerRevision == ownerRevision && session.settings.baseUrl == backend &&
             session.state.verified && session.state.ownerId != null &&
             lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && (historical || model.isBoundTo(key)) && (historical || model.state.snapshot?.target == snapshot?.target)
@@ -115,6 +110,6 @@ fun ReviewWorkspace(session: SessionViewModel, document: ProductDocument?, model
             model, activeField, requestedField,
             onExternalFocusHandled = { if (requestedField == it) requestedField = null },
             onFieldSelected = { if (contextStillVisible()) selection.select(visualKey, it) },
-        ) { model.prepareExport()?.let(launcher::launch) }
+        ) { model.requestExport() }
     }
 }

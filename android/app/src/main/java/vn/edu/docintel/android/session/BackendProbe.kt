@@ -36,7 +36,7 @@ class BackendProbe(private val transport: ApiTransport) {
                     "worker" -> expect(text() in setOf("not_started", "disabled", "ready", "stopped"))
                     "provider" -> expect(text() in setOf("not_checked", "ready", "unconfigured", "fixture", "unavailable"))
                     "provider_check" -> expect(text() == "startup_snapshot")
-                    "provider_mode" -> expect(text() in setOf("unconfigured", "fixture", "tesseract"))
+                    "provider_mode" -> BackendProviderMode.decode(text())
                     "auth_mode" -> { auth = text(); expect(auth in setOf("local", "session")) }
                 }
             }
@@ -60,7 +60,7 @@ class BackendProbe(private val transport: ApiTransport) {
                 when (it) {
                     "gemini_model" -> { googleFields.add(it); geminiModel = nullableText() }
                     "gemini_error" -> { googleFields.add(it); geminiError = nullableText() }
-                    "provider_mode" -> { providerMode = text(); expect(providerMode in setOf("unconfigured", "fixture", "tesseract")) }
+                    "provider_mode" -> { providerMode = BackendProviderMode.decode(text()) }
                     "ocr_ready" -> { expect(peek() == JsonToken.BOOLEAN); ocrReady = nextBoolean() }
                     "max_upload_bytes" -> { expect(peek() == JsonToken.NUMBER); maxBytes = nextLong(); expect(maxBytes > 0) }
                     "upload_media_types" -> strings { expect(it in setOf("image/png", "image/jpeg", "application/pdf")); mediaTypes.add(it) }

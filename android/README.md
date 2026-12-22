@@ -2,14 +2,16 @@
 
 [Google run history/reprocess #226](docs/google-run-history.md): actual metadata, fresh consent và GET-only recovery.
 
-[Google upload transport #222](docs/google-upload.md): consent theo operation; chờ UI #220/#221 trước khi bật gửi Google.
-[Local/Google consent UI and transport handoff #221](docs/google-consent.md).
-
-[Google upload transport #222](docs/google-upload.md): consent theo operation; UI hiện chuẩn bị lựa chọn, chưa bật gửi Google.
+[Google upload](docs/google-upload.md) và [consent](docs/google-consent.md) áp dụng theo từng thao tác khi backend hỗ trợ. Xem [kiểm thử Android](../docs/testing/android-google-227.md). Android lưu JSON, các báo cáo nhị phân dùng web.
 
 [DocumentDetail invoice v2 #219](docs/invoice-v2.md): typed machine/edits mapping, row identity và cổng ghi trước editor đầy đủ.
+[Persisted JSON v2 export #225](docs/invoice-v2.md#json-export-v2-225): đối chiếu đủ header/items, session/revision và lưu nguyên bytes qua DocumentsUI; [native runbook](docs/review-export-testing.md#json-v2-không-ocr-225).
 [Provider readiness #218](docs/google-readiness.md): Local và Google theo loại tài liệu,
 capabilities và session đã xác minh; interface bàn giao #221/#222.
+[PaddleOCR profile #283](docs/paddle-profile.md): đọc readiness/capabilities và tài liệu
+đã lưu. [Local Paddle admission #285](docs/local-paddle-admission.md): cùng gate
+cho upload/chạy lại, tách input bounds khỏi GET recovery; ghép UI/provenance theo #284.
+[Local engine provenance #284](docs/local-engine-provenance.md): engine/version của từng run, nhãn yêu cầu và profile hiện tại tách biệt.
 
 Theme preference Light/Dark/System: [Issue187 behavior and focused native tests](../docs/testing/android-theme-preference-187.md).
 

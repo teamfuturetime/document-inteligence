@@ -1,5 +1,10 @@
 # Cài, chạy, demo và phục hồi
 
+Xuất từng tài liệu sang JSON/XLSX/DOCX/PNG/PPTX: xem
+[export runbook](export-runbook.md) cho thao tác/precision/troubleshooting và
+[trạng thái140](../reports/export-post-merge-140.md) cho CI/evidence/acceptance.
+Các bước demo JSON bên dưới giữ phạm vi snapshot lịch sử đã ghi.
+
 ## Native
 
 [README gốc](../../README.md) là nguồn duy nhất cho runtime pins, setup, cấu hình, dev servers và checks. Dùng `python scripts/dev.py setup`, `models`, rồi `backend`/`frontend` ở hai terminal. Không copy chuỗi lệnh cũ từ báo cáo foundation. Backend đọc `.env` mẫu tesseract; inference không tải model hoặc fallback fixture. Chi tiết dưới đây tập trung demo/backup/triage, không định nghĩa một cách cài khác.
