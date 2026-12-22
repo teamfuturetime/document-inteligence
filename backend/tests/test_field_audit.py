@@ -126,8 +126,9 @@ def test_end_to_end_rejects_consistent_forged_outcomes(tmp_path, monkeypatch):
     import json
     from copy import deepcopy
 
-    from docintel.config import ROOT
     from document_pipeline.paddle_sample_inventory import SAMPLE_IDS, read_manifest
+
+    from docintel.config import ROOT
 
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     from compare_paddle_samples import (
