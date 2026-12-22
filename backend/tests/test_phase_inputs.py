@@ -34,3 +34,20 @@ def test_isolated_prepared_reader_rejects_tampered_image(tmp_path):
     image.write_bytes(image.read_bytes() + b"altered")
     with pytest.raises(ValueError, match="hash mismatch"):
         reader.load_prepared(output)
+
+
+def test_profile_phase_keeps_result_and_separate_clock_units(monkeypatch):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "phase_timing", ROOT / "pipeline/paddle/phase_timing.py"
+    )
+    assert spec and spec.loader
+    timing = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(timing)
+    wall, cpu = iter((10.0, 12.0)), iter((20.0, 20.5))
+    monkeypatch.setattr(timing.time, "perf_counter", lambda: next(wall))
+    monkeypatch.setattr(timing.time, "process_time", lambda: next(cpu))
+    result, measurement = timing.measure_phase(lambda value: value * 2, 3)
+    assert result == 6
+    assert measurement == {"wall_seconds": 2.0, "cpu_seconds": 0.5}
