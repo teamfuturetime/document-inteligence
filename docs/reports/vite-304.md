@@ -43,3 +43,24 @@ Source SHA của tất cả baseline receipts là base trên. Lock SHA256:
 `9901059b56d62dd9865f082a5a391aa5eb9939d68a3cfc25c0deaabc5b7b1e12`.
 Vite8.3.6 installed, direct dev, dedupe qua plugin-react6.1.2,
 Vitest5.0.3 và @vitest/mocker5.0.3; Rolldown1.2.16.
+
+## Exposure inventory
+
+Đọc installed manifests, package scripts, vite.config, Playwright configs,
+Dockerfile/nginx và frontend source tại base:
+
+| Boundary | Quan sát / giới hạn kết luận |
+|---|---|
+| Installed affected version | Vite8.3.6 nằm trong affected >=8.3.0 <8.3.7; dependency dev trực tiếp và peer dùng chung |
+| Dev startup | `dev` script bind127.0.0.1; vite.config đặt port5173/strictPort, proxy API tới loopback mặc định; không khai báo host public |
+| Browser suites | Playwright khởi Vite bằng --host127.0.0.1; temporary backend/SQLite, không dùng runtime người dùng |
+| Preview | Script `vite preview --host127.0.0.1`; không tự suy preview có cùng exposure từ advisory chỉ mô tả dev server |
+| Production artifact | Docker build chạy Vite, final image nginx chỉ copy dist; không chạy Vite dev server. Chưa chạy Docker trong task này |
+| App input | Upload/review gọi backend API; không thấy app runtime import Vite server. Tests import Vitest và pdfThumbnail có vite/client type reference |
+
+Advisory chỉ ra điều kiện dev server mở ra network. Loopback làm giảm exposure
+trong cấu hình được kiểm, không biến affected package thành patched và không bảo đảm
+mọi CLI override, port forwarding/proxy hoặc môi trường tương lai an toàn.
+Không dựng exploit, PoC, payload hay kiểm truy xuất file ngoài ứng dụng.
+Không có bằng chứng từ inventory này để khẳng định production RCE hoặc toàn bộ
+production build/runtime an toàn. Omit-dev audit chỉ kiểm tập dependencies đó.
