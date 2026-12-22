@@ -235,3 +235,19 @@ def audit_native_workflow(report):
     if len(commits) != 1:
         raise ValueError("Native workflow source mismatch")
     return {"checks": len(checks), "source_commit": commits.pop(), "auth_mode": "session"}
+
+
+def decision_status(paired_inputs):
+    from document_pipeline.paddle_sample_inventory import SAMPLE_IDS
+
+    missing = [sample for sample in SAMPLE_IDS if sample not in paired_inputs]
+    return {
+        "paired_samples": len(paired_inputs),
+        "requested_samples": len(SAMPLE_IDS),
+        "missing_samples": missing,
+        "full_corpus": not missing,
+        "independent_reviewer_reproduction": "pending",
+        "owner_adoption_decision": "pending",
+        "recommendation": "retain_tesseract_default_and_paddle_opt_in",
+        "acceptance_complete": False,
+    }

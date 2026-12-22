@@ -149,3 +149,13 @@ def test_native_workflow_audit_rejects_fixture_and_missing_gate():
     report["auth_mode"] = "local"
     with pytest.raises(ValueError, match="not verified"):
         decision.audit_native_workflow(report)
+
+
+def test_decision_status_does_not_infer_adoption_or_review_from_data():
+    missing = decision.decision_status({"HD04": "a", "HD09": "b", "HD10": "c"})
+    assert missing["paired_samples"] == 3
+    assert missing["missing_samples"] == ["HD01", "HD02", "HD03", "HD05", "HD06", "HD07", "HD08"]
+    full = decision.decision_status({f"HD{i:02d}": str(i) for i in range(1, 11)})
+    assert full["full_corpus"]
+    assert not full["acceptance_complete"]
+    assert full["independent_reviewer_reproduction"] == "pending"
