@@ -113,3 +113,13 @@ def test_region_reconstruction_rejects_text_token_and_status_mutations():
         report["regions"][0]["engines"]["paddleocr"][key] = value
         with pytest.raises(ValueError, match="HD04/number"):
             audit.verify_reconstructed_regions(report, expected)
+
+
+def test_summary_verification_requires_per_sample_metrics_for_expanded_report():
+    expected = {"summary": {"paired_regions": 1}, "by_sample": {"HD04": {"paired_regions": 1}}}
+    audit.verify_region_summaries(dict(expected), expected)
+    with pytest.raises(ValueError, match="per-image"):
+        audit.verify_region_summaries({"summary": expected["summary"]}, expected)
+    audit.verify_region_summaries({"summary": expected["summary"]}, expected, legacy=True)
+    with pytest.raises(ValueError, match="global CER"):
+        audit.verify_region_summaries({"summary": {}}, expected, legacy=True)

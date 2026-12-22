@@ -72,3 +72,13 @@ def verify_reconstructed_regions(report, expected):
         if row != reconstructed:
             raise ValueError(f"Reconstructed region mismatch: {row['sample']}/{row['region_id']}")
         verify_region_oracle(row)
+
+
+def verify_region_summaries(report, expected, legacy=False):
+    if report.get("summary") != expected["summary"]:
+        raise ValueError("Recomputed global CER mismatch")
+    if legacy:
+        if "by_sample" in report:
+            raise ValueError("Legacy report unexpectedly contains per-image summary")
+    elif report.get("by_sample") != expected["by_sample"]:
+        raise ValueError("Recomputed per-image CER mismatch")
