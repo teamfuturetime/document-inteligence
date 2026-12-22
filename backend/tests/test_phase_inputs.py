@@ -51,3 +51,26 @@ def test_profile_phase_keeps_result_and_separate_clock_units(monkeypatch):
     result, measurement = timing.measure_phase(lambda value: value * 2, 3)
     assert result == 6
     assert measurement == {"wall_seconds": 2.0, "cpu_seconds": 0.5}
+
+
+def test_profile_images_reuses_same_callable_and_records_all_rounds():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "phase_timing", ROOT / "pipeline/paddle/phase_timing.py"
+    )
+    assert spec and spec.loader
+    timing = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(timing)
+    calls = []
+    row = {"sample": "HD04", "input_sha256": "a", "prepared_sha256": "b"}
+
+    def infer(image):
+        calls.append(image)
+        return 2
+
+    observed = timing.profile_images([(row, b"image")], lambda data: data, infer, 3)
+    assert calls == [b"image"] * 4
+    assert [item["round"] for item in observed] == [0, 1, 2, 3]
+    assert [item["phase"] for item in observed] == ["first", "repeat", "repeat", "repeat"]
+    assert all(item["line_count"] == 2 for item in observed)
