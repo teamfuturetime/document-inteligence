@@ -198,3 +198,32 @@ không thay OCR candidate, dataset, confidence/config hoặc acceptance #85.
 Local full backend/pipeline pytest NOT RUN ở bước này: task chỉ đổi frontend dev
 parser resolution; full backend suite/native gates vẫn phải chạy trên final Product CI.
 Không mang kết quả local pytest lỗi Windows privilege của #304 thành kết quả mới #308.
+
+## Browser / native và cross-platform gates
+
+Fresh Windows Chromium runs, Node/npm pins và helper-verified vie/eng models:
+
+| Existing command | Result / source_start → source_end |
+|---|---|
+| npm run test:e2e | PASS29/29, exit0, UTC06:51:43–06:53:53Z, d3d79ead→343bdc8b |
+| npm exec -- playwright test --config playwright.auth.config.ts | PASS9/9, exit0, UTC06:51:52–06:53:05Z, d3d79ead→343bdc8b |
+| npm exec -- playwright test --config playwright.autosave.config.ts | PASS11/11, exit0, UTC06:53:32–06:54:18Z, 343bdc8b→343bdc8b |
+| npm run test:gemini -- --output=../runtime/parse5-audit/gemini-results | PASS4/4, exit0, UTC06:54:06–06:54:27Z, 343bdc8b→343bdc8b |
+
+Native application/invoice PNG/JPEG/PDF và session/two-user chạy backend/SQLite/
+Tesseract thật. Application test đối chiếu persisted artifact qua JSON/XLSX/DOCX/
+PNG/PPTX download helpers. Các cases HTTP doubles/presentation ghi riêng trong test
+titles; autosave dùng dedicated test backend; Google transport synthetic không
+phải Google live. Không suy automated file readback là human Office/visual sign-off,
+quality benchmark hay final acceptance #85/#140. Retries0, expected/timeouts không đổi.
+
+Docs commit343bdc8b xảy ra trong hai runs đầu; frontend/backend/pipeline/tests bytes
+giữ nguyên, lock hash giống trước/sau. Không gọi đó là clean final-HEAD execution.
+Raw artifacts/receipts giữ ignored, không publish dữ liệu runtime riêng.
+
+Windows/Linux Product CI phải chạy trên final task HEAD qua workflow_dispatch
+`ci.yml` có sẵn vì pull_request trigger chỉ target main/consolidation, không stacked
+base. Không sửa workflow hoặc giảm gates. Run URL, actual checkout/head/event và jobs
+cuối được cập nhật trên [PR310](https://github.com/teamfuturetime/document-inteligence/pull/310).
+Branch dispatch không kiểm synthetic merge-test với main; sau305 merge cần sync,
+retarget main và Product CI mới. Post-merge integrated CI vẫn PENDING đến actual merge.
