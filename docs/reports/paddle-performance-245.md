@@ -52,3 +52,44 @@ not exact accounting; no persistent warm model or Linux runs were measured.
 Performance report SHA-256
 `0f578c0004e1ce52fa5e3c2a36241b9b35fbc78bb9fbded9caa56cb8d6430886`.
 Reproduce using the command above with a new output directory.
+
+## Supplemental model initialization and post-initialization timing
+
+The experimental profiler prepares HD04/09/10 once with the default
+PipelineConfig, then gives both engines the exact same verified prepared
+PNG bytes. It runs one first pass and three repeated passes (12 observations
+per engine). The Paddle subprocess initializes the pinned model once,
+reuses it during the experiment and separately measures decode and
+recognition/serialization. The product worker is unchanged and continues
+initializing per request. Tesseract's CLI control does not retain a model:
+the probe is measured separately and each request includes its own model
+loading and CLI invocation. The two phase timings are diagnostic and should
+not be treated as equally warm engine timings.
+
+Windows 11 Pro, Intel i7-11850H, same local machine and runtime as prior
+resource reports. PaddlePaddle 3.3.1, PaddleOCR 3.6.0, PaddleX 3.6.0 (4 CPU
+threads), Tesseract 5.5.0.20241111 (OMP_THREAD_LIMIT=1).
+
+| Phase | Paddle wall seconds | Tesseract wall seconds |
+| --- | ---: | ---: |
+| Model initialization (Paddle) / probe (Tesseract) | 11.187 | 0.567 |
+| First-pass mean recognition / full CLI request per image | 7.749 | 0.500 |
+| Repeat mean recognition / full CLI request per image | 7.156 | 0.531 |
+| Repeat mean decode per image (Paddle only) | 0.005 | — |
+
+Paddle initialization process CPU was 3.875 seconds; repeat recognition CPU
+mean 28.844 seconds per image, which includes native threads. Process CPU
+of a Tesseract child is not derived from backend CPU clocks. Peak memory
+and full process-tree CPU are reported in the separate #245 production-style
+resource benchmark above. All 12 observations per engine were present and
+hash-matched across four passes; seven intended images remain missing.
+
+Reproduce:
+`uv run --project backend --locked python scripts/profile_ocr_phases.py --output runtime/issue245-phase-profile`
+with the optional pinned CPU setup and configured Tesseract executable.
+All prepared PNGs and raw receipt stay ignored. Source commit
+`16a951e9dfe0d3ff2d03da98a48153527e8f20fa` was clean during the run.
+Receipt SHA-256 `657561573a2b5d0dcd1d7ebb1a9fa9e0018edaa3b1c28e582d3e6bce1c22ab87`.
+Eight phase tests passed, including input hash alteration, timeout,
+missing/duplicate observations and phase aggregation. No model accuracy
+claim or persistent product adapter change is made.
