@@ -371,3 +371,95 @@ describe('Workspace model selection', () => {
     expect(within(table).getByText('Local')).toBeVisible();
   });
 });
+
+describe('Changes to the server model list', () => {
+  const removed = 'gemini-3.6-flash';
+  const replacement = 'gemini-3.8-flash';
+  function workspace(models = GEMINI_MODELS) {
+    return (
+      <Workspace
+        capabilities={capabilities({
+          gemini_models: models,
+          gemini_model: models[0],
+          gemini_fallback_model: null,
+        })}
+        onUnsavedChange={vi.fn()}
+      />
+    );
+  }
+  function choose(current: string, next: string | null) {
+    fireEvent.click(screen.getByRole('button', { name: 'Model: ' + current }));
+    fireEvent.click(screen.getByRole('radio', { name: next ?? /Tự động/ }));
+  }
+  const original = makeDocument('original', {
+    provider: 'gemini',
+    model: removed,
+    model_selection: 'explicit',
+  });
+  it.each([replacement, null])('keeps the upload until choosing %s', async (next) => {
+    const onUpload = vi.fn<(url: URL, options?: RequestInit) => Response>(() =>
+      jsonResponse(makeDocument('sent')),
+    );
+    stubWorkspaceFetch({ onUpload });
+    const { rerender } = render(workspace());
+    selectFile();
+    const file = (screen.getByLabelText('Ảnh PNG/JPG một trang') as HTMLInputElement).files![0];
+    choose('Tự động (auto)', removed);
+    rerender(workspace([replacement]));
+    const submit = screen.getByRole('button', { name: 'Xử lý' });
+    expect(submit).toBeDisabled();
+    expect(screen.getByText(/không còn khả dụng/)).toHaveTextContent(removed);
+    fireEvent.click(submit);
+    expect(onUpload).not.toHaveBeenCalled();
+    choose(removed, next);
+    expect(onUpload).not.toHaveBeenCalled();
+    fireEvent.click(submit);
+    await screen.findByRole('heading', { name: 'sent.png' });
+    expect(onUpload).toHaveBeenCalledTimes(1);
+    const [url, opts] = onUpload.mock.calls[0];
+    expect(opts?.body).toBe(file);
+    expect(url.searchParams.get('model')).toBe(next);
+    expect(url.searchParams.get('provider')).toBe('gemini');
+  });
+  it.each([replacement, null])('keeps the run until choosing %s for reprocessing', async (next) => {
+    const onReprocess = vi.fn<(url: URL, options?: RequestInit) => Response>(() =>
+      jsonResponse(makeDocument('updated')),
+    );
+    stubWorkspaceFetch({ documents: [original], onReprocess });
+    const { rerender } = render(workspace());
+    await openDocument('original');
+    rerender(workspace([replacement]));
+    const submit = screen.getByRole('button', { name: 'Xử lý lại' });
+    expect(submit).toBeDisabled();
+    expect(screen.getByText(/không còn khả dụng/)).toHaveTextContent(removed);
+    fireEvent.click(submit);
+    expect(onReprocess).not.toHaveBeenCalled();
+    choose(removed, next);
+    expect(onReprocess).not.toHaveBeenCalled();
+    fireEvent.click(submit);
+    await screen.findByRole('heading', { name: 'updated.png' });
+    expect(onReprocess).toHaveBeenCalledTimes(1);
+    const [url, opts] = onReprocess.mock.calls[0];
+    expect(url.pathname).toBe('/api/v1/documents/original/runs');
+    expect(JSON.parse(String(opts?.body))).toEqual({
+      expected_run_id: original.latest_run_id,
+      provider: 'gemini',
+      send_to_google: true,
+      ...(next ? { model: next } : {}),
+    });
+  });
+  it('blocks an archived model on reopening even if the server reports no choices', async () => {
+    const onReprocess = vi.fn();
+    stubWorkspaceFetch({ documents: [original], onReprocess });
+    const { rerender } = render(workspace([replacement]));
+    await openDocument('original');
+    const submit = screen.getByRole('button', { name: 'Xử lý lại' });
+    expect(submit).toBeDisabled();
+    rerender(workspace([]));
+    expect(submit).toBeDisabled();
+    rerender(workspace([replacement]));
+    expect(screen.getByRole('button', { name: 'Model: ' + removed })).toBeVisible();
+    expect(submit).toBeDisabled();
+    expect(onReprocess).not.toHaveBeenCalled();
+  });
+});

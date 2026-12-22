@@ -48,12 +48,21 @@ export function Workspace({
   const [uploadModel, setUploadModel] = useState<string | null>(null);
   const serverReady = !!capabilities?.gemini_model;
   const geminiModels = capabilities?.gemini_models ?? [];
-  const selectedUploadModel =
-    uploadModel && geminiModels.includes(uploadModel) ? uploadModel : null;
+  // Only a deliberate Auto choice may omit the model on a Server request.
+  function modelWarning(model: string | null) {
+    if (model === null || geminiModels.includes(model)) return null;
+    return (
+      `Model ${model} không còn khả dụng. ` +
+      (serverReady && geminiModels.length
+        ? 'Hãy chọn model khác hoặc Tự động.'
+        : 'Vui lòng chờ danh sách model được cập nhật.')
+    );
+  }
+  const uploadWarning = modelWarning(uploadModel);
   // Use the first capabilities response as the default. Recovery must never switch modes.
   if (choice === null && capabilities) setChoice(serverReady ? 'gemini' : 'local');
   const remote = type === 'hoa_don' && choice === 'gemini';
-  const available = remote ? serverReady : !!capabilities?.ocr_ready;
+  const available = remote ? serverReady && !uploadWarning : !!capabilities?.ocr_ready;
   const retryRemote = document?.run.metadata?.provider === 'gemini';
   const currentRunKey = document ? `${document.document_id}:${document.run.run_id}` : null;
   const [reprocessRunKey, setReprocessRunKey] = useState<string | null>(null);
@@ -72,9 +81,8 @@ export function Workspace({
     );
   }
   const reprocessRemote = document?.document_type === 'hoa_don' && reprocessChoice === 'gemini';
-  const selectedReprocessModel =
-    reprocessModel && geminiModels.includes(reprocessModel) ? reprocessModel : null;
-  const retryReady = reprocessRemote ? serverReady : !!capabilities?.ocr_ready;
+  const reprocessWarning = modelWarning(reprocessModel);
+  const retryReady = reprocessRemote ? serverReady && !reprocessWarning : !!capabilities?.ocr_ready;
   const [origin, setOrigin] = useState('synthetic');
   const [file, setFile] = useState<File | null>(null);
   const showUpload = !document || !!file || expandUpload;
@@ -233,7 +241,7 @@ export function Workspace({
       setUploadError(`Tệp vượt giới hạn ${maxUploadMiB} MiB.`);
       return;
     }
-    const effectiveModel = remote ? selectedUploadModel : null;
+    const effectiveModel = remote ? uploadModel : null;
     let attempt = uploadAttempt.current;
     if (
       !attempt ||
@@ -264,8 +272,8 @@ export function Workspace({
       if (remote) {
         query.set('provider', 'gemini');
         query.set('send_to_google', 'true');
-        if (selectedUploadModel) {
-          query.set('model', selectedUploadModel);
+        if (uploadModel !== null) {
+          query.set('model', uploadModel);
         }
       }
       const result = await request<DocumentDetail>(`/documents?${query}`, {
@@ -314,7 +322,7 @@ export function Workspace({
             ? {
                 provider: 'gemini',
                 send_to_google: true,
-                ...(selectedReprocessModel ? { model: selectedReprocessModel } : {}),
+                ...(reprocessModel !== null ? { model: reprocessModel } : {}),
               }
             : {}),
         },
@@ -439,7 +447,7 @@ export function Workspace({
                       models={geminiModels}
                       defaultModel={capabilities?.gemini_model ?? null}
                       fallbackModel={capabilities?.gemini_fallback_model ?? null}
-                      value={selectedUploadModel}
+                      value={uploadModel}
                       disabled={busy}
                       onChange={(next) => {
                         setUploadModel(next);
@@ -598,16 +606,18 @@ export function Workspace({
               <span className="visually-hidden">Tối đa {maxUploadMiB} MiB. </span>
               Chỉ dùng tài liệu mẫu không chứa thông tin cá nhân.
               {remote &&
-                serverReady &&
-                (selectedUploadModel
-                  ? ` Tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${selectedUploadModel} và có thể phát sinh phí.`
+                available &&
+                (uploadModel
+                  ? ` Tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${uploadModel} và có thể phát sinh phí.`
                   : ' Tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.')}
             </p>
             {!available && (
               <p role="status" className="upload-unavailable">
-                {remote && capabilities?.ocr_ready
-                  ? 'Server tạm thời không khả dụng. Bạn có thể chọn Local để xử lý tệp này.'
-                  : 'Chưa thể xử lý tài liệu. Vui lòng thử lại sau.'}
+                {remote && uploadWarning
+                  ? uploadWarning
+                  : remote && capabilities?.ocr_ready
+                    ? 'Server tạm thời không khả dụng. Bạn có thể chọn Local để xử lý tệp này.'
+                    : 'Chưa thể xử lý tài liệu. Vui lòng thử lại sau.'}
               </p>
             )}
           </Panel>
@@ -679,7 +689,7 @@ export function Workspace({
                           models={geminiModels}
                           defaultModel={capabilities.gemini_model ?? null}
                           fallbackModel={capabilities.gemini_fallback_model ?? null}
-                          value={selectedReprocessModel}
+                          value={reprocessModel}
                           disabled={busy || dirty || processing}
                           onChange={(next) => {
                             setReprocessModel(next);
@@ -688,17 +698,23 @@ export function Workspace({
                         />
                       )}
                     </div>
-                    <p className="reprocess-panel-hint">
-                      {reprocessRemote
-                        ? serverReady
-                          ? selectedReprocessModel
-                            ? `Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${selectedReprocessModel} và có thể phát sinh phí.`
-                            : 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
-                          : 'Server tạm thời không khả dụng. Bạn có thể chuyển sang Local để xử lý lại.'
-                        : capabilities.ocr_ready
-                          ? 'Xử lý lại trực tiếp trên máy bằng OCR Local.'
-                          : 'OCR Local chưa sẵn sàng.'}
-                    </p>
+                    {reprocessRemote && reprocessWarning ? (
+                      <p className="reprocess-panel-hint" role="status">
+                        {reprocessWarning}
+                      </p>
+                    ) : (
+                      <p className="reprocess-panel-hint">
+                        {reprocessRemote
+                          ? serverReady
+                            ? reprocessModel
+                              ? `Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${reprocessModel} và có thể phát sinh phí.`
+                              : 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
+                            : 'Server tạm thời không khả dụng. Bạn có thể chuyển sang Local để xử lý lại.'
+                          : capabilities.ocr_ready
+                            ? 'Xử lý lại trực tiếp trên máy bằng OCR Local.'
+                            : 'OCR Local chưa sẵn sàng.'}
+                      </p>
+                    )}
                   </div>
                 </div>
               ) : (
