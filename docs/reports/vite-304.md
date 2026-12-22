@@ -64,3 +64,28 @@ mọi CLI override, port forwarding/proxy hoặc môi trường tương lai an t
 Không dựng exploit, PoC, payload hay kiểm truy xuất file ngoài ứng dụng.
 Không có bằng chứng từ inventory này để khẳng định production RCE hoặc toàn bộ
 production build/runtime an toàn. Omit-dev audit chỉ kiểm tập dependencies đó.
+
+## Advisory và compatibility decision
+
+Nguồn chính thức đã đọc ngày22/12/2026:
+[GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7),
+[Vite8.3.7 release notes](https://github.com/vitejs/vite/releases/tag/v8.3.7).
+Advisory ghi patched8.3.7 cho dòng8.3 và fix liên quan Rolldown; release notes
+ghi cập nhật Rolldown1.2.18. Không thực thi PoC được đăng trong advisory.
+Registry metadata command `view vite@8.3.7 version engines dependencies peerDependencies
+--json` exit0, receipt `compatibility`, UTC05:51:52Z tại base.
+
+| Compatibility | Installed / candidate requirements | Quyết định |
+|---|---|---|
+| Node | Vite8.3.6 và8.3.7 đều ^20.19.0 hoặc >=22.12.0 | Node24.16.0 pin đáp ứng, không đổi runtime |
+| plugin-react6.1.2 | peer Vite ^8.0.0, Node ^20.19.0 hoặc >=22.12.0 | Giữ pin |
+| Vitest5.0.3 | peer Vite ^6.4.0 hoặc ^7.0.0 hoặc ^8.0.0; Node ^22.12.0 hoặc ^24.0.0 hoặc >=26.0.0 | Giữ pin, chạy existing suites |
+| @vitest/mocker5.0.3 | optional peer Vite ^6.0.0 hoặc ^7.0.0 hoặc ^8.0.0 | Dedupe Vite patched, kiểm lại npm ls |
+| Rolldown | Baseline1.2.16; Vite8.3.7 yêu cầu ~1.2.18 | Cho npm giải dependency bắt buộc và platform binaries; kiểm exact lock diff |
+
+Chọn exact Vite8.3.7, patched patch nhỏ nhất trong dòng đang dùng; không theo gợi ý
+audit nâng8.4.5 khi không cần. Không major migration, blanket override, audit fix,
+workflow/config/public-host hoặc production source change. Full/omit-dev audit sau
+phải xác nhận finding Vite hết; semver và parse5 ghi riêng, không nâng âm thầm.
+Nếu phát hiện regression chức năng, revert atomic package+lock bằng reviewed PR,
+ghi exposure được mở lại; không giảm assertions/timeouts hoặc thêm retries.
