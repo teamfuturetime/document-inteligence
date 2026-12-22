@@ -10,7 +10,7 @@
 
 [![Sửa số lượng và đối chiếu hóa đơn HD04 trong Chromium](docs/demo/05-items.png)](docs/demo/README.md)
 
-*Web trên Chromium với HD04 synthetic và phản hồi Google mô phỏng. [Xem cả chín bước](docs/demo/README.md).*
+*Web trên Chromium với HD04 synthetic và phản hồi Google mô phỏng. Nhãn `Local · 0.6.0` thuộc giao diện web. Backend tại thời điểm chụp là `0.12.0`. [Xem cả chín bước](docs/demo/README.md).*
 
 ## Chọn cách xử lý
 
@@ -37,8 +37,10 @@ flowchart LR
   D --> DB[(SQLite)]
   D --> FS[Kho tài liệu local]
   Worker[Worker] --> D
-  Worker --> L[Tesseract hoặc PaddleOCR]
-  Worker -->|Được phép gửi| G[Google AI Studio]
+  D -->|Local| P[DocumentPipeline]
+  P --> L[Tesseract hoặc PaddleOCR]
+  D -->|Được phép gửi| G[read_invoice]
+  G --> GA[Google AI Studio]
 ```
 
 [Kiến trúc chi tiết](docs/product/architecture.md) · [Quyền sở hữu](docs/architecture/ownership-matrix.md) · [Backend](backend/README.md)

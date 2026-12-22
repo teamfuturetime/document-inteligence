@@ -2,6 +2,8 @@
 
 Chromium 1440 × 950, main `394096c2`, [HD04 synthetic](../../data/gemini-invoices/images/HD04.png), phản hồi từ [mock Google](../../scripts/e2e_google_mock.py). Số liệu trên trang giới thiệu là minh họa. Ảnh chỉ mô tả web. Xem [biên bản Android](../reports/android-google-227-2026-12-20.md) riêng.
 
+Nhãn `Local · 0.6.0` được hiển thị cố định trong [AppNavigation](../../frontend/src/components/AppNavigation.tsx). Khi chụp ảnh, phiên bản web là `0.6.0` và backend là `0.12.0`. Xem lựa chọn **Local** hoặc **Server** ở bước 2 để xác định cách xử lý tài liệu.
+
 ### 1. Trang giới thiệu
 
 ![Trang giới thiệu](01-home.png)
