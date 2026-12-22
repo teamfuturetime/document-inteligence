@@ -1,0 +1,34 @@
+# Semver range parser advisory — Refs #325
+
+Owner `thao-181`; reviewers dự kiến `congtri2103` và `canhtungdz`.
+Đây là follow-up riêng sau #116/#304/#308, không đổi OCR candidate hoặc #85.
+
+## Baseline và provenance
+
+Fresh `main@c55295be2c7f8f42e6e86466853db7b722b630e7`, Windows x64,
+Node 24.16.0/npm 11.13.0 đúng pins. Lock SHA-256 trước sửa:
+`9a7dfb7826456b61f048f551a0736322796913074722e13777173cf84436a779`.
+Registry dùng `registry.npmjs.org`; raw stdout/stderr/UTC/exit receipts giữ trong
+ignored `runtime/semver-audit/`, không đưa cache hoặc credentials vào Git.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `npm ci --no-fund --no-audit` | exit 0; 22/12/2026 16:57:54–16:58:06 UTC |
+| `npm audit --json` | exit 1; đúng 1 moderate: semver 7.8.5, GHSA-rfgr-cjwv-66j6 |
+| `npm audit --omit=dev --json` | exit 0; 0 findings trong snapshot này |
+| `npm ls semver --all --json` | exit 0; một instance 7.8.5 trong dev tree |
+| `npm explain semver --json` | exit 0; parent `@typescript-eslint/typescript-estree@8.71.0` |
+
+`audit` trả JSON hợp lệ và có metadata/advisory cụ thể, nên exit 1 là finding,
+không phải network/registry failure. `omit-dev` sạch không phải comprehensive
+security audit. Search OPEN/CLOSED issues/PRs theo `semver` và GHSA thấy residual
+trong #116/#304/#308, không có remediation cùng scope; PR297/305/310 không vá
+semver, PR170 không đổi dependency.
+
+## Kế hoạch đầu ra
+
+Baseline → dependency paths/call-sites → advisory/exposure → compatibility decision
+→ atomic npm lock change → clean install/tree → consumer checks → full frontend/build
+→ browser/native/cross-platform → residual/rollback → final report/index/handoff.
+Chỉ tạo commit khi mỗi mốc có nội dung kiểm được; code/package/lock/tests phụ thuộc
+nhau phải đi cùng. Nếu không đủ 11 mốc hợp lý, báo Owner trước bàn giao.
