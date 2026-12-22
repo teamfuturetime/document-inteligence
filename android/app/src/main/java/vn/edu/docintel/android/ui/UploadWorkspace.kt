@@ -67,6 +67,21 @@ fun UploadWorkspace(session: SessionViewModel, selection: SelectionViewModel, up
         consentSelection = selection.selectionRevision,
         googleModel = session.state.backend?.geminiModel,
         localProfile = session.state.backend?.providerMode,
+        onGoogleStart = { context ->
+            val client = session.productClient()
+            if (contextEnabled && client != null && image != null && !session.state.busy &&
+                session.state.providersFor(context.kind).google &&
+                context.owner == session.ownerRevision && context.selection == selection.selectionRevision &&
+                (selection.state as? SelectionState.Ready)?.value?.image === image &&
+                context.model == session.state.backend?.geminiModel &&
+                UploadAdmission.ready(session.state.backend, context.kind, RecognitionProvider.GOOGLE, image.sizeBytes, image.mimeType)) {
+                try {
+                    upload.startPreparedGoogle(client, image, context,
+                        AndroidUploadGateway(resolver, session.settings.endpoint(BuildConfig.DEBUG), client))
+                } catch (_: IOException) { upload.clearGoogleConsent(); session.refresh() }
+                catch (_: IllegalArgumentException) { upload.clearGoogleConsent() }
+            }
+        },
         googleReady = { kind -> verified && image != null && session.state.providersFor(kind).google &&
             UploadAdmission.ready(session.state.backend, kind, RecognitionProvider.GOOGLE, image.sizeBytes, image.mimeType) },
         onGoogleClear = upload::clearGoogleConsent,
@@ -115,14 +130,17 @@ fun UploadPanel(
     onGooglePrepared: (UploadConsent) -> Unit = {},
     onGoogleClear: () -> Unit = {},
     localProfile: String? = null,
+    onGoogleStart: (ConsentContext) -> Unit = {},
 ) {
     var kind by rememberSaveable { mutableStateOf("hoa_don") }
     var origin by rememberSaveable { mutableStateOf("synthetic") }
-    var provider by remember(kind, consentOwner, consentSelection) { mutableStateOf(RecognitionProvider.LOCAL) }
+    var provider by remember(kind, consentOwner, consentSelection) { mutableStateOf(if (state.googleAttempt) RecognitionProvider.GOOGLE else RecognitionProvider.LOCAL) }
     val ready = enabled && isDocumentReady(kind)
     val consentContext = ConsentContext(consentOwner, consentSelection, kind, origin, provider, googleModel)
     // An acknowledged document only needs an authenticated GET, not upload admission.
     val retryReady = if (state.result != null) resumeEnabled else ready
+    val googleRetry = provider == RecognitionProvider.GOOGLE && state.result == null && state.canRetry
+    val canPrepare = state.phase == UploadPhase.EMPTY || googleRetry
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.upload_title), Modifier.semantics { heading() })
         Text(stringResource(R.string.upload_scope))
@@ -138,9 +156,19 @@ fun UploadPanel(
             FilterChip(origin == "sample", { if (origin != "sample") { origin = "sample"; onChoiceChanged() } },
                 label = { Text(stringResource(R.string.origin_sample)) }, enabled = contextEnabled && !state.busy)
         }
-        GoogleConsentPanel(consentContext, enabled && contextEnabled && !state.busy && state.phase == UploadPhase.EMPTY && googleReady(kind),
+        // The shell locks navigation during this upload; that lock must not revoke its own approval.
+        GoogleConsentPanel(consentContext, enabled && googleReady(kind),
             googleModel, onProvider = { provider = it; onChoiceChanged() }, onPrepared = onGooglePrepared,
-            choicesEnabled = contextEnabled && !state.busy, onClear = onGoogleClear, localProfile = localProfile)
+            choicesEnabled = contextEnabled && !state.busy, onClear = onGoogleClear, localProfile = localProfile,
+            preparationEnabled = canPrepare)
+        if (provider == RecognitionProvider.GOOGLE && !enabled) Text(stringResource(R.string.google_need_image))
+        val prepared = state.pendingGoogle?.consent?.let { it.context == consentContext && it.approve() } == true
+        if (prepared) Text(stringResource(R.string.google_prepared))
+        if (googleRetry && !prepared) Text(stringResource(R.string.google_retry_consent))
+        if (provider == RecognitionProvider.GOOGLE) Button(
+            onClick = { onGoogleStart(consentContext) },
+            enabled = contextEnabled && enabled && !state.busy && canPrepare && googleReady(kind) && prepared,
+        ) { Text(stringResource(R.string.google_submit)) }
         if (provider == RecognitionProvider.LOCAL) Button(onClick = { onStart(kind, origin) }, enabled = contextEnabled && ready && state.phase == UploadPhase.EMPTY) {
             Text(stringResource(R.string.upload_action))
         }
@@ -161,10 +189,10 @@ fun UploadPanel(
             state.issue?.let { Text(stringResource(issueText(it))) }
         }
         if (state.busy) TextButton(onClick = onCancel) { Text(stringResource(R.string.upload_cancel)) }
-        if (state.canRetry && !state.busy) Button(onClick = onRetry, enabled = contextEnabled && retryReady) {
+        if (state.canRetry && !state.busy && !googleRetry) Button(onClick = onRetry, enabled = contextEnabled && retryReady) {
             Text(stringResource(if (state.result == null) R.string.upload_retry else R.string.upload_resume_poll))
         }
-        state.result?.let { LocalRunRecognitionPanel(it) }
+        state.result?.let { RunRecognitionPanel(vn.edu.docintel.android.recognition.RunRecognition.fromDocument(it)) }
         if (state.phase == UploadPhase.SUCCEEDED) {
             Text(stringResource(R.string.machine_result_title), Modifier.semantics { heading() })
             Text(stringResource(R.string.machine_result_notice))

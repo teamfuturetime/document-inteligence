@@ -1,21 +1,16 @@
 # Consent-bound Google transport — #222
 
-Phụ thuộc #218 và #219. Sau đồng bộ main, giữ nguyên [UI #221](google-consent.md):
-`UploadWorkspace` chuẩn bị `GoogleUploadIntent` qua hai quyết định riêng; thao tác
-start hiện vẫn chỉ tạo operation LOCAL. Chưa bật gửi Google từ UI. Transport #222
-và UI được kiểm chứng cùng source tree, nhưng chưa có đường UI → POST Google.
-Không gọi Google trực tiếp, không có khóa trong app, không suy consent từ readiness.
+## Gửi hóa đơn từ [giao diện Android](google-consent.md) (#326)
 
-## Handoff cho #221
+Chọn ảnh hóa đơn, chọn Google, bấm Xác nhận ảnh cho Google và đọc cảnh báo về
+model dự phòng và chi phí. Xác nhận quyền dùng mẫu và đồng ý gửi rồi bấm
+Đồng ý, chuẩn bị. Chỉ nút Gửi ảnh đến Google mới bắt đầu tải ảnh qua backend.
+Ứng dụng không giữ API key. Local vẫn là lựa chọn mặc định.
 
-Sau hai quyết định riêng về quyền dùng mẫu và đồng ý gửi ảnh (giải thích khả năng
-model dự phòng và phí), gọi `GoogleUploadConsent.confirm(lease, image, type,
-origin, sampleRightsConfirmed, sendToGoogle)`. Chỉ hóa đơn được chấp nhận. Đưa
-`consent.operation()` vào UploadViewModel/AndroidUploadGateway. Hàm không gửi mạng;
-chỉ thao tác bấm gửi rõ ràng mới gọi `start`. Operation giữ nguyên lease, instance
-SelectedImage, type, origin, provider và key. Gọi lại operation từ cùng consent
-cho cùng key; tạo consent mới là key mới. Local dùng constructor mặc định, không
-có cờ Google. Không tự copy consent sang operation khác.
+UploadViewModel.startPreparedGoogle kiểm tra intent và tạo GoogleUploadConsent
+gắn với quyền có thể thu hồi. Gateway đọc lại model mặc định trước khi gửi.
+Nếu mất ACK, người dùng phải xác nhận và bấm gửi lại cùng thao tác để giữ key.
+Sau ACK, nút tiếp tục chỉ đọc kết quả qua GET.
 
 UI phải `revoke()` và bỏ consent khi đổi ảnh/type/origin/provider/backend/account,
 hủy hoặc rời/tái tạo màn hình. Không lưu consent vào Bundle/preferences. Cần
@@ -47,9 +42,8 @@ UploadViewModelTest, UploadRetryAdmissionTest/R248-01 và strict parser tests.
 CI Android có job `Android Google controlled tests` chạy các Google consent/UI,
 intent binding, transport, Local/recovery/parser/readiness tests trên emulator
 API36. Job không gọi Google hoặc backend thật; báo cáo instrumentation là artifact.
-Coverage UI chuẩn bị consent và transport consent-bound vẫn là hai ranh giới riêng,
-chưa chứng minh handoff thu hồi consent xuyên UI → operation → POST. Không sao chép
-hai booleans rồi coi đó là liên kết revoke; xem gate tích hợp trong tài liệu #221.
+GoogleSendIntegrationTest kiểm tra từ Compose đến ProductHttp với kết nối mô phỏng,
+đếm 0 POST sau chuẩn bị và 1 POST sau khi bấm gửi, kiểm tra kết quả hóa đơn v2.
 
 Không dùng controlled PASS để nhận full acceptance #227. Theo yêu
 cầu người dùng, chưa gọi Google thật; credential demo không có trong source/tests.
