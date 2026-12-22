@@ -1,5 +1,7 @@
 # Frontend
 
+[Demo web](../docs/demo/README.md) minh họa Local/Server, sửa ô v2 và xuất báo cáo. Dùng [runbook năm định dạng](../docs/product/export-runbook.md) cho thao tác hiện hành. Các mốc từng renderer dưới đây ghi phạm vi triển khai theo issue.
+
 [Word export workflow and guards](../docs/product/web-docx-export.md) — EX-07 #135;
 JSON remains default, Word downloads an editable report from confirmed server data.
 

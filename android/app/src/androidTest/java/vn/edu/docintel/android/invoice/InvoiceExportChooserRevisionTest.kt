@@ -1,6 +1,12 @@
 package vn.edu.docintel.android.invoice
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performScrollTo
+import vn.edu.docintel.android.review.ExportFailure
+import vn.edu.docintel.android.review.ExportPhase
+import vn.edu.docintel.android.review.ExportFailureReason
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -35,6 +41,8 @@ class InvoiceExportChooserRevisionTest {
                 assertEquals(DocumentValue.Text("Remote saved buyer"), app.state().snapshot?.invoice?.header?.get("buyer_name"))
                 assertEquals(ReviewIssue.EXPORT_CHANGED, app.state().issue)
                 assertNull(app.state().exported); assertTrue(app.state().canExport)
+                assertEquals(ExportFailure(ExportPhase.DOWNLOAD, ExportFailureReason.SNAPSHOT, true), app.state().exportFailure)
+                compose.onNodeWithTag("review-export-file-warning").performScrollTo().assertIsDisplayed()
                 val uri = system.created(filename)
                 assertEquals(0, system.read(uri).size)
                 val after = http.stats()
