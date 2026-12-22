@@ -109,3 +109,15 @@ Sau commit, clean `npm ci --no-audit --no-fund` (lifecycle scripts bật) exit0,
 Rolldown1.2.19, không invalid/extraneous. Receipts `after-ci/tree/explain` tại
 source `a86c4a9410a84bf7b3247ffa7d68d9f4378416c0`.
 Lock sau SHA256 `9b3b0a124c3948cc9874976b68e8292dd4c4f51fd71714a604477e98fb518b74`.
+
+## Tooling regression verification
+
+Tại `47bd25f3`, Windows x64, cùng dependency bytes của atomic commit:
+`npm --prefix frontend run contracts:check`, `typecheck`, `lint`, `format:check`
+đều exit0; `npm --prefix frontend test` exit0, 23 files/343 tests PASS.
+Receipts `contracts/typecheck/lint/format/unit`, UTC05:55:00–05:55:27Z.
+Vitest5.0.3 thực sự chạy với Vite8.3.7; không đổi test selection, excludes,
+assertions, timeouts hay retries. Existing suites kiểm review/null, downloads,
+export/session errors và UI; không thay thế native browser/Google evidence.
+Không tìm thấy behavior gap cần thêm unit test chỉ để kiểm version hoặc lặp
+manifest; dùng suites hiện hành và functional startup/HMR tiếp theo.
