@@ -154,3 +154,20 @@ def load_native_receipt(path: Path) -> tuple[bytes, dict]:
     if not isinstance(receipt, dict):
         raise ValueError("Native receipt must be a JSON object")
     return data, receipt
+
+
+def validate_source_tokens(tokens: list[dict], width: int, height: int) -> None:
+    seen = set()
+    for token in tokens:
+        identifier = token["token_id"]
+        box = token["box"]
+        if not isinstance(identifier, str) or not identifier or identifier in seen:
+            raise ValueError("Invalid or duplicate source token ID")
+        seen.add(identifier)
+        if len(box) != 4 or any(type(coordinate) is not int for coordinate in box):
+            raise ValueError("Invalid source token coordinates")
+        x0, y0, x1, y1 = box
+        if not (0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height):
+            raise ValueError("Source token outside image frame")
+        if not isinstance(token["text"], str) or not token["text"].strip():
+            raise ValueError("Invalid source token text")

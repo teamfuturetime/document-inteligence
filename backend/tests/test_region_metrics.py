@@ -91,3 +91,16 @@ def test_native_receipt_reader_rejects_ambiguous_or_oversized_json(tmp_path, mon
     monkeypatch.setattr(region_metrics, "MAX_RECEIPT_BYTES", 1)
     with pytest.raises(ValueError, match="byte budget"):
         region_metrics.load_native_receipt(path)
+
+
+def test_source_token_validation_rejects_duplicate_and_outside_tokens():
+    import pytest
+
+    from docintel.evaluation.region_metrics import validate_source_tokens
+
+    valid = token("a", "hello", [0, 0, 20, 20])
+    validate_source_tokens([valid], 20, 20)
+    with pytest.raises(ValueError, match="duplicate"):
+        validate_source_tokens([valid, valid], 20, 20)
+    with pytest.raises(ValueError, match="outside"):
+        validate_source_tokens([token("b", "x", [0, 0, 21, 20])], 20, 20)

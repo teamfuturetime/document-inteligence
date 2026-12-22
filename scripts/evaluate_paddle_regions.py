@@ -16,6 +16,7 @@ from docintel.evaluation.region_metrics import (
     compare_region,
     load_native_receipt,
     summarize_regions,
+    validate_source_tokens,
 )
 from docintel.evaluation.region_transcripts import load_region_transcripts
 from document_pipeline.paddle_sample_inventory import read_manifest
@@ -57,6 +58,7 @@ def evaluate(root: Path, paddle: dict, tesseract: dict) -> dict:
                 "source_size"
             ]:
                 raise ValueError(f"Transcript frame mismatch: {sample}")
+            validate_source_tokens(prediction["tokens"], *record["source_size"])
         regions.extend(
             {"sample": sample, **compare_region(region, predictions)}
             for region in record["regions"]
