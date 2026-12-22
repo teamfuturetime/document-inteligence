@@ -90,3 +90,18 @@ def verify_region_outcomes(report, expected, legacy=False):
             raise ValueError("Legacy report unexpectedly contains paired outcomes")
     elif report.get("paired_outcomes") != expected["paired_outcomes"]:
         raise ValueError("Recomputed paired region outcomes mismatch")
+
+
+def preflight_region_budget(records, indexed_predictions):
+    from docintel.evaluation.region_metrics import region_text
+
+    for record in records:
+        sample = record["sample_id"]
+        rows = [index[sample] for index in indexed_predictions]
+        if any(row["status"] != "inferred" for row in rows):
+            continue
+        for region in record["regions"]:
+            for row in rows:
+                result = region_text(row["prediction"]["tokens"], region["box"])
+                if result["status"] != "ambiguous":
+                    verify_oracle_budget(normalize_text(region["text"]), result["text"])

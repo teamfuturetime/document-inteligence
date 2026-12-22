@@ -140,3 +140,14 @@ def test_outcome_verification_rejects_forged_winner_or_missing_ambiguity():
     with pytest.raises(ValueError, match="outcomes mismatch"):
         audit.verify_region_outcomes({}, expected)
     audit.verify_region_outcomes({}, expected, legacy=True)
+
+
+def test_preflight_rejects_oversized_inside_region_before_reconstruction():
+    record = {"sample_id": "HD04", "regions": [{"box": [0, 0, 20, 20], "text": "a" * 1001}]}
+    row = {
+        "status": "inferred",
+        "prediction": {"tokens": [{"box": [1, 1, 10, 10], "token_id": "long", "text": "b" * 1000}]},
+    }
+    with pytest.raises(ValueError, match="budget"):
+        audit.preflight_region_budget([record], [{"HD04": row}, {"HD04": row}])
+    audit.preflight_region_budget([record], [{"HD04": row}, {"HD04": {"status": "failed"}}])
