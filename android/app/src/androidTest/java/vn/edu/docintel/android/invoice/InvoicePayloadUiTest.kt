@@ -46,6 +46,7 @@ class InvoicePayloadUiTest {
                     assertFalse(model.state.needsComparison); assertTrue(model.state.canEditInvoice)
                 }
                 compose.onNodeWithTag("invoice-discard").performScrollTo().performClick()
+                compose.onNodeWithTag("invoice-discard-confirm").performClick()
                 compose.runOnIdle { assertFalse(model.state.dirty); assertNull(model.state.issue) }
                 val after = session.stats()
                 for (key in listOf("document_writes", "revisions", "events")) assertEquals(key, before.getInt(key), after.getInt(key))

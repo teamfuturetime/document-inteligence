@@ -200,4 +200,7 @@
     <string name="google_submit">Gửi ảnh đến Google</string>
     <string name="google_need_image">Đăng nhập và chọn ảnh hóa đơn PNG hoặc JPEG để tiếp tục.</string>
     <string name="google_retry_consent">Chưa nhận được kết quả gửi. Xác nhận lại trước khi thử lại cùng thao tác.</string>
+    <string name="invoice_discard_body">Bỏ mọi chỉnh sửa cục bộ và quay về bản đã lưu đang hiển thị? Thao tác này cũng xóa hoàn tác dòng và tìm kiếm, không thay đổi bản lưu trên server.</string>
+    <string name="invoice_discard_accept">Bỏ chỉnh sửa</string>
+    <string name="invoice_discard_cancel">Tiếp tục sửa</string>
 </resources>

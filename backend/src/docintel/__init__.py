@@ -1,3 +1,3 @@
 """Document Intelligence foundation, không chứa engine OCR thật."""
 
-__version__ = "0.12.0"
+__version__ = "0.13.0"

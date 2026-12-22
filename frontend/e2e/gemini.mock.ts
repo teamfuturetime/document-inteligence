@@ -33,9 +33,11 @@ test('Google mock without Tesseract: direct send, decimal quantity, persisted ro
   const history = page.locator('.history-panel summary');
   await history.click();
   await expect(page.getByRole('table', { name: 'Các lần xử lý của tài liệu' })).toContainText(
-    'Server',
+    'Server · gemini-browser-mock',
   );
-  await expect(page.locator('body')).not.toContainText(/google|gemini|gemma/i);
+  await expect(page.locator('.document-detail > .panel-heading')).toContainText(
+    'Server · gemini-browser-mock',
+  );
   await history.click();
   await expect(page.locator('.upload-panel')).toBeHidden();
   await page.getByRole('button', { name: 'Thêm tài liệu' }).click();
@@ -227,4 +229,41 @@ test('open an invoice from the library and return to the filtered list', async (
   await page.getByRole('button', { name: 'Tài liệu mới' }).click();
   await expect(page.locator('.document-detail')).toHaveCount(0);
   await expect(page.locator('.upload-panel')).toBeVisible();
+});
+
+test('explicit upload and reprocessing use independently selected models', async ({ page }) => {
+  await page.goto('/');
+  await openWorkspace(page);
+  const upload = page.locator('.upload-panel');
+  await upload.getByRole('button', { name: /Model:/ }).click();
+  await upload.getByText('gemini-browser-alternate', { exact: true }).click();
+  await page
+    .getByLabel('PNG/JPG/PDF một trang')
+    .setInputFiles(
+      fileURLToPath(new URL('../../data/gemini-invoices/images/HD04.png', import.meta.url)),
+    );
+  const sent = page.waitForRequest(
+    (r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/v1/documents',
+  );
+  await upload.getByRole('button', { name: 'Xử lý', exact: true }).click();
+  expect(new URL((await sent).url()).searchParams.get('model')).toBe('gemini-browser-alternate');
+  await expect(page.getByLabel('Số lượng dòng 1')).toHaveValue('1.5');
+  const retry = page.locator('.reprocess-panel');
+  await retry.getByRole('button', { name: /Model: gemini-browser-alternate/ }).click();
+  await retry.getByText('gemini-browser-mock', { exact: true }).click();
+  const rerun = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/runs'));
+  await page.getByRole('button', { name: 'Xử lý lại', exact: true }).click();
+  expect((await rerun).postDataJSON()).toMatchObject({
+    model: 'gemini-browser-mock',
+    provider: 'gemini',
+    send_to_google: true,
+  });
+  await expect(page.locator('.document-detail > .panel-heading')).toContainText(
+    'Server · gemini-browser-mock',
+  );
+  await expect(page.getByLabel('Số lượng dòng 1')).toHaveValue('1.5');
+  await page.locator('.history-panel summary').click();
+  const history = page.getByRole('table', { name: 'Các lần xử lý của tài liệu' });
+  await expect(history).toContainText('Server · gemini-browser-alternate');
+  await expect(history).toContainText('Server · gemini-browser-mock');
 });
