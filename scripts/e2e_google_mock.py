@@ -12,7 +12,7 @@ from docintel.config import Settings
 
 
 def mock_generate(settings, png):
-    assert settings.gemini_model == "gemini-browser-mock"
+    assert settings.gemini_model in {"gemini-browser-mock", "gemini-browser-alternate"}
     assert png.startswith(b"\x89PNG")
     data = dict.fromkeys(gemini.HEAD)
     data.update(
@@ -50,7 +50,7 @@ if __name__ == "__main__":
             _env_file=None,
             gemini_enabled=True,
             gemini_model="gemini-browser-mock",
-            gemini_models=["gemini-browser-mock"],
+            gemini_models=["gemini-browser-mock", "gemini-browser-alternate"],
             gemini_api_key="mock-only",
             runtime_dir=Path(folder),
             provider_mode="unconfigured",
