@@ -103,3 +103,22 @@ def audit_comparison(report, hashes, paired_inputs):
         "field_instances": len(paired) * len(FIELDS),
         "metrics": calculated,
     }
+
+
+def audit_resource(report, hashes, paired_inputs, summarize):
+    rows = report["rows"]
+    first = {row["engine"]: row["receipt_sha256"] for row in rows if row["round"] == 0}
+    if first != hashes:
+        raise ValueError("Resource initial pair hash mismatch")
+    calculated = summarize(rows)
+    if calculated != report["paired_summary"]:
+        raise ValueError("Resource summary mismatch")
+    valid = calculated["valid_rounds"]
+    if len(valid) < 4 or 0 not in valid:
+        raise ValueError("Insufficient resource repetitions")
+    for row in rows:
+        if row["round"] in valid and row.get("inferred_inputs") != paired_inputs:
+            raise ValueError("Resource cohort mismatch")
+    if calculated["sample_count"] != len(paired_inputs):
+        raise ValueError("Resource sample denominator mismatch")
+    return calculated

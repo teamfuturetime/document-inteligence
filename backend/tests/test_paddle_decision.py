@@ -65,3 +65,23 @@ def test_comparison_audit_rejects_changed_denominator_or_counts():
     report["metrics"]["paddle"]["overall"]["correct"] = 6
     with pytest.raises(ValueError, match="metrics mismatch"):
         decision.audit_comparison(report, hashes, {"HD04"})
+
+
+def test_resource_audit_rejects_mismatched_receipt_pair_and_cohort():
+    hashes = {"paddleocr": "a", "tesseract": "b"}
+    rows = [
+        {
+            "engine": engine,
+            "round": index,
+            "receipt_sha256": digest,
+            "inferred_inputs": {"HD04": "x"},
+        }
+        for index in range(4)
+        for engine, digest in hashes.items()
+    ]
+    summary = {"valid_rounds": [0, 1, 2, 3], "sample_count": 1}
+    report = {"rows": rows, "paired_summary": summary}
+    assert decision.audit_resource(report, hashes, {"HD04": "x"}, lambda _: summary) == summary
+    rows[-1]["inferred_inputs"] = {"HD09": "y"}
+    with pytest.raises(ValueError, match="cohort mismatch"):
+        decision.audit_resource(report, hashes, {"HD04": "x"}, lambda _: summary)
