@@ -45,3 +45,11 @@ def verify_field_rows(report, expected_rows):
     for actual, expected in zip(actual_rows, expected_rows, strict=True):
         if actual != expected:
             raise ValueError(f"Recomputed comparison row mismatch: {expected['sample']}")
+
+
+def verify_comparison_coverage(report, expected_coverage):
+    if (
+        report["paired_count"] != expected_coverage["paired_count"]
+        or report["coverage"] != expected_coverage
+    ):
+        raise ValueError("Recomputed comparison coverage mismatch")

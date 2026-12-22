@@ -70,3 +70,19 @@ def test_self_consistent_changed_field_outcome_and_unpaired_status_are_rejected(
     report["results"][0]["paddle"] = "failed"
     with pytest.raises(ValueError, match="HD01"):
         audit.verify_field_rows(report, expected)
+
+
+def test_comparison_coverage_rejects_falsely_complete_or_removed_unpaired_samples():
+    from copy import deepcopy
+
+    coverage = {
+        "paired_count": 1,
+        "paired_field_count": 5,
+        "complete": False,
+        "unpaired": [{"sample": "HD01"}],
+    }
+    report = {"paired_count": 1, "coverage": deepcopy(coverage)}
+    audit.verify_comparison_coverage(report, coverage)
+    report["coverage"]["unpaired"] = []
+    with pytest.raises(ValueError, match="coverage mismatch"):
+        audit.verify_comparison_coverage(report, coverage)
