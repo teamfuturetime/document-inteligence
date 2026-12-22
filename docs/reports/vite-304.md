@@ -121,3 +121,20 @@ assertions, timeouts hay retries. Existing suites kiểm review/null, downloads,
 export/session errors và UI; không thay thế native browser/Google evidence.
 Không tìm thấy behavior gap cần thêm unit test chỉ để kiểm version hoặc lặp
 manifest; dùng suites hiện hành và functional startup/HMR tiếp theo.
+
+## Dev / HMR / build / preview
+
+Production build tại `47bd25f3` exit0: Vite8.3.7, 62 transformed modules,
+TypeScript build cùng lệnh `npm --prefix frontend run build`. Không đổi app source.
+Chromium smoke tại `b93fe69c`, UTC05:56:34Z, PASS:
+
+- Load root qua configured Vite dev server HTTP200, xác minh actual binding127.0.0.1.
+- Module probe riêng cập nhật `before` → `after` qua HMR; document marker còn nguyên,
+  chứng minh không full reload. Probe files chưa tồn tại trước chạy và được dọn finally.
+- Preview dist HTTP200, root được mount, actual binding127.0.0.1.
+
+Receipt `dev-smoke.json`; dùng createServer/preview API với vite.config hiện hành,
+ports15204/15205 riêng, đóng servers/browser sau chạy. Đây là tooling smoke, không
+end-to-end product acceptance: backend8000 không chạy nên dev proxy session/readiness
+báo ECONNREFUSED dự kiến, không tính đó là API PASS. Native/browser suites riêng
+khởi backend tạm sẽ kiểm workflow và script `npm run dev` thật.
