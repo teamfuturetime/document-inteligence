@@ -53,3 +53,9 @@ def verify_region_binding(report, paddle_hash, tesseract_hash, transcript_hash):
         raise ValueError("Region native receipt hash mismatch")
     if report.get("transcript_manifest_sha256") != transcript_hash:
         raise ValueError("Region transcript manifest hash mismatch")
+
+
+def verify_region_coverage(report, expected):
+    for key in ("annotated_samples", "requested_regions", "unavailable_samples"):
+        if report.get(key) != expected[key]:
+            raise ValueError(f"Recomputed region coverage mismatch: {key}")

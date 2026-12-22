@@ -71,3 +71,21 @@ def test_region_binding_rejects_swapped_receipts_and_transcript_hash():
         audit.verify_region_binding(report, "t", "p", "m")
     with pytest.raises(ValueError, match="manifest hash"):
         audit.verify_region_binding(report, "p", "t", "other")
+
+
+def test_region_coverage_cannot_hide_unavailable_samples():
+    expected = {
+        "annotated_samples": ["HD04", "HD09"],
+        "requested_regions": 2,
+        "unavailable_samples": [
+            {
+                "sample": "HD09",
+                "region_count": 1,
+                "statuses": {"paddleocr": "failed", "tesseract": "inferred"},
+            }
+        ],
+    }
+    audit.verify_region_coverage(dict(expected), expected)
+    report = {**expected, "unavailable_samples": []}
+    with pytest.raises(ValueError, match="unavailable_samples"):
+        audit.verify_region_coverage(report, expected)
