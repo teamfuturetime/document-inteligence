@@ -19,6 +19,8 @@ data class BackendStatus(
     val geminiError: String? = null,
     val googleMetadataComplete: Boolean = false,
     val appVersion: String? = null,
+    val geminiModels: List<String> = emptyList(),
+    val geminiFallbackModel: String? = null,
 )
 
 /** Public, bounded reads only; readiness 503 is a reported state, never a fixture fallback. */
@@ -52,14 +54,18 @@ class BackendProbe(private val transport: ApiTransport) {
         val features = mutableMapOf<String, String>()
         var geminiModel: String? = null
         var geminiError: String? = null
+        val models = mutableListOf<String>()
+        var fallback: String? = null
         val googleFields = mutableSetOf<String>()
         JsonContract.read(get("capabilities", setOf(200), cancellation).body()) {
             fields(
                 required = setOf("provider_mode", "ocr_ready", "max_upload_bytes", "upload_media_types",
                     "model_benchmark_status", "supported_schemas", "features"),
-                optional = setOf("gemini_model", "gemini_error"),
+                optional = setOf("gemini_model", "gemini_error", "gemini_models", "gemini_fallback_model"),
             ) {
                 when (it) {
+                    "gemini_models" -> strings { models.add(it) }
+                    "gemini_fallback_model" -> fallback = nullableText()
                     "gemini_model" -> { googleFields.add(it); geminiModel = nullableText() }
                     "gemini_error" -> { googleFields.add(it); geminiError = nullableText() }
                     "provider_mode" -> { providerMode = BackendProviderMode.decode(text()) }
@@ -85,7 +91,8 @@ class BackendProbe(private val transport: ApiTransport) {
         }
         return BackendStatus(ready, ocrReady, auth, maxBytes, mediaTypes.toSet(), providerMode,
             java.util.Collections.unmodifiableSet(schemas), java.util.Collections.unmodifiableMap(features),
-            geminiModel, geminiError, googleFields.size == 2, appVersion)
+            geminiModel, geminiError, googleFields.size == 2, appVersion,
+            java.util.Collections.unmodifiableList(models), fallback)
     }
 
     private fun get(name: String, statuses: Set<Int>, cancellation: CallCancellation): ApiTransport.Response {
