@@ -49,3 +49,22 @@ Initial Paddle receipt SHA-256
 Inventory and receipt regression tests cover invalid/duplicate manifest entries,
 unregistered and oversized inputs, exact field identity, geometry/links,
 fixture or wrong-engine results, failures, and partial coverage.
+
+## Selected source-region transcripts
+
+After the original development runs, visually transcribed selected single-line
+regions directly from the three pinned synthetic PNGs, in their 1300×900
+EXIF-normalized source frame. The independent transcript manifest records
+the original image manifest SHA-256 plus per-transcript hashes. The 23 regions
+cover the heading, seller, invoice number, date, item code/name and total;
+HD10 includes both repeated item rows. Each transcript is an author-side
+visual annotation pending independent reviewer verification. These regions
+are a post-hoc supplement for diagnosis, not an independent test corpus or a
+full-page transcript. They are read only by evaluation code after inference.
+
+See `data/gemini-invoices/transcripts/manifest.json` and
+`backend/src/docintel/evaluation/region_transcripts.py`. Run
+`uv run --project backend --locked pytest backend/tests/test_region_transcripts.py -q`
+to verify hashes, source bounds and altered transcript rejection.
+The corpus remains three of ten original images. No missing ID was filled
+by a variant or copy.
