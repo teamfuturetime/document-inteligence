@@ -20,3 +20,18 @@ def test_rejects_ambiguous_or_non_object_receipts(tmp_path, data):
     path.write_bytes(data)
     with pytest.raises(ValueError):
         decision.read_receipt(path)
+
+
+def test_native_receipt_does_not_count_missing_samples_or_fixture():
+    manifest = {"version": "synthetic-v1", "sha256": {"images/HD04.png": "a"}}
+    rows = [{"sample": f"HD{i:02d}", "status": "missing"} for i in range(1, 11)]
+    rows[3].update(
+        status="inferred",
+        input_sha256="a",
+        prediction={"metadata": {"input_sha256": "a", "prediction_source": "model"}},
+    )
+    receipt = {"dataset": "synthetic-v1", "engine": "paddleocr", "results": rows}
+    assert decision.native_inputs(receipt, "paddleocr", manifest) == {"HD04": "a"}
+    rows[3]["prediction"]["metadata"]["prediction_source"] = "fixture"
+    with pytest.raises(ValueError, match="prediction source"):
+        decision.native_inputs(receipt, "paddleocr", manifest)
