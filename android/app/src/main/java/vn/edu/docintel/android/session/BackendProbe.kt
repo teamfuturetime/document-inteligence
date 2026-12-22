@@ -18,19 +18,21 @@ data class BackendStatus(
     val geminiModel: String? = null,
     val geminiError: String? = null,
     val googleMetadataComplete: Boolean = false,
+    val appVersion: String? = null,
 )
 
 /** Public, bounded reads only; readiness 503 is a reported state, never a fixture fallback. */
 class BackendProbe(private val transport: ApiTransport) {
     fun read(cancellation: CallCancellation): BackendStatus {
         val response = get("readiness", setOf(200, 503), cancellation)
+        var appVersion: String? = null
         var ready = false
         var auth = ""
         JsonContract.read(response.body()) {
             fields(setOf("status", "app_version", "lifecycle", "database", "worker", "provider", "provider_check", "provider_mode", "auth_mode")) {
                 when (it) {
                     "status" -> { val value = text(); expect(value in setOf("ready", "not_ready")); ready = value == "ready" }
-                    "app_version" -> text()
+                    "app_version" -> { appVersion = diagnosticVersion(text()) }
                     "lifecycle" -> expect(text() in setOf("not_started", "starting", "running", "stopping", "stopped"))
                     "database" -> expect(text() in setOf("not_checked", "ready", "unavailable", "unsupported_schema"))
                     "worker" -> expect(text() in setOf("not_started", "disabled", "ready", "stopped"))
@@ -83,7 +85,7 @@ class BackendProbe(private val transport: ApiTransport) {
         }
         return BackendStatus(ready, ocrReady, auth, maxBytes, mediaTypes.toSet(), providerMode,
             java.util.Collections.unmodifiableSet(schemas), java.util.Collections.unmodifiableMap(features),
-            geminiModel, geminiError, googleFields.size == 2)
+            geminiModel, geminiError, googleFields.size == 2, appVersion)
     }
 
     private fun get(name: String, statuses: Set<Int>, cancellation: CallCancellation): ApiTransport.Response {

@@ -14,6 +14,7 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Thư viện Android #182 | [Flow/runbook](../android/docs/document-library.md), [validation và giới hạn](reports/android-library-182-2026-12-18.md) |
 | Core E2E Android #100 — chờ aggregate review/Leader | [Refresh 22/12](reports/android-core-refresh-100-2026-12-22.md), [receipt](evidence/android-core-refresh-100-2026-12-22.json) |
 | Android song song | [Client](../android/README.md), [phân công/review chéo](team/android-delivery.md), [ADR0012](decisions/0012-parallel-android-client.md) |
+| Paddle-profile Android #291 — preparation, execution blocked | [Source gate, per-API case matrix và preflight](testing/android-paddle-client-291.md) |
 | Session Android #96 | [Contract/core preparation](../android/docs/session-api.md), [kiểm chứng và pending](reports/android-session-preparation-2026-12-04.md) |
 | Kiến trúc sản phẩm | [product/architecture](product/architecture.md), [contracts](../contracts/README.md) |
 | Web local #85 — preparation; final acceptance BLOCKED | [Current matrix](testing/web-local-acceptance-85.md), [candidate/dependency audit và R120-01](reports/web-local-audit-85-2026-12-21.md), [native provenance](evidence/web-local-preparation-85-2026-12-21.json) |

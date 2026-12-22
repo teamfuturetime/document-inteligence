@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import vn.edu.docintel.android.R
@@ -70,6 +71,14 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
         }
     }
     Text(stringResource(R.string.invoice_v2_items), Modifier.semantics { heading() })
+    if (editor != null) {
+        val undo = editor.invoiceUndoAction()
+        TextButton(onClick = undo, enabled = editor.canUndoInvoiceRow,
+            modifier = Modifier.testTag("invoice-undo-delete")) { Text(stringResource(R.string.invoice_undo_delete)) }
+        Text(stringResource(R.string.invoice_undo_policy))
+        if (editor.invoiceUndoFull) Text(stringResource(R.string.invoice_undo_full), color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
+    }
     InvoiceRowSearchControls(search.query, matches.size, position, editor?.state?.busy != true,
         change = { text -> if (search.alive && maySearch()) {
             search.query = text; search.activeRow = null; search.pending = null
