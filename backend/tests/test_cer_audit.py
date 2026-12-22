@@ -151,3 +151,102 @@ def test_preflight_rejects_oversized_inside_region_before_reconstruction():
     with pytest.raises(ValueError, match="budget"):
         audit.preflight_region_budget([record], [{"HD04": row}, {"HD04": row}])
     audit.preflight_region_budget([record], [{"HD04": row}, {"HD04": {"status": "failed"}}])
+
+
+def test_integrated_cer_verification_rejects_forged_text_and_consistent_counts(
+    tmp_path, monkeypatch
+):
+    import hashlib
+    import json
+    from copy import deepcopy
+
+    from document_pipeline.paddle_sample_inventory import SAMPLE_IDS, read_manifest
+
+    from docintel.config import ROOT
+    from docintel.evaluation.region_metrics import (
+        character_edits,
+        paired_region_outcomes,
+        summarize_regions,
+        summarize_sample_regions,
+    )
+    from docintel.evaluation.region_transcripts import load_region_transcripts
+
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from evaluate_paddle_regions import evaluate
+    from verify_region_comparison import verify
+
+    root = ROOT / "data/gemini-invoices"
+    manifest = read_manifest(root)
+    records = load_region_transcripts(root)
+    by_sample = {record["sample_id"]: record for record in records}
+    manifest_hash = hashlib.sha256((root / "manifest.json").read_bytes()).hexdigest()
+    transcript_hash = hashlib.sha256((root / "transcripts/manifest.json").read_bytes()).hexdigest()
+
+    def receipt(engine):
+        rows = []
+        for sample in SAMPLE_IDS:
+            if sample not in by_sample:
+                rows.append({"sample": sample, "status": "missing"})
+                continue
+            record = by_sample[sample]
+            digest = record["input_sha256"]
+            rows.append(
+                {
+                    "sample": sample,
+                    "status": "inferred",
+                    "input_sha256": digest,
+                    "prediction": {
+                        "document_type": "hoa_don",
+                        "image_width": record["source_size"][0],
+                        "image_height": record["source_size"][1],
+                        "metadata": {
+                            "input_sha256": digest,
+                            "prediction_source": "model",
+                            "engine": engine,
+                            "engine_version": "5.5.2",
+                            "config_sha256": "a" * 64,
+                            "rules_sha256": "b" * 64,
+                        },
+                        "tokens": [
+                            {
+                                "token_id": region["region_id"],
+                                "box": region["box"],
+                                "text": region["text"],
+                            }
+                            for region in record["regions"]
+                        ],
+                    },
+                }
+            )
+        return {
+            "dataset": manifest["version"],
+            "manifest_sha256": manifest_hash,
+            "engine": engine,
+            "results": rows,
+        }
+
+    def write(name, data):
+        path = tmp_path / name
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    paddle, tesseract = receipt("paddleocr"), receipt("tesseract")
+    p, t = write("p.json", paddle), write("t.json", tesseract)
+    report = evaluate(root, paddle, tesseract)
+    report["receipt_sha256"] = {
+        "paddleocr": hashlib.sha256(p.read_bytes()).hexdigest(),
+        "tesseract": hashlib.sha256(t.read_bytes()).hexdigest(),
+    }
+    report["transcript_manifest_sha256"] = transcript_hash
+    source = write("regions.json", report)
+    assert verify(root, p, t, source)["summary"]["paired_regions"] == 23
+    forged = deepcopy(report)
+    row = forged["regions"][0]
+    result = row["engines"]["paddleocr"]
+    result["text"] = "forged"
+    result["edits"] = character_edits(row["reference"], result["text"])
+    forged["summary"] = summarize_regions(forged["regions"])
+    forged["by_sample"] = summarize_sample_regions(records, forged["regions"])
+    forged["paired_outcomes"] = paired_region_outcomes(forged["regions"])
+    with pytest.raises(ValueError, match="Reconstructed region mismatch"):
+        verify(root, p, t, write("forged.json", forged))
