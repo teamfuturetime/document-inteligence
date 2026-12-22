@@ -1,0 +1,102 @@
+{
+  "version": "development-regions-v1",
+  "sample_id": "HD10",
+  "input_sha256": "aca2d63182e19486029d340e2351e362d4ad5a13abb79c0a2d13b6eca5ca3a49",
+  "source_size": [
+    1300,
+    900
+  ],
+  "annotation_origin": "visual transcription from repository synthetic image; Codex inspection, independent review pending",
+  "regions": [
+    {
+      "region_id": "heading",
+      "box": [
+        40,
+        12,
+        950,
+        100
+      ],
+      "text": "HÓA ĐƠN BÁN HÀNG · MẪU GIẢ LẬP"
+    },
+    {
+      "region_id": "seller",
+      "box": [
+        40,
+        105,
+        555,
+        165
+      ],
+      "text": "Đơn vị bán hàng: Cửa hàng Mẫu"
+    },
+    {
+      "region_id": "invoice_number",
+      "box": [
+        40,
+        168,
+        350,
+        224
+      ],
+      "text": "Số hóa đơn: 00010"
+    },
+    {
+      "region_id": "date",
+      "box": [
+        665,
+        168,
+        960,
+        224
+      ],
+      "text": "Ngày: 12/12/2026"
+    },
+    {
+      "region_id": "item_code_1",
+      "box": [
+        40,
+        335,
+        170,
+        395
+      ],
+      "text": "A01"
+    },
+    {
+      "region_id": "item_name_1",
+      "box": [
+        185,
+        335,
+        450,
+        395
+      ],
+      "text": "Sữa tươi"
+    },
+    {
+      "region_id": "total",
+      "box": [
+        40,
+        775,
+        750,
+        850
+      ],
+      "text": "TỔNG THANH TOÁN: 57.000 VND"
+    },
+    {
+      "region_id": "item_code_2",
+      "box": [
+        40,
+        402,
+        170,
+        455
+      ],
+      "text": "A01"
+    },
+    {
+      "region_id": "item_name_2",
+      "box": [
+        185,
+        402,
+        450,
+        455
+      ],
+      "text": "Sữa tươi"
+    }
+  ]
+}

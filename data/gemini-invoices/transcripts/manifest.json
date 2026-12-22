@@ -1,0 +1,9 @@
+{
+  "version": "development-regions-v1",
+  "source_manifest_sha256": "7077eda2a2b6f1cee292f59b273f44e7202ee38a206c753fb6f64e93c525352b",
+  "sha256": {
+    "HD04.json": "94f8959ff29d9885658245139ddd1d59e779865bce23b7ba2a794f28a99567c2",
+    "HD09.json": "67344f42c0ac4f3c8e5f9699e7c8f26c2c5d87b687adeada7ddc81dfb072e8a6",
+    "HD10.json": "b5a6f0e4fbba301fae46153ef900fa7dc19c7ec17b3f0e863b662a2d9f0d9b69"
+  }
+}
