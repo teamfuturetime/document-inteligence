@@ -28,11 +28,26 @@ def test_native_receipt_does_not_count_missing_samples_or_fixture():
     rows[3].update(
         status="inferred",
         input_sha256="a",
-        prediction={"metadata": {"input_sha256": "a", "prediction_source": "model"}},
+        prediction={
+            "document_type": "hoa_don",
+            "metadata": {"input_sha256": "a", "prediction_source": "model", "engine": "paddleocr"},
+        },
     )
     receipt = {"dataset": "synthetic-v1", "engine": "paddleocr", "results": rows}
     assert decision.native_inputs(receipt, "paddleocr", manifest) == {"HD04": "a"}
-    rows[3]["prediction"]["metadata"]["prediction_source"] = "fixture"
+    metadata = rows[3]["prediction"]["metadata"]
+    metadata.update(engine="tesseract", engine_version="5.5.2")
+    with pytest.raises(ValueError, match="engine or document provenance"):
+        decision.native_inputs(receipt, "paddleocr", manifest)
+    receipt["engine"] = "tesseract"
+    del metadata["engine"]
+    assert decision.native_inputs(receipt, "tesseract", manifest) == {"HD04": "a"}
+    rows[3]["prediction"]["document_type"] = "don_de_nghi"
+    with pytest.raises(ValueError, match="engine or document provenance"):
+        decision.native_inputs(receipt, "tesseract", manifest)
+    rows[3]["prediction"]["document_type"] = "hoa_don"
+    receipt["engine"] = "paddleocr"
+    metadata.update(engine="paddleocr", prediction_source="fixture")
     with pytest.raises(ValueError, match="prediction source"):
         decision.native_inputs(receipt, "paddleocr", manifest)
 

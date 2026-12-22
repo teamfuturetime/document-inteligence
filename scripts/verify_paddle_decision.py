@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
+from compare_paddle_samples import check_pair_configuration, index_receipt
 from docintel.config import ROOT
 from docintel.evaluation import paddle_decision as audit
 from document_pipeline.paddle_sample_inventory import read_manifest
@@ -40,6 +41,15 @@ def main():
     right = audit.native_inputs(receipts["tesseract"], "tesseract", manifest)
     if not left or left != right:
         raise ValueError("Native receipt cohorts must be identical and nonempty")
+
+    paddle_rows = index_receipt(receipts["paddle"])
+    tesseract_rows = index_receipt(receipts["tesseract"])
+    for sample in left:
+        check_pair_configuration(
+            paddle_rows[sample]["prediction"],
+            tesseract_rows[sample]["prediction"],
+            sample,
+        )
 
     _, source_hash = audit.read_receipt(manifest_path / "manifest.json")
     audit.audit_transcript_manifest(receipts["transcript-manifest"], source_hash, left)

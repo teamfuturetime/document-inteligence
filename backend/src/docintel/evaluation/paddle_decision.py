@@ -45,7 +45,8 @@ def native_inputs(receipt, engine, manifest):
             continue
         sample = row["sample"]
         digest = row["input_sha256"]
-        metadata = row["prediction"]["metadata"]
+        prediction = row["prediction"]
+        metadata = prediction["metadata"]
         if (
             digest != manifest["sha256"].get(f"images/{sample}.png")
             or metadata["input_sha256"] != digest
@@ -53,6 +54,14 @@ def native_inputs(receipt, engine, manifest):
             raise ValueError("Native receipt input hash mismatch")
         if metadata.get("prediction_source") != "model":
             raise ValueError("Native prediction source mismatch")
+        valid_engine = (
+            metadata.get("engine") == "paddleocr"
+            if engine == "paddleocr"
+            else metadata.get("engine") in (None, "tesseract")
+            and str(metadata.get("engine_version", "")).startswith("5.")
+        )
+        if not valid_engine or prediction.get("document_type") != "hoa_don":
+            raise ValueError("Native engine or document provenance mismatch")
         inputs[sample] = digest
     return inputs
 
