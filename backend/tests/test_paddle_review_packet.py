@@ -108,3 +108,19 @@ def test_reproduce_packet_uses_exact_snapshot_and_runs_verifier(tmp_path):
     receipts["paddle"] = b"wrong"
     with pytest.raises(subprocess.CalledProcessError):
         packet.reproduce_packet(receipts, verifier)
+
+
+def test_failed_decision_verification_does_not_publish_packet(tmp_path):
+    import subprocess
+
+    paths = {}
+    for role, filename in packet.role_filenames().items():
+        path = tmp_path / filename
+        path.write_bytes(b"{}")
+        paths[role] = path
+    verifier = tmp_path / "fail.py"
+    verifier.write_text("raise SystemExit(1)", encoding="utf-8")
+    output = tmp_path / "packet.zip"
+    with pytest.raises(subprocess.CalledProcessError):
+        packet.create_verified_packet(paths, output, verifier)
+    assert not output.exists()

@@ -132,3 +132,12 @@ def reproduce_packet(receipts, verifier, timeout_seconds=120):
         subprocess.run(command, check=True, timeout=timeout_seconds, capture_output=True)
         report, digest = read_receipt(output)
         return report, digest
+
+
+def create_verified_packet(paths, output, verifier):
+    if output.exists():
+        raise FileExistsError(output)
+    receipts = snapshot_receipts(paths)
+    report, digest = reproduce_packet(receipts, verifier)
+    write_packet(output, receipts)
+    return report, digest
