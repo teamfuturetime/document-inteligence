@@ -105,3 +105,21 @@ Với pinned Node 24.16.0 và installed semver 7.8.6, chạy benign check đi qu
 true và 6.0 false. Exit 0; TypeScript thực 5.9.3. Script và stdout giữ trong
 ignored runtime, không thêm test chỉ assert package version hoặc dựng payload.
 Full ESLint/TypeScript/front-end suites ở gate tiếp theo để kiểm behavior rộng hơn.
+
+## Full frontend và build
+
+Trên checkout sau lock commit `55810737`, pinned Node 24.16.0/npm 11.13.0,
+lock hash `1645ce0e…` giữ nguyên trong từng receipt:
+
+| Lệnh hiện có | Kết quả |
+| --- | --- |
+| `contracts:check` | PASS, exit 0 |
+| `typecheck` | PASS, exit 0 |
+| `lint` (ESLint + TypeScript parser consumer) | PASS, exit 0 |
+| `format:check` | PASS, exit 0 |
+| Vitest | PASS 343/343 tests, 23 files, exit 0 |
+| `build` | PASS TypeScript + Vite 8.3.7, 62 modules, exit 0 |
+
+Receipts UTC 22/12/2026 17:04–17:05 giữ local. Không sửa test expectations,
+timeouts, retries hoặc config để đạt kết quả này. Các gates native/browser và
+Windows/Linux CI vẫn được kiểm riêng trước merge.
