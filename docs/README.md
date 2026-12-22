@@ -22,7 +22,7 @@ Bắt đầu tại [README root](../README.md). Nền sản phẩm docintel/SQLi
 | Baseline local #78, đo ngày 02/12/2026 | [Native development/validation, provenance và bàn giao #79](reports/ocr-baseline-2026-12-02/README.md) — phép đo, không candidate/quality approval |
 | Pilot nhận dạng #81, đo ngày 12/12/2026 | [PSM 4 và PSM 6 trên development](reports/ocr-recognition-2026-12-12/README.md) — bằng chứng development |
 | Validation nhận dạng #81, đo ngày 18/12/2026 | [PSM 4 và PSM 6 trên validation](reports/ocr-recognition-2026-12-18/README.md) — chờ quyết định candidate |
-| Triage dependency frontend | [Tooling advisory và audit snapshot](operations/frontend-tooling-security.md) |
+| Triage dependency frontend | [Tooling advisory và audit snapshot](operations/frontend-tooling-security.md), [parse5 remediation #308](reports/parse5-308.md) |
 | Demo/backup | [runbook](product/runbook.md) |
 | Session, tài khoản, ownership và migration | [Auth operations](operations/auth-ownership.md), [ADR0011](decisions/0011-authentication-ownership.md) |
 | Thông báo xác nhận local | [Notification operations](operations/confirmation-notifications.md), [ADR0009](decisions/0009-confirmation-notifications.md) |
