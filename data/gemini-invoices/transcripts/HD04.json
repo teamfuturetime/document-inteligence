@@ -1,0 +1,82 @@
+{
+  "version": "development-regions-v1",
+  "sample_id": "HD04",
+  "input_sha256": "99993266834c70d64534bcd84cef4db301bfbc81af0bc9533c6d1cf3f71c8b34",
+  "source_size": [
+    1300,
+    900
+  ],
+  "annotation_origin": "visual transcription from repository synthetic image; Codex inspection, independent review pending",
+  "regions": [
+    {
+      "region_id": "heading",
+      "box": [
+        40,
+        12,
+        950,
+        100
+      ],
+      "text": "HÓA ĐƠN BÁN HÀNG · MẪU GIẢ LẬP"
+    },
+    {
+      "region_id": "seller",
+      "box": [
+        40,
+        105,
+        555,
+        165
+      ],
+      "text": "Đơn vị bán hàng: Cửa hàng Mẫu"
+    },
+    {
+      "region_id": "invoice_number",
+      "box": [
+        40,
+        168,
+        350,
+        224
+      ],
+      "text": "Số hóa đơn: 00004"
+    },
+    {
+      "region_id": "date",
+      "box": [
+        665,
+        168,
+        960,
+        224
+      ],
+      "text": "Ngày: 12/12/2026"
+    },
+    {
+      "region_id": "item_code_1",
+      "box": [
+        40,
+        335,
+        170,
+        395
+      ],
+      "text": "R01"
+    },
+    {
+      "region_id": "item_name_1",
+      "box": [
+        185,
+        335,
+        450,
+        395
+      ],
+      "text": "Táo đỏ"
+    },
+    {
+      "region_id": "total",
+      "box": [
+        40,
+        775,
+        750,
+        850
+      ],
+      "text": "TỔNG THANH TOÁN: 45.000 VND"
+    }
+  ]
+}
