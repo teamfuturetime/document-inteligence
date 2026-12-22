@@ -19,6 +19,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
+import vn.edu.docintel.android.AppVersion
+import vn.edu.docintel.android.BuildConfig
+import vn.edu.docintel.android.session.verifiedDiagnostics
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -42,6 +46,7 @@ fun SessionPanel(model: SessionViewModel = viewModel()) {
     var origin by remember(model.settings) { mutableStateOf(model.settings.loginOrigin) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var showDiagnostics by remember(model) { mutableStateOf(false) }
     val state = model.state
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (model.state.configured && !model.state.busy) model.refresh() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
@@ -73,6 +78,9 @@ fun SessionPanel(model: SessionViewModel = viewModel()) {
                 if (state.verified) Text(stringResource(if (state.ownerId != null) R.string.session_authenticated else R.string.session_anonymous))
                 state.issue?.let { Text(stringResource(issueText(it))) }
             }
+            TextButton(onClick = { showDiagnostics = true }, modifier = Modifier.testTag("diagnostics-open")) {
+                Text(stringResource(R.string.diagnostics_open))
+            }
             if (state.configured) {
                 OutlinedTextField(username, { username = it }, label = { Text(stringResource(R.string.username)) },
                     singleLine = true, enabled = !state.busy, modifier = Modifier.fillMaxWidth())
@@ -94,6 +102,12 @@ fun SessionPanel(model: SessionViewModel = viewModel()) {
             if (state.busy) TextButton(onClick = model::cancel) { Text(stringResource(R.string.cancel_session)) }
         }
     }
+    if (showDiagnostics) ConnectionDiagnosticsScreen(
+        snapshot = state.verifiedDiagnostics(),
+        appVersion = AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE).display,
+        configured = state.configured, checking = state.busy,
+        onRefresh = model::refresh, onClose = { showDiagnostics = false },
+    )
 }
 
 private fun issueText(issue: SessionIssue) = when (issue) {
