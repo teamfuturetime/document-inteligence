@@ -1,0 +1,67 @@
+"""Validate selected source-region transcripts used only for post-inference evaluation."""
+
+import hashlib
+import json
+import unicodedata
+from pathlib import Path
+
+from document_pipeline.paddle_sample_inventory import read_manifest
+from PIL import Image, ImageOps
+
+VERSION = "development-regions-v1"
+
+
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def load_region_transcripts(root: Path) -> list[dict]:
+    source_manifest = read_manifest(root)
+    transcript_root = root / "transcripts"
+    manifest = json.loads((transcript_root / "manifest.json").read_bytes())
+    if manifest["version"] != VERSION:
+        raise ValueError("Unsupported region transcript version")
+    if manifest["source_manifest_sha256"] != digest(root / "manifest.json"):
+        raise ValueError("Source manifest changed")
+    records = []
+    for filename, expected in sorted(manifest["sha256"].items()):
+        if Path(filename).name != filename or not filename.endswith(".json"):
+            raise ValueError("Invalid transcript path")
+        path = transcript_root / filename
+        if digest(path) != expected:
+            raise ValueError("Transcript hash mismatch")
+        record = json.loads(path.read_bytes())
+        sample = record["sample_id"]
+        if filename != f"{sample}.json" or record["version"] != VERSION:
+            raise ValueError("Transcript identity mismatch")
+        image = root / "images" / f"{sample}.png"
+        image_digest = source_manifest["sha256"].get(f"images/{sample}.png")
+        if image_digest != record["input_sha256"] or digest(image) != image_digest:
+            raise ValueError("Transcript input hash mismatch")
+        with Image.open(image) as decoded:
+            width, height = ImageOps.exif_transpose(decoded).size
+        if record["source_size"] != [width, height]:
+            raise ValueError("Transcript source frame mismatch")
+        seen = set()
+        for region in record["regions"]:
+            region_id = region["region_id"]
+            if not region_id or region_id in seen:
+                raise ValueError("Duplicate or empty region ID")
+            seen.add(region_id)
+            box = region["box"]
+            if len(box) != 4 or any(type(coordinate) is not int for coordinate in box):
+                raise ValueError("Invalid region coordinates")
+            x0, y0, x1, y1 = box
+            if not (0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height):
+                raise ValueError("Region outside source frame")
+            value = region["text"]
+            if (
+                not isinstance(value, str)
+                or not value.strip()
+                or value != unicodedata.normalize("NFC", value)
+            ):
+                raise ValueError("Transcript text must be nonempty NFC")
+        if not seen:
+            raise ValueError("Empty transcript regions")
+        records.append(record)
+    return records
