@@ -69,3 +69,28 @@ def write_packet(output, receipts):
             info = ZipInfo(name)
             info.compress_type = ZIP_DEFLATED
             archive.writestr(info, data)
+
+
+def read_packet(path):
+    import stat
+    from zipfile import ZipFile
+
+    from docintel.evaluation.paddle_decision import MAX_RECEIPT_BYTES
+
+    expected = {"manifest.json", *role_filenames().values()}
+    if path.stat().st_size > (len(expected) * MAX_RECEIPT_BYTES + 1_000_000):
+        raise ValueError("Evidence archive exceeds byte budget")
+    with ZipFile(path) as archive:
+        entries = archive.infolist()
+        names = [info.filename for info in entries]
+        if len(names) != len(set(names)) or set(names) != expected:
+            raise ValueError("Unexpected or duplicate evidence archive members")
+        for info in entries:
+            if (
+                info.is_dir()
+                or stat.S_ISLNK(info.external_attr >> 16)
+                or info.flag_bits & 1
+                or not 0 < info.file_size <= MAX_RECEIPT_BYTES
+            ):
+                raise ValueError("Unsafe or oversized evidence archive member")
+        return {name: archive.read(name) for name in names}

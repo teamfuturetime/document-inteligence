@@ -52,3 +52,22 @@ def test_packet_writer_is_deterministic_and_refuses_overwrite(tmp_path):
     assert one.read_bytes() == two.read_bytes()
     with pytest.raises(FileExistsError):
         packet.write_packet(one, receipts)
+
+
+def test_archive_reader_rejects_extra_or_duplicate_members(tmp_path):
+    from zipfile import ZipFile
+
+    receipts = {role: role.encode() for role in packet.ROLES}
+    path = tmp_path / "packet.zip"
+    packet.write_packet(path, receipts)
+    assert set(packet.read_packet(path)) == {"manifest.json", *packet.role_filenames().values()}
+    with ZipFile(path, "a") as archive:
+        archive.writestr("../extra.json", b"{}")
+    with pytest.raises(ValueError, match="Unexpected or duplicate"):
+        packet.read_packet(path)
+    duplicate = tmp_path / "duplicate.zip"
+    packet.write_packet(duplicate, receipts)
+    with pytest.warns(UserWarning), ZipFile(duplicate, "a") as archive:
+        archive.writestr("paddle.json", b"{}")
+    with pytest.raises(ValueError, match="Unexpected or duplicate"):
+        packet.read_packet(duplicate)
