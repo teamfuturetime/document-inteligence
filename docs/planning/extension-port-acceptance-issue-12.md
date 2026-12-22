@@ -148,3 +148,25 @@ reviewer. Sau nghiệm thu baseline #85, mỗi port được duyệt mới có P
 triển khai, regression native và evidence riêng. Giữ #12 mở nếu quyết định
 phạm vi còn pending; không coi các mock/historical artifacts là kết quả
 native hiện tại.
+
+## Baseline refresh after OCR evidence and Android integration
+
+On main 61b978389f7e7c5b928b76700501e7fe4ccc68bc, the session native
+product verifier passed 26/26 checks using Tesseract 5.4.0.20240606
+(vie/eng, prediction source model for invoice, application and PDF).
+The run used the existing pinned tessdata directory outside Git with a
+temporary isolated runtime, and Gemini disabled. Run:
+
+```powershell
+uv run --project backend --locked python scripts/verify_product.py --auth-mode session --output runtime/issue12-main-61b97838.json
+```
+
+The local receipt SHA-256 is
+85cd14c5b43e3e8747f6af90bd96b0913f1200eb80df69bf2c3d69fe9c74cdc9.
+The native checks included persisted review, explicit null, confirmed JSON
+export, stale revision guards, session ownership, PDF raster/source evidence
+and restart persistence. This is updated baseline regression evidence for
+the extension assessment. Paddle remains opt-in with separate #237 evidence;
+the optional extension candidates still require owner authorization and
+the #85 acceptance gate. The source and data permissions for each candidate
+remain as recorded above.
