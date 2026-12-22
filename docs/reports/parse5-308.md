@@ -78,3 +78,24 @@ và null/conflict behavior. Search src/scripts/config không thấy app import p
 jsdom, DOMParser hoặc dangerouslySetInnerHTML. Đây là boundary tại source đã kiểm,
 không bảo đảm mọi plugin/input tương lai. Normal DOM probe trước patch exit0 tại
 `6371aca4` kiểm document/fragment/entities/form event/serialization, không payload.
+
+## Advisory và exposure assessment
+
+Đã đọc [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84)
+và [official parse5 v8.1.1 notes](https://github.com/inikulin/parse5/releases/tag/v8.1.1)
+ngày22/12/2026. Advisory hiện affected>=7.0.0<8.1.1, patched8.1.1, high.
+Vì installed8.0.1 nằm trong range nên finding vẫn hiện hành, không phải chỉ snapshot
+#304. Release notes mô tả nhiều parser/serializer correctness/security fixes;
+không suy tất cả thành exploit trong repository. Không thực thi PoC hoặc input lỗi
+được nêu trong advisory/release notes, chỉ dùng normal HTML/Unicode hợp lệ.
+
+| Boundary | Quan sát / implication |
+|---|---|
+| Test process | Vitest dùng jsdom; parser/fragment/serializer chạy khi xây DOM từ markup trong test tooling. Untrusted test/config có thể ảnh hưởng developer/CI process |
+| Dev server | Vite dev scripts bind127.0.0.1; parse5 đi qua jsdom dev tree, không thấy route dev/app nào parse HTML người dùng bằng jsdom |
+| Build process | npm ci cài dev dependencies; build chạy tsc/Vite, không khai báo jsdom trong build command; dependency có mặt không chứng minh parser được gọi ở mọi build |
+| Browser/runtime | React browser dùng native DOM; Docker final nginx chỉ copy dist, không jsdom server. Không thấy backend upload/review gọi Node parse5; Docker chưa chạy mới ở task này |
+
+Không nhận định production input bị khai thác chỉ từ package severity; cũng không
+coi dev-only hoặc omit-dev=0 là lý do bỏ remediation hay comprehensive security audit.
+Giữ dữ liệu synthetic, credentials và runtime ngoài Git; không mở public dev server.
