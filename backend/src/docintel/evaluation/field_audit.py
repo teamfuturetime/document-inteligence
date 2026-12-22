@@ -53,3 +53,10 @@ def verify_comparison_coverage(report, expected_coverage):
         or report["coverage"] != expected_coverage
     ):
         raise ValueError("Recomputed comparison coverage mismatch")
+
+
+def verify_comparison_summary(report, expected_metrics, expected_disagreements):
+    if report["metrics"] != expected_metrics:
+        raise ValueError("Recomputed field metrics mismatch")
+    if report["disagreements"] != expected_disagreements:
+        raise ValueError("Recomputed field disagreements mismatch")

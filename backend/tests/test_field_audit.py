@@ -86,3 +86,14 @@ def test_comparison_coverage_rejects_falsely_complete_or_removed_unpaired_sample
     report["coverage"]["unpaired"] = []
     with pytest.raises(ValueError, match="coverage mismatch"):
         audit.verify_comparison_coverage(report, coverage)
+
+
+def test_summary_requires_metrics_and_disagreements():
+    metrics = {"paddle": {"overall": {"correct": 1}}}
+    disagreements = [{"sample": "HD04", "field": "invoice_number"}]
+    report = {"metrics": metrics, "disagreements": disagreements}
+    audit.verify_comparison_summary(report, metrics, disagreements)
+    with pytest.raises(ValueError, match="disagreements"):
+        audit.verify_comparison_summary(report, metrics, [])
+    with pytest.raises(ValueError, match="metrics"):
+        audit.verify_comparison_summary(report, {}, disagreements)
