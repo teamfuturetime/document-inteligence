@@ -117,3 +117,14 @@ def test_corpus_integrity_distinguishes_missing_unregistered_from_corruption(tmp
         path.unlink()
     result = preflight.corpus_identity(tmp_path)
     assert result["verified"] == 0 and not result["integrity_ok"]
+
+
+@pytest.mark.parametrize("payload", ['{"models":null}', "[]"])
+def test_malformed_model_manifest_is_structured_failure(tmp_path, payload):
+    manifest = tmp_path / "pipeline/paddle/models.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(payload, encoding="utf-8")
+    result = preflight.run_check(
+        "paddle_assets", lambda: preflight.paddle_assets(tmp_path, tmp_path)
+    )
+    assert result == {"check": "paddle_assets", "status": "failed", "error": "ValueError"}

@@ -45,6 +45,18 @@ def paddle_assets(root, models):
 
     manifest = root / "pipeline/paddle/models.json"
     model = read_model_manifest(manifest)
+    if not isinstance(model, dict) or not isinstance(model.get("models"), dict):
+        raise ValueError("Invalid Paddle model manifest")
+    entries = model["models"]
+    if set(entries) != {"det", "rec"} or any(
+        not isinstance(entry, dict)
+        or not isinstance(entry.get("id"), str)
+        or not isinstance(entry.get("revision"), str)
+        or not isinstance(entry.get("files"), dict)
+        or not entry["files"]
+        for entry in entries.values()
+    ):
+        raise ValueError("Invalid Paddle model manifest entries")
     paths = verify_model_files(models, model)
     return {
         "manifest_sha256": file_sha256(manifest),
@@ -144,5 +156,13 @@ def run_check(name, operation):
         return {"check": name, "status": "passed", "result": operation()}
     except subprocess.TimeoutExpired:
         return {"check": name, "status": "failed", "error": "timeout"}
-    except (ValueError, OSError, subprocess.CalledProcessError, KeyError, IndexError) as error:
+    except (
+        ValueError,
+        OSError,
+        subprocess.CalledProcessError,
+        KeyError,
+        IndexError,
+        TypeError,
+        AttributeError,
+    ) as error:
         return {"check": name, "status": "failed", "error": type(error).__name__}
