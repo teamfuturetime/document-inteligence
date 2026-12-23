@@ -17,6 +17,9 @@ def verify(path, legacy=False):
     decision, digest = packet.reproduce_packet(
         receipts, ROOT / "scripts/verify_paddle_decision.py"
     )
+    audit.check_resource_rounds(
+        json.loads(receipts["performance"])["rows"], decision["performance"]
+    )
     root = ROOT / "data/gemini-invoices"
     with TemporaryDirectory(prefix="ocr-acceptance-") as directory:
         paths = {

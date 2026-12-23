@@ -121,3 +121,43 @@ def test_strict_exit_distinguishes_partial_evidence():
     assert audit.acceptance_exit_code({"acceptance_complete": False}, True) == 2
     assert audit.acceptance_exit_code({"acceptance_complete": False}, False) == 0
     assert audit.acceptance_exit_code({"acceptance_complete": True}, True) == 0
+
+
+@pytest.mark.parametrize("engine", [None, "tesseract"])
+def test_resource_rounds_reject_forged_first_phases(engine):
+    rows = [
+        {"engine": name, "round": i, "phase": "first" if i == 0 else "repeat"}
+        for name in ("paddleocr", "tesseract")
+        for i in range(4)
+    ]
+    summary = {
+        "valid_rounds": [0, 1, 2, 3],
+        **{
+            name: {"repeat_rounds": 3, "first_wall_seconds": 1, "wall_seconds_mean": 1}
+            for name in ("paddleocr", "tesseract")
+        },
+    }
+    audit.check_resource_rounds(rows, summary)
+    for row in rows:
+        if engine is None or row["engine"] == engine:
+            row["phase"] = "first"
+    with pytest.raises(ValueError, match="phase mismatch"):
+        audit.check_resource_rounds(rows, summary)
+
+
+def test_resource_rounds_reject_missing_repeat_summary():
+    rows = [
+        {"engine": name, "round": i, "phase": "first" if i == 0 else "repeat"}
+        for name in ("paddleocr", "tesseract")
+        for i in range(4)
+    ]
+    summary = {
+        "valid_rounds": [0, 1, 2, 3],
+        **{
+            name: {"repeat_rounds": 3, "first_wall_seconds": 1, "wall_seconds_mean": 1}
+            for name in ("paddleocr", "tesseract")
+        },
+    }
+    summary["tesseract"]["repeat_rounds"] = 0
+    with pytest.raises(ValueError, match="repeat summary"):
+        audit.check_resource_rounds(rows, summary)

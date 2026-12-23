@@ -117,3 +117,29 @@ def verify_acceptance(decision, fields, regions):
 
 def acceptance_exit_code(report, require_complete):
     return 2 if require_complete and not report["acceptance_complete"] else 0
+
+
+def check_resource_rounds(rows, summary):
+    valid = summary["valid_rounds"]
+    if len(valid) != len(set(valid)) or 0 not in valid or len(valid) < 4:
+        raise ValueError("Insufficient paired resource rounds")
+    for row in rows:
+        index = row["round"]
+        if (
+            type(index) is not int
+            or index < 0
+            or row["phase"] != ("first" if index == 0 else "repeat")
+        ):
+            raise ValueError("Resource round phase mismatch")
+    for engine in ("paddleocr", "tesseract"):
+        observed = [
+            row["round"] for row in rows if row["engine"] == engine and row["round"] in valid
+        ]
+        if sorted(observed) != sorted(valid):
+            raise ValueError("Resource engine round coverage mismatch")
+        if (
+            summary[engine]["repeat_rounds"] != len(valid) - 1
+            or summary[engine]["first_wall_seconds"] is None
+            or summary[engine]["wall_seconds_mean"] is None
+        ):
+            raise ValueError("Resource repeat summary mismatch")
