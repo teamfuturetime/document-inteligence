@@ -128,3 +128,40 @@ def test_malformed_model_manifest_is_structured_failure(tmp_path, payload):
         "paddle_assets", lambda: preflight.paddle_assets(tmp_path, tmp_path)
     )
     assert result == {"check": "paddle_assets", "status": "failed", "error": "ValueError"}
+
+
+def test_cli_emits_all_checks_when_manifest_invalid(tmp_path, monkeypatch):
+    import json
+    import sys
+
+    from docintel.config import ROOT
+
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import verify_ocr_preflight as cli
+
+    manifest = tmp_path / "pipeline/paddle/models.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text('{"models":null}', encoding="utf-8")
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    monkeypatch.setattr(preflight, "source_identity", lambda root: {"clean": True})
+    monkeypatch.setattr(
+        preflight, "corpus_identity", lambda root: {"integrity_ok": True, "complete": False}
+    )
+    monkeypatch.setattr(preflight, "tessdata_identity", lambda *args: {})
+    monkeypatch.setattr(preflight, "tesseract_probe", lambda *args: {})
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(sys, "argv", ["verify_ocr_preflight.py", "--output", str(output)])
+    assert cli.main() == 1
+    report = json.loads(output.read_bytes())
+    assert not report["ready"]
+    assert len(report["checks"]) == 7
+    assert report["checks"][3] == {
+        "check": "paddle_assets",
+        "status": "failed",
+        "error": "ValueError",
+    }
+    assert report["checks"][-1] == {
+        "check": "paddle_cpu",
+        "status": "blocked",
+        "error": "model_assets",
+    }
