@@ -1,3 +1,5 @@
+import pytest
+
 from docintel.evaluation import ocr_preflight as preflight
 
 
@@ -18,3 +20,12 @@ def test_host_identity_has_no_account_or_environment_dump():
         "backend_python",
         "implementation",
     }
+
+
+def test_paddle_assets_rejects_missing_weights(tmp_path):
+    from document_pipeline.paddle_assets import PaddleAssetError
+
+    from docintel.config import ROOT
+
+    with pytest.raises(PaddleAssetError, match="Missing"):
+        preflight.paddle_assets(ROOT, tmp_path)

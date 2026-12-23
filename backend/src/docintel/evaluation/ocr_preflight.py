@@ -38,3 +38,25 @@ def host_identity():
         "backend_python": platform.python_version(),
         "implementation": sys.implementation.name,
     }
+
+
+def paddle_assets(root, models):
+    from document_pipeline.paddle_assets import file_sha256, read_model_manifest, verify_model_files
+
+    manifest = root / "pipeline/paddle/models.json"
+    model = read_model_manifest(manifest)
+    paths = verify_model_files(models, model)
+    return {
+        "manifest_sha256": file_sha256(manifest),
+        "lock_sha256": file_sha256(root / "pipeline/paddle/requirements-windows-x64.lock"),
+        "models": {
+            role: {
+                "id": model["models"][role]["id"],
+                "revision": model["models"][role]["revision"],
+                "bytes": sum(
+                    (path / name).stat().st_size for name in model["models"][role]["files"]
+                ),
+            }
+            for role, path in paths.items()
+        },
+    }, paths
