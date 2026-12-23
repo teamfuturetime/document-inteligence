@@ -91,3 +91,18 @@ def test_resource_observations_must_match_cohort():
     d["phases"]["phases"]["repeat"]["paired_observations"] = 8
     with pytest.raises(ValueError, match="denominator"):
         audit.check_resources(d)
+
+
+def test_verified_evidence_does_not_imply_acceptance():
+    d = {
+        "decision": {
+            "full_corpus": False,
+            "independent_reviewer_reproduction": "pending",
+            "owner_adoption_decision": "pending",
+            "acceptance_complete": False,
+            "missing_samples": ["HD01"],
+        }
+    }
+    result = audit.acceptance_gates(d)
+    assert result["evidence_verified"] and not result["acceptance_complete"]
+    assert not any(result["gates"].values())

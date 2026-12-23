@@ -81,3 +81,19 @@ def check_resources(decision):
         or phases["phases"]["repeat"]["paired_observations"] != count * phases["repeat_rounds"]
     ):
         raise ValueError("Phase observation denominator mismatch")
+
+
+def acceptance_gates(decision):
+    status = decision["decision"]
+    gates = {
+        "full_corpus": status["full_corpus"],
+        "independent_native_reproduction": status["independent_reviewer_reproduction"]
+        == "verified",
+        "owner_decision": status["owner_adoption_decision"] == "approved",
+    }
+    return {
+        "evidence_verified": True,
+        "acceptance_complete": all(gates.values()) and status["acceptance_complete"],
+        "gates": gates,
+        "missing_samples": status["missing_samples"],
+    }
