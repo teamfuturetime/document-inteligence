@@ -30,8 +30,10 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
     // invalidates callbacks synchronously even before this key is recomposed.
     val searchGeneration = editor?.invoiceSearchGeneration
     val search = key(snapshot, searchGeneration) { remember { InvoiceSearchUi() } }
+    val inputMemory = remember(snapshot, searchGeneration) { InvoiceInputMemory() }
     DisposableEffect(search) { onDispose { search.alive = false } }
     val maySearch = editor?.invoiceSearchGuard() ?: { search.alive }
+    val mayNavigate = editor?.invoiceCellNavigationGuard() ?: { false }
     val matches = remember(original, edits, search.query) { InvoiceRowSearch.matches(original, edits, search.query) }
     val position = matches.indexOfFirst { it.rowId == search.activeRow } + 1
     val localRequest = search.pending
@@ -50,6 +52,11 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
         InvoiceRow(row.rowId, index + 1, original.rows.firstOrNull { it.rowId == row.rowId }?.values.orEmpty())
     })
     val rowIds = invoice.rows.map { it.rowId }
+    SideEffect {
+        if (search.cell?.rowId !in rowIds) search.cell = null
+        val tags = rowIds.flatMap { row -> InvoiceCellNavigation.columns.map { "edit-invoice:$row:$it" } }.toSet()
+        inputMemory.retain(tags)
+    }
     val chooseCell: (String) -> Unit = { field ->
         if (search.alive) {
             search.cell = invoice.rows.asSequence().flatMap { row ->
@@ -79,7 +86,7 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
         fields.forEach { (id, label) ->
             val cell = if (id in invoice.header) invoice.headerCell(id) else InvoiceDisplayCell(
                 InvoiceAddress(id), null, snapshot.effective[id], null)
-            InvoiceValueCard(cell, stringResource(label), activeField, requestedField, onHandled, onSelected,
+            InvoiceValueCard(cell, stringResource(label), activeField, requestedField, onHandled, chooseCell,
                 flatValue = if (id in invoice.header) null else snapshot.machine[id],
                 selectionKey = if (id in invoice.header) cell.address.evidenceKey else id,
                 editor = editor, edits = edits)
@@ -113,8 +120,9 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
     if (editor != null) InvoiceCellNavigationControls(rowIds,
         if (canNavigate) InvoiceCellNavigation.move(rowIds, currentCell, true) else null,
         if (canNavigate) InvoiceCellNavigation.move(rowIds, currentCell) else null,
-        move = { address -> if (search.alive && maySearch() && editor.state.canEditInvoice && !editor.hasPendingExport && address.rowId in rowIds) {
-            search.pending = InvoiceSearchFocus(address) { search.alive && maySearch() && editor.state.canEditInvoice && !editor.hasPendingExport }
+        move = { address -> if (search.alive && mayNavigate() && address.rowId in rowIds) {
+            currentCell?.let { inputMemory.leaving("edit-${it.evidenceKey}") }
+            search.pending = InvoiceSearchFocus(address) { search.alive && mayNavigate() }
         } })
     if (editor != null) Button(onClick = { if(mayEdit()) editor.addInvoiceRow() }, enabled = editor.state.canEditInvoice && edits.rows.size < InvoiceDraft.MAX_ROWS, modifier = Modifier.testTag("invoice-add-row")) { Text(stringResource(R.string.invoice_add_row)) }
     if (invoice.rows.isEmpty()) Text(stringResource(R.string.invoice_v2_empty))
@@ -134,7 +142,7 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
                             stringResource(invoiceRowLabels.getValue(cell.address.field)), activeField,
                             focusRequest.takeIf { revealedRequest === requestToken },
                             handled, chooseCell, modifier = Modifier.width(220.dp), editor = editor, edits = edits,
-                            requestAllowed = focusAllowed, requestToken = requestToken)
+                requestAllowed = focusAllowed, requestToken = requestToken, inputMemory = inputMemory)
                     }
                 }
             }
@@ -172,7 +180,7 @@ private fun invoiceDisplay(value: DocumentValue?, field: String, deleted: Boolea
 private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: String?, requested: String?,
     onHandled: (String) -> Unit, onSelected: (String) -> Unit, modifier: Modifier = Modifier,
     flatValue: DocumentValue? = null, selectionKey: String = cell.address.evidenceKey, editor: vn.edu.docintel.android.review.ReviewViewModel? = null, edits: InvoiceEdits? = null,
-    requestAllowed: () -> Boolean = { true }, requestToken: Any? = requested) {
+    requestAllowed: () -> Boolean = { true }, requestToken: Any? = requested, inputMemory: InvoiceInputMemory? = null) {
     val requester = remember { BringIntoViewRequester() }
     val editorFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(requested, selectionKey, requestToken) {
@@ -180,7 +188,11 @@ private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: St
             // Reveal horizontally and in the enclosing review before focusing or opening the IME.
             requester.bringIntoView()
             if (requestAllowed()) {
-                if (editor?.state?.canEditInvoice == true) editorFocus.requestFocus()
+                if (editor?.state?.canEditInvoice == true) {
+                    editorFocus.requestFocus()
+                    withFrameNanos { }
+                    if (requestAllowed()) inputMemory?.restore("edit-$selectionKey")
+                }
                 onHandled(selectionKey)
             }
         }
@@ -199,7 +211,7 @@ private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: St
             }
             if (editor != null && edits != null) {
                 if (cell.address.rowId != null || cell.address.field in InvoiceMapping.HEADER)
-                    InvoiceCellEditor(cell, label, edits, editor, editorFocus) { onSelected(selectionKey) }
+                    InvoiceCellEditor(cell, label, edits, editor, editorFocus, inputMemory) { onSelected(selectionKey) }
                 else InvoiceFlatCellEditor(cell.address.field, label, editor, editorFocus) { onSelected(selectionKey) }
             }
             if (active == selectionKey) Text(stringResource(R.string.invoice_v2_selected))
