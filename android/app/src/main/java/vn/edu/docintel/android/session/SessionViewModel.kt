@@ -24,6 +24,7 @@ data class SessionUiState(
     val verified: Boolean = false,
     val backend: BackendStatus? = null,
     val issue: SessionIssue? = null,
+    val diagnostics: ConnectionDiagnostics? = null,
 )
 
 /** Process-local state survives rotation; no credentials, cookies or CSRF in SavedState. */
@@ -60,7 +61,7 @@ class SessionViewModel(
             if (backend.authMode != "session") {
                 current.forget()
                 SessionUiState(configured = true, backend = backend, issue = SessionIssue.SESSION_REQUIRED)
-            } else ready(backend, current.refresh())
+            } else ready(backend, current.refresh()).copy(diagnostics = ConnectionDiagnostics.from(backend))
         }
     }
 
@@ -122,7 +123,7 @@ class SessionViewModel(
     fun background() {
         epoch++
         operation?.cancel()
-        state = state.copy(busy = false, ownerId = null, verified = false)
+        state = state.copy(busy = false, ownerId = null, verified = false, diagnostics = null)
     }
 
     private fun ready(backend: BackendStatus?, session: SessionCodec.State) = SessionUiState(
@@ -134,7 +135,7 @@ class SessionViewModel(
     private fun perform(action: suspend () -> SessionUiState) {
         operation?.cancel()
         val request = ++epoch
-        state = state.copy(busy = true, ownerId = null, verified = false, issue = null)
+        state = state.copy(busy = true, ownerId = null, verified = false, issue = null, diagnostics = null)
         operation = viewModelScope.launch {
             val result = try { action() }
             catch (failure: CancellationException) { throw failure }

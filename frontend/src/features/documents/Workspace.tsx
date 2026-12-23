@@ -6,6 +6,7 @@ import { Panel } from '../../components/Panel';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Capabilities } from '../../lib/api';
 import { HistoryPanel } from './HistoryPanel';
+import { ModelChecklist, formatRunSource } from './ModelChecklist';
 import { OcrErrorGuidance } from './OcrErrorGuidance';
 import { ReviewPanel } from './ReviewPanel';
 import { SourcePreview } from './SourcePreview';
@@ -38,18 +39,50 @@ export function Workspace({
   const uploadId = useId();
   const [expandUpload, setExpandUpload] = useState(false);
   const providerGroup = useId();
+  const reprocessProviderGroup = useId();
   const [schemas, setSchemas] = useState<ProductSchema[]>([]);
 
   const [document, setDocument] = useState<DocumentDetail | null>(null);
   const [type, setType] = useState('hoa_don');
   const [choice, setChoice] = useState<'local' | 'gemini' | null>(null);
+  const [uploadModel, setUploadModel] = useState<string | null>(null);
   const serverReady = !!capabilities?.gemini_model;
+  const geminiModels = capabilities?.gemini_models ?? [];
+  // Only a deliberate Auto choice may omit the model on a Server request.
+  function modelWarning(model: string | null) {
+    if (model === null || geminiModels.includes(model)) return null;
+    return (
+      `Model ${model} không còn khả dụng. ` +
+      (serverReady && geminiModels.length
+        ? 'Hãy chọn model khác hoặc Tự động.'
+        : 'Vui lòng chờ danh sách model được cập nhật.')
+    );
+  }
+  const uploadWarning = modelWarning(uploadModel);
   // Use the first capabilities response as the default. Recovery must never switch modes.
   if (choice === null && capabilities) setChoice(serverReady ? 'gemini' : 'local');
   const remote = type === 'hoa_don' && choice === 'gemini';
-  const available = remote ? serverReady : !!capabilities?.ocr_ready;
+  const available = remote ? serverReady && !uploadWarning : !!capabilities?.ocr_ready;
   const retryRemote = document?.run.metadata?.provider === 'gemini';
-  const retryReady = retryRemote ? !!capabilities?.gemini_model : !!capabilities?.ocr_ready;
+  const currentRunKey = document ? `${document.document_id}:${document.run.run_id}` : null;
+  const [reprocessRunKey, setReprocessRunKey] = useState<string | null>(null);
+  const [reprocessChoice, setReprocessChoice] = useState<'local' | 'gemini'>('local');
+  const [reprocessModel, setReprocessModel] = useState<string | null>(null);
+  if (currentRunKey !== reprocessRunKey) {
+    setReprocessRunKey(currentRunKey);
+    const meta = document?.run.metadata as
+      { provider?: string; model?: string; model_selection?: string } | undefined;
+    const isGeminiRun = document?.document_type === 'hoa_don' && meta?.provider === 'gemini';
+    setReprocessChoice(isGeminiRun ? 'gemini' : 'local');
+    setReprocessModel(
+      isGeminiRun && meta?.model_selection === 'explicit' && typeof meta.model === 'string'
+        ? meta.model
+        : null,
+    );
+  }
+  const reprocessRemote = document?.document_type === 'hoa_don' && reprocessChoice === 'gemini';
+  const reprocessWarning = modelWarning(reprocessModel);
+  const retryReady = reprocessRemote ? serverReady && !reprocessWarning : !!capabilities?.ocr_ready;
   const [origin, setOrigin] = useState('synthetic');
   const [file, setFile] = useState<File | null>(null);
   const showUpload = !document || !!file || expandUpload;
@@ -97,9 +130,13 @@ export function Workspace({
       controller.abort();
     };
   }, [backendReady]);
-  const uploadAttempt = useRef<{ file: File; type: string; origin: string; key: string } | null>(
-    null,
-  );
+  const uploadAttempt = useRef<{
+    file: File;
+    type: string;
+    origin: string;
+    model: string | null;
+    key: string;
+  } | null>(null);
   const onDirtyChange = useCallback(
     (value: boolean) => {
       setDirty(value);
@@ -204,14 +241,22 @@ export function Workspace({
       setUploadError(`Tệp vượt giới hạn ${maxUploadMiB} MiB.`);
       return;
     }
+    const effectiveModel = remote ? uploadModel : null;
     let attempt = uploadAttempt.current;
     if (
       !attempt ||
       attempt.file !== file ||
       attempt.type !== type + remote ||
-      attempt.origin !== origin
+      attempt.origin !== origin ||
+      attempt.model !== effectiveModel
     ) {
-      attempt = { file, type: type + remote, origin, key: crypto.randomUUID() };
+      attempt = {
+        file,
+        type: type + remote,
+        origin,
+        model: effectiveModel,
+        key: crypto.randomUUID(),
+      };
       uploadAttempt.current = attempt;
     }
     setBusy(true);
@@ -227,6 +272,9 @@ export function Workspace({
       if (remote) {
         query.set('provider', 'gemini');
         query.set('send_to_google', 'true');
+        if (uploadModel !== null) {
+          query.set('model', uploadModel);
+        }
       }
       const result = await request<DocumentDetail>(`/documents?${query}`, {
         method: 'POST',
@@ -270,7 +318,13 @@ export function Workspace({
         'POST',
         {
           expected_run_id: document.latest_run_id,
-          ...(retryRemote ? { provider: 'gemini', send_to_google: true } : {}),
+          ...(reprocessRemote
+            ? {
+                provider: 'gemini',
+                send_to_google: true,
+                ...(reprocessModel !== null ? { model: reprocessModel } : {}),
+              }
+            : {}),
         },
         signal,
       );
@@ -369,23 +423,38 @@ export function Workspace({
                 <Icon name="upload" /> Thêm tài liệu
               </h2>
               {type === 'hoa_don' && capabilities && (
-                <div className="provider-choice" role="radiogroup" aria-label="Nơi xử lý">
-                  {(['local', 'gemini'] as const).map((mode) => (
-                    <label key={mode}>
-                      <input
-                        type="radio"
-                        name={providerGroup}
-                        value={mode}
-                        disabled={busy || (mode === 'gemini' && !serverReady)}
-                        checked={mode === choice}
-                        onChange={() => {
-                          setChoice(mode);
-                          setUploadError(null);
-                        }}
-                      />
-                      <span>{mode === 'local' ? 'Local' : 'Server'}</span>
-                    </label>
-                  ))}
+                <div className="provider-controls">
+                  <div className="provider-choice" role="radiogroup" aria-label="Nơi xử lý">
+                    {(['local', 'gemini'] as const).map((mode) => (
+                      <label key={mode}>
+                        <input
+                          type="radio"
+                          name={providerGroup}
+                          value={mode}
+                          disabled={busy || (mode === 'gemini' && !serverReady)}
+                          checked={mode === choice}
+                          onChange={() => {
+                            setChoice(mode);
+                            setUploadError(null);
+                          }}
+                        />
+                        <span>{mode === 'local' ? 'Local' : 'Server'}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {remote && serverReady && geminiModels.length > 0 && (
+                    <ModelChecklist
+                      models={geminiModels}
+                      defaultModel={capabilities?.gemini_model ?? null}
+                      fallbackModel={capabilities?.gemini_fallback_model ?? null}
+                      value={uploadModel}
+                      disabled={busy}
+                      onChange={(next) => {
+                        setUploadModel(next);
+                        setUploadError(null);
+                      }}
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -537,14 +606,18 @@ export function Workspace({
               <span className="visually-hidden">Tối đa {maxUploadMiB} MiB. </span>
               Chỉ dùng tài liệu mẫu không chứa thông tin cá nhân.
               {remote &&
-                serverReady &&
-                ' Tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'}
+                available &&
+                (uploadModel
+                  ? ` Tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${uploadModel} và có thể phát sinh phí.`
+                  : ' Tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.')}
             </p>
             {!available && (
               <p role="status" className="upload-unavailable">
-                {remote && capabilities?.ocr_ready
-                  ? 'Server tạm thời không khả dụng. Bạn có thể chọn Local để xử lý tệp này.'
-                  : 'Chưa thể xử lý tài liệu. Vui lòng thử lại sau.'}
+                {remote && uploadWarning
+                  ? uploadWarning
+                  : remote && capabilities?.ocr_ready
+                    ? 'Server tạm thời không khả dụng. Bạn có thể chọn Local để xử lý tệp này.'
+                    : 'Chưa thể xử lý tài liệu. Vui lòng thử lại sau.'}
               </p>
             )}
           </Panel>
@@ -555,7 +628,7 @@ export function Workspace({
                   <p className="eyebrow">Kết quả trích xuất</p>
                   <h2>{document.filename}</h2>
                   <p className="subtle">
-                    {retryRemote ? 'Server' : 'Local'} · {statusLabels[document.run.status]}
+                    {formatRunSource(document.run.metadata)} · {statusLabels[document.run.status]}
                     {(retryError || document.run.error_code) && (
                       <span> · Run {document.run.run_id.slice(0, 12)}</span>
                     )}
@@ -583,12 +656,75 @@ export function Workspace({
                   </button>
                 </Toolbar>
               </div>
-              {retryRemote && (
-                <p className="subtle">
-                  {document.is_latest_run && retryReady
-                    ? 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
-                    : 'Server'}
-                </p>
+              {document.document_type === 'hoa_don' && document.is_latest_run && capabilities ? (
+                <div className="reprocess-panel" aria-label="Tùy chọn xử lý lại">
+                  <div className="reprocess-panel-row">
+                    <div className="provider-controls">
+                      <div className="provider-choice" role="radiogroup" aria-label="Nơi xử lý lại">
+                        {(['local', 'gemini'] as const).map((mode) => (
+                          <label key={mode}>
+                            <input
+                              type="radio"
+                              name={reprocessProviderGroup}
+                              value={mode}
+                              disabled={
+                                busy ||
+                                dirty ||
+                                processing ||
+                                (mode === 'gemini' ? !serverReady : !capabilities.ocr_ready)
+                              }
+                              checked={mode === reprocessChoice}
+                              onChange={() => {
+                                setReprocessChoice(mode);
+                                setRetryError(null);
+                              }}
+                            />
+                            <span>{mode === 'local' ? 'Local' : 'Server'}</span>
+                          </label>
+                        ))}
+                      </div>
+                      {reprocessRemote && serverReady && geminiModels.length > 0 && (
+                        <ModelChecklist
+                          label="Chọn model xử lý lại"
+                          models={geminiModels}
+                          defaultModel={capabilities.gemini_model ?? null}
+                          fallbackModel={capabilities.gemini_fallback_model ?? null}
+                          value={reprocessModel}
+                          disabled={busy || dirty || processing}
+                          onChange={(next) => {
+                            setReprocessModel(next);
+                            setRetryError(null);
+                          }}
+                        />
+                      )}
+                    </div>
+                    {reprocessRemote && reprocessWarning ? (
+                      <p className="reprocess-panel-hint" role="status">
+                        {reprocessWarning}
+                      </p>
+                    ) : (
+                      <p className="reprocess-panel-hint">
+                        {reprocessRemote
+                          ? serverReady
+                            ? reprocessModel
+                              ? `Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài bằng ${reprocessModel} và có thể phát sinh phí.`
+                              : 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
+                            : 'Server tạm thời không khả dụng. Bạn có thể chuyển sang Local để xử lý lại.'
+                          : capabilities.ocr_ready
+                            ? 'Xử lý lại trực tiếp trên máy bằng OCR Local.'
+                            : 'OCR Local chưa sẵn sàng.'}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                retryRemote && (
+                  <p className="subtle">
+                    {document.is_latest_run && retryReady
+                      ? 'Khi xử lý lại, tệp sẽ được gửi đến dịch vụ bên ngoài và có thể phát sinh phí.'
+                      : 'Server'}
+                  </p>
+                )
               )}
               {processing && (
                 <p className="processing-state" role="status" data-processing={document.run.status}>

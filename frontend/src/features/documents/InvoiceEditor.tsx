@@ -1,3 +1,5 @@
+import { useState, type ReactNode } from 'react';
+import { Icon } from '../../components/Icon';
 import type { DocumentDetail, ReviewRequest } from './api';
 import './invoice.css';
 
@@ -54,6 +56,32 @@ const columns: Record<string, string> = {
   line_amount: 'Thành tiền',
 };
 
+export function InvoiceGroup({
+  title,
+  id,
+  hasData,
+  children,
+}: {
+  title: string;
+  id: string;
+  hasData: boolean;
+  children: ReactNode;
+}) {
+  // Only set the initial state. Clearing the last input must not hide it while typing.
+  const [initiallyOpen] = useState(hasData);
+  return (
+    <details className="invoice-group" open={initiallyOpen}>
+      <summary>
+        <h3 data-section={id} tabIndex={-1}>
+          {title}
+          <Icon name="chevronDown" size={18} />
+        </h3>
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 export function InvoiceEditor({
   machine,
   edits,
@@ -68,11 +96,14 @@ export function InvoiceEditor({
   onFocus: (id: string, label: string) => void;
 }) {
   const source = new Map(machine.rows.map((row) => [row.row_id, row.cells]));
+  function cellValue(edit: Cells[string] | undefined, field?: Machine['header'][string]) {
+    return edit?.is_reviewed ? edit.reviewed_value : field?.normalized_value;
+  }
   function input(key: string, label: string, index?: number) {
     const row = index === undefined ? null : edits.rows[index];
     const field = row ? source.get(row.row_id)?.[key] : machine.header[key];
     const changes = row ? row.cells : edits.header;
-    const value = changes[key]?.is_reviewed ? changes[key].reviewed_value : field?.normalized_value;
+    const value = cellValue(changes[key], field);
     function update(text: string | undefined) {
       const next: Cells = { ...changes };
       if (text === undefined) delete next[key];
@@ -123,10 +154,13 @@ export function InvoiceEditor({
   }
   function group(title: string, keys: string[], id: string) {
     return (
-      <section className="invoice-group" aria-label={title}>
-        <h3 data-section={id} tabIndex={-1}>
-          {title}
-        </h3>
+      <InvoiceGroup
+        title={title}
+        id={id}
+        hasData={keys.some(
+          (key) => String(cellValue(edits.header[key], machine.header[key]) ?? '').trim() !== '',
+        )}
+      >
         <div className="invoice-header">
           {keys.map((key) => (
             <div key={key} data-column={key}>
@@ -135,16 +169,17 @@ export function InvoiceEditor({
             </div>
           ))}
         </div>
-      </section>
+      </InvoiceGroup>
     );
   }
   return (
     <section className="invoice-details" aria-label="Chi tiết hóa đơn">
       {group('Bên bán và bên mua', parties, 'invoice-parties')}
-      <section className="invoice-group" aria-label="Hàng hóa">
-        <h3 data-section="invoice-items" tabIndex={-1}>
-          Hàng hóa · {edits.rows.length} dòng
-        </h3>
+      <InvoiceGroup
+        title={edits.rows.length ? `Hàng hóa · ${edits.rows.length} dòng` : 'Hàng hóa'}
+        id="invoice-items"
+        hasData={edits.rows.length > 0}
+      >
         <p className="subtle">
           Tiền VND · Để trống nếu không đọc được. Nhập 0 khi trên phiếu ghi 0.
         </p>
@@ -191,7 +226,7 @@ export function InvoiceEditor({
         >
           + Thêm dòng
         </button>
-      </section>
+      </InvoiceGroup>
       {group('Thanh toán và thuế', payment, 'invoice-payment')}
     </section>
   );

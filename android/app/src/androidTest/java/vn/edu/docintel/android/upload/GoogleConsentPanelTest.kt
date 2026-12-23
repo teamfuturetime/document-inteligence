@@ -4,6 +4,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.test.platform.app.InstrumentationRegistry
+import vn.edu.docintel.android.R
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +47,7 @@ class GoogleConsentPanelTest {
         restoration.setContent { DocumentIntelligenceTheme { GoogleConsentPanel(context(),true,"synthetic-model",{}, {consent=it;calls++}) } }
         accept();restoration.emulateSavedInstanceStateRestore()
         compose.runOnIdle {assertFalse(consent!!.approve());assertEquals(1,calls)}
-        compose.onNodeWithText("Đã chuẩn bị lựa chọn cho ảnh này; chưa gửi ảnh.").assertDoesNotExist()
+        compose.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.google_prepared)).assertDoesNotExist()
     }
     @Test fun recreationWhileDialogOpenDropsBothDecisions() {
         val restoration=StateRestorationTester(compose);var calls=0

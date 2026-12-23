@@ -1,5 +1,9 @@
 # Nguồn chuẩn hợp đồng
 
+## App 0.13.0 — Chọn model Google AI Studio theo từng lần xử lý
+
+`Capabilities` bổ sung `gemini_models` (danh sách model trong allowlist khi Google khả dụng, mặc định rỗng) và `gemini_fallback_model` (model dự phòng nếu được cấu hình, ngược lại `null`). Request `POST /api/v1/documents` thêm query tùy chọn `model` (1–100 ký tự) và `ReprocessRequest` thêm trường tùy chọn `model` (1–100 ký tự). OpenAPI, generated schemas, frontend types và readiness examples được cập nhật đồng bộ qua generators; JSON schema 1.0.0/2.0.0 và DB schema 2 không đổi.
+
 ## App 0.11.0 — PPTX v1/v2
 
 Binary export inventory thêm `pptx`, MIME PowerPoint và editable16:9 report cho

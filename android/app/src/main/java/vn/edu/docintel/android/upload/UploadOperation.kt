@@ -23,6 +23,8 @@ class UploadOperation(
         requireConsent()
     }
 
+    val googleModel get() = googleConsent?.model
+
     fun requireConsent() {
         if (provider == RecognitionProvider.GOOGLE) (googleConsent ?: throw GoogleConsentException()).verify(this)
         else require(googleConsent == null)

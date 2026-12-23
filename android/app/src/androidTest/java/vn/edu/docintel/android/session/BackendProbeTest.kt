@@ -23,7 +23,7 @@ class BackendProbeTest {
 
     @Test fun notReadyIsAnHonestResultAndOnlyTwoOperationalReadsAreSent() {
         val paths = mutableListOf<String>()
-        assertEquals(BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"), features = mapOf("upload" to "implemented")), probe(paths = paths).read(CallCancellation()))
+        assertEquals(BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"), features = mapOf("upload" to "implemented"), appVersion = "0.6.0"), probe(paths = paths).read(CallCancellation()))
         assertEquals(listOf("/api/v1/readiness", "/api/v1/capabilities"), paths)
     }
 
@@ -39,7 +39,7 @@ class BackendProbeTest {
         val configured = capabilities.replaceFirst("{", """{"gemini_model":"gemini-example","gemini_error":null,""")
         // Reprocess retains admission metadata; optional cloud keys must not erase it.
         val expected = BackendStatus(false, false, "session", supportedSchemas = setOf("invoice"),
-            features = mapOf("upload" to "implemented"))
+            features = mapOf("upload" to "implemented"), appVersion = "0.6.0")
         assertEquals(expected.copy(geminiError = "GEMINI_DISABLED", googleMetadataComplete = true), probe(cap = disabled).read(CallCancellation()))
         assertEquals(expected.copy(geminiModel = "gemini-example", googleMetadataComplete = true), probe(cap = configured).read(CallCancellation()))
     }
@@ -95,5 +95,53 @@ class BackendProbeTest {
             assertFalse(status.googleMetadataComplete)
             assertEquals(ProviderReadiness(local = true), status.providersFor("hoa_don"))
         }
+    }
+    @Test fun diagnosticVersionIsRetainedOnlyForBoundedKnownFormat() {
+        assertEquals("0.6.0", probe().read(CallCancellation()).appVersion)
+        for (raw in listOf("private-cookie", "content://private-file", "0.6.0-owner-id", "a".repeat(1000))) {
+            val report = org.json.JSONObject(readiness).put("app_version", raw).toString()
+            val value = probe(report = report).read(CallCancellation())
+            assertNull(value.appVersion)
+            assertEquals("unconfigured", value.providerMode)
+        }
+    }
+
+    @Test fun sessionCapabilitiesAcrossVersionsKeepLocalAndRequireVerifiedOwnerForGoogle() {
+        for (version in listOf("0.12.0", "0.13.0")) for (active in listOf(false, true)) {
+            val cap = org.json.JSONObject(capabilities)
+                .put("provider_mode", "tesseract").put("ocr_ready", true)
+                .put("features", org.json.JSONObject("""{"ocr":"implemented","extraction":"implemented","persistence":"implemented"}"""))
+                .put("supported_schemas", org.json.JSONArray("""["hoa_don@1.0.0","hoa_don@2.0.0"]"""))
+                .put("gemini_model", if (active) "gemini-test" else org.json.JSONObject.NULL)
+                .put("gemini_error", if (active) org.json.JSONObject.NULL else "GEMINI_DISABLED")
+            val extended = version == "0.13.0" && active
+            if (version == "0.13.0") {
+                cap.put("gemini_models", org.json.JSONArray(if (active) """["gemini-test","gemini-backup"]""" else "[]"))
+                cap.put("gemini_fallback_model", if (active) "gemini-backup" else org.json.JSONObject.NULL)
+            }
+            val paths = mutableListOf<String>()
+            val report = org.json.JSONObject(readiness).put("app_version", version)
+                .put("status", "ready").put("provider", "ready").put("provider_mode", "tesseract")
+                .put("worker", "ready").toString()
+            val status = probe(200, cap.toString(), paths, report).read(CallCancellation())
+            assertEquals(version, status.appVersion)
+            assertEquals(if (extended) listOf("gemini-test", "gemini-backup") else emptyList<String>(), status.geminiModels)
+            assertEquals(if (extended) "gemini-backup" else null, status.geminiFallbackModel)
+            val session = SessionUiState(configured = true, verified = true, ownerId = "A", backend = status)
+            assertEquals(ProviderReadiness(local = true, google = active), session.providersFor("hoa_don"))
+            assertFalse(session.copy(ownerId = null).providersFor("hoa_don").google)
+            assertEquals(listOf("/api/v1/readiness", "/api/v1/capabilities"), paths)
+        }
+    }
+
+    @Test fun rejectMalformedExtensionsAndDoNotTreatAllowlistAsAvailability() {
+        fun read(extra: String) = probe(cap = capabilities.replaceFirst("{", "{$extra,")).read(CallCancellation())
+        assertFalse(read(""""gemini_models":["gemini-test"],"gemini_fallback_model":null""").googleMetadataComplete)
+        for (extra in listOf(
+            """"gemini_models":null""", """"gemini_models":"one"""", """"gemini_models":[1]""",
+            """"gemini_models":["x",null]""", """"gemini_fallback_model":false""",
+            """"gemini_models":[],"gemini_models":[]""",
+            """"gemini_fallback_model":null,"gemini_fallback_model":"x"""", """"unexpected":[]""",
+        )) assertThrows(IOException::class.java) { read(extra) }
     }
 }

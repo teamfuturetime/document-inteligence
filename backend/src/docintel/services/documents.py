@@ -240,8 +240,12 @@ class DocumentService:
             is_latest_run=selected == document["latest_run_id"],
         )
 
-    def route(self, document_type, provider, send_to_google):
+    def route(self, document_type, provider, send_to_google, model: str | None = None):
         if provider == "local" and not send_to_google:
+            if model is not None:
+                raise ProductError(
+                    422, "GEMINI_INVALID_MODEL", "Chỉ chọn model khi xử lý bằng Google."
+                )
             self.ensure_ready()
             if self.settings.provider_mode == "paddleocr":
                 if document_type != "hoa_don":
@@ -254,12 +258,22 @@ class DocumentService:
             raise ProductError(422, "GEMINI_CONSENT", "Cần đồng ý gửi hóa đơn tới Google.")
         if self.settings.gemini_error:
             raise ProductError(503, self.settings.gemini_error, "Kiểm tra cấu hình .env.gemini.")
+        explicit = model is not None
+        selected_model = model if explicit else self.settings.gemini_model
+        if selected_model not in self.settings.gemini_models:
+            raise ProductError(
+                422,
+                "GEMINI_INVALID_MODEL",
+                "Model đã chọn không nằm trong danh sách cho phép.",
+            )
+        fallback = "" if explicit else self.settings.gemini_fallback_model
         return json.dumps(
             {
                 "metadata": {
                     "provider": "gemini",
-                    "model": self.settings.gemini_model,
-                    "fallback": self.settings.gemini_fallback_model,
+                    "model": selected_model,
+                    "fallback": fallback,
+                    "model_selection": "explicit" if explicit else "default",
                 }
             }
         )
@@ -273,9 +287,12 @@ class DocumentService:
         idempotency_key: str | None,
         provider: str = "local",
         send_to_google: bool = False,
+        model: str | None = None,
     ) -> DocumentDetail:
         if (provider == "gemini") != send_to_google:
             raise ProductError(422, "GEMINI_CONSENT", "Cần đồng ý gửi hóa đơn tới Google.")
+        if provider == "local" and model is not None:
+            raise ProductError(422, "GEMINI_INVALID_MODEL", "Chỉ chọn model khi xử lý bằng Google.")
         digest = hashlib.sha256(data).hexdigest()
 
         def find_previous(connection):
@@ -294,12 +311,24 @@ class DocumentService:
             ).fetchone()
             meta = json.loads(initial["result_json"] or "{}").get("metadata", {})
             original = "gemini" if meta.get("provider") == "gemini" else "local"
+            original_model = (
+                meta.get("model")
+                if original == "gemini" and meta.get("model_selection") == "explicit"
+                else None
+            )
             if (
                 previous["input_sha256"],
                 previous["document_type"],
                 previous["data_origin"],
                 original,
-            ) != (digest, document_type, data_origin, provider):
+                original_model,
+            ) != (
+                digest,
+                document_type,
+                data_origin,
+                provider,
+                model if provider == "gemini" else None,
+            ):
                 raise ProductError(409, "IDEMPOTENCY_CONFLICT", "Khóa đã dùng cho yêu cầu khác.")
             return previous
 
@@ -307,7 +336,7 @@ class DocumentService:
             existing = find_previous(connection)
         if existing:
             return self.detail(existing["document_id"])
-        route = self.route(document_type, provider, send_to_google)
+        route = self.route(document_type, provider, send_to_google, model)
         try:
             page = prepare_image(
                 data,
@@ -404,9 +433,10 @@ class DocumentService:
         expected_run_id: str,
         provider: str = "local",
         send_to_google: bool = False,
+        model: str | None = None,
     ) -> DocumentDetail:
         detail = self.detail(document_id)
-        route = self.route(detail.document_type, provider, send_to_google)
+        route = self.route(detail.document_type, provider, send_to_google, model)
         with self.repository.transaction(write=True) as connection:
             document = require(
                 connection.execute(
@@ -431,13 +461,17 @@ class DocumentService:
             connection.execute(
                 "UPDATE documents SET latest_run_id=? WHERE document_id=?", (run_id, document_id)
             )
+            changes = {"previous_run_id": expected_run_id, "provider": provider}
+            if provider == "gemini":
+                changes["model"] = model or self.settings.gemini_model
+                changes["model_selection"] = "explicit" if model is not None else "default"
             event(
                 connection,
                 document_id,
                 run_id,
                 None,
                 "reprocess_requested",
-                {"previous_run_id": expected_run_id},
+                changes,
             )
         return self.detail(document_id)
 
@@ -690,6 +724,7 @@ class DocumentService:
             if row is None:
                 return False
             connection.execute("UPDATE runs SET status='running' WHERE run_id=?", (row["run_id"],))
+        route = {}
         try:
             with self.storage.path(row["document_id"], "source").open("rb") as stream:
                 data = stream.read(self.settings.max_upload_bytes + 1)
@@ -697,14 +732,39 @@ class DocumentService:
                 raise PipelineError("INPUT_CHANGED", "Dữ liệu nguồn không khớp checksum đã lưu.")
             route = machine_run(row).metadata
             if route.get("provider") == "gemini":
+                selection = route.get("model_selection", "default")
+                selected_model = route.get("model")
                 if (
-                    route["model"] != self.settings.gemini_model
-                    or self.settings.gemini_error
-                    or route.get("fallback", "") != self.settings.gemini_fallback_model
+                    self.settings.gemini_error
+                    or not selected_model
+                    or selected_model not in self.settings.gemini_models
+                    or selection not in ("default", "explicit")
                 ):
                     raise PipelineError("GEMINI_CONFIG_CHANGED", "Cấu hình Gemini đã thay đổi.")
+                if selection == "explicit":
+                    if route.get("fallback", "") != "":
+                        raise PipelineError("GEMINI_CONFIG_CHANGED", "Cấu hình Gemini đã thay đổi.")
+                    run_settings = self.settings.model_copy(
+                        update={
+                            "gemini_model": selected_model,
+                            "gemini_fallback_model": "",
+                            "gemini_timeout_seconds": (
+                                self.settings.gemini_fallback_timeout_seconds
+                                if selected_model == "gemma-4-31b-it"
+                                else self.settings.gemini_timeout_seconds
+                            ),
+                        }
+                    )
+                else:
+                    if (
+                        selected_model != self.settings.gemini_model
+                        or route.get("fallback", "") != self.settings.gemini_fallback_model
+                    ):
+                        raise PipelineError("GEMINI_CONFIG_CHANGED", "Cấu hình Gemini đã thay đổi.")
+                    run_settings = self.settings
                 page = prepare_image(data, self.pipeline_config)
-                result = read_invoice(self.settings, page.png)
+                result = read_invoice(run_settings, page.png)
+                result["metadata"]["model_selection"] = selection
             else:
                 requested = route.get("local_engine", "tesseract")
                 if requested != self.settings.provider_mode:
@@ -738,7 +798,14 @@ class DocumentService:
             )
             failure = row["result_json"]
             if isinstance(exc, GeminiAttemptsFailed):
-                failure = json.dumps({"metadata": exc.metadata})
+                failure = json.dumps(
+                    {
+                        "metadata": {
+                            **exc.metadata,
+                            "model_selection": route.get("model_selection", "default"),
+                        }
+                    }
+                )
             with self.repository.transaction(write=True) as connection:
                 connection.execute(
                     "UPDATE runs SET status=?,finished_at=?,error_code=?,result_json=? "

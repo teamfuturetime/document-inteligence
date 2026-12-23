@@ -128,7 +128,7 @@
     <string name="evidence_choose">Chọn trường đối chiếu</string>
     <string name="provider_google">Google</string>
     <string name="google_available">Google sẵn sàng</string>
-    <string name="google_unavailable">Google chưa khả dụng cho phiên hoặc ảnh hiện tại</string>
+    <string name="google_unavailable">Google chưa khả dụng. Kiểm tra phiên đăng nhập, model trên máy chủ và giới hạn dung lượng ảnh.</string>
     <string name="google_model">Model từ backend: %1$s</string>
     <string name="google_prepare">Xác nhận ảnh cho Google</string>
     <string name="google_consent_title">Đồng ý gửi ảnh hiện tại</string>
@@ -137,8 +137,8 @@
     <string name="google_send">Tôi đồng ý gửi ảnh hiện tại đến Google</string>
     <string name="google_accept">Đồng ý, chuẩn bị</string>
     <string name="google_decline">Không gửi, quay lại</string>
-    <string name="google_transport_pending">Gửi ảnh đến Google chưa được bật trong phiên bản này. Xác nhận chỉ chuẩn bị lựa chọn, chưa gửi ảnh.</string>
-    <string name="google_prepared">Đã chuẩn bị lựa chọn cho ảnh này; chưa gửi ảnh.</string>
+    <string name="google_transport_pending">Chỉ khi bạn bấm Gửi ảnh đến Google, ảnh mới được gửi để xử lý.</string>
+    <string name="google_prepared">Đã xác nhận cho ảnh này.</string>
     <string name="invoice_v2_title">Hóa đơn có bảng hàng</string>
     <string name="invoice_v2_readonly">Chỉ xem. Lưu, xác nhận và xuất bản có bảng hàng chưa được hỗ trợ.</string>
     <string name="invoice_v2_seller">Người bán và thông tin hóa đơn</string>
@@ -197,4 +197,10 @@
     <string name="invoice_undo_delete">Hoàn tác lần xóa dòng gần nhất</string>
     <string name="invoice_undo_policy">Chỉ giữ lần xóa gần nhất trong bộ nhớ. Lưu thành công, bỏ nháp, nhận bản đối chiếu, tải lại hoặc đổi tài liệu/tài khoản sẽ xóa khả năng hoàn tác.</string>
     <string name="invoice_undo_full">Không thể hoàn tác khi bảng đã đủ 200 dòng. Bản nháp được giữ nguyên.</string>
+    <string name="google_submit">Gửi ảnh đến Google</string>
+    <string name="google_need_image">Đăng nhập và chọn ảnh hóa đơn PNG hoặc JPEG để tiếp tục.</string>
+    <string name="google_retry_consent">Chưa nhận được kết quả gửi. Xác nhận lại trước khi thử lại cùng thao tác.</string>
+    <string name="invoice_discard_body">Bỏ mọi chỉnh sửa cục bộ và quay về bản đã lưu đang hiển thị? Thao tác này cũng xóa hoàn tác dòng và tìm kiếm, không thay đổi bản lưu trên server.</string>
+    <string name="invoice_discard_accept">Bỏ chỉnh sửa</string>
+    <string name="invoice_discard_cancel">Tiếp tục sửa</string>
 </resources>

@@ -25,6 +25,13 @@ fun ReviewPanel(
     val state = model.state
     if (!state.accessVerified) return
     val snapshot = state.snapshot
+    var invoiceDiscard by remember { mutableStateOf<InvoiceDiscardAction?>(null) }
+    LaunchedEffect(state, invoiceDiscard) {
+        if (invoiceDiscard?.isCurrent() == false) invoiceDiscard = null
+    }
+    invoiceDiscard?.takeIf { it.isCurrent() }?.let { action ->
+        InvoiceDiscardDialog(action) { invoiceDiscard = null }
+    }
     var confirm by remember(snapshot?.target) { mutableStateOf<ReviewSnapshot?>(null) }
     var pendingFocus by remember(snapshot?.target) { mutableStateOf<String?>(null) }
     var reopen by remember(snapshot?.target) { mutableStateOf<ReviewSnapshot?>(null) }
@@ -47,7 +54,8 @@ fun ReviewPanel(
             Text(stringResource(if (state.dirty) R.string.review_unsaved else R.string.review_persisted))
             if (snapshot.invoice != null) {
                 InvoiceDetailPanel(snapshot, activeField, externalFocus, onExternalFocusHandled, onFieldSelected, model)
-                if(state.dirty) TextButton(onClick=model::discard, enabled=state.canEditInvoice, modifier=Modifier.testTag("invoice-discard")) { Text(stringResource(R.string.invoice_discard)) }
+                TextButton(onClick = { invoiceDiscard = model.invoiceDiscardAction() }, enabled = model.canDiscardInvoice,
+                    modifier = Modifier.testTag("invoice-discard")) { Text(stringResource(R.string.invoice_discard)) }
             } else {
                 val progress = state.progressFor(snapshot)
                 val validationByField = snapshot.validation.groupBy { it.fieldId }

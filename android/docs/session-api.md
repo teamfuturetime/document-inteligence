@@ -100,3 +100,12 @@ ghi checks thực chạy, failures do môi trường và gates còn thiếu.
 Nguồn chính thức: [HttpURLConnection](https://developer.android.com/reference/java/net/HttpURLConnection),
 [CookieManager](https://developer.android.com/reference/java/net/CookieManager),
 [emulator loopback](https://developer.android.com/studio/run/emulator-networking-address).
+
+## Google capabilities (API 0.12 and 0.13)
+
+Android accepts the optional string array `gemini_models` and nullable string
+`gemini_fallback_model` introduced by #313. Older responses default to an empty
+list and no fallback. Neither field grants Google access or consent. The selected
+model, explicit error field, invoice schema and verified session still govern
+availability. Unknown keys, duplicate keys and incorrectly typed values fail the
+probe. Connecting only reads readiness and capabilities.
