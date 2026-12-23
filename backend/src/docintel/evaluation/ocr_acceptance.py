@@ -97,3 +97,19 @@ def acceptance_gates(decision):
         "gates": gates,
         "missing_samples": status["missing_samples"],
     }
+
+
+def verify_acceptance(decision, fields, regions):
+    check_bindings(decision, fields, regions)
+    check_coverage(decision, fields)
+    check_fields(decision, fields)
+    check_regions(decision, regions)
+    check_resources(decision)
+    return {
+        "report_type": "ocr_acceptance_verification",
+        **acceptance_gates(decision),
+        "field_metrics": fields["metrics"],
+        "region_metrics": regions["summary"],
+        "coverage": fields["coverage"],
+        "native_workflow": decision["native_workflow"],
+    }

@@ -106,3 +106,12 @@ def test_verified_evidence_does_not_imply_acceptance():
     result = audit.acceptance_gates(d)
     assert result["evidence_verified"] and not result["acceptance_complete"]
     assert not any(result["gates"].values())
+
+
+def test_acceptance_rejects_binding_before_any_aggregate():
+    with pytest.raises(ValueError, match="Native receipt"):
+        audit.verify_acceptance(
+            {"receipt_sha256": {"paddle": "p", "tesseract": "t"}},
+            {"receipt_sha256": {}},
+            {"receipt_sha256": {}},
+        )
