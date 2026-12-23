@@ -52,3 +52,12 @@ def test_coverage_rejects_missing_id_mismatch():
     f["coverage"]["unpaired"][0]["sample"] = "HD03"
     with pytest.raises(ValueError, match="cohort"):
         audit.check_coverage(d, f)
+
+
+def test_fields_rejects_changed_metrics():
+    d = {"comparison": {"metrics": {"paddle": 1}, "field_instances": 5, "paired_images": 1}}
+    f = {"metrics": {"paddle": 1}, "coverage": {"paired_field_count": 5, "paired_count": 1}}
+    audit.check_fields(d, f)
+    f["metrics"] = {"paddle": 2}
+    with pytest.raises(ValueError, match="metrics"):
+        audit.check_fields(d, f)

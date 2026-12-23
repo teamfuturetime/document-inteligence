@@ -35,3 +35,13 @@ def check_coverage(decision, fields):
         raise ValueError("Cross-report sample coverage mismatch")
     if sorted(row["sample"] for row in coverage["unpaired"]) != sorted(status["missing_samples"]):
         raise ValueError("Cross-report unpaired cohort mismatch")
+
+
+def check_fields(decision, fields):
+    comparison = decision["comparison"]
+    if (
+        comparison["metrics"] != fields["metrics"]
+        or comparison["field_instances"] != fields["coverage"]["paired_field_count"]
+        or comparison["paired_images"] != fields["coverage"]["paired_count"]
+    ):
+        raise ValueError("Independent field metrics mismatch")
