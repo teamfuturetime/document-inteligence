@@ -88,3 +88,17 @@ def tesseract_probe(executable, tessdata):
     if not {"vie", "eng"} <= set(languages):
         raise ValueError("Required Tesseract languages unavailable")
     return {"version": version, "languages": ["eng", "vie"]}
+
+
+def corpus_identity(root):
+    from document_pipeline.paddle_assets import file_sha256
+    from document_pipeline.paddle_sample_inventory import inventory
+
+    dataset = root / "data/gemini-invoices"
+    statuses = {sample: status for sample, status, _ in inventory(dataset)}
+    return {
+        "manifest_sha256": file_sha256(dataset / "manifest.json"),
+        "statuses": statuses,
+        "verified": sum(x == "verified" for x in statuses.values()),
+        "complete": all(x == "verified" for x in statuses.values()),
+    }

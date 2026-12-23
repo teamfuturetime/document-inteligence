@@ -46,3 +46,11 @@ def test_tesseract_probe_requires_both_languages(monkeypatch):
     )
     with pytest.raises(ValueError, match="languages"):
         preflight.tesseract_probe("tesseract", ".")
+
+
+def test_corpus_reports_all_requested_samples():
+    from docintel.config import ROOT
+
+    result = preflight.corpus_identity(ROOT)
+    assert len(result["statuses"]) == 10
+    assert result["verified"] == sum(x == "verified" for x in result["statuses"].values())
