@@ -135,4 +135,35 @@ class InvoiceCellNavigationUiTest {
         compose.onNodeWithTag("invoice-cell-previous").assertIsNotEnabled()
         compose.runOnIdle { assertFalse(model.state.dirty); assertEquals(0, writes) }
     }
+
+    @Test fun softwareKeyboardAndDecimalInputFollowTheFocusedCell() {
+        start(1)
+        val row = snapshot.invoice!!.rows.single().rowId
+        move(); input(row, "product_code").performClick().performTextClearance()
+        input(row, "product_code").performTextInput("001")
+        compose.waitUntil(10000) {
+            androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
+                ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+        }
+        repeat(3) { move() }
+        input(row, "quantity").assertIsFocused().assertIsDisplayed().performTextClearance()
+        input(row, "quantity").performTextInput("1.5")
+        val before = model.state
+        move(); input(row, "unit_price").assertIsFocused().assertIsDisplayed()
+        move(true); input(row, "quantity").assertIsFocused().assertIsDisplayed()
+        compose.runOnIdle {
+            assertSame(before, model.state)
+            assertEquals("1.5", model.state.invoiceDraft!!.rows.single().cells.getValue("quantity").reviewedValue)
+            assertEquals("001", model.state.invoiceDraft!!.rows.single().cells.getValue("product_code").reviewedValue)
+            assertEquals(0, writes)
+        }
+        if (InstrumentationRegistry.getArguments().getString("cellNavigationScreenshot") == "true") {
+            val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            try {
+                InstrumentationRegistry.getInstrumentation().targetContext.cacheDir.resolve("cell-navigation.png").outputStream().use {
+                    assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+            } finally { bitmap.recycle() }
+        }
+    }
 }

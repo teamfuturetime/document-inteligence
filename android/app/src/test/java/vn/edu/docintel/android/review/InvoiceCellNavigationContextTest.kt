@@ -43,4 +43,24 @@ class InvoiceCellNavigationContextTest {
         model.bind("B:new-backend", port.value.target, port); advanceUntilIdle(); assertFalse(run())
         assertEquals(0, port.saves); assertEquals(0, port.confirms); assertEquals(0, port.exports)
     }
+
+    @Test fun busyUncertainWriteAndReadOnlySnapshotsCannotNavigate() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val port = object : ReviewFake(invoiceRevisionFixture()) {
+            override suspend fun saveInvoice(base: ReviewSnapshot, changed: Map<String, ReviewDecision>, edits: InvoiceEdits?): ReviewSnapshot {
+                saves++; throw java.io.IOException("controlled lost ACK")
+            }
+        }
+        val model = ReviewViewModel(); model.bind("A", port.value.target, port); advanceUntilIdle()
+        model.editInvoice(InvoiceAddress("buyer_name"), "Draft")
+        val old = model.invoiceCellNavigationGuard()
+        model.save(); assertFalse(old()); assertFalse(model.invoiceCellNavigationGuard()())
+        advanceUntilIdle()
+        assertTrue(model.state.needsComparison); assertFalse(model.invoiceCellNavigationGuard()())
+        assertEquals(1, port.saves); assertEquals(0, port.confirms); assertEquals(0, port.exports)
+        model.clear(); assertFalse(old())
+        port.value = port.value.copy(historical = true)
+        model.bind("B", port.value.target, port); advanceUntilIdle()
+        assertFalse(model.invoiceCellNavigationGuard()())
+    }
 }
