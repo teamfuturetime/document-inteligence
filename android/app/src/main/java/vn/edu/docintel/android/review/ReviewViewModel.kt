@@ -105,6 +105,12 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
             state.invoiceDraft === draft && invoiceSearchGeneration == generation }
     }
 
+    /** A queued viewport action must not outlive the exact draft/session operation it came from. */
+    fun invoiceCellNavigationGuard(): () -> Boolean {
+        val current = invoiceSearchGuard()
+        return { current() && state.canEditInvoice && !hasPendingExport }
+    }
+
     fun isBoundTo(key: String) = binding?.key == key
 
     fun bind(key: String, target: ReviewTarget, port: ReviewGateway) {

@@ -10,7 +10,7 @@ import vn.edu.docintel.android.review.ReviewViewModel
 
 @Composable
 internal fun InvoiceCellEditor(cell: InvoiceDisplayCell, label: String, edits: InvoiceEdits,
-    model: ReviewViewModel, focus: androidx.compose.ui.focus.FocusRequester, onSelected: () -> Unit) {
+    model: ReviewViewModel, focus: androidx.compose.ui.focus.FocusRequester, memory: InvoiceInputMemory? = null, onSelected: () -> Unit) {
     val address = cell.address
     val mayEdit = model.invoiceEditGuard()
     val overrides = if(address.rowId == null) edits.header else edits.rows.first { it.rowId == address.rowId }.cells
@@ -19,7 +19,7 @@ internal fun InvoiceCellEditor(cell: InvoiceDisplayCell, label: String, edits: I
     Column {
         InvoiceTextInput(raw.orEmpty(),label,"edit-${address.evidenceKey}",model.state.canEditInvoice,focus,
             {if(mayEdit())model.editInvoice(address,it)},onSelected,
-            invalid=model.state.invoiceInputError == address)
+            invalid=model.state.invoiceInputError == address, memory=memory)
         val baseline = model.state.snapshot!!.invoice!!.edits ?: InvoiceEdits(emptyMap(), emptyList())
         val provenance = invoiceCellState(baseline, edits, address)
         Text(stringResource(when(provenance) {

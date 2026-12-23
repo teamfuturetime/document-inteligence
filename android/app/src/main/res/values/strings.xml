@@ -203,4 +203,9 @@
     <string name="invoice_discard_body">Bỏ mọi chỉnh sửa cục bộ và quay về bản đã lưu đang hiển thị? Thao tác này cũng xóa hoàn tác dòng và tìm kiếm, không thay đổi bản lưu trên server.</string>
     <string name="invoice_discard_accept">Bỏ chỉnh sửa</string>
     <string name="invoice_discard_cancel">Tiếp tục sửa</string>
+    <string name="invoice_cell_previous">Ô trước</string>
+    <string name="invoice_cell_next">Ô tiếp</string>
+    <string name="invoice_cell_previous_target">Ô trước: dòng %1$d · %2$s</string>
+    <string name="invoice_cell_next_target">Ô tiếp: dòng %1$d · %2$s</string>
+    <string name="invoice_cell_navigation_order">Đi lần lượt các cột trong dòng, rồi sang dòng kế tiếp. Dừng ở đầu và cuối bảng.</string>
 </resources>
