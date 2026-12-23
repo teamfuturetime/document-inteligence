@@ -263,8 +263,17 @@ class ReviewViewModel(private val timeoutMillis: Long = 15_000) : ViewModel() {
         if (state.snapshot!!.decisions[fieldId] == decision) draft.remove(fieldId) else draft[fieldId] = decision
         state = state.copy(draft = draft.toMap(), invoiceInputError = null, issue = null, notice = null, exported = null, exportFailure = null)
     }
+    val canDiscardInvoice get() = verified && state.canEditInvoice && state.dirty && !hasPendingExport
+    fun invoiceDiscardAction(): InvoiceDiscardAction? {
+        if (!canDiscardInvoice) return null
+        val owner = binding
+        val before = state
+        val request = epoch
+        return InvoiceDiscardAction({ binding === owner && epoch == request && state === before && canDiscardInvoice }, ::discard)
+    }
     fun discard() {
         if (state.busy || !verified) return
+        if (state.snapshot?.invoice != null && (!state.canEditInvoice || hasPendingExport)) return
         clearRowUndo()
         invoiceSearchGeneration++
         state = state.copy(draft = emptyMap(), invoiceDraft = null, invoiceInputError = null,

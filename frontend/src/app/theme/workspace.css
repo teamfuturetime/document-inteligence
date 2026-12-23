@@ -130,6 +130,45 @@
 .document-detail > .panel-heading p {
   margin: 0;
 }
+.reprocess-panel {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+}
+.reprocess-panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.reprocess-panel .provider-controls {
+  align-items: flex-start;
+}
+.reprocess-panel .model-checklist-panel {
+  left: 0;
+  right: auto;
+}
+.reprocess-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.reprocess-panel-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (forced-colors: active) {
+  .reprocess-panel {
+    border: 1px solid CanvasText;
+  }
+}
 .review-workspace,
 .review-grid {
   display: grid;

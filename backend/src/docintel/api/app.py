@@ -214,6 +214,10 @@ def create_app(settings: Settings | None = None, *, start_worker: bool = True) -
             ocr_ready=ready,
             gemini_error=config.gemini_error,
             gemini_model=config.gemini_model if not config.gemini_error else None,
+            gemini_models=list(config.gemini_models) if not config.gemini_error else [],
+            gemini_fallback_model=(
+                (config.gemini_fallback_model or None) if not config.gemini_error else None
+            ),
             max_upload_bytes=config.max_upload_bytes,
             upload_media_types=["image/png", "image/jpeg", "application/pdf"],
             supported_schemas=(

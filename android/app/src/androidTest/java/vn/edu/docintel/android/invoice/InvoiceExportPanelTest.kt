@@ -56,6 +56,8 @@ class InvoiceExportPanelTest {
                 compose.onNodeWithTag("review-export").performScrollTo().assertIsNotEnabled().performClick()
                 compose.runOnIdle { assertEquals(1, activations); assertTrue(model.state.dirty); assertEquals(initial.revision, model.state.snapshot!!.revision) }
                 compose.onNodeWithTag("invoice-discard").performScrollTo().performClick()
+                compose.onNodeWithTag("review-export").assertIsNotEnabled()
+                compose.onNodeWithTag("invoice-discard-confirm").performClick()
                 compose.onNodeWithTag("review-export").performScrollTo().assertIsEnabled()
                 val after = session.stats()
                 for (key in listOf("documents", "runs", "revisions", "events", "document_writes")) assertEquals(key, before.getInt(key), after.getInt(key))

@@ -6,6 +6,20 @@
       "title": "Expected Run Id",
       "type": "string"
     },
+    "model": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model"
+    },
     "provider": {
       "default": "local",
       "enum": [
