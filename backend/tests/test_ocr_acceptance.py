@@ -61,3 +61,16 @@ def test_fields_rejects_changed_metrics():
     f["metrics"] = {"paddle": 2}
     with pytest.raises(ValueError, match="metrics"):
         audit.check_fields(d, f)
+
+
+def test_regions_rejects_missing_outcome():
+    s = {"paired_regions": 2, "ambiguous_regions": 1}
+    r = {
+        "summary": s,
+        "outcome_counts": {"paddle_better": 1, "tesseract_better": 1, "equal": 0, "ambiguous": 1},
+        "by_sample": {"HD04": {"paired_regions": 2}},
+    }
+    audit.check_regions({"regions": s}, r)
+    r["outcome_counts"]["ambiguous"] = 0
+    with pytest.raises(ValueError, match="denominator"):
+        audit.check_regions({"regions": s}, r)

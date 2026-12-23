@@ -45,3 +45,21 @@ def check_fields(decision, fields):
         or comparison["paired_images"] != fields["coverage"]["paired_count"]
     ):
         raise ValueError("Independent field metrics mismatch")
+
+
+def check_regions(decision, regions):
+    summary = regions["summary"]
+    if summary != decision["regions"]:
+        raise ValueError("Independent CER summary mismatch")
+    counts = regions["outcome_counts"]
+    if (
+        sum(counts[key] for key in ("paddle_better", "tesseract_better", "equal"))
+        != summary["paired_regions"]
+        or counts["ambiguous"] != summary["ambiguous_regions"]
+    ):
+        raise ValueError("Region outcome denominator mismatch")
+    if (
+        sum(row["paired_regions"] for row in regions["by_sample"].values())
+        != summary["paired_regions"]
+    ):
+        raise ValueError("Region per-image denominator mismatch")
