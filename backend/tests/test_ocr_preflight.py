@@ -54,3 +54,24 @@ def test_corpus_reports_all_requested_samples():
     result = preflight.corpus_identity(ROOT)
     assert len(result["statuses"]) == 10
     assert result["verified"] == sum(x == "verified" for x in result["statuses"].values())
+
+
+def test_paddle_probe_rejects_wrong_device(tmp_path, monkeypatch):
+    import json
+
+    p = tmp_path / "python.exe"
+    p.touch()
+    monkeypatch.setattr(
+        preflight,
+        "command_output",
+        lambda *a, **kw: json.dumps(
+            {
+                "status": "initialized",
+                "versions": {"paddlepaddle": "3.3.1", "paddleocr": "3.6.0", "paddlex": "3.6.0"},
+                "device": "gpu",
+                "threads": 4,
+            }
+        ),
+    )
+    with pytest.raises(ValueError, match="identity"):
+        preflight.paddle_probe(tmp_path, p, {"det": tmp_path, "rec": tmp_path})

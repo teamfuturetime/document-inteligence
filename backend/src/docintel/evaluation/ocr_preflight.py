@@ -102,3 +102,31 @@ def corpus_identity(root):
         "verified": sum(x == "verified" for x in statuses.values()),
         "complete": all(x == "verified" for x in statuses.values()),
     }
+
+
+def paddle_probe(root, python, paths):
+    import json
+
+    if not python.is_file():
+        raise ValueError("Missing Paddle interpreter")
+    output = command_output(
+        [
+            str(python),
+            str(root / "pipeline/paddle/probe.py"),
+            "--det",
+            str(paths["det"]),
+            "--rec",
+            str(paths["rec"]),
+        ],
+        timeout=90,
+    )
+    result = json.loads(output.splitlines()[-1])
+    expected = {"paddlepaddle": "3.3.1", "paddleocr": "3.6.0", "paddlex": "3.6.0"}
+    if (
+        result.get("status") != "initialized"
+        or result.get("versions") != expected
+        or result.get("device") != "cpu"
+        or result.get("threads") != 4
+    ):
+        raise ValueError("Paddle CPU probe identity mismatch")
+    return result
