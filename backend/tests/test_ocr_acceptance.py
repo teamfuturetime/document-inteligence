@@ -115,3 +115,9 @@ def test_acceptance_rejects_binding_before_any_aggregate():
             {"receipt_sha256": {}},
             {"receipt_sha256": {}},
         )
+
+
+def test_strict_exit_distinguishes_partial_evidence():
+    assert audit.acceptance_exit_code({"acceptance_complete": False}, True) == 2
+    assert audit.acceptance_exit_code({"acceptance_complete": False}, False) == 0
+    assert audit.acceptance_exit_code({"acceptance_complete": True}, True) == 0

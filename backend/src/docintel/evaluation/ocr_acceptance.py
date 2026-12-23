@@ -113,3 +113,7 @@ def verify_acceptance(decision, fields, regions):
         "coverage": fields["coverage"],
         "native_workflow": decision["native_workflow"],
     }
+
+
+def acceptance_exit_code(report, require_complete):
+    return 2 if require_complete and not report["acceptance_complete"] else 0
