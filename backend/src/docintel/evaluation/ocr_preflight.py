@@ -60,3 +60,19 @@ def paddle_assets(root, models):
             for role, path in paths.items()
         },
     }, paths
+
+
+def tessdata_identity(root, tessdata):
+    import json
+
+    from document_pipeline.paddle_assets import file_sha256
+
+    lock = root / "pipeline/src/document_pipeline/resources/tessdata-lock.json"
+    manifest = json.loads(lock.read_bytes())
+    models = {}
+    for language, expected in manifest["models"].items():
+        path = tessdata / f"{language}.traineddata"
+        if not path.is_file() or file_sha256(path) != expected:
+            raise ValueError(f"Tesseract model invalid: {language}")
+        models[language] = {"sha256": expected, "bytes": path.stat().st_size}
+    return {"revision": manifest["revision"], "lock_sha256": file_sha256(lock), "models": models}

@@ -29,3 +29,10 @@ def test_paddle_assets_rejects_missing_weights(tmp_path):
 
     with pytest.raises(PaddleAssetError, match="Missing"):
         preflight.paddle_assets(ROOT, tmp_path)
+
+
+def test_tessdata_missing_model_fails(tmp_path):
+    from docintel.config import ROOT
+
+    with pytest.raises(ValueError, match="Tesseract model invalid"):
+        preflight.tessdata_identity(ROOT, tmp_path)
