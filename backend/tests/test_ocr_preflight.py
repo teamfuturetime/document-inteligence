@@ -98,3 +98,22 @@ def test_windows_native_version_prefix_is_accepted(monkeypatch):
         lambda cmd, **kw: "tesseract v5.4.0.20240606" if "--version" in cmd else "eng\nvie",
     )
     assert preflight.tesseract_probe("tesseract", ".")["languages"] == ["eng", "vie"]
+
+
+def test_corpus_integrity_distinguishes_missing_unregistered_from_corruption(tmp_path):
+    import shutil
+
+    from docintel.config import ROOT
+
+    dataset = tmp_path / "data/gemini-invoices"
+    shutil.copytree(ROOT / "data/gemini-invoices", dataset)
+    assert preflight.corpus_identity(tmp_path)["integrity_ok"]
+    image = dataset / "images/HD04.png"
+    image.write_bytes(b"corrupt")
+    result = preflight.corpus_identity(tmp_path)
+    assert result["statuses"]["HD04"] == "hash_mismatch"
+    assert result["verified"] == 2 and not result["integrity_ok"]
+    for path in (dataset / "images").glob("*.png"):
+        path.unlink()
+    result = preflight.corpus_identity(tmp_path)
+    assert result["verified"] == 0 and not result["integrity_ok"]

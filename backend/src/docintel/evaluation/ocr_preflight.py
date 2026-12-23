@@ -92,14 +92,21 @@ def tesseract_probe(executable, tessdata):
 
 def corpus_identity(root):
     from document_pipeline.paddle_assets import file_sha256
-    from document_pipeline.paddle_sample_inventory import inventory
+    from document_pipeline.paddle_sample_inventory import inventory, read_manifest
 
     dataset = root / "data/gemini-invoices"
+    registered = read_manifest(dataset)["sha256"]
     statuses = {sample: status for sample, status, _ in inventory(dataset)}
+    verified = sum(status == "verified" for status in statuses.values())
+    integrity_ok = verified > 0 and all(
+        status == "verified" or (status == "missing" and f"images/{sample}.png" not in registered)
+        for sample, status in statuses.items()
+    )
     return {
         "manifest_sha256": file_sha256(dataset / "manifest.json"),
         "statuses": statuses,
-        "verified": sum(x == "verified" for x in statuses.values()),
+        "verified": verified,
+        "integrity_ok": integrity_ok,
         "complete": all(x == "verified" for x in statuses.values()),
     }
 

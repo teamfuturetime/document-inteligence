@@ -18,6 +18,12 @@ def run(args):
     checks.append(
         preflight.run_check("corpus", lambda: preflight.corpus_identity(ROOT))
     )
+    corpus_check = checks[-1]
+    if (
+        corpus_check["status"] == "passed"
+        and not corpus_check["result"]["integrity_ok"]
+    ):
+        corpus_check.update(status="failed", error="corpus_integrity")
     paths = {}
 
     def assets():
