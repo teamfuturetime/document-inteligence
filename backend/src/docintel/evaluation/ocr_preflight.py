@@ -23,3 +23,18 @@ def source_identity(root):
         command_output(["git", "status", "--porcelain", "--untracked-files=normal"], cwd=root)
     )
     return {"git_commit": sha, "clean": not dirty}
+
+
+def host_identity():
+    import os
+    import platform
+    import sys
+
+    return {
+        "os": platform.system(),
+        "release": platform.release(),
+        "architecture": platform.machine(),
+        "logical_cpus": os.cpu_count(),
+        "backend_python": platform.python_version(),
+        "implementation": sys.implementation.name,
+    }
