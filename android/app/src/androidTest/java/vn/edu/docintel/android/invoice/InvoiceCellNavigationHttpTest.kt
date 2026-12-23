@@ -42,6 +42,17 @@ class InvoiceCellNavigationHttpTest {
             val row = original.invoice!!.rows.first().rowId
             compose.onNodeWithTag("invoice-cell-next").performScrollTo().performClick()
             compose.onNodeWithTag("edit-invoice:$row:product_code").assertIsFocused().assertIsDisplayed()
+            // Clear invalidates the target, but the first input can still own focus (R337-01).
+            compose.onNodeWithTag("invoice-search-query").performScrollTo().performTextReplacement("001")
+            compose.onNodeWithTag("invoice-search-next").performScrollTo().performClick()
+            compose.onNodeWithTag("edit-invoice:$row:product_code").assertIsFocused()
+            compose.onNodeWithTag("invoice-search-clear").performScrollTo().performClick()
+            compose.onNodeWithTag("invoice-cell-next").performScrollTo().performClick()
+            compose.onNodeWithTag("edit-invoice:$row:product_code").assertIsFocused()
+            compose.onNodeWithTag("invoice-cell-next").performScrollTo().performClick()
+            compose.onNodeWithTag("edit-invoice:$row:product_name").assertIsFocused().assertIsDisplayed()
+            compose.onNodeWithTag("invoice-cell-previous").performScrollTo().performClick()
+            compose.onNodeWithTag("edit-invoice:$row:product_code").assertIsFocused().assertIsDisplayed()
             compose.onNodeWithTag("invoice-cell-next").performScrollTo().performClick()
             compose.onNodeWithTag("edit-invoice:$row:product_name").assertIsFocused().assertIsDisplayed()
             compose.onNodeWithTag("invoice-cell-previous").performScrollTo().performClick()

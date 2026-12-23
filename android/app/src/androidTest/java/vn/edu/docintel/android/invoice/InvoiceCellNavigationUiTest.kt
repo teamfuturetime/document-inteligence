@@ -136,6 +136,27 @@ class InvoiceCellNavigationUiTest {
         compose.runOnIdle { assertFalse(model.state.dirty); assertEquals(0, writes) }
     }
 
+    @Test fun nextAfterClearWhenFirstCodeWasFocused() {
+        start(2)
+        val first = snapshot.invoice!!.rows.first().rowId
+        compose.runOnIdle { model.editInvoice(InvoiceAddress("quantity", first), "0.5") }
+        val before = model.state
+        val payload = InvoiceReviewRequests.save(snapshot, before.draft, before.invoiceDraft)
+        compose.onNodeWithTag("invoice-search-query").performScrollTo().performTextReplacement("001")
+        compose.onNodeWithTag("invoice-search-next").performScrollTo().performClick()
+        input(first, "product_code").assertIsFocused()
+        compose.onNodeWithTag("invoice-search-clear").performScrollTo().performClick()
+        move()
+        input(first, "product_code").assertIsFocused()
+        move()
+        input(first, "product_name").assertIsFocused().assertIsDisplayed()
+        compose.runOnIdle {
+            assertSame(before, model.state)
+            assertArrayEquals(payload, InvoiceReviewRequests.save(snapshot, model.state.draft, model.state.invoiceDraft))
+            assertEquals(1, reads); assertEquals(0, writes)
+        }
+    }
+
     @Test fun softwareKeyboardAndDecimalInputFollowTheFocusedCell() {
         start(1)
         val row = snapshot.invoice!!.rows.single().rowId

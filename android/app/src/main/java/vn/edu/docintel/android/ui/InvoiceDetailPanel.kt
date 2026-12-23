@@ -45,8 +45,12 @@ internal fun InvoiceDetailPanel(snapshot: ReviewSnapshot, activeField: String?, 
     })
     val handled: (String) -> Unit = { field ->
         if (requestedField == field) onHandled(field)
-        else if (search.alive && search.pending === localRequest && localRequest?.address?.evidenceKey == field)
+        else if (search.alive && search.pending === localRequest && localRequest?.address?.evidenceKey == field && localRequest.allowed()) {
+            // A request to an already focused input has no onFocusChanged event.
+            // Acknowledge the actual destination, not an assumed focus transition.
+            search.cell = localRequest.address
             search.pending = null
+        }
     }
     val invoice = original.copy(rows = edits.rows.mapIndexed { index, row ->
         InvoiceRow(row.rowId, index + 1, original.rows.firstOrNull { it.rowId == row.rowId }?.values.orEmpty())
@@ -189,11 +193,12 @@ private fun InvoiceValueCard(cell: InvoiceDisplayCell, label: String, active: St
             requester.bringIntoView()
             if (requestAllowed()) {
                 if (editor?.state?.canEditInvoice == true) {
-                    editorFocus.requestFocus()
+                    if (!editorFocus.requestFocus(androidx.compose.ui.focus.FocusDirection.Enter)) return@LaunchedEffect
                     withFrameNanos { }
-                    if (requestAllowed()) inputMemory?.restore("edit-$selectionKey")
+                    if (!requestAllowed()) return@LaunchedEffect
+                    inputMemory?.restore("edit-$selectionKey")
                 }
-                onHandled(selectionKey)
+                if (requestAllowed()) onHandled(selectionKey)
             }
         }
     }
