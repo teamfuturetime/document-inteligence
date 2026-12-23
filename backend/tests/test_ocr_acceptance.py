@@ -74,3 +74,20 @@ def test_regions_rejects_missing_outcome():
     r["outcome_counts"]["ambiguous"] = 0
     with pytest.raises(ValueError, match="denominator"):
         audit.check_regions({"regions": s}, r)
+
+
+def test_resource_observations_must_match_cohort():
+    d = {
+        "decision": {"paired_samples": 3, "full_corpus": False},
+        "performance": {"sample_count": 3, "complete": False},
+        "phases": {
+            "sample_count": 3,
+            "complete": False,
+            "repeat_rounds": 3,
+            "phases": {"first": {"paired_observations": 3}, "repeat": {"paired_observations": 9}},
+        },
+    }
+    audit.check_resources(d)
+    d["phases"]["phases"]["repeat"]["paired_observations"] = 8
+    with pytest.raises(ValueError, match="denominator"):
+        audit.check_resources(d)

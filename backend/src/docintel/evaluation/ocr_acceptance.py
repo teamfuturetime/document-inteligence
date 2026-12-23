@@ -63,3 +63,21 @@ def check_regions(decision, regions):
         != summary["paired_regions"]
     ):
         raise ValueError("Region per-image denominator mismatch")
+
+
+def check_resources(decision):
+    count = decision["decision"]["paired_samples"]
+    performance = decision["performance"]
+    phases = decision["phases"]
+    if (
+        performance["sample_count"] != count
+        or phases["sample_count"] != count
+        or performance["complete"] != decision["decision"]["full_corpus"]
+        or phases["complete"] != decision["decision"]["full_corpus"]
+    ):
+        raise ValueError("Resource sample coverage mismatch")
+    if (
+        phases["phases"]["first"]["paired_observations"] != count
+        or phases["phases"]["repeat"]["paired_observations"] != count * phases["repeat_rounds"]
+    ):
+        raise ValueError("Phase observation denominator mismatch")
