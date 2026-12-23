@@ -20,3 +20,18 @@ def check_bindings(decision, fields, regions):
             raise ValueError("Derived receipt cross-binding mismatch")
     if fields["source_manifest_sha256"] != regions["source_manifest_sha256"]:
         raise ValueError("Source manifest cross-binding mismatch")
+
+
+def check_coverage(decision, fields):
+    status = decision["decision"]
+    coverage = fields["coverage"]
+    count = status["paired_samples"]
+    if (
+        coverage["requested_samples"] != status["requested_samples"]
+        or coverage["paired_count"] != count
+        or coverage["paired_field_count"] != count * 5
+        or coverage["complete"] != status["full_corpus"]
+    ):
+        raise ValueError("Cross-report sample coverage mismatch")
+    if sorted(row["sample"] for row in coverage["unpaired"]) != sorted(status["missing_samples"]):
+        raise ValueError("Cross-report unpaired cohort mismatch")

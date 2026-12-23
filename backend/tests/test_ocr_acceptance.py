@@ -28,3 +28,27 @@ def test_cross_binding_rejects_distinct_packets():
     r["region_report_sha256"] = "other"
     with pytest.raises(ValueError, match="cross-binding"):
         audit.check_bindings(d, f, r)
+
+
+def test_coverage_rejects_missing_id_mismatch():
+    d = {
+        "decision": {
+            "paired_samples": 1,
+            "requested_samples": 2,
+            "full_corpus": False,
+            "missing_samples": ["HD02"],
+        }
+    }
+    f = {
+        "coverage": {
+            "requested_samples": 2,
+            "paired_count": 1,
+            "paired_field_count": 5,
+            "complete": False,
+            "unpaired": [{"sample": "HD02"}],
+        }
+    }
+    audit.check_coverage(d, f)
+    f["coverage"]["unpaired"][0]["sample"] = "HD03"
+    with pytest.raises(ValueError, match="cohort"):
+        audit.check_coverage(d, f)
