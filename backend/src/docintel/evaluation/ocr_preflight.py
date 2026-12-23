@@ -130,3 +130,12 @@ def paddle_probe(root, python, paths):
     ):
         raise ValueError("Paddle CPU probe identity mismatch")
     return result
+
+
+def run_check(name, operation):
+    try:
+        return {"check": name, "status": "passed", "result": operation()}
+    except subprocess.TimeoutExpired:
+        return {"check": name, "status": "failed", "error": "timeout"}
+    except (ValueError, OSError, subprocess.CalledProcessError, KeyError, IndexError) as error:
+        return {"check": name, "status": "failed", "error": type(error).__name__}

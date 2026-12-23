@@ -75,3 +75,17 @@ def test_paddle_probe_rejects_wrong_device(tmp_path, monkeypatch):
     )
     with pytest.raises(ValueError, match="identity"):
         preflight.paddle_probe(tmp_path, p, {"det": tmp_path, "rec": tmp_path})
+
+
+def test_preflight_failure_retains_timeout_without_secret_text():
+    import subprocess
+
+    def fail():
+        raise subprocess.TimeoutExpired(["secret"], 1)
+
+    assert preflight.run_check("probe", fail) == {
+        "check": "probe",
+        "status": "failed",
+        "error": "timeout",
+    }
+    assert preflight.run_check("probe", lambda: 1)["result"] == 1
