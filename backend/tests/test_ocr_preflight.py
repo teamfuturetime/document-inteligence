@@ -36,3 +36,13 @@ def test_tessdata_missing_model_fails(tmp_path):
 
     with pytest.raises(ValueError, match="Tesseract model invalid"):
         preflight.tessdata_identity(ROOT, tmp_path)
+
+
+def test_tesseract_probe_requires_both_languages(monkeypatch):
+    monkeypatch.setattr(
+        preflight,
+        "command_output",
+        lambda cmd, **kw: "tesseract 5.4.0" if "--version" in cmd else "eng",
+    )
+    with pytest.raises(ValueError, match="languages"):
+        preflight.tesseract_probe("tesseract", ".")

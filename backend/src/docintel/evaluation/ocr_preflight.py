@@ -76,3 +76,15 @@ def tessdata_identity(root, tessdata):
             raise ValueError(f"Tesseract model invalid: {language}")
         models[language] = {"sha256": expected, "bytes": path.stat().st_size}
     return {"revision": manifest["revision"], "lock_sha256": file_sha256(lock), "models": models}
+
+
+def tesseract_probe(executable, tessdata):
+    version = command_output([str(executable), "--version"]).splitlines()[0]
+    if not version.startswith("tesseract 5."):
+        raise ValueError("Unsupported Tesseract version")
+    languages = command_output(
+        [str(executable), "--tessdata-dir", str(tessdata), "--list-langs"]
+    ).splitlines()
+    if not {"vie", "eng"} <= set(languages):
+        raise ValueError("Required Tesseract languages unavailable")
+    return {"version": version, "languages": ["eng", "vie"]}
