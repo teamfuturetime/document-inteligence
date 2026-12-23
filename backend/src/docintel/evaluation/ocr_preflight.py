@@ -80,7 +80,7 @@ def tessdata_identity(root, tessdata):
 
 def tesseract_probe(executable, tessdata):
     version = command_output([str(executable), "--version"]).splitlines()[0]
-    if not version.startswith("tesseract 5."):
+    if not version.startswith(("tesseract 5.", "tesseract v5.")):
         raise ValueError("Unsupported Tesseract version")
     languages = command_output(
         [str(executable), "--tessdata-dir", str(tessdata), "--list-langs"]

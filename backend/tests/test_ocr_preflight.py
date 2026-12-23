@@ -89,3 +89,12 @@ def test_preflight_failure_retains_timeout_without_secret_text():
         "error": "timeout",
     }
     assert preflight.run_check("probe", lambda: 1)["result"] == 1
+
+
+def test_windows_native_version_prefix_is_accepted(monkeypatch):
+    monkeypatch.setattr(
+        preflight,
+        "command_output",
+        lambda cmd, **kw: "tesseract v5.4.0.20240606" if "--version" in cmd else "eng\nvie",
+    )
+    assert preflight.tesseract_probe("tesseract", ".")["languages"] == ["eng", "vie"]

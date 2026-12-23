@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from docintel.config import ROOT
+from docintel.config import ROOT, Settings
 from docintel.evaluation import ocr_preflight as preflight
 
 
@@ -75,7 +75,7 @@ def main():
     parser.add_argument(
         "--tessdata", type=Path, default=ROOT / "runtime/models/tessdata_fast"
     )
-    parser.add_argument("--tesseract", default="tesseract")
+    parser.add_argument("--tesseract", default=Settings().tesseract_executable)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
