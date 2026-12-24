@@ -5,8 +5,9 @@ về Vite 8.3.6 → 8.3.7, Rolldown đi kèm, loopback exposure, clean install,
 native/browser và CI evidence. Audit #304 hết Vite finding, còn semver moderate
 và parse5 high; omit-dev không có finding không phải comprehensive security audit.
 Follow-up [#308 / PR310](../reports/parse5-308.md) cập nhật parse5 8.0.1 → 8.1.1
-và entities phụ thuộc trong lockfile; Product CI và review trên PR310 vẫn là
-điều kiện trước khi thay thế snapshot residual ở #304. Semver moderate theo dõi riêng.
+và entities phụ thuộc trong lockfile, đã merge vào main. Follow-up
+[#325](../reports/semver-325.md) vá residual semver moderate trong dev tooling;
+PR/CI/review riêng của #325 là gate trước khi coi remediation đó đã tích hợp.
 Các phần #39 bên dưới giữ snapshot lịch sử, không thay audit hiện hành.
 
 Snapshot mới cho cross-spawn và finding minimatch riêng ở
