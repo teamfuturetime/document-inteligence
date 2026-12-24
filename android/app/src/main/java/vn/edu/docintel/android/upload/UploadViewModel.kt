@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import org.docintel.client.SessionClient
 import vn.edu.docintel.android.selection.ImageSelectionException
+import vn.edu.docintel.android.selection.SelectedImage
 
 enum class UploadPhase { EMPTY, UPLOADING, POLLING, SUCCEEDED, FAILED, UNAVAILABLE, PAUSED, ERROR }
 enum class UploadIssue { CONNECTION_UNKNOWN, INPUT_CHANGED, INPUT_UNREADABLE, AUTHENTICATION, OWNER_CHANGED, NOT_READY, REJECTED, TIMEOUT }
@@ -22,6 +23,7 @@ data class UploadUiState(
     val issue: UploadIssue? = null,
     val canRetry: Boolean = false,
     val pendingGoogle: GoogleUploadIntent? = null,
+    val googleAttempt: Boolean = false,
 ) {
     val busy get() = phase in setOf(UploadPhase.UPLOADING, UploadPhase.POLLING)
 }
@@ -40,6 +42,26 @@ class UploadViewModel(
     private var epoch = 0L
     private var ownerRevision: Long? = null
     private var selectionRevision: Long? = null
+    private var activeGoogle: GoogleUploadIntent? = null
+
+    /** Consume only the currently prepared approval on an explicit Send click. */
+    fun startPreparedGoogle(client: SessionClient, image: SelectedImage, context: ConsentContext, port: UploadGateway) {
+        if (state.busy || state.result != null) return
+        val previous = operation
+        if (previous != null && (!state.canRetry || previous.provider != vn.edu.docintel.android.session.RecognitionProvider.GOOGLE)) return
+        val intent = state.pendingGoogle ?: return
+        intent.verify(client, image, context)
+        val consent = GoogleUploadConsent.confirm(intent.lease, intent.image, context.kind, context.origin,
+            intent.consent.rights, intent.consent.send, intent.consent::approve)
+        consent.bindModel(requireNotNull(context.model), previous)
+        val value = consent.operation()
+        // Transfer ownership without revoking the approval that transport still checks.
+        state = state.copy(pendingGoogle = null)
+        clear()
+        activeGoogle = intent
+        operation = value; gateway = port
+        execute()
+    }
 
     /** Called by the coordinator; repeated composition/rotation with identical revisions is safe. */
     fun bind(owner: Long, selection: Long): Boolean {
@@ -57,7 +79,10 @@ class UploadViewModel(
         execute()
     }
 
-    fun retry() { if (state.canRetry && !state.busy) execute() }
+    fun retry() {
+        if (state.result == null && operation?.googleModel != null) return // Reconfirm before another POST.
+        if (state.canRetry && !state.busy) execute()
+    }
 
     fun cancel() {
         clearGoogleConsent()
@@ -72,6 +97,7 @@ class UploadViewModel(
     }
     fun clearGoogleConsent() {
         state.pendingGoogle?.revoke()
+        activeGoogle?.revoke(); activeGoogle = null
         state = state.copy(pendingGoogle = null)
     }
 
@@ -87,7 +113,8 @@ class UploadViewModel(
         job?.cancel()
         val request = ++epoch
         val previous = state.result
-        state = UploadUiState(if (previous == null) UploadPhase.UPLOADING else UploadPhase.POLLING, previous)
+        state = UploadUiState(if (previous == null) UploadPhase.UPLOADING else UploadPhase.POLLING, previous,
+            googleAttempt = current.googleModel != null)
         job = viewModelScope.launch {
             try {
                 withTimeout(deadlineMillis) {
@@ -95,15 +122,15 @@ class UploadViewModel(
                     current.verify(result, previous)
                     while (!result.terminal) {
                         if (request != epoch) return@withTimeout
-                        state = UploadUiState(UploadPhase.POLLING, result)
+                        state = state.copy(phase = UploadPhase.POLLING, result = result)
                         delay(pollIntervalMillis)
                         result = port.poll(current, result).also { current.verify(it, result) }
                     }
-                    if (request == epoch) state = UploadUiState(when (result.status) {
+                    if (request == epoch) state = state.copy(phase = when (result.status) {
                         "succeeded" -> UploadPhase.SUCCEEDED
                         "failed" -> UploadPhase.FAILED
                         else -> UploadPhase.UNAVAILABLE
-                    }, result)
+                    }, result = result)
                 }
             } catch (_: TimeoutCancellationException) {
                 if (request == epoch) state = state.copy(phase = UploadPhase.ERROR, issue = UploadIssue.TIMEOUT, canRetry = true)
@@ -111,6 +138,7 @@ class UploadViewModel(
             } catch (failure: Exception) {
                 if (request == epoch) {
                     val issue = when (failure) {
+                        is GoogleConsentException -> UploadIssue.NOT_READY
                         is InputChangedException -> UploadIssue.INPUT_CHANGED
                         is ImageSelectionException, is SecurityException, is InputCapacityException -> UploadIssue.INPUT_UNREADABLE
                         is SessionClient.StaleSessionException -> UploadIssue.OWNER_CHANGED

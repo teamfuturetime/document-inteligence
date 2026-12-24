@@ -6,16 +6,11 @@ always be switched to Local when context is not busy. No automatic fallback.
 
 Sample rights and Google send permission are independent checkbox decisions.
 The warning names Google, one possible fallback-model send, and possible costs.
-The confirmation button prepares state only; the UI explicitly says no image has
-been sent. The existing Local start/retry path is unchanged.
+After both decisions, “Đồng ý, chuẩn bị” prepares the selected image in memory.
+Only a separate tap on “Gửi ảnh đến Google” starts [transport](google-upload.md).
+Selecting Google, confirming the dialog and reopening the screen send no image.
 
-## Handoff to #222 / Draft PR254
-
-PR #254 now merges current main, preserving this preparation-only UI alongside
-the [consent-bound transport](google-upload.md). Coexistence in one source tree
-does not connect `pendingGoogle` to an upload operation. The API36 controlled CI
-job exercises UI/intent and transport boundaries separately; it does not prove
-an end-to-end UI-to-POST flow or authorize enabling real Google sends.
+## Explicit send (#326)
 
 `UploadUiState.pendingGoogle` holds `GoogleUploadIntent` only in process RAM.
 It captures the original SessionClient.Lease, SelectedImage identity, and
@@ -24,13 +19,11 @@ backend model). `intent.verify(client, currentImage, currentContext)` checks the
 original lease through SessionClient and exact image identity/context. Never
 serialize, log, copy approval into a new context, or treat readiness as consent.
 
-A future integration must verify this intent immediately before explicitly
-starting transport, then use #222 GoogleUploadConsent.confirm with its captured
-lease/image/type/origin and both decisions. Keep revocation linked during send;
-do not merely copy booleans and leave the transport token alive. #221 deliberately
-does not import or duplicate #222 transport, set send_to_google, or POST Google.
-Do not enable real sending until transport, editor safety and independent review
-are integrated. Preparing or retrying consent is not starting a request.
+On Send, UploadWorkspace checks the current session, image, model and admission.
+UploadViewModel verifies the intent and transfers it to the active operation.
+Transport checks the same revocable approval before sending and during transfer.
+After a lost acknowledgement, confirm again and press Send to reuse the request
+key. After an acknowledgement, resuming only polls the accepted document.
 
 Owner/backend/image/type/origin/provider/model/access/availability changes revoke
 approval. Opening a new confirmation, disposal/recreation and ON_STOP revoke it.
@@ -41,4 +34,4 @@ approval is idempotent and preserves the original intent; stale dialog callbacks
 cannot manufacture a new approval after disposal.
 
 Tests: UploadConsentTest (JVM), GoogleConsentPanelTest (native Compose controlled
-UI). These are not Google live, OCR, or full backend upload acceptance.
+UI), GoogleSendIntegrationTest (Compose through ProductHttp with a simulated connection). These are not Google live, OCR, or full backend upload acceptance.

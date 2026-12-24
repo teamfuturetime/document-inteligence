@@ -124,4 +124,110 @@ class GoogleUploadTest {
         assertThrows(IOException::class.java) { op.verify(previous.copy(documentId="f".repeat(32)),previous) }
         assertThrows(IOException::class.java) { op.verify(previous.copy(sha256="f".repeat(64)),previous) }
     }
+
+    private fun prepared(client: SessionClient, image: SelectedImage): GoogleUploadIntent {
+        val approval = UploadConsent(ConsentContext(1, 2, "hoa_don", "synthetic", RecognitionProvider.GOOGLE, "controlled-model"))
+        approval.rights = true; approval.send = true
+        return GoogleUploadIntent(client.lease(), image, approval)
+    }
+
+    @Test fun preparedUiApprovalTransfersToTransportAndRevokeStillBlocksPostButAllowsAcceptedGet() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val client = session(); val image = image(); val intent = prepared(client, image)
+        val model = UploadViewModel(pollIntervalMillis = 10); model.bind(1, 2)
+        var posts = 0; var gets = 0; var captured: UploadOperation? = null
+        val accepted = ProductJson.decode(response)
+        val port = object : UploadGateway {
+            override suspend fun upload(operation: UploadOperation): ProductDocument {
+                operation.requireConsent(); captured = operation; posts++; return accepted
+            }
+            override suspend fun poll(operation: UploadOperation, previous: ProductDocument): ProductDocument {
+                gets++; return accepted.copy(status = "succeeded")
+            }
+        }
+        model.prepareGoogle(intent); runCurrent(); assertEquals(0, posts)
+        model.startPreparedGoogle(client, image, intent.consent.context, port)
+        model.startPreparedGoogle(client, image, intent.consent.context, port)
+        runCurrent(); assertEquals(1, posts); assertNull(model.state.pendingGoogle)
+        captured!!.requireConsent() // Starting must not revoke the transferred approval.
+        intent.revoke()
+        assertThrows(GoogleConsentException::class.java) { captured!!.requireConsent() }
+        model.cancel(); model.retry(); advanceUntilIdle()
+        assertEquals(1, posts); assertEquals(1, gets); assertEquals(UploadPhase.SUCCEEDED, model.state.phase)
+        model.clear()
+    }
+
+    @Test fun staleImageModelLeaseOrRevokedApprovalCannotStartPreparedGoogle() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        var posts = 0
+        val port = object : UploadGateway {
+            override suspend fun upload(operation: UploadOperation): ProductDocument { posts++; error("Unexpected send") }
+            override suspend fun poll(operation: UploadOperation, previous: ProductDocument): ProductDocument = error("Unexpected GET")
+        }
+        for (boundary in listOf("image", "model", "lease", "revoke")) {
+            val client = session(); val image = image(); val intent = prepared(client, image)
+            val model = UploadViewModel(); model.prepareGoogle(intent)
+            if (boundary == "lease") client.forget()
+            if (boundary == "revoke") intent.revoke()
+            assertThrows(Exception::class.java) {
+                model.startPreparedGoogle(client, if (boundary == "image") image.copy() else image,
+                    if (boundary == "model") intent.consent.context.copy(model = "changed") else intent.consent.context, port)
+            }
+            runCurrent(); model.clear()
+        }
+        assertEquals(0, posts)
+    }
+
+    @Test fun cancelBeforeScheduledUploadRevokesTransferredDecisionWithoutSending() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val client = session(); val image = image(); val intent = prepared(client, image)
+        val model = UploadViewModel(); model.prepareGoogle(intent); var posts = 0
+        val port = object : UploadGateway {
+            override suspend fun upload(operation: UploadOperation): ProductDocument { operation.requireConsent(); posts++; return ProductJson.decode(response) }
+            override suspend fun poll(operation: UploadOperation, previous: ProductDocument): ProductDocument = error("Unexpected GET")
+        }
+        model.startPreparedGoogle(client, image, intent.consent.context, port)
+        model.cancel(); runCurrent(); assertEquals(0, posts); assertFalse(intent.consent.approve())
+        model.retry(); runCurrent(); assertEquals(0, posts); model.clear()
+    }
+
+    @Test fun lostAckRequiresFreshApprovalAndReusesKeyWithMatchingModel() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val client = session()
+        val image = image()
+        val model = UploadViewModel()
+        val keys = mutableListOf<String>()
+        val backend = BackendStatus(true, false, "session", geminiModel = "controlled-model",
+            googleMetadataComplete = true, supportedSchemas = setOf("hoa_don@2.0.0"))
+        val gateway = object : UploadGateway {
+            override suspend fun upload(operation: UploadOperation): ProductDocument {
+                assertThrows(GoogleConsentException::class.java) {
+                    checkAdmission(backend.copy(geminiModel = "other"), operation)
+                }
+                checkAdmission(backend, operation)
+                keys.add(operation.key)
+                if (keys.size == 1) throw IOException("lost ACK")
+                return ProductJson.decode(response)
+            }
+            override suspend fun poll(operation: UploadOperation, previous: ProductDocument) =
+                previous.copy(status = "succeeded")
+        }
+        val first = prepared(client, image)
+        model.prepareGoogle(first)
+        model.startPreparedGoogle(client, image, first.consent.context, gateway)
+        advanceUntilIdle()
+        assertTrue(model.state.canRetry)
+        model.retry()
+        advanceUntilIdle()
+        assertEquals(1, keys.size)
+        val second = prepared(client, image)
+        model.prepareGoogle(second)
+        assertFalse(first.consent.approve())
+        model.startPreparedGoogle(client, image, second.consent.context, gateway)
+        advanceUntilIdle()
+        assertEquals(2, keys.size)
+        assertEquals(keys.first(), keys.last())
+        assertEquals(UploadPhase.SUCCEEDED, model.state.phase)
+        model.clear()
+    }
 }

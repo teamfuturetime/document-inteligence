@@ -21,16 +21,16 @@ import vn.edu.docintel.android.upload.UploadConsent
 @Composable
 fun GoogleConsentPanel(context: ConsentContext, available: Boolean, model: String?,
     onProvider: (RecognitionProvider) -> Unit, onPrepared: (UploadConsent) -> Unit,
-    choicesEnabled: Boolean = true, onClear: () -> Unit = {}, localProfile: String? = null) {
+    choicesEnabled: Boolean = true, onClear: () -> Unit = {}, localProfile: String? = null,
+    preparationEnabled: Boolean = true) {
     var dialog by remember(context, available) { mutableStateOf(false) }
     var rights by remember(context, available) { mutableStateOf(false) }
     var send by remember(context, available) { mutableStateOf(false) }
-    var prepared by remember(context, available) { mutableStateOf(false) }
     var approval by remember(context, available) { mutableStateOf<UploadConsent?>(null) }
     val dialogConsent = approval
     DisposableEffect(context, available) { onDispose { approval?.revoke() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        approval?.revoke(); approval = null; dialog = false; rights = false; send = false; prepared = false; onClear()
+        approval?.revoke(); approval = null; dialog = false; rights = false; send = false; onClear()
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(context.provider == RecognitionProvider.LOCAL, { if (context.provider != RecognitionProvider.LOCAL) onProvider(RecognitionProvider.LOCAL) },
@@ -43,10 +43,9 @@ fun GoogleConsentPanel(context: ConsentContext, available: Boolean, model: Strin
                 model?.let { Text(stringResource(R.string.google_model, it)) }
                 Text(stringResource(if (available) R.string.google_available else R.string.google_unavailable))
                 Text(stringResource(R.string.google_transport_pending))
-                Button(onClick = { approval?.revoke(); approval = null; onClear(); approval = UploadConsent(context); prepared = false; dialog = true; rights = false; send = false }, enabled = available) {
+                Button(onClick = { approval?.revoke(); approval = null; onClear(); approval = UploadConsent(context); dialog = true; rights = false; send = false }, enabled = available && choicesEnabled && preparationEnabled) {
                     Text(stringResource(R.string.google_prepare))
                 }
-                if (prepared) Text(stringResource(R.string.google_prepared))
             }
         }
     }
@@ -62,7 +61,7 @@ fun GoogleConsentPanel(context: ConsentContext, available: Boolean, model: Strin
             val consent = dialogConsent
             if (consent != null && consent === approval) {
                 consent.rights = rights; consent.send = send
-                if (consent.approve()) { onPrepared(consent); prepared = true }
+                if (consent.approve()) { onPrepared(consent) }
             }
             dialog = false
         }) { Text(stringResource(R.string.google_accept)) } },

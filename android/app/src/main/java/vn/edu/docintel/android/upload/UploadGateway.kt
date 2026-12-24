@@ -55,6 +55,9 @@ class AndroidUploadGateway(
 
 fun checkAdmission(status: BackendStatus, operation: UploadOperation) {
     operation.requireConsent()
+    if (operation.googleModel != null && operation.googleModel != status.geminiModel) {
+        throw GoogleConsentException()
+    }
     if (!UploadAdmission.ready(status, operation.documentType, operation.provider,
         operation.image.sizeBytes, operation.image.mimeType)) {
         throw UploadNotReadyException()

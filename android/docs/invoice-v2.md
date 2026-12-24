@@ -119,3 +119,35 @@ Nếu bảng đã đủ 200 dòng, thao tác báo lỗi và giữ draft cùng re
 Save ACK, discard, nhận comparison, reload và đổi binding loại record; process mới không có record.
 UI dùng `invoiceUndoAction()` để capture ticket/snapshot/epoch/draft, không giữ callback qua context mới.
 Search tự tính lại trên ordered draft; undo không tự gửi request hoặc đánh dấu trường đã review.
+## Bỏ chỉnh sửa cục bộ (#290)
+
+Nút v2 mở dialog khi dirty, verified và không busy/conflict/export-pending.
+Cancel/dismiss giữ nguyên bản nháp; confirm quay về persisted snapshot đang hiển thị,
+xóa cả flat/invoice draft, input errors và undo/search transient state, không gọi API.
+`invoiceDiscardAction()` là capability một lần gắn binding/epoch và identity của state;
+sửa tiếp, ACK, comparison hoặc context mới làm dialog cũ mất hiệu lực.
+Dialog chỉ ở composition RAM và đóng khi recreation; draft tiếp tục theo ViewModel.
+Direct discard v2 cũng giữ gate uncertain-write/conflict. V1/navigation guard giữ luồng hiện có.
+
+## Điều hướng ô (#292)
+
+“Ô trước/Ô tiếp” đi theo thứ tự bảy cột của contract trong ordered rows; từ cột
+cuối sang cột đầu dòng kế tiếp, chiều ngược lại tương ứng, không wrap ở hai đầu.
+Chưa chọn ô thì Ô tiếp tới ô đầu; bảng rỗng vô hiệu hóa cả hai. Nhãn đích gồm
+số dòng hiển thị và tên cột, identity luôn là `row_id + column`, không phải mã hàng.
+
+Panel cuộn lazy row, đưa ô vào viewport ngang/dọc rồi mới focus editor hiện có.
+TextFieldValue giữ raw text, selection và IME composition trong phiên nhập;
+checkpoint selection khi chuyển ô chỉ ở composition RAM, không phải draft thứ hai.
+Text/null/empty/zero/decimal và payload không đổi chỉ vì focus hoặc chọn text.
+Xóa dòng loại đích cũ; undo không phục hồi callback. Search clear, discard,
+snapshot mới và recreation reset yêu cầu focus; draft vẫn theo ViewModel RAM.
+Session/epoch/draft guard kiểm lại sau cuộn và trước focus/restore selection,
+giữ read-only/busy/conflict/uncertain-write/export-pending gates. Không gọi API.
+
+Regression: `InvoiceCellNavigationTest`, `InvoiceCellNavigationContextTest`,
+native `InvoiceCellNavigationUiTest` và `InvoiceCellNavigationHttpTest`.
+Ca keyboard cần bật bàn phím mềm cho AVD có hardware keyboard; profile nhận
+`editorLandscape=true` và `editorFontScale=1.3`. Khôi phục raw settings sau chạy.
+Native HTTP dùng fixture synthetic `android_invoice_export_server.py` qua
+`invoiceExportBaseUrl`, không thực thi Google/OCR. Automation không thay TalkBack QA.
